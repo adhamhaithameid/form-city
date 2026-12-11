@@ -1,0 +1,40 @@
+# CLAUDE.md — instructions for Claude Code in this repo
+
+## Read first
+
+1. `docs/PLAN.md` — scope, architecture, milestones, acceptance criteria. It is the source of truth.
+2. `CHANGELOG.md` — what shipped.
+3. `docs/decisions/` — architecture decisions (ADRs). Do not go against an ADR without a new ADR.
+
+## Current state
+
+- Version: v0.0.1 (prototype only, in `prototype/v0.0.1/index.html`).
+- Next work: Milestone 0 in `docs/PLAN.md` section 12.1.
+- Do not start a milestone before the one before it meets its acceptance criteria.
+
+## Rules
+
+- `prototype/` is frozen. Read it for ideas. Do not edit it.
+- `packages/core` and `packages/city` are pure TypeScript. No Three.js, Svelte, DOM, or `window` imports there.
+- City generation must be deterministic. Use the seeded RNG in `packages/city`. Never use `Math.random()` in generation code.
+- Data encodings use one global scale (`docs/PLAN.md` section 5.4). Archetypes change shape, never the floors-per-percent value.
+- Treat every imported cell as untrusted text. Render with text nodes. No `{@html}` with user data.
+- Never log or send dataset contents, answers, share tokens, or API keys to Sentry, PostHog, or the console in production.
+- Secrets live only in Cloudflare Worker secrets. Never in `apps/web`.
+
+## Workflow
+
+- Package manager: `pnpm`. Commands: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`.
+- One feature per branch and pull request. Small pull requests.
+- Commit messages: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
+- Add or update tests with each change in `packages/`.
+- After a milestone: update `CHANGELOG.md`, tag the release (`v0.N.0`), and mark the milestone done in `docs/PLAN.md`.
+
+## Writing style
+
+- Docs, commit messages, and PR text use ASD-STE100 Simplified Technical English: sentences of 25 words or fewer, active voice, no idioms, no contractions.
+- Product UI copy and code identifiers are out of scope for that rule.
+
+## Be honest about tests
+
+When you report work, list what you ran and what passed. List what you did not test. Do not claim a feature works without a test or a manual check.

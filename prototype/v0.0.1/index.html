@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form City</title>
+<meta name="claude:search" content="A 3D city built from form or survey results. Each page of the form is a district, each question is a building, and each answer is a tower whose height shows how many people chose it. You orbit, zoom and click into buildings, and you can load a CSV or Excel export, paste data from a spreadsheet, or use a sample survey. It resembles a 3D data city or a Google Forms results view in three dimensions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2eee6;--panel:#fffdf9;--ink:#1d1b18;--muted:#6f685e;--line:#e4ddd0;--soft:#f5f1ea;--accent:#e2582f;--shadow:0 10px 30px rgba(40,30,10,.10)}
+@media (prefers-color-scheme:dark){:root{--bg:#111316;--panel:#191c20;--ink:#ece8e1;--muted:#9b958b;--line:#2a2f35;--soft:#20242a;--accent:#ff7b52;--shadow:0 10px 30px rgba(0,0,0,.45)}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+.lbl-d{pointer-events:auto;font:600 13px/1 "Space Grotesk",Inter,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:99px;box-shadow:var(--shadow);white-space:nowrap;cursor:pointer}
+.lbl-d:hover{border-color:var(--accent)}
+.lbl-b{pointer-events:none;font:500 11px/1.25 Inter,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--panel) 88%,transparent);padding:3px 7px;border-radius:6px;max-width:170px;text-align:center;transition:opacity .2s}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--panel);padding:8px 10px;border-radius:8px;font-size:12px;max-width:260px;opacity:0;transform:translate(14px,14px);transition:opacity .12s}
+#tip b{display:block;font-size:13px}
+#tip span{opacity:.75}
+</style>
+<div id="stage" aria-label="3D city of form results"></div>
+<div id="tip" role="presentation"></div>
+
+<style>
+.side{position:fixed;top:12px;left:12px;bottom:12px;width:318px;background:var(--panel);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;z-index:10;box-shadow:var(--shadow);overflow:hidden}
+.side header{padding:16px 16px 14px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-size:19px}
+.brand svg{flex:none}
+.chip{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.02em;padding:4px 7px;border-radius:99px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.sub{margin:6px 0 0;color:var(--muted);font-size:12.5px}
+.src{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 6px;font-size:12.5px;font-weight:500;text-align:center;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.howto{margin:10px 0 0;font-size:11.5px;color:var(--muted)}
+.howto summary{cursor:pointer;color:var(--ink);font-weight:500}
+.howto ol{margin:6px 0 0;padding-left:18px}
+#status{margin:10px 0 0;font-size:12px;color:var(--accent);min-height:0}
+#status:empty{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.stat b{display:block;font:700 18px/1.1 "Space Grotesk",sans-serif}
+.stat span{font-size:11px;color:var(--muted)}
+.dataname{padding:10px 16px 0;font-size:12px;color:var(--muted)}
+.dataname em{font-style:normal;color:var(--ink);font-weight:500}
+.per{display:flex;align-items:center;gap:8px;padding:8px 16px 0;font-size:12px;color:var(--muted)}
+.per input{flex:1;accent-color:var(--accent)}
+.per[hidden]{display:none}
+.map{flex:1;overflow:auto;padding:10px 10px 14px}
+.dist{margin-bottom:6px}
+.dist-h{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border-radius:8px;font-weight:600;font-size:13px;text-align:left}
+.dist-h:hover{background:var(--soft)}
+.dot{width:10px;height:10px;border-radius:3px;flex:none}
+.qbtn{display:block;width:100%;text-align:left;padding:5px 8px 5px 26px;border-radius:7px;font-size:12.5px;color:var(--muted)}
+.qbtn:hover{background:var(--soft);color:var(--ink)}
+.qbtn[aria-current="true"]{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink)}
+.menu-btn{display:none}
+</style>
+<button class="menu-btn btn" id="menuBtn" aria-controls="side" aria-expanded="false">☰ Data</button>
+<aside class="side" id="side">
+  <header>
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="12" width="5" height="10" rx="1" fill="#e2582f"/><rect x="9.5" y="4" width="5" height="18" rx="1" fill="#3f8fb5"/><rect x="17" y="9" width="5" height="13" rx="1" fill="#4aa37b"/></svg>
+      <h1 style="font-size:19px">Form City</h1><span class="chip">Prototype · v0.0.1</span>
+    </div>
+    <p class="sub">Turn form results into a city. Pages are districts, questions are buildings, answers are towers.</p>
+    <div class="src" role="group" aria-label="Data source">
+      <button class="btn" id="srcSample" aria-pressed="true">Sample</button>
+      <button class="btn" id="srcFile">Upload file</button>
+      <button class="btn" id="srcPaste">Paste data</button>
+    </div>
+    <input type="file" id="fileIn" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden>
+    <details class="howto">
+      <summary>How do I bring my form?</summary>
+      <ol>
+        <li><b>Google Forms:</b> Responses → ⋮ → Download responses (.csv), then Upload file.</li>
+        <li><b>Google Sheets or Excel:</b> select all cells, copy, then Paste data. You can also upload an .xlsx file.</li>
+        <li>Row 1 must hold the questions. Each next row is one response.</li>
+      </ol>
+    </details>
+    <p id="status" role="status"></p>
+  </header>
+  <div class="dataname" id="dataName"></div>
+  <div class="stats">
+    <div class="stat"><b id="sResp">0</b><span>responses</span></div>
+    <div class="stat"><b id="sQ">0</b><span>questions</span></div>
+    <div class="stat"><b id="sD">0</b><span>pages</span></div>
+  </div>
+  <label class="per" id="perWrap" hidden>Questions per page <input type="range" id="per" min="2" max="8" value="4"><b id="perVal">4</b></label>
+  <nav class="map" id="map" aria-label="City map"></nav>
+</aside>
+
+<style>
+.detail{position:fixed;top:12px;right:12px;bottom:12px;width:350px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);z-index:10;display:flex;flex-direction:column;transform:translateX(0);transition:transform .25s ease,opacity .25s}
+.detail[hidden]{display:flex;transform:translateX(380px);opacity:0;pointer-events:none}
+.d-top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.d-nav{display:flex;gap:6px}
+.d-nav .btn{width:32px;padding:6px 0}
+.d-body{flex:1;overflow:auto;padding:16px}
+.d-eyebrow{margin:0 0 4px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.d-body h2{font-size:19px;line-height:1.25}
+.d-meta{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.tag{font-size:11.5px;padding:3px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
+.d-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;padding:8px 10px;border-radius:9px;border:1px solid transparent}
+.row:hover,.row[aria-pressed="true"]{background:var(--soft);border-color:var(--line)}
+.row[aria-pressed="true"]{border-color:var(--accent)}
+.row .lab{font-weight:500;overflow-wrap:anywhere}
+.row .num{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px}
+.bar{grid-column:1/-1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px}
+.samples{margin-top:16px}
+.samples h3{font-size:13px;margin-bottom:6px}
+.samples li{color:var(--muted);font-size:12.5px;margin-bottom:3px}
+</style>
+<aside class="detail" id="detail" hidden aria-labelledby="dTitle">
+  <div class="d-top">
+    <button class="btn" id="backBtn" style="padding:7px 12px">← Back to city</button>
+    <div class="d-nav"><button class="btn" id="prevB" aria-label="Previous question">‹</button><button class="btn" id="nextB" aria-label="Next question">›</button></div>
+  </div>
+  <div class="d-body">
+    <p class="d-eyebrow" id="dDistrict"></p>
+    <h2 id="dTitle" dir="auto"></h2>
+    <div class="d-meta" id="dMeta"></div>
+    <ol class="d-list" id="dList"></ol>
+    <div class="samples" id="dSamples"></div>
+  </div>
+</aside>
+
+<style>
+.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 6px 6px 14px;box-shadow:var(--shadow);z-index:9;font-size:12px;color:var(--muted);white-space:nowrap}
+.dock .btn{border-radius:99px;padding:6px 12px}
+.drop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 80%,transparent);border:3px dashed var(--accent);font:600 20px "Space Grotesk",sans-serif;pointer-events:none;opacity:0;transition:opacity .15s}
+.drop.on{opacity:1}
+</style>
+<div class="dock"><span id="hint">Drag to orbit · Right-drag to pan · Scroll to zoom · Click a building</span><button class="btn" id="overviewBtn">Overview</button><button class="btn" id="tableBtn">Table view</button></div>
+<div class="drop" id="drop">Drop your CSV or Excel file</div>
+
+<style>
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(10,10,10,.45);padding:16px}
+.modal[hidden]{display:none}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);width:min(760px,100%);max-height:88vh;display:flex;flex-direction:column}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet-b{overflow:auto;padding:16px}
+.sheet textarea{width:100%;min-height:240px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
+.sheet-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.sheet-f .btn{padding:8px 14px}
+.tq{margin-bottom:22px}
+.tq h3{font-size:14px;margin-bottom:2px}
+.tq p{margin:0 0 6px;color:var(--muted);font-size:12px}
+.tq table{width:100%;border-collapse:collapse;font-size:12.5px}
+.tq th,.tq td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+.tq td.n{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  .menu-btn{display:block;position:fixed;top:12px;left:12px;z-index:11;background:var(--panel);padding:8px 12px}
+  .side{top:56px;bottom:auto;max-height:70vh;width:calc(100% - 24px);transform:translateY(-120%);transition:transform .25s}
+  .side.open{transform:none}
+  .detail{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:56vh}
+  .detail[hidden]{transform:translateY(110%)}
+  #hint{display:none}
+  .dock{padding-left:6px}
+}
+</style>
+<div class="modal" id="pasteModal" hidden role="dialog" aria-modal="true" aria-labelledby="pasteT">
+  <div class="sheet">
+    <div class="sheet-h"><h2 id="pasteT" style="font-size:16px">Paste your data</h2><button class="btn" data-close style="padding:6px 10px">Close</button></div>
+    <div class="sheet-b">
+      <p style="margin:0 0 8px;color:var(--muted);font-size:12.5px">Copy the cells from Google Sheets or Excel (headers included) and paste them here. CSV text also works.</p>
+      <textarea id="pasteIn" dir="auto" placeholder="Timestamp	How often do you visit?	Rate the coffee (1–5)&#10;…"></textarea>
+    </div>
+    <div class="sheet-f"><button class="btn" data-close>Cancel</button><button class="btn primary" id="pasteGo">Build city</button></div>
+  </div>
+</div>
+<div class="modal" id="tableModal" hidden role="dialog" aria-modal="true" aria-labelledby="tableT">
+  <div class="sheet">
+    <div class="sheet-h"><h2 id="tableT" style="font-size:16px">All results as tables</h2><button class="btn" data-close style="padding:6px 10px">Close</button></div>
+    <div class="sheet-b" id="tableBody"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const HUES = [14, 200, 150, 265, 38, 330, 180, 95, 230, 0];
+
+/* ---------- Sample data (made up) ---------- */
+const ADJ = {cozy:20, friendly:16, warm:12, quiet:9, relaxing:8, crowded:7, loud:6, modern:6, cheerful:5, slow:5};
+const SAMPLE = [
+  ['About you','Age group',{'18–24':30,'25–34':42,'35–44':18,'45+':10}],
+  ['About you','How often do you visit?',{'Daily':14,'A few times a week':26,'Weekly':30,'Monthly':20,'First time':10}],
+  ['About you','How did you hear about us?',{'Friends':34,'Instagram':24,'Walking by':20,'Google Maps':15,'TikTok':7}],
+  ['Experience','Rate the coffee (1–5)',{'1':3,'2':6,'3':16,'4':38,'5':37}],
+  ['Experience','Rate the service (1–5)',{'1':4,'2':9,'3':22,'4':35,'5':30}],
+  ['Experience','How long did you wait?',{'Under 5 min':40,'5–10 min':33,'10–20 min':19,'Over 20 min':8}],
+  ['Experience','How comfortable is the seating? (1–5)',{'1':5,'2':12,'3':30,'4':33,'5':20}],
+  ['Menu','Favorite drink',{'Latte':28,'Spanish latte':22,'Espresso':10,'Cold brew':15,'Tea':9,'Matcha':10,'Hot chocolate':6}],
+  ['Menu','What should we add?',{'Vegan options':30,'More pastries':45,'Breakfast menu':38,'Board games':22,'Live music':18,'Quiet zone':27},'multi'],
+  ['Menu','How do our prices feel?',{'Too cheap':3,'Fair':48,'A bit high':38,'Too expensive':11}],
+  ['Feedback','Would you recommend us?',{'Yes':68,'Maybe':24,'No':8}],
+  ['Feedback','Describe us in a few words',ADJ,'text'],
+];
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pickW(r,obj){const e=Object.entries(obj);let x=r()*e.reduce((s,[,w])=>s+w,0);for(const [k,w] of e){if((x-=w)<0)return k}return e[e.length-1][0]}
+const cap = s => s[0].toUpperCase()+s.slice(1);
+function sampleTable(){
+  const r = rng(42), N = 248;
+  const headers = ['Timestamp', ...SAMPLE.map(s=>s[1])];
+  const rows = [];
+  for(let i=0;i<N;i++){
+    const row = [`2026-11-${String(1+i%28).padStart(2,'0')} 10:${String(i%60).padStart(2,'0')}`];
+    for(const [,,spec,kind] of SAMPLE){
+      if(kind==='multi'){
+        const picks = Object.entries(spec).filter(([,p])=>r()<p/100).map(([k])=>k);
+        if(!picks.length) picks.push(pickW(r,spec));
+        row.push(picks.join(', '));
+      } else if(kind==='text'){
+        if(r()<0.18){row.push('');continue}
+        const a = pickW(r,spec); let b = pickW(r,spec); if(b===a) b = pickW(r,spec);
+        row.push(r()<0.55 ? `${cap(a)} and ${b}` : `Really ${a} but ${b}`);
+      } else row.push(pickW(r,spec));
+    }
+    rows.push(row);
+  }
+  return {headers, rows, sectionOf: t => (SAMPLE.find(s=>s[1]===t)||[])[0] || null};
+}
+
+/* ---------- Parsing and analysis ---------- */
+function parseDelimited(text){
+  text = text.replace(/^﻿/,'');
+  const first = text.split(/\r?\n/,1)[0] || '';
+  const d = [['\t',(first.match(/\t/g)||[]).length],[',',(first.match(/,/g)||[]).length],[';',(first.match(/;/g)||[]).length]].sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++} else q=false } else f+=c }
+    else if(c==='"' && f==='') q=true;
+    else if(c===d){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(f); rows.push(row); row=[]; f='' }
+    else f+=c;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.some(c=>String(c).trim()!==''));
+}
+const SKIP = /^(timestamp|time stamp|submitted at|submission (date|time)|date submitted|email|email address|e-mail|response id|id|الطابع الزمني|البريد الإلكتروني)$/i;
+const STOP = new Set('the and but for with not too are was its that this have very really you our your they them from just more some what when than then also into out about there their been were will would could should had has get got can all any only like much many one two place itself في من على الى إلى مع عن هو هي انا أنا ده دي كان كانت جدا ما لا و او أو ان أن'.split(' '));
+function countMap(arr){const m=new Map();for(const v of arr)m.set(v,(m.get(v)||0)+1);return m}
+function topN(map,k,withOther=true){
+  const arr=[...map].map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count);
+  if(arr.length<=k) return arr;
+  if(!withOther) return arr.slice(0,k);
+  const top=arr.slice(0,k-1), rest=arr.slice(k-1);
+  top.push({label:`Other (${rest.length})`, count:rest.reduce((s,a)=>s+a.count,0), other:true});
+  return top;
+}
+const fmt = x => Math.abs(x)>=100 ? Math.round(x).toString() : (+x.toFixed(1)).toString();
+function summarize(vals){
+  const n=vals.length, counts=countMap(vals), distinct=counts.size;
+  const nums=vals.map(v=>Number(v.replace(',','.')));
+  const allNum=nums.every(Number.isFinite);
+  if(allNum && distinct<=11){
+    const answers=[...counts].map(([label,count])=>({label,count})).sort((a,b)=>Number(a.label)-Number(b.label));
+    return {type:'Scale', answers, responses:n, note:`Average ${(nums.reduce((a,b)=>a+b,0)/n).toFixed(2)}`};
+  }
+  if(allNum){
+    const min=Math.min(...nums), max=Math.max(...nums), bins=6, w=(max-min)/bins||1;
+    const answers=Array.from({length:bins},(_,b)=>({label:`${fmt(min+b*w)} – ${fmt(min+(b+1)*w)}`,count:0}));
+    nums.forEach(x=>answers[Math.min(bins-1,Math.floor((x-min)/w))].count++);
+    return {type:'Number', answers, responses:n, note:`Range ${fmt(min)} to ${fmt(max)}`};
+  }
+  if(vals.filter(v=>v.includes(', ')).length/n > 0.2){
+    const pc=countMap(vals.flatMap(v=>v.split(/,\s+/).map(s=>s.trim()).filter(Boolean)));
+    if(pc.size<=20) return {type:'Checkboxes', answers:topN(pc,8), responses:n, note:'People could pick more than one, so shares add up to more than 100%'};
+  }
+  if(distinct<=12 || distinct/n<=0.35) return {type:'Choice', answers:topN(counts,8), responses:n};
+  const words=vals.flatMap(v=>v.toLowerCase().match(/[\p{L}\p{N}']+/gu)||[]).filter(w=>w.length>2&&!STOP.has(w));
+  return {type:'Written answers', answers:topN(countMap(words),8,false), responses:n, note:'Towers show the most used words', samples:vals.slice(0,6)};
+}
+function analyze(headers, rows, sectionOf){
+  const qs=[];
+  headers.forEach((h,i)=>{
+    const title=String(h??'').trim();
+    if(!title || SKIP.test(title)) return;
+    const vals=rows.map(r=>r[i]==null?'':String(r[i]).trim()).filter(v=>v!=='');
+    if(!vals.length) return;
+    const s=summarize(vals);
+    if(!s.answers.length) return;
+    qs.push({title, section: sectionOf ? sectionOf(title) : null, ...s});
+  });
+  return qs;
+}
+
+/* ---------- State ---------- */
+const state = {name:'', responses:0, questions:[], sectioned:false, per:4, districts:[]};
+function groupDistricts(){
+  const out=[];
+  if(state.sectioned){
+    const m=new Map();
+    state.questions.forEach(q=>{const k=q.section||'General'; if(!m.has(k)) m.set(k,[]); m.get(k).push(q)});
+    m.forEach((questions,name)=>out.push({name,questions}));
+  } else {
+    for(let i=0;i<state.questions.length;i+=state.per) out.push({name:`Page ${out.length+1}`, questions:state.questions.slice(i,i+state.per)});
+  }
+  out.forEach((d,i)=>d.hue=HUES[i%HUES.length]);
+  state.districts=out;
+}
+
+/* ---------- Three.js scene ---------- */
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const labelRenderer=new CSS2DRenderer();
+labelRenderer.domElement.style.cssText='position:absolute;inset:0;pointer-events:none';
+stage.appendChild(labelRenderer.domElement);
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(42,1,0.1,2000);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.08;
+controls.maxPolarAngle=Math.PI*0.47; controls.minDistance=4;
+controls.screenSpacePanning=false;
+
+const hemi=new THREE.HemisphereLight(0xffffff,0x8a7f6a,1.1); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,1.6);
+sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.02;
+scene.add(sun, sun.target);
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);labelRenderer.setSize(w,h);camera.aspect=w/h;frame()}
+// keep the city centered in the free space between the side panels
+function frame(){const w=stage.clientWidth,h=stage.clientHeight,wide=w>760;const left=wide?342:0,right=wide&&!document.getElementById('detail').hidden?374:0;camera.setViewOffset(w,h,-(left-right)/2,0,w,h);camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage); resize();
+
+const FH=0.5, SLAB=0.4, T=1, G=0.16, PAD=0.45, BGAP=1.6, DPAD=1.6, STREET=3.4, HMAX=13;
+let city=null, labels=[], buildings=[], towers=[], floorTower=[], floorsMesh=null, coresMesh=null, cityR=20;
+let focus=null, hoverT=null, selected=null, fly=null;
+
+function clearCity(){
+  labels.forEach(l=>l.removeFromParent()); labels=[];
+  if(city){ city.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); scene.remove(city); }
+  city=null; buildings=[]; towers=[]; floorTower=[];
+}
+function towerColor(hue,i,n){const k=n>1?i/(n-1):0;return new THREE.Color().setHSL(hue/360,0.62-0.22*k,0.45+0.27*k)}
+
+function buildCity(keepCamera){
+  clearCity();
+  const dark=darkMQ.matches;
+  scene.background=new THREE.Color(dark?0x111316:0xf2eee6);
+  scene.fog=new THREE.Fog(scene.background, 120, 400);
+  hemi.groundColor.set(dark?0x1a1c20:0x8a7f6a); hemi.intensity=dark?0.7:1.1;
+  city=new THREE.Group(); scene.add(city);
+  const D=state.districts; if(!D.length){renderMap();return}
+
+  let maxFoot=0, maxB=0;
+  D.forEach(d=>{maxB=Math.max(maxB,d.questions.length); d.questions.forEach(q=>{q._a=Math.ceil(Math.sqrt(q.answers.length)); q._foot=q._a*T+(q._a-1)*G+PAD*2; maxFoot=Math.max(maxFoot,q._foot)})});
+  const cell=maxFoot+BGAP, bcols=Math.ceil(Math.sqrt(maxB)), brows=Math.ceil(maxB/bcols);
+  const dW=bcols*cell-BGAP+DPAD*2, dD=brows*cell-BGAP+DPAD*2;
+  const cols=Math.ceil(Math.sqrt(D.length)), rows=Math.ceil(D.length/cols);
+  const cityW=cols*dW+(cols-1)*STREET, cityD=rows*dD+(rows-1)*STREET;
+  cityR=Math.max(cityW,cityD);
+
+  // ground and streets
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(cityW+STREET*6,cityD+STREET*6),new THREE.MeshStandardMaterial({color:dark?0x24282e:0xd9d1c1,roughness:1}));
+  ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; city.add(ground);
+  const lineMat=new THREE.MeshBasicMaterial({color:dark?0x3a4048:0xf4efe6});
+  for(let c=1;c<cols;c++){const x=-cityW/2+c*(dW+STREET)-STREET/2; for(let z=-cityD/2;z<cityD/2;z+=2.2){const m=new THREE.Mesh(new THREE.PlaneGeometry(0.12,1.1),lineMat);m.rotation.x=-Math.PI/2;m.position.set(x,0.01,z+0.55);city.add(m)}}
+  for(let r=1;r<rows;r++){const z=-cityD/2+r*(dD+STREET)-STREET/2; for(let x=-cityW/2;x<cityW/2;x+=2.2){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.12),lineMat);m.rotation.x=-Math.PI/2;m.position.set(x+0.55,0.01,z);city.add(m)}}
+
+  // layout pass
+  let totalFloors=0;
+  D.forEach((d,di)=>{
+    const dx=-cityW/2+dW/2+(di%cols)*(dW+STREET), dz=-cityD/2+dD/2+Math.floor(di/cols)*(dD+STREET);
+    d._x=dx; d._z=dz; d._w=dW; d._d=dD;
+    d.questions.forEach((q,qi)=>{
+      const bx=dx-dW/2+DPAD+(qi%bcols)*cell+maxFoot/2, bz=dz-dD/2+DPAD+Math.floor(qi/bcols)*cell+maxFoot/2;
+      const b={di, qi, q, x:bx, z:bz, foot:q._foot, maxH:0, towers:[]};
+      const a=q._a, span=a*T+(a-1)*G;
+      q.answers.forEach((ans,ai)=>{
+        const share=ans.count/q.responses, h=0.5+Math.min(1,share)*HMAX, floors=Math.max(1,Math.round(h/FH));
+        const tx=bx-span/2+T/2+(ai%a)*(T+G), tz=bz-span/2+T/2+Math.floor(ai/a)*(T+G);
+        const color=ans.other?new THREE.Color().setHSL(d.hue/360,0.08,0.62):towerColor(d.hue,ai,q.answers.length);
+        const t={b:buildings.length, ans, ai, x:tx, z:tz, floors, h:floors*FH, color, core:color.clone().multiplyScalar(dark?0.35:0.42)};
+        b.towers.push(towers.length); towers.push(t); totalFloors+=floors; b.maxH=Math.max(b.maxH,t.h);
+      });
+      buildings.push(b);
+    });
+  });
+
+  cityR=Math.max(cityR, ...buildings.map(b=>b.maxH*2.6), 16);
+  // plots and pads
+  const box=new THREE.BoxGeometry(1,1,1);
+  const plots=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({roughness:1}),D.length);
+  const pads=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({roughness:.9}),buildings.length);
+  const m4=new THREE.Matrix4(), q4=new THREE.Quaternion(), v=new THREE.Vector3(), s=new THREE.Vector3();
+  D.forEach((d,i)=>{m4.compose(v.set(d._x,0.08,d._z),q4,s.set(dW,0.16,dD));plots.setMatrixAt(i,m4);plots.setColorAt(i,new THREE.Color().setHSL(d.hue/360,dark?0.12:0.2,dark?0.16:0.86))});
+  buildings.forEach((b,i)=>{const h=state.districts[b.di].hue;m4.compose(v.set(b.x,0.24,b.z),q4,s.set(b.foot,0.16,b.foot));pads.setMatrixAt(i,m4);pads.setColorAt(i,new THREE.Color().setHSL(h/360,dark?0.1:0.15,dark?0.24:0.94))});
+  plots.receiveShadow=pads.receiveShadow=true; city.add(plots,pads);
+
+  // towers: stacked slabs around a dark core
+  floorsMesh=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({roughness:.65}),totalFloors);
+  coresMesh=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({roughness:.3,metalness:.1}),towers.length);
+  let fi=0; const base=0.32;
+  towers.forEach((t,ti)=>{
+    for(let f=0;f<t.floors;f++){m4.compose(v.set(t.x,base+f*FH+SLAB/2,t.z),q4,s.set(T,SLAB,T));floorsMesh.setMatrixAt(fi,m4);floorTower[fi++]=ti}
+    m4.compose(v.set(t.x,base+t.h/2,t.z),q4,s.set(T*0.88,t.h,T*0.88));coresMesh.setMatrixAt(ti,m4);
+  });
+  floorsMesh.castShadow=coresMesh.castShadow=floorsMesh.receiveShadow=true;
+  city.add(floorsMesh,coresMesh);
+  paint();
+
+  // labels
+  D.forEach((d,di)=>{
+    const el=document.createElement('button'); el.className='lbl-d'; el.textContent=d.name; el.dir='auto';
+    el.addEventListener('click',()=>focusDistrict(di));
+    const o=new CSS2DObject(el); o.position.set(d._x,0.3,d._z+dD/2+0.2); o.userData.kind='d'; o.userData.di=di; city.add(o); labels.push(o);
+  });
+  buildings.forEach((b,bi)=>{
+    const el=document.createElement('div'); el.className='lbl-b'; el.dir='auto';
+    el.textContent=b.q.title.length>46?b.q.title.slice(0,44)+'…':b.q.title;
+    const o=new CSS2DObject(el); o.position.set(b.x,0.3,b.z+b.foot/2+0.15); o.userData.kind='b'; o.userData.bi=bi; city.add(o); labels.push(o);
+  });
+
+  // sun covers the whole city
+  const R=cityR/2+8;
+  Object.assign(sun.shadow.camera,{left:-R,right:R,top:R,bottom:-R,near:1,far:R*4}); sun.shadow.camera.updateProjectionMatrix();
+  sun.position.set(R*0.8,R*1.6,R*0.6); sun.target.position.set(0,0,0);
+  controls.maxDistance=cityR*2.6;
+
+  renderMap();
+  if(!keepCamera){focus=null;selected=null;hideDetail();overview(true)}
+}
+
+function paint(){
+  if(!floorsMesh) return;
+  const c=new THREE.Color(), dim=new THREE.Color(darkMQ.matches?0x2f343b:0xd6cfc2), white=new THREE.Color(0xffffff), acc=new THREE.Color(0xff7b52);
+  const mix=(ti,src)=>{const t=towers[ti];c.copy(src);if(focus!==null&&t.b!==focus)c.lerp(dim,0.8);if(ti===selected)c.lerp(acc,0.55);else if(ti===hoverT)c.lerp(white,0.35);return c};
+  for(let i=0;i<floorTower.length;i++) floorsMesh.setColorAt(i,mix(floorTower[i],towers[floorTower[i]].color));
+  for(let i=0;i<towers.length;i++) coresMesh.setColorAt(i,mix(i,towers[i].core));
+  floorsMesh.instanceColor.needsUpdate=true; coresMesh.instanceColor.needsUpdate=true;
+}
+
+/* ---------- Camera moves ---------- */
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function flyTo(pos,target,ms=800){
+  if(reduceMotion){camera.position.copy(pos);controls.target.copy(target);return}
+  fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:target,start:performance.now(),ms};
+}
+function overview(instant){
+  const pos=new THREE.Vector3(cityR*0.8,cityR*0.88,cityR*1.05), tgt=new THREE.Vector3(0,0,0);
+  if(instant){camera.position.copy(pos);controls.target.copy(tgt);fly=null}else flyTo(pos,tgt);
+}
+function viewDir(){const d=camera.position.clone().sub(controls.target).normalize();if(d.y<0.5){d.y=0.5;d.normalize()}return d}
+function focusDistrict(di){
+  const d=state.districts[di]; exitFocus(false);
+  const t=new THREE.Vector3(d._x,0,d._z);
+  flyTo(t.clone().add(viewDir().multiplyScalar(Math.max(d._w,d._d)*1.35)),t);
+  closeMenu();
+}
+function focusBuilding(bi,ti=null){
+  const b=buildings[bi]; if(!b) return;
+  focus=bi; selected=ti;
+  const t=new THREE.Vector3(b.x,b.maxH*0.35,b.z);
+  flyTo(t.clone().add(viewDir().multiplyScalar(Math.max(7,b.foot*1.7+b.maxH*0.9))),t);
+  paint(); showDetail(); markMap(); closeMenu();
+}
+function exitFocus(fly=true){
+  focus=null; selected=null; hoverT=null; paint(); hideDetail(); markMap();
+  if(fly) overview(false);
+}
+
+/* ---------- Picking ---------- */
+const ray=new THREE.Raycaster(), ptr=new THREE.Vector2(), tip=$('tip');
+let downAt=null;
+function pick(e){
+  const r=renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ptr,camera);
+  if(!floorsMesh) return null;
+  const hit=ray.intersectObjects([floorsMesh,coresMesh],false)[0];
+  if(!hit) return null;
+  return hit.object===floorsMesh?floorTower[hit.instanceId]:hit.instanceId;
+}
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(e.buttons){tip.style.opacity=0;return}
+  const ti=pick(e);
+  if(ti!==hoverT){hoverT=ti;paint();markRow()}
+  renderer.domElement.style.cursor=ti==null?'grab':'pointer';
+  if(ti==null){tip.style.opacity=0;return}
+  const t=towers[ti], q=buildings[t.b].q;
+  tip.innerHTML=`<span dir="auto">${esc(q.title)}</span><b dir="auto">${esc(t.ans.label)}</b>${t.ans.count} · ${Math.round(t.ans.count/q.responses*100)}%`;
+  tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.style.opacity=1;
+});
+renderer.domElement.addEventListener('pointerleave',()=>{tip.style.opacity=0;if(hoverT!=null){hoverT=null;paint();markRow()}});
+renderer.domElement.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];fly=null});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>5) return;
+  const ti=pick(e); if(ti==null) return;
+  const bi=towers[ti].b;
+  if(focus===bi){selected=ti;paint();markRow()} else focusBuilding(bi,ti);
+});
+controls.addEventListener('start',()=>{fly=null});
+
+/* ---------- Detail panel ---------- */
+const detail=$('detail');
+function showDetail(){
+  const b=buildings[focus], q=b.q, d=state.districts[b.di];
+  $('dDistrict').innerHTML=`<span class="dot" style="background:hsl(${d.hue} 55% 52%)"></span><span dir="auto">${esc(d.name)}</span> · Question ${b.qi+1} of ${d.questions.length}`;
+  $('dTitle').textContent=q.title;
+  $('dMeta').innerHTML=`<span class="tag">${esc(q.type)}</span><span class="tag">${q.responses} answered</span>`+(q.note?`<span class="tag">${esc(q.note)}</span>`:'');
+  const max=Math.max(...q.answers.map(a=>a.count));
+  $('dList').innerHTML=b.towers.map(ti=>{
+    const t=towers[ti], pct=Math.round(t.ans.count/q.responses*100);
+    return `<li><button class="row" data-ti="${ti}" aria-pressed="${ti===selected}"><span class="lab" dir="auto">${esc(t.ans.label)}</span><span class="num">${t.ans.count} · ${pct}%</span><span class="bar"><i style="width:${t.ans.count/max*100}%;background:#${t.color.getHexString()}"></i></span></button></li>`;
+  }).join('');
+  $('dSamples').innerHTML=q.samples?`<h3>Some written answers</h3><ul>${q.samples.map(s=>`<li dir="auto">“${esc(s)}”</li>`).join('')}</ul>`:'';
+  detail.hidden=false;frame();
+}
+function hideDetail(){detail.hidden=true;frame()}
+function markRow(){detail.querySelectorAll('.row').forEach(r=>{const ti=+r.dataset.ti;r.setAttribute('aria-pressed',ti===selected);r.style.background=ti===hoverT&&ti!==selected?'var(--soft)':''})}
+$('dList').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;selected=+r.dataset.ti;paint();markRow()});
+$('dList').addEventListener('pointerover',e=>{const r=e.target.closest('.row');const ti=r?+r.dataset.ti:null;if(ti!==hoverT){hoverT=ti;paint()}});
+$('dList').addEventListener('pointerleave',()=>{hoverT=null;paint()});
+$('backBtn').onclick=()=>exitFocus();
+$('prevB').onclick=()=>focusBuilding((focus-1+buildings.length)%buildings.length);
+$('nextB').onclick=()=>focusBuilding((focus+1)%buildings.length);
+
+/* ---------- Side map ---------- */
+function renderMap(){
+  $('dataName').innerHTML=state.name?`Showing <em dir="auto">${esc(state.name)}</em>`:'';
+  $('sResp').textContent=state.responses; $('sQ').textContent=state.questions.length; $('sD').textContent=state.districts.length;
+  $('perWrap').hidden=state.sectioned||!state.questions.length;
+  let bi=0;
+  $('map').innerHTML=state.districts.map((d,di)=>`<div class="dist"><button class="dist-h" data-di="${di}"><span class="dot" style="background:hsl(${d.hue} 55% 52%)"></span><span dir="auto">${esc(d.name)}</span></button>${d.questions.map(q=>`<button class="qbtn" data-bi="${bi++}" dir="auto">${esc(q.title)}</button>`).join('')}</div>`).join('');
+}
+function markMap(){$('map').querySelectorAll('.qbtn').forEach(b=>b.setAttribute('aria-current',+b.dataset.bi===focus))}
+$('map').addEventListener('click',e=>{
+  const q=e.target.closest('.qbtn'); if(q) return focusBuilding(+q.dataset.bi);
+  const d=e.target.closest('.dist-h'); if(d) focusDistrict(+d.dataset.di);
+});
+
+/* ---------- Loading data ---------- */
+const status=msg=>{$('status').textContent=msg||''};
+function setSource(id){['srcSample','srcFile','srcPaste'].forEach(k=>$(k).setAttribute('aria-pressed',k===id))}
+function loadTable(aoa,name,sectionOf=null){
+  if(!aoa||aoa.length<2){status('I need a header row and at least one response row.');return false}
+  const headers=aoa[0], rows=aoa.slice(1);
+  const qs=analyze(headers,rows,sectionOf);
+  if(!qs.length){status('I did not find any questions with answers in this data.');return false}
+  Object.assign(state,{name,responses:rows.length,questions:qs,sectioned:!!sectionOf});
+  status(''); groupDistricts(); buildCity(false); return true;
+}
+function loadSample(){const s=sampleTable();loadTable([s.headers,...s.rows],'Sample café survey (made-up data)',s.sectionOf);setSource('srcSample')}
+async function loadFile(file){
+  try{
+    let aoa;
+    if(/\.(xlsx|xls)$/i.test(file.name)){
+      if(!window.XLSX){status('The Excel reader did not load. Save the sheet as CSV and try again.');return}
+      const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+      aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+    } else aoa=parseDelimited(await file.text());
+    if(loadTable(aoa,file.name)) setSource('srcFile');
+  }catch(err){status('I could not read this file: '+err.message)}
+}
+$('srcSample').onclick=loadSample;
+$('srcFile').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''};
+$('per').oninput=e=>{state.per=+e.target.value;$('perVal').textContent=state.per;groupDistricts();buildCity(false)};
+
+// paste
+const pasteModal=$('pasteModal'), tableModal=$('tableModal');
+let lastFocus=null;
+function openModal(m){lastFocus=document.activeElement;m.hidden=false;(m.querySelector('textarea')||m.querySelector('[data-close]')).focus()}
+function closeModal(m){m.hidden=true;lastFocus?.focus?.()}
+document.querySelectorAll('.modal').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))closeModal(m)})});
+$('srcPaste').onclick=()=>openModal(pasteModal);
+$('pasteGo').onclick=()=>{const t=$('pasteIn').value.trim();if(!t)return;if(loadTable(parseDelimited(t),'Pasted data')){setSource('srcPaste');closeModal(pasteModal)}};
+
+// table view
+$('tableBtn').onclick=()=>{
+  $('tableBody').innerHTML=state.districts.map(d=>`<h3 style="margin:0 0 10px;font-size:15px" dir="auto">${esc(d.name)}</h3>`+d.questions.map(q=>`<section class="tq"><h3 dir="auto">${esc(q.title)}</h3><p>${esc(q.type)} · ${q.responses} answered${q.note?' · '+esc(q.note):''}</p><table><thead><tr><th>Answer</th><th style="text-align:right">Count</th><th style="text-align:right">Share</th></tr></thead><tbody>${q.answers.map(a=>`<tr><td dir="auto">${esc(a.label)}</td><td class="n">${a.count}</td><td class="n">${Math.round(a.count/q.responses*100)}%</td></tr>`).join('')}</tbody></table></section>`).join('')).join('');
+  openModal(tableModal);
+};
+$('overviewBtn').onclick=()=>exitFocus();
+
+// drag and drop
+const drop=$('drop'); let dragN=0;
+addEventListener('dragenter',e=>{e.preventDefault();dragN++;drop.classList.add('on')});
+addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;drop.classList.remove('on')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dragN=0;drop.classList.remove('on');const f=e.dataTransfer.files[0];if(f)loadFile(f)});
+
+// keyboard and mobile menu
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  const open=[...document.querySelectorAll('.modal')].find(m=>!m.hidden);
+  if(open) closeModal(open); else if(focus!==null) exitFocus();
+});
+const side=$('side'), menuBtn=$('menuBtn');
+menuBtn.onclick=()=>{const o=side.classList.toggle('open');menuBtn.setAttribute('aria-expanded',o)};
+function closeMenu(){side.classList.remove('open');menuBtn.setAttribute('aria-expanded','false')}
+if(matchMedia('(pointer: coarse)').matches) $('hint').textContent='One finger to orbit · Pinch to zoom · Tap a building';
+darkMQ.addEventListener('change',()=>{const f=focus,s=selected;buildCity(true);focus=f;selected=s;paint()});
+
+/* ---------- Loop ---------- */
+const tmp=new THREE.Vector3();
+function loop(now){
+  requestAnimationFrame(loop);
+  if(fly){const k=Math.min(1,(now-fly.start)/fly.ms),e=ease(k);camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null}
+  controls.update();
+  const camD=camera.position.distanceTo(controls.target);
+  for(const l of labels){
+    if(l.userData.kind==='d'){l.visible=focus===null||buildings[focus].di===l.userData.di;continue}
+    const b=buildings[l.userData.bi];
+    const near=camera.position.distanceTo(tmp.set(b.x,0,b.z))<Math.max(26,cityR*0.35);
+    l.visible=focus===null?(near&&camD<cityR*0.9):l.userData.bi===focus;
+  }
+  renderer.render(scene,camera); labelRenderer.render(scene,camera);
+}
+loadSample();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
