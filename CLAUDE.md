@@ -5,6 +5,7 @@
 1. `docs/PLAN.md` — scope, architecture, milestones, acceptance criteria. It is the source of truth.
 2. `CHANGELOG.md` — what shipped.
 3. `docs/decisions/` — architecture decisions (ADRs). Do not go against an ADR without a new ADR.
+4. `docs/research/` and `docs/business/` — inputs, owner notes, and business context. Read when a task needs them.
 
 ## Current state
 

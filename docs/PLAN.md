@@ -5,7 +5,7 @@
 | Status | Draft 1, for review by the product owner |
 | Date | 2026-12-11 |
 | Current version | v0.0.1 (single-file prototype in `prototype/v0.0.1/`) |
-| Inputs | v0.0.1 prototype, `docs/research/blueprint-2026-12-11.md`, owner notes from 2026-12-11 |
+| Inputs | v0.0.1 prototype, `docs/research/blueprint-2026-12-11.md`, `docs/research/owner-notes-2026-12-11.md`, `docs/research/prototype-session-2026-12-11.md` |
 
 This document is the single source of truth for scope, architecture, and order of work. Change it before you change direction in code. Each open decision has an ID (for example `Q3`). Answer the IDs in section 14 to move a decision to "Decided".
 
@@ -95,6 +95,7 @@ form-city/
 └── docs/
     ├── PLAN.md              This file
     ├── decisions/           ADRs: one file per architecture decision
+    ├── business/            Positioning, audience, pricing, growth (index)
     └── research/            Inputs and interview notes
 ```
 
@@ -531,7 +532,7 @@ Answer each item. Then this plan moves to Draft 2.
 | --- | --- | --- |
 | Q1 | Do you accept the archetype mapping in 6.2 (family = question kind, tier = size)? | Yes |
 | Q2 | How many focused hours per week can you give Form City? | 8 h |
-| Q3 | Repo visibility: private until v0.4, then public? | Private, then public |
+| Q3 | Repo visibility: private until v0.4, then public? | **Decided 2026-12-11:** public from the start |
 | Q4 | Do vehicles carry data, or are they decoration only? | Decoration |
 | Q5 | At night, do lit windows show share of answers? | Yes |
 | Q6 | Is the game a separate product mode, or features inside the explorer? | Features inside the explorer |

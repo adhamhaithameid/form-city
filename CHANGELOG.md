@@ -2,6 +2,17 @@
 
 All important changes to this project are in this file. Versions follow `0.MILESTONE.PATCH` until v1.0.
 
+## [Unreleased]
+
+### Added
+
+- Owner notes, prototype session notes, and a business overview in `docs/`.
+- `AGENTS.md` that points all agents to `CLAUDE.md`.
+
+### Changed
+
+- `docs/PLAN.md`: `Q3` is decided. The repository is public from the start.
+
 ## [0.0.1] — 2026-12-11
 
 ### Added

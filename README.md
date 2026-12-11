@@ -17,9 +17,17 @@ The prototype can:
 - Orbit, pan, and zoom. Click a building to enter it and see exact counts.
 - Show all results as tables.
 
-## Plan
+## Documents
 
-Read [`docs/PLAN.md`](docs/PLAN.md) for the product plan, architecture, and milestones.
+| File | Content |
+| --- | --- |
+| [`docs/PLAN.md`](docs/PLAN.md) | Product plan, architecture, milestones, open decisions |
+| [`docs/business/README.md`](docs/business/README.md) | Positioning, audience, competitors, pricing, growth |
+| [`docs/research/blueprint-2026-12-11.md`](docs/research/blueprint-2026-12-11.md) | Full product, system design, and business blueprint |
+| [`docs/research/owner-notes-2026-12-11.md`](docs/research/owner-notes-2026-12-11.md) | Owner requests and where the plan covers them |
+| [`docs/research/prototype-session-2026-12-11.md`](docs/research/prototype-session-2026-12-11.md) | How v0.0.1 was built and tested |
+| [`CHANGELOG.md`](CHANGELOG.md) | Released versions |
+| [`CLAUDE.md`](CLAUDE.md) | Rules for AI agents in this repository |
 
 ## License
 
