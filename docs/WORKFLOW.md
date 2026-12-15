@@ -8,7 +8,7 @@ How work moves from idea to release in Form City. `CLAUDE.md` holds the rules. `
 2. **Branch.** One task, one branch: `feat/<id>-short-name`. Use `fix/`, `docs/`, `chore/` when they fit.
 3. **Test first.** Write one failing test in `packages/`. Make it pass. Use skill `tdd`.
 4. **Check the map.** Before you change a module, run `graphify query "<question>"`. After the change, run `scripts/tools.sh index`.
-5. **Verify.** Run `pnpm test && pnpm lint && pnpm typecheck && pnpm build`. These commands exist after Milestone 0, task `fc-axl.1`.
+5. **Verify.** Run `pnpm test && pnpm lint && pnpm typecheck && pnpm build`. `pnpm test:e2e` (in `apps/web`) runs the browser smoke test.
 6. **Review.** Use skill `code-review` on the diff. Fix findings.
 7. **Land.** Open a pull request with the template. Update `CHANGELOG.md`. Run `bd close <id>`.
 8. **End of milestone.** Tag `v0.N.0`. Mark the milestone done in `docs/PLAN.md`. Close the epic.

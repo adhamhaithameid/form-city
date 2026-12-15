@@ -5,13 +5,14 @@
 1. `docs/PLAN.md` — scope, architecture, milestones, acceptance criteria. It is the source of truth.
 2. `CHANGELOG.md` — what shipped.
 3. `docs/decisions/` — architecture decisions (ADRs). Do not go against an ADR without a new ADR.
-4. `docs/WORKFLOW.md` — the daily loop and the three agent tools (beads, Floorplan, graphify).
-5. `docs/research/` and `docs/business/` — inputs, owner notes, and business context. Read when a task needs them.
+4. `docs/ROADMAP.md` — order of work and what needs the owner.
+5. `docs/WORKFLOW.md` — the daily loop and the three agent tools (beads, Floorplan, graphify).
+6. `docs/research/` and `docs/business/` — inputs, owner notes, and business context. Read when a task needs them.
 
 ## Current state
 
 - Version: v0.0.1 (prototype only, in `prototype/v0.0.1/index.html`).
-- Next work: Milestone 0 in `docs/PLAN.md` section 12.1. Run `bd ready` for the task list.
+- In progress: Milestone 0 in `docs/PLAN.md` section 12.1. Scaffold, tooling, fixtures, and ADR-0001 to 0003 are written. Run `bd ready` for the task list.
 - Do not start a milestone before the one before it meets its acceptance criteria.
 
 ## Rules
@@ -26,7 +27,7 @@
 
 ## Workflow
 
-- Package manager: `pnpm`. Commands: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`.
+- Package manager: `pnpm`. Commands: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test:e2e`.
 - One feature per branch and pull request. Small pull requests.
 - Agents commit or push only when the owner asks. No tool may commit for you (`bd init` did once; its hooks are off).
 - Commit messages: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).

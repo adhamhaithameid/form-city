@@ -17,6 +17,10 @@ The prototype can:
 - Orbit, pan, and zoom. Click a building to enter it and see exact counts.
 - Show all results as tables.
 
+## Develop
+
+Needs Node 22 and pnpm. Run `pnpm install`, then `pnpm dev`. Other commands: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`. See `docs/WORKFLOW.md`.
+
 ## Documents
 
 | File | Content |
@@ -26,6 +30,7 @@ The prototype can:
 | [`docs/research/blueprint-2026-12-11.md`](docs/research/blueprint-2026-12-11.md) | Full product, system design, and business blueprint |
 | [`docs/research/owner-notes-2026-12-11.md`](docs/research/owner-notes-2026-12-11.md) | Owner requests and where the plan covers them |
 | [`docs/research/prototype-session-2026-12-11.md`](docs/research/prototype-session-2026-12-11.md) | How v0.0.1 was built and tested |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Order of work, critical path, what needs the owner |
 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | Daily loop, agent tools, machine setup |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records |
 | [`CHANGELOG.md`](CHANGELOG.md) | Released versions |

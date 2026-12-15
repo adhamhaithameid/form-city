@@ -1,0 +1,57 @@
+# ADR-0002: Stack and versions
+
+| Field | Value |
+| --- | --- |
+| Status | Accepted |
+| Date | 2026-12-15 |
+
+## Context
+
+`docs/PLAN.md` section 3.3 names the stack. It asks us to pin each dependency to its latest stable version on setup day. This file records the versions.
+
+## Decision
+
+Monorepo with `pnpm` workspaces. TypeScript `strict` everywhere. Versions below are the resolved versions in `pnpm-lock.yaml` on 2026-12-15.
+
+| Area | Package | Version |
+| --- | --- | --- |
+| Package manager | pnpm | 12.15.0 |
+| Runtime (dev and CI) | Node.js | 22 |
+| Language | typescript | 6.0.3 |
+| App | svelte | 5.61.0 |
+| App | @sveltejs/kit | 3.5.3 |
+| App | @sveltejs/adapter-static | 4.0.1 |
+| App | @sveltejs/vite-plugin-svelte | 7.3.3 |
+| Build | vite | 8.4.3 |
+| Styles | tailwindcss, @tailwindcss/vite | 4.3.5 |
+| 3D | three | 0.187.0 |
+| 3D | @threlte/core | 8.7.0 |
+| Unit tests | vitest | 5.1.2 |
+| E2E tests | @playwright/test | 1.66.0 |
+| Lint | eslint | 10.17.0 |
+| Lint | typescript-eslint | 8.75.0 |
+| Lint | eslint-plugin-svelte, @eslint/js, globals | 3.24.1, 10.0.1, 17.15.0 |
+| Types | @types/three, @types/node | 0.187.0, 22 |
+| Svelte check | svelte-check | 4.8.0 |
+
+Choices that depart from "latest":
+
+- **typescript-eslint 8.75.0, not 8.76.0.** pnpm blocks packages younger than its release-age gate. 8.76.0 was 1 day old at install. Do not add the package to `minimumReleaseAgeExclude`. Raise the pin when 8.76.0 passes the gate.
+- **TypeScript 6.0.3, not 7.0.2.** The SvelteKit scaffolder pins TypeScript 6 for `svelte-check` and `typescript-eslint`. Move to 7 when both support it.
+
+Added later, when a ticket needs them: `@threlte/extras`, `bits-ui`, `idb`, `papaparse`, `xlsx`, `@sentry/*`, `posthog-js`.
+
+Rules that tooling enforces (ESLint):
+
+- `packages/core` and `packages/city` cannot import `three`, `@threlte/*`, Svelte, or use `window` and `document`.
+- `packages/city` cannot use `Math.random()`.
+
+## Consequences
+
+- A static adapter serves milestones 1 to 4. Milestone 5 adds a Worker (ADR-0003).
+- Library docs may differ from our training data. Read current docs before use.
+- Dependabot (ticket `fc-axl.10`) keeps the versions current. Update this table in the pull request that changes a major version.
+
+## Rollback
+
+Revert the lockfile and `package.json` files to the previous commit.
