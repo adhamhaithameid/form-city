@@ -1,6 +1,6 @@
 import { parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
-import { MAX_BYTES, analyze, loadText } from './wizard';
+import { MAX_BYTES, analyze, gridToTable, loadText } from './wizard';
 
 const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3';
 
@@ -48,5 +48,21 @@ describe('analyze', () => {
 
   test('same input gives the same city', () => {
     expect(JSON.stringify(analyze(table, { name: 'T', source: 'csv' }).city)).toBe(JSON.stringify(analyze(table, { name: 'T', source: 'csv' }).city));
+  });
+});
+
+describe('gridToTable', () => {
+  test('trims the header, pads short rows, and drops blank rows', () => {
+    const r = gridToTable([[' Name ', 'Drink', 'Rating'], ['Ada', 'tea'], ['', ' ', ''], ['Bo', 'latte', '4']]);
+    expect(r.ok && r.table).toEqual({ header: ['Name', 'Drink', 'Rating'], rows: [['Ada', 'tea', ''], ['Bo', 'latte', '4']] });
+  });
+
+  test.each([
+    ['an empty sheet', [[], ['', '']]],
+    ['one column', [['a'], ['1']]],
+    ['a header only', [['a', 'b']]]
+  ])('%s gives a readable error', (_n, grid) => {
+    const r = gridToTable(grid);
+    expect(!r.ok && r.error.length).toBeGreaterThan(10);
   });
 });

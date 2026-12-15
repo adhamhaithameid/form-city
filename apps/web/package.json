@@ -30,10 +30,11 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@threlte/core": "^8.7.0",
-    "three": "^0.187.0",
-    "@threlte/extras": "9.23.0",
+    "@form-city/city": "workspace:*",
     "@form-city/core": "workspace:*",
-    "@form-city/city": "workspace:*"
+    "@threlte/core": "^8.7.0",
+    "@threlte/extras": "9.23.0",
+    "three": "^0.187.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

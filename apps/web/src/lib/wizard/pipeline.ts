@@ -1,6 +1,6 @@
 import type { RawTable } from '@form-city/core';
 import type { Request, Response } from './pipeline.worker';
-import type { AnalyzeOptions, LoadResult, Project } from './wizard';
+import type { AnalyzeOptions, LoadResult, Project, XlsxResult } from './wizard';
 
 /** Parse and analyze in a Web Worker, so a 10,000-row file never blocks the page. */
 type Call = Request extends infer R ? (R extends { id: number } ? Omit<R, 'id'> : never) : never; // Omit on the union would drop its variants
@@ -21,15 +21,17 @@ export function createPipeline() {
     pending.clear();
   });
 
-  const call = <T>(msg: Call) =>
+  const call = <T>(msg: Call, transfer: Transferable[] = []) =>
     new Promise<T>((resolve, reject) => {
       const id = nextId++;
       pending.set(id, { resolve: resolve as (v: never) => void, reject });
-      worker.postMessage({ ...msg, id });
+      worker.postMessage({ ...msg, id }, transfer);
     });
 
   return {
     load: (text: string) => call<LoadResult>({ type: 'load', text }),
+    /** The buffer moves to the worker. Pass a copy (`buffer.slice(0)`) to read the same file again. */
+    loadXlsx: (buffer: ArrayBuffer, sheet?: string) => call<XlsxResult>({ type: 'loadXlsx', buffer, sheet }, [buffer]),
     analyze: (table: RawTable, opts: AnalyzeOptions) => call<Project>({ type: 'analyze', table, opts }),
     terminate: () => worker.terminate()
   };
