@@ -50,6 +50,17 @@ export interface OptionAggregate {
   hiddenReason?: 'small' | 'complement';
 }
 
+/** A group of text answers. Raw words: never published (see buildSnapshot). */
+export interface ThemeAggregate {
+  id: string;
+  label: string;
+  /** Answers that contain it. */
+  count: number;
+  /** count / answered, rounded to 4 places. */
+  share: number;
+  source: 'keywords';
+}
+
 export interface QuestionAggregate {
   questionId: string;
   /** Non-empty cells. */
@@ -57,6 +68,8 @@ export interface QuestionAggregate {
   /** Empty for text and date questions. */
   options: OptionAggregate[];
   stats?: { mean: number; median: number; min: number; max: number };
+  /** Text questions only. Keyword counts in v1. */
+  themes?: ThemeAggregate[];
 }
 
 export interface Aggregates {

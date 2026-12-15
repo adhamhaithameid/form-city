@@ -12,8 +12,10 @@ export type {
   QuestionKind,
   RawTable,
   Section,
-  SourceKind
+  SourceKind,
+  ThemeAggregate
 } from './types';
+export { keywordThemes } from './keywords';
 export { detectPersonalColumns } from './personal';
 export type { PersonalColumn, PersonalKind } from './personal';
 export { SMALL_GROUP_K, applySmallGroupRule } from './smallgroup';
