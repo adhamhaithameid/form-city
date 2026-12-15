@@ -1,4 +1,5 @@
 import { columnCells } from './dataset';
+import { keywordThemes } from './keywords';
 import { answerKey, hash, round4, splitMulti, toNumber } from './text';
 import type { Aggregates, Dataset, OptionAggregate, Question, QuestionAggregate, RawTable } from './types';
 import { SCHEMA_VERSION } from './types';
@@ -79,7 +80,8 @@ function aggregateQuestion(q: Question, table: RawTable, topN: number): Question
     return { ...base, options: counts.map((c, i) => option(`b${i}`, labelAt(i), c, answered)), stats: st };
   }
 
-  return { ...base, options: [] }; // text and date: counts only until themes (M6) and timeline (M8)
+  if (q.kind === 'text') return { ...base, options: [], themes: keywordThemes(rawCells.filter(Boolean)) };
+  return { ...base, options: [] }; // date: counts only until the timeline (M8)
 }
 
 /** Counts, shares, and stats for every question. `topN` keeps the most common answers; the rest become "Other". */

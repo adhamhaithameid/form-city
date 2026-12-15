@@ -90,7 +90,7 @@ export function buildSnapshot(input: SnapshotInput, options: SnapshotOptions = {
       }
       let n = 0;
       const opts: OptionAggregate[] = q.options.map((o) => (o.hidden ? { ...o, id: `hidden${n++}`, label: o.hiddenReason === 'complement' ? COMPLEMENT_LABEL : HIDDEN_LABEL } : o));
-      return { ...q, options: opts };
+      return { questionId: q.questionId, answered: q.answered, options: opts, ...(q.stats ? { stats: q.stats } : {}) }; // themes are raw words: never published
     });
 
   const sections: Section[] = input.dataset.sections
