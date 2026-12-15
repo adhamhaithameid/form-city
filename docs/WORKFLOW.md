@@ -1,0 +1,63 @@
+# Workflow
+
+How work moves from idea to release in Form City. `CLAUDE.md` holds the rules. `docs/PLAN.md` holds the scope.
+
+## Daily loop
+
+1. **Pick.** Run `bd ready`. Take the top item. Run `bd update <id> --claim`.
+2. **Branch.** One task, one branch: `feat/<id>-short-name`. Use `fix/`, `docs/`, `chore/` when they fit.
+3. **Test first.** Write one failing test in `packages/`. Make it pass. Use skill `tdd`.
+4. **Check the map.** Before you change a module, run `graphify query "<question>"`. After the change, run `scripts/tools.sh index`.
+5. **Verify.** Run `pnpm test && pnpm lint && pnpm typecheck && pnpm build`. `pnpm test:e2e` (in `apps/web`) runs the browser smoke test.
+6. **Review.** Use skill `code-review` on the diff. Fix findings.
+7. **Land.** Open a pull request with the template. Update `CHANGELOG.md`. Run `bd close <id>`.
+8. **End of milestone.** Tag `v0.N.0`. Mark the milestone done in `docs/PLAN.md`. Close the epic.
+
+A large or unclear task: use skill `grilling` first. Found a new task while you work: run `bd create "<title>" --deps discovered-from:<id>`.
+
+## Tools
+
+| Tool | Job | Command | In git? |
+| --- | --- | --- | --- |
+| [beads](https://github.com/gastownhall/beads) (`bd`) | Task list with blocking links | `bd ready`, `bd show`, `bd close` | Config only. Issues live in a local Dolt database. |
+| [Floorplan](https://github.com/haydenschmitty/floorplan) | Interactive map of the app, health check, recent work | Ask "Make me a floorplan of this app" | No. `floorplan/` is ignored. |
+| [graphify](https://pypi.org/project/graphifyy/) | Code index for fast agent queries | `graphify query "<question>"` | No. `graphify-out/` is ignored. |
+
+`scripts/tools.sh` wraps them: `index` rebuilds the code index, `tasks` lists ready work, `doctor` checks all tools.
+
+### Use each tool at the right time
+
+- **Starting a session:** the hook runs `bd prime`. Read the task list. Do not re-plan finished work.
+- **Understanding code:** `graphify query`, then `graphify explain "<name>"`. Read files only after that.
+- **Explaining the app to a person:** ask for a floorplan. Use it for onboarding, demos, and "what breaks if I change this?"
+- **Before a release:** run the Floorplan health check. Fix important issues.
+
+## Set up a new machine
+
+```sh
+brew install beads                                   # provides bd
+uv tool install graphifyy                            # provides graphify
+claude plugin marketplace add haydenschmitty/floorplan
+claude plugin install floorplan@floorplan
+bd init --prefix fc --skip-hooks --skip-agents       # first time only
+scripts/tools.sh index && scripts/tools.sh doctor
+```
+
+The project `.claude/settings.json` enables Floorplan for this repository only and registers the hooks.
+
+## Beads notes
+
+- Issue IDs look like `fc-axl` (epic) and `fc-axl.1` (child task). Milestone epics block each other in plan order.
+- Issues are **not** in git. They sync only when the owner runs `bd dolt push` to the git remote (ref `refs/dolt/data`). Until then they exist on one machine.
+- Do not run `bd init` again without `--skip-hooks --skip-agents`. Without them it installs git hooks and commits to git.
+- `bd setup claude --project` is already applied. Do not run it again: it re-adds a long block to `CLAUDE.md`.
+
+## Files this workflow adds
+
+| Path | Purpose |
+| --- | --- |
+| `.beads/` | Beads config. Database files are ignored. |
+| `.claude/settings.json` | Floorplan on, session and search hooks. |
+| `scripts/tools.sh` | One entry point for the tools. |
+| `.github/pull_request_template.md` | Pull request checklist. |
+| `.editorconfig` | Same whitespace rules in every editor. |

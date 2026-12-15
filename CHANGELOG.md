@@ -8,6 +8,11 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 - Owner notes, prototype session notes, and a business overview in `docs/`.
 - `AGENTS.md` that points all agents to `CLAUDE.md`.
+- Agent tooling: beads task list (seeded from `docs/PLAN.md` section 12), Floorplan map, graphify code index. See `docs/WORKFLOW.md` and ADR-0004.
+- `docs/ROADMAP.md`: order of work to v0.8.0. Beads holds 138 issues: milestone epics, tickets, the validation gate, and the Q1–Q10 decisions.
+- Monorepo scaffold: `apps/web` (SvelteKit, Tailwind, Threlte empty canvas), `packages/core`, `packages/city` (seeded `mulberry32` RNG). Lint rules enforce the pure-package and no-`Math.random()` rules.
+- CI workflow (lint, typecheck, test, build, E2E), Playwright smoke test, synthetic fixtures with a generator, ADR-0001 to ADR-0003.
+- `scripts/tools.sh`, pull request template, and `.editorconfig`.
 
 ### Changed
 
