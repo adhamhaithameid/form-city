@@ -11,9 +11,10 @@
 
 ## Current state
 
-- Version: v0.0.1 (prototype only, in `prototype/v0.0.1/index.html`).
-- In progress: Milestone 0 in `docs/PLAN.md` section 12.1. Scaffold, tooling, fixtures, and ADR-0001 to 0003 are written. Run `bd ready` for the task list.
-- Do not start a milestone before the one before it meets its acceptance criteria.
+- Version: v0.0.1 tag. No release since. `main` holds M0 foundations, the M1 data core (`packages/core`), the M2 city engine (`packages/city`), and a first 3D scene (`apps/web`).
+- Not done: M0 Figma tokens, license, branch protection, deploy. M1 XLSX import and Worker. Most of M2 (explorer, wizard, UI, persistence). Run `bd ready` for the task list.
+- The owner approved starting M1 and M2 before the M0 release. Releases still go in order: v0.1.0, then v0.2.0, then v0.3.0.
+- Otherwise, do not start a milestone before the one before it meets its acceptance criteria.
 
 ## Rules
 
