@@ -1,6 +1,6 @@
 import type { CitySpec } from '@form-city/city';
 import { describe, expect, test } from 'vitest';
-import { FLOOR_H, LOT, PARTS, boxesOf, focusFrame, frame, hslToHex, segments } from './boxes';
+import { FLOOR_H, LOT, PARTS, boxesOf, hslToHex, segments } from './boxes';
 import { STYLES } from './styles';
 
 const city = (units: number[][], archetype = 'residential.apartment', kind: 'single' | 'text' = 'single'): CitySpec => ({
@@ -146,12 +146,4 @@ describe('selection, color, and camera', () => {
     expect(hslToHex(0, 0, 100)).toBe('#ffffff');
   });
 
-  test('frame and focus: city, district, and building', () => {
-    const c = city([[1], [2]]);
-    expect(frame(c)).toEqual({ target: [22.5, 0, 2.5], radius: 27 });
-    expect(frame({ ...c, bounds: { w: 0, d: 0 } }).radius).toBe(16);
-    expect(focusFrame(c, {})).toEqual(frame(c));
-    expect(focusFrame(c, { districtId: 's1' }).target).toEqual([10, 0, 2.5]);
-    expect(focusFrame(c, { districtId: 's1', questionId: 'q1' })).toEqual({ target: [LOT * 1.5, 3, LOT / 2], radius: LOT * 3 });
-  });
 });

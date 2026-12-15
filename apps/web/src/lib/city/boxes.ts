@@ -120,19 +120,3 @@ export function boxesOf(city: CitySpec, sel: Selection = {}): Box[] {
     return boxes;
   });
 }
-
-/** Camera target and distance that frame the whole city. */
-export function frame(city: CitySpec): { target: [number, number, number]; radius: number } {
-  const w = city.bounds.w * LOT;
-  const d = city.bounds.d * LOT;
-  return { target: [w / 2, 0, d / 2], radius: Math.max(w * 0.6, d * 0.8, 16) };
-}
-
-/** Camera goal for a selection: the whole city, one district, or one building. */
-export function focusFrame(city: CitySpec, sel: Selection): { target: [number, number, number]; radius: number } {
-  const building = city.buildings.find((b) => b.questionId === sel.questionId);
-  if (building) return { target: [(building.x + 0.5) * LOT, 3, (building.z + 0.5) * LOT], radius: LOT * 3 };
-  const district = city.districts.find((d) => d.id === sel.districtId);
-  if (district) return { target: [(district.x + district.w / 2) * LOT, 0, (district.d / 2) * LOT], radius: Math.max(district.w, district.d) * LOT * 0.9 };
-  return frame(city);
-}
