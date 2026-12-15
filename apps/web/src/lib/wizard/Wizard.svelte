@@ -1,0 +1,130 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import type { QuestionKind, RawTable, SourceKind } from '@form-city/core';
+  import { sampleProject } from '../sample';
+  import { KINDS, analyze, loadText, type Project } from './wizard';
+
+  let { onclose, onbuilt }: { onclose: () => void; onbuilt: (p: Project) => void } = $props();
+
+  let dialog: HTMLDialogElement;
+  let step = $state<1 | 2 | 3>(1);
+  let mode = $state<'file' | 'paste'>('file');
+  let pasted = $state('');
+  let file = $state<File | null>(null);
+  let error = $state('');
+  let table = $state<RawTable | null>(null);
+  let name = $state('');
+  let source = $state<SourceKind>('csv');
+  let overrides = $state<Record<number, QuestionKind>>({});
+  let sectionSize = $state(4);
+  const steps = ['Source', 'Review columns', 'Build'];
+
+  onMount(() => dialog.showModal());
+
+  // Recomputed on every fix. Nothing is parsed again.
+  const preview = $derived(table ? analyze(table, { name, source, overrides, sectionSize }) : null);
+
+  async function next() {
+    error = '';
+    const text = mode === 'paste' ? pasted : ((await file?.text()) ?? '');
+    if (!text.trim()) {
+      error = mode === 'paste' ? 'Paste your cells first.' : 'Choose a CSV file first.';
+      return;
+    }
+    const result = loadText(text);
+    if (!result.ok) {
+      error = result.error;
+      return;
+    }
+    table = result.table;
+    name = mode === 'paste' ? 'Pasted data' : (file?.name ?? 'Imported data');
+    source = mode === 'paste' ? 'paste' : 'csv';
+    overrides = {};
+    step = 2;
+  }
+
+  const useSample = () => onbuilt(sampleProject());
+  const sample = (columnIndex: number, n = 3) =>
+    table ? table.rows.map((r) => r[columnIndex] ?? '').filter(Boolean).slice(0, n) : [];
+</script>
+
+<dialog bind:this={dialog} {onclose} aria-labelledby="wizard-title" class="m-auto w-[min(42rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-slate-900/50" data-testid="wizard">
+  <div class="flex max-h-[85vh] flex-col text-sm text-slate-800">
+    <header class="border-b border-slate-200 p-4">
+      <h2 id="wizard-title" class="text-base font-semibold">Build your city</h2>
+      <ol class="mt-2 flex gap-4 text-xs text-slate-500">
+        {#each steps as label, i (label)}
+          <li aria-current={step === i + 1 ? 'step' : undefined} class={step === i + 1 ? 'font-semibold text-slate-900' : ''}>{i + 1}. {label}</li>
+        {/each}
+      </ol>
+    </header>
+
+    <div class="overflow-y-auto p-4">
+      {#if step === 1}
+        <fieldset class="flex gap-4">
+          <legend class="sr-only">Where is your data?</legend>
+          <label><input type="radio" bind:group={mode} value="file" /> CSV file</label>
+          <label><input type="radio" bind:group={mode} value="paste" /> Paste cells</label>
+        </fieldset>
+        {#if mode === 'file'}
+          <label class="mt-3 block">
+            <span class="block text-slate-600">CSV or TSV exported from Google Forms, Sheets, or Excel</span>
+            <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="mt-1 block w-full" data-testid="file" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} />
+          </label>
+        {:else}
+          <label class="mt-3 block">
+            <span class="block text-slate-600">Copy a table from a spreadsheet, including the header row</span>
+            <textarea bind:value={pasted} rows="8" class="mt-1 block w-full rounded border border-slate-300 p-2 font-mono text-xs" data-testid="paste"></textarea>
+          </label>
+        {/if}
+        <p class="mt-3 text-xs text-slate-500">Your file stays on this device. Nothing is uploaded.</p>
+      {:else if step === 2 && table && preview}
+        <p class="text-slate-600">{table.rows.length} responses. Check the type of each question. Change it if the guess is wrong.</p>
+        <label class="mt-3 flex items-center gap-2">Questions per district
+          <input type="number" min="1" max="20" bind:value={sectionSize} class="w-16 rounded border border-slate-300 px-1" />
+        </label>
+        {#if preview.dataset.questions.length === 0}
+          <p class="mt-3 rounded bg-amber-50 p-2 text-amber-900" role="alert">No question has any answers. Check the file.</p>
+        {/if}
+        <table class="mt-3 w-full text-left" data-testid="columns">
+          <thead class="text-xs text-slate-500"><tr><th class="py-1">Question</th><th>Type</th><th>First answers</th></tr></thead>
+          <tbody>
+            {#each preview.dataset.questions as q (q.id)}
+              <tr class="border-t border-slate-100 align-top">
+                <td class="py-1 pr-2" dir="auto">{q.title}</td>
+                <td class="pr-2">
+                  <select aria-label={`Type of ${q.title}`} class="rounded border border-slate-300" value={q.kind} onchange={(e) => (overrides = { ...overrides, [q.columnIndex]: e.currentTarget.value as QuestionKind })}>
+                    {#each KINDS as k (k)}<option value={k}>{k}{k === q.kind && q.kindSource === 'detected' ? ' (guess)' : ''}</option>{/each}
+                  </select>
+                </td>
+                <td class="text-xs text-slate-500" dir="auto">{sample(q.columnIndex).join(' · ')}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {:else if preview}
+        <p>This will build <strong>{preview.city.buildings.length} buildings</strong> in <strong>{preview.city.districts.length} districts</strong> from <strong>{preview.dataset.responseCount} responses</strong>.</p>
+        <p class="mt-2 text-slate-600">{preview.city.legend.text}</p>
+      {/if}
+
+      {#if error}<p class="mt-3 rounded bg-red-50 p-2 text-red-800" role="alert" data-testid="wizard-error">{error}</p>{/if}
+    </div>
+
+    <footer class="flex items-center justify-between gap-2 border-t border-slate-200 p-4">
+      <div class="flex gap-2">
+        {#if step === 1}<button type="button" class="text-sky-800 underline" onclick={useSample}>Use the sample</button>{/if}
+        {#if step > 1}<button type="button" class="rounded px-3 py-1.5 hover:bg-slate-100" onclick={() => (step = (step - 1) as 1 | 2)}>Back</button>{/if}
+      </div>
+      <div class="flex gap-2">
+        <button type="button" class="rounded px-3 py-1.5 hover:bg-slate-100" onclick={() => dialog.close()}>Cancel</button>
+        {#if step === 1}
+          <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white" data-testid="next" onclick={next}>Next</button>
+        {:else if step === 2}
+          <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white disabled:opacity-40" data-testid="next" disabled={!preview || preview.dataset.questions.length === 0} onclick={() => (step = 3)}>Next</button>
+        {:else if preview}
+          <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white" data-testid="build" onclick={() => onbuilt(preview)}>Build my city</button>
+        {/if}
+      </div>
+    </footer>
+  </div>
+</dialog>

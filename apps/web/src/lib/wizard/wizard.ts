@@ -1,0 +1,59 @@
+import { aggregate, buildDataset, parseTable } from '@form-city/core';
+import type { Aggregates, Dataset, QuestionKind, RawTable, SourceKind } from '@form-city/core';
+import { generateCity, type CitySpec } from '@form-city/city';
+
+/** Browser limit from PLAN 7.4: 10,000 rows are about 1 MB, so 10 MB leaves room. */
+export const MAX_BYTES = 10 * 1024 * 1024;
+export const KINDS: QuestionKind[] = ['single', 'multi', 'scale', 'number', 'text', 'date'];
+
+export type LoadResult = { ok: true; table: RawTable } | { ok: false; error: string };
+
+/** Parse text from a file or from pasted cells. Never throws: the wizard shows the error. */
+export function loadText(text: string): LoadResult {
+  if (text.length > MAX_BYTES) return { ok: false, error: 'This file is larger than 10 MB. Export fewer columns or rows.' };
+  try {
+    const table = parseTable(text);
+    if (table.header.length < 2) return { ok: false, error: 'Found only one column. Check that the first row holds the question titles.' };
+    if (table.rows.length === 0) return { ok: false, error: 'Found a header row but no responses.' };
+    return { ok: true, table };
+  } catch {
+    return { ok: false, error: 'No header row found. The first row must hold the question titles.' };
+  }
+}
+
+export interface Project {
+  name: string;
+  source: SourceKind;
+  table: RawTable;
+  dataset: Dataset;
+  aggregates: Aggregates;
+  city: CitySpec;
+  overrides: Record<number, QuestionKind>;
+  sectionSize: number;
+}
+
+export interface AnalyzeOptions {
+  name: string;
+  source: SourceKind;
+  overrides?: Record<number, QuestionKind>;
+  sectionSize?: number;
+  seed?: number;
+}
+
+/** RawTable in, a whole project out. Re-run it after every user fix; nothing is parsed again. */
+export function analyze(table: RawTable, opts: AnalyzeOptions): Project {
+  const overrides = opts.overrides ?? {};
+  const sectionSize = opts.sectionSize ?? 4;
+  const dataset = buildDataset(table, { name: opts.name, kind: opts.source, overrides, sectionSize });
+  const aggregates = aggregate(dataset, table);
+  return {
+    name: opts.name,
+    source: opts.source,
+    table,
+    dataset,
+    aggregates,
+    city: generateCity(aggregates, dataset, { seed: opts.seed ?? 1 }),
+    overrides,
+    sectionSize
+  };
+}
