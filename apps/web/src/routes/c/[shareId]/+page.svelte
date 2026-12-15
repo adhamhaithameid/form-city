@@ -15,13 +15,19 @@
   import { ApiError, createApi } from '../../../lib/share/api';
   import { API_URL } from '../../../lib/share/config';
   import { isShareId, keyFromHash } from '../../../lib/share/publish';
-  import { saveShareKey } from '../../../lib/storage/idb';
+  import { deleteShareKey, loadShareKey, loadShareKeyFor, saveShareKey } from '../../../lib/storage/idb';
+  import type { ShareKey } from '../../../lib/storage/share';
   import { atmosphere, resolve } from '../../../lib/theme/theme';
 
   const shareId = page.params.shareId ?? '';
   type View = { kind: 'loading' } | { kind: 'ready'; snapshot: Snapshot; city: CitySpec } | { kind: 'missing' } | { kind: 'error'; message: string };
   let view = $state.raw<View>({ kind: 'loading' });
   let keySaved = $state(false);
+  let owner = $state<ShareKey | null>(null); // this device holds the edit key of this city
+  let local = $state(false); // and the saved project here is the one this city was made from
+  let confirming = $state(false);
+  let busy = $state(false);
+  let ownerError = $state('');
   let tables = $state(false);
   let selection = $state<Selection>({});
   let hover = $state<Hover | null>(null);
@@ -54,19 +60,48 @@
     }
   }
 
-  // A recovery link carries the edit key in the fragment. Keep it on this device, then take it out of the URL.
-  afterNavigate(async () => {
-    const editToken = keyFromHash(location.hash);
-    if (!editToken || !isShareId(shareId)) return;
+  // A recovery link carries the edit key in the fragment. Take it out of the URL at once and synchronously,
+  // so nothing that reads the hash afterwards (the selection, a reload, a copied URL) sees it.
+  function takeKey(): string | null {
+    const editToken = isShareId(shareId) ? keyFromHash(location.hash) : null;
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, fragment only
-    replaceState(location.pathname + location.search, {});
+    if (editToken) replaceState(location.pathname + location.search, {});
+    return editToken;
+  }
+
+  async function keepKey(editToken: string | null) {
     try {
-      await saveShareKey({ shareId, editToken, version: 0 }, false);
-      keySaved = true;
+      // Opening a recovery link again must not wipe the version and response count this device already knows.
+      if (editToken && (await loadShareKeyFor(shareId))?.editToken !== editToken) await saveShareKey({ shareId, editToken, version: 0 }, false);
+      if (editToken) keySaved = true;
     } catch {
       // The key could not be stored. The owner can open the link again.
     }
+    owner = isShareId(shareId) ? await loadShareKeyFor(shareId) : null;
+    local = owner ? (await loadShareKey().catch(() => null))?.shareId === shareId : false;
+  }
+
+  afterNavigate(() => {
+    const editToken = takeKey();
+    if (editToken) void keepKey(editToken);
   });
+
+  async function takeDown() {
+    if (!owner) return;
+    busy = true;
+    ownerError = '';
+    try {
+      await createApi(API_URL).remove(shareId, owner.editToken);
+      await deleteShareKey(shareId).catch(() => undefined);
+      owner = null;
+      view = { kind: 'missing' };
+    } catch (e) {
+      ownerError = e instanceof ApiError ? e.message : 'Something went wrong. Try again in a moment.';
+    } finally {
+      busy = false;
+      confirming = false;
+    }
+  }
 
   onMount(() => {
     const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -75,7 +110,7 @@
     dark.addEventListener('change', follow);
     ready = true;
     hydrated = true;
-    // After the recovery key has left the URL, so the fragment holds only the selection.
+    void keepKey(takeKey()); // before load() reads the hash, so the fragment holds only the selection
     void load();
     return () => dark.removeEventListener('change', follow);
   });
@@ -131,6 +166,26 @@
       </div>
       <div class="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-end">
         <p class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="legend">{city.legend.text}</p>
+        {#if owner}
+          <section aria-label="Owner controls" class="pointer-events-auto w-fit max-w-sm space-y-2 rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="owner-controls">
+            <p class="font-semibold">You own this city.</p>
+            {#if local}
+              <p data-testid="owner-update"><a href={route('/')} class="font-medium text-sky-800 dark:text-sky-300 underline">Open this city in Form City to publish an update</a></p>
+            {:else}
+              <p data-testid="owner-update">To publish an update, open the project you made this city from, on the device where you made it. This device does not hold that project.</p>
+            {/if}
+            {#if ownerError}<p role="alert" class="text-red-700 dark:text-red-300" data-testid="owner-error">{ownerError}</p>{/if}
+            {#if confirming}
+              <p>Take this city down? The link will stop working for everyone.</p>
+              <div class="flex gap-2">
+                <button type="button" class="rounded bg-red-700 px-3 py-1.5 text-white disabled:opacity-40" disabled={busy} data-testid="owner-confirm-takedown" onclick={takeDown}>{busy ? 'Taking down…' : 'Yes, take it down'}</button>
+                <button type="button" class="rounded px-3 py-1.5 ring-1 ring-slate-300 dark:ring-slate-600" onclick={() => (confirming = false)}>Keep it</button>
+              </div>
+            {:else}
+              <button type="button" class="rounded px-3 py-1.5 ring-1 ring-red-700 text-red-800 dark:text-red-300" data-testid="owner-takedown" onclick={() => (confirming = true)}>Take down</button>
+            {/if}
+          </section>
+        {/if}
         {#if keySaved}
           <p role="status" class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="key-saved">Edit key saved on this device</p>
         {/if}
@@ -162,10 +217,10 @@
       <p class="mt-2">This link is wrong, or the owner took the city down.</p>
       <a href={route('/')} class="mt-4 inline-block rounded-xl bg-sky-800 px-3 py-2 text-sm font-medium text-white">Make your own city with Form City</a>
     </section>
-  {:else}
+  {:else if view.kind === 'error'}
     <section class="mx-auto max-w-md p-8" role="alert" data-testid="load-error">
       <h1 class="text-xl font-semibold">Could not open this city</h1>
-      <p class="mt-2" data-testid="load-error-message">{view.kind === "error" ? view.message : ""}</p>
+      <p class="mt-2" data-testid="load-error-message">{view.message}</p>
       <button type="button" class="mt-4 rounded-xl bg-sky-800 px-3 py-2 text-sm font-medium text-white" data-testid="retry" onclick={load}>Try again</button>
     </section>
   {/if}

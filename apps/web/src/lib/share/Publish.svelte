@@ -4,7 +4,7 @@
   import type { Project } from '../wizard/wizard';
   import { ApiError, createApi } from './api';
   import { API_URL } from './config';
-  import { prepare, recoveryLink, shareLink } from './publish';
+  import { prepare, recoveryLink, shareLink, updateCheck } from './publish';
   import { clearCurrentShare, deleteShareKey, saveShareKey } from '../storage/idb';
   import type { ShareKey } from '../storage/share';
 
@@ -18,6 +18,7 @@
   let confirming = $state(false);
   let notice = $state(''); // "Updated to version 3", "Taken down"
   let copied = $state('');
+  let keyWarning = $state(''); // stays until the dialog closes: it is the only copy of the edit key
 
   const prepared = $derived(prepare(project, theme, new Set(keep)));
   const report = $derived(prepared.report);
@@ -45,18 +46,32 @@
   const publish = () =>
     act(async () => {
       const made = await api.create(prepared.snapshot);
-      const key: ShareKey = { shareId: made.shareId, editToken: made.editToken, version: made.version };
+      const key: ShareKey = { shareId: made.shareId, editToken: made.editToken, version: made.version, responseCount: prepared.snapshot.dataset.responseCount };
       onshare(key); // show the link first; a storage failure must not hide the only copy of the key
-      await saveShareKey(key).catch(() => (error = 'The link was made, but this device could not keep the edit key. Copy the recovery link now.'));
+      await saveShareKey(key).catch(() => (keyWarning = 'The link was made, but this device could not keep the edit key. Copy the recovery link now.'));
     });
 
   const update = () =>
     act(async () => {
       if (!share) return;
+      // A key from a recovery link has no count: read it from the published city.
+      const published = share.responseCount ?? (await api.get(share.shareId)).dataset.responseCount;
+      const next = prepared.snapshot.dataset.responseCount;
+      const check = updateCheck(published, next);
+      if (!check.ok) {
+        error = check.message;
+        return;
+      }
       const { version } = await api.update(share.shareId, share.editToken, prepared.snapshot);
-      const key = { ...share, version };
+      const key: ShareKey = { ...share, version, responseCount: next };
+      // Save first: the dialog must not show a version that this device does not hold.
+      try {
+        await saveShareKey(key);
+      } catch {
+        keyWarning = 'The city was updated, but this device could not save the new version. Copy the recovery link now.';
+        return;
+      }
       onshare(key);
-      await saveShareKey(key);
       notice = `Updated. The link now shows version ${version}.`;
     });
 
@@ -106,15 +121,19 @@
         {:else}
           <p>No columns look like email addresses, phone numbers, or names.</p>
         {/if}
-        <p data-testid="report-left-out">
-          {#if report.removedColumns.length}Left out: {report.removedColumns.length} {report.removedColumns.length === 1 ? 'column' : 'columns'}.{:else}No columns are left out.{/if}
-        </p>
-        <p data-testid="report-hidden">
-          {#if report.hiddenOptions}{report.hiddenOptions} answer {report.hiddenOptions === 1 ? 'option was' : 'options were'} chosen by fewer than 3 people and show as "Fewer than 3".{:else}No answer option was chosen by fewer than 3 people.{/if}
-        </p>
-        <p data-testid="report-text">
-          {#if report.countOnlyQuestions.length}{report.countOnlyQuestions.length} text or date {report.countOnlyQuestions.length === 1 ? 'question shows' : 'questions show'} only how many people answered. The written answers stay on this device.{:else}This city has no text or date questions.{/if}
-        </p>
+        <h3 class="pt-2 font-semibold">What people with the link will see</h3>
+        <p>They see the same city as every other viewer. It differs from your view in these ways:</p>
+        <ul class="list-disc space-y-1 pl-5">
+          <li data-testid="report-left-out">
+            {#if report.removedColumns.length}{report.removedColumns.length} {report.removedColumns.length === 1 ? 'question is' : 'questions are'} left out: {#each report.removedColumns as c, i (c.index)}{i ? ', ' : ''}<span dir="auto">{c.title}</span>{/each}.{:else}No question is left out.{/if}
+          </li>
+          <li data-testid="report-hidden">
+            {#if report.hiddenOptions}{report.hiddenOptions} answer {report.hiddenOptions === 1 ? 'option was' : 'options were'} chosen by fewer than 3 people and show as "Fewer than 3", in: {#each report.hiddenInQuestions as t, i (i)}{i ? ', ' : ''}<span dir="auto">{t}</span>{/each}.{:else}No answer option was chosen by fewer than 3 people.{/if}
+          </li>
+          <li data-testid="report-text">
+            {#if report.countOnlyQuestions.length}{report.countOnlyQuestions.length === 1 ? 'This text or date question shows' : 'These text or date questions show'} only how many people answered: {#each report.countOnlyQuestions as t, i (i)}{i ? ', ' : ''}<span dir="auto">{t}</span>{/each}. The written answers stay on this device.{:else}This city has no text or date questions.{/if}
+          </li>
+        </ul>
       </section>
 
       <p class="rounded bg-amber-50 dark:bg-amber-950 p-2 text-amber-900 dark:text-amber-100" data-testid="unlisted-note">Unlisted is not private: anyone with the link can see it.</p>
@@ -128,6 +147,8 @@
               <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white" data-testid="copy-link" onclick={() => copy('link', shareLink(origin, share.shareId))}>{copied === 'link' ? 'Copied' : 'Copy'}</button>
             </div>
           </div>
+          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- absolute link for a new tab -->
+          <p><a href={shareLink(origin, share.shareId)} target="_blank" rel="noopener" class="font-medium text-sky-800 dark:text-sky-300 underline" data-testid="open-shared">Open the shared view</a> (opens in a new tab). Check it before you send the link.</p>
           <div>
             <label for="recovery-link" class="font-semibold">Recovery link (keep it private)</label>
             <p class="text-xs text-slate-600 dark:text-slate-300">Open it on another device to keep editing. Anyone with it can change or remove this city. It is saved on this device.</p>
@@ -139,6 +160,7 @@
         </section>
       {/if}
 
+      {#if keyWarning}<p role="alert" class="rounded bg-amber-50 dark:bg-amber-950 p-2 text-amber-900 dark:text-amber-100" data-testid="key-warning">{keyWarning}</p>{/if}
       {#if error}<p role="alert" class="text-red-700 dark:text-red-300" data-testid="publish-error">{error}</p>{/if}
       {#if notice}<p role="status" data-testid="publish-notice">{notice}</p>{/if}
       {#if confirming}

@@ -67,15 +67,17 @@ test('publish shows the link, saves the key, then updates and takes down', async
   const dialog = page.getByTestId('publish-dialog');
   await expect(dialog.getByTestId('unlisted-note')).toHaveText('Unlisted is not private: anyone with the link can see it.');
   await expect(dialog.getByTestId('privacy-report')).toContainText('Name');
-  await expect(dialog.getByTestId('report-left-out')).toContainText('1 column');
+  await expect(dialog.getByTestId('report-left-out')).toContainText('1 question is left out: Name');
   await expect(dialog.getByTestId('report-hidden')).toContainText('fewer than 3');
+  await expect(dialog.getByTestId('report-hidden')).toContainText('Drink'); // names the question that has hidden options
 
   await dialog.getByTestId('publish-go').click();
   await expect(dialog.getByTestId('share-link')).toHaveValue(`http://localhost:4173/c/${ID}`);
   await expect(dialog.getByTestId('recovery-link')).toHaveValue(`http://localhost:4173/c/${ID}#key=${TOKEN}`);
   expect(JSON.stringify(state.body)).not.toContain('Ada'); // names stay on this device
-  await expect.poll(() => storedKey(page, 'current')).toEqual({ shareId: ID, editToken: TOKEN, version: 1 });
-  await expect.poll(() => storedKey(page, ID)).toEqual({ shareId: ID, editToken: TOKEN, version: 1 });
+  await expect(dialog.getByTestId('open-shared')).toHaveAttribute('href', `http://localhost:4173/c/${ID}`);
+  await expect.poll(() => storedKey(page, 'current')).toEqual({ shareId: ID, editToken: TOKEN, version: 1, responseCount: 5 });
+  await expect.poll(() => storedKey(page, ID)).toEqual({ shareId: ID, editToken: TOKEN, version: 1, responseCount: 5 });
 
   // Another person opens the link and sees the same city and the same numbers.
   const viewer = await (await browser.newContext()).newPage();
@@ -114,9 +116,13 @@ test('a publish error is shown as text', async ({ page }) => {
   await expect(page.getByTestId('publish-go')).toBeEnabled();
 });
 
-const table = parseTable(CSV);
-const dataset = buildDataset(table, { name: 'Club', kind: 'csv', overrides: { 2: 'single' }, sectionSize: 4 });
-const snapshot = buildSnapshot({ dataset, aggregates: aggregate(dataset, table), city: { seed: 3 }, theme: 'day' }).snapshot;
+/** A valid published city made from the first `rows` responses. */
+function snapshotOf(rows: number) {
+  const table = parseTable(CSV.split('\n').slice(0, rows + 1).join('\n'));
+  const dataset = buildDataset(table, { name: 'Club', kind: 'csv', overrides: { 2: 'single' }, sectionSize: 4 });
+  return buildSnapshot({ dataset, aggregates: aggregate(dataset, table), city: { seed: 3 }, theme: 'day' }).snapshot;
+}
+const snapshot = snapshotOf(5);
 
 test('the shared view renders the city read only, with the table view', async ({ page }) => {
   await page.route('**/api/cities/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(snapshot) }));
@@ -151,4 +157,134 @@ test('a recovery link saves the key and removes it from the URL', async ({ page 
   expect(page.url()).toBe(`http://localhost:4173/c/${ID}`);
   expect(await storedKey(page, ID)).toEqual({ shareId: ID, editToken: TOKEN, version: 0 });
   expect(await storedKey(page, 'current')).toBeNull(); // this device's own project is not this city
+});
+
+const putKey = (page: Page, name: string, value: unknown) =>
+  page.evaluate(
+    ([k, v]) =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('form-city', 2);
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const tx = req.result.transaction('shares', 'readwrite');
+          if (v === null) tx.objectStore('shares').delete(k as string);
+          else tx.objectStore('shares').put(v, k as string);
+          tx.oncomplete = () => resolve();
+        };
+      }),
+    [name, value] as const
+  );
+
+test('an update that changes the response count by 1 or 2 is blocked (TM-003)', async ({ page }) => {
+  const { state, ready } = mockApi(page);
+  await ready;
+  await open(page);
+  await buildFromPaste(page);
+  await page.getByTestId('publish').click();
+  await page.getByTestId('publish-go').click();
+  await expect(page.getByTestId('share-link')).toBeVisible();
+  // A key from a recovery link has no count: the dialog reads it from the published city.
+  await putKey(page, 'current', { shareId: ID, editToken: TOKEN, version: 1 });
+  await page.reload();
+  await page.getByTestId('publish').click();
+  const dialog = page.getByTestId('publish-dialog');
+
+  let published = snapshotOf(4); // published 4, now 5: one new response
+  await page.route('**/api/cities/*', (route) => (route.request().method() === 'GET' ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(published) }) : route.fallback()));
+  state.calls.length = 0;
+  await dialog.getByTestId('update').click();
+  await expect(dialog.getByTestId('publish-error')).toContainText('at least 3 new responses');
+  expect(state.calls.some((c) => c.startsWith('PUT'))).toBe(false);
+
+  published = snapshotOf(2); // published 2, now 5: three new responses
+  await dialog.getByTestId('update').click();
+  await expect(dialog.getByTestId('publish-notice')).toContainText('version 2');
+  expect(state.calls.some((c) => c.startsWith('PUT'))).toBe(true);
+});
+
+test('the key warning stays on screen, and a failed save never shows a new version', async ({ page }) => {
+  const { ready } = mockApi(page);
+  await ready;
+  await open(page);
+  await buildFromPaste(page);
+  await page.getByTestId('publish').click();
+  const dialog = page.getByTestId('publish-dialog');
+  await page.evaluate(() => {
+    indexedDB.open = () => {
+      throw new Error('storage is broken');
+    };
+  });
+  await dialog.getByTestId('publish-go').click();
+  await expect(dialog.getByTestId('recovery-link')).toHaveValue(`http://localhost:4173/c/${ID}#key=${TOKEN}`);
+  await expect(dialog.getByTestId('key-warning')).toContainText('could not keep the edit key');
+  await dialog.getByTestId('copy-recovery').click();
+  await dialog.getByTestId('update').click(); // the next action must not clear the warning
+  await expect(dialog.getByTestId('key-warning')).toBeVisible();
+  await expect(dialog.getByTestId('publish-notice')).toHaveCount(0); // nothing says "updated" when it was not saved
+});
+
+test('a recovery link is stripped from the URL before the city loads', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  await page.route('**/api/cities/**', async (route) => {
+    await gate; // the city is still loading while the URL is checked
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(snapshot) });
+  });
+  await open(page, `/c/${ID}#key=${TOKEN}`);
+  expect(page.url()).toBe(`http://localhost:4173/c/${ID}`);
+  release();
+  await expect(page.getByTestId('city-summary')).toBeVisible();
+  await expect(page.getByTestId('key-saved')).toBeVisible();
+  expect(await storedKey(page, ID)).toEqual({ shareId: ID, editToken: TOKEN, version: 0 });
+});
+
+test('opening a recovery link again keeps the version and count this device knows', async ({ page }) => {
+  await page.route('**/api/cities/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(snapshot) }));
+  await open(page);
+  await putKey(page, ID, { shareId: ID, editToken: TOKEN, version: 3, responseCount: 5 });
+  await page.goto(`/c/${ID}#key=${TOKEN}`);
+  await expect(page.getByTestId('city-summary')).toBeVisible();
+  await expect.poll(() => storedKey(page, ID)).toEqual({ shareId: ID, editToken: TOKEN, version: 3, responseCount: 5 });
+});
+
+test('the owner sees controls on the shared page and can take the city down', async ({ page }) => {
+  let removed = '';
+  await page.route('**/api/cities/**', (route) => {
+    const req = route.request();
+    if (req.method() === 'DELETE') {
+      removed = req.headers().authorization ?? '';
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(snapshot) });
+  });
+  await open(page);
+  await putKey(page, ID, { shareId: ID, editToken: TOKEN, version: 1, responseCount: 5 });
+  await page.goto(`/c/${ID}`);
+  const controls = page.getByTestId('owner-controls');
+  await expect(controls).toBeVisible();
+  // No local project for this city: explain, do not offer a button that cannot work.
+  await expect(controls.getByTestId('owner-update')).toContainText('open the project you made this city from');
+  await expect(controls.getByRole('link')).toHaveCount(0);
+  await controls.getByTestId('owner-takedown').click();
+  await controls.getByTestId('owner-confirm-takedown').click();
+  await expect(page.getByTestId('not-found')).toBeVisible();
+  expect(removed).toBe(`Bearer ${TOKEN}`);
+  expect(await storedKey(page, ID)).toBeNull();
+});
+
+test('the owner is told how to update when the local project is this city', async ({ page }) => {
+  await page.route('**/api/cities/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(snapshot) }));
+  await open(page);
+  const key = { shareId: ID, editToken: TOKEN, version: 1, responseCount: 5 };
+  await putKey(page, ID, key);
+  await putKey(page, 'current', key);
+  await page.goto(`/c/${ID}`);
+  await expect(page.getByTestId('owner-update').getByRole('link', { name: 'Open this city in Form City to publish an update' })).toHaveAttribute('href', '/');
+});
+
+test('a viewer without a key sees no owner controls', async ({ page }) => {
+  await page.route('**/api/cities/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(snapshot) }));
+  await open(page, `/c/${ID}`);
+  await expect(page.getByTestId('city-summary')).toBeVisible();
+  await expect(page.getByTestId('owner-controls')).toHaveCount(0);
 });

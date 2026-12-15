@@ -57,7 +57,8 @@ export const clearCurrentShare = () => inShares('readwrite', (st) => st.delete('
 
 export const deleteShareKey = async (shareId: string) => {
   await inShares('readwrite', (st) => st.delete(shareId));
-  await clearCurrentShare();
+  // Only forget "the key of the saved project" when it is this city's key.
+  if ((await loadShareKey())?.shareId === shareId) await clearCurrentShare();
 };
 
 export const loadShareKeyFor = async (shareId: string) => parseShareKey(await inShares('readonly', (st) => st.get(shareId)).catch(() => undefined));

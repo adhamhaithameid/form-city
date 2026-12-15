@@ -2,7 +2,7 @@ import { parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
 import { parseShareKey } from '../storage/share';
 import { analyze } from '../wizard/wizard';
-import { isShareId, keyFromHash, prepare, recoveryLink, shareLink } from './publish';
+import { isShareId, keyFromHash, prepare, recoveryLink, shareLink, updateCheck } from './publish';
 
 const csv = ['Email,Drink,Comment'];
 for (let i = 0; i < 6; i++) csv.push(`p${i}@example.com,${i < 5 ? 'tea' : 'latte'},secret note ${i}`);
@@ -39,8 +39,33 @@ describe('prepare', () => {
   });
 });
 
+describe('prepare city config', () => {
+  test('scale mode and tiers travel with the seed when the project has them', () => {
+    const tiers = { m: 5, l: 15, xl: 30, lOptions: 4, xlOptions: 8 };
+    const custom = { ...project, scaleMode: 'count' as const, tiers };
+    expect(prepare(custom, 'system').snapshot.city).toEqual({ seed: project.seed, scaleMode: 'count', tiers });
+  });
+});
+
+describe('updateCheck (TM-003: no two versions may reveal the last few respondents)', () => {
+  test('blocks a change of 1 or 2 responses, in either direction', () => {
+    for (const [from, to] of [[10, 11], [10, 12], [10, 9], [10, 8]] as const) {
+      const r = updateCheck(from, to);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.message).toMatch(/at least 3 new responses/);
+    }
+  });
+  test('allows no change, and a change of 3 or more', () => {
+    for (const [from, to] of [[10, 10], [10, 13], [10, 50], [10, 7], [0, 0], [0, 5]] as const) expect(updateCheck(from, to).ok).toBe(true);
+  });
+  test('a first publish has nothing to compare', () => {
+    expect(updateCheck(null, 4).ok).toBe(true);
+  });
+});
+
 describe('links and keys', () => {
   const key = 'k'.repeat(43);
+  const ID = 'A'.repeat(22);
   test('links', () => {
     expect(shareLink('https://x.test', 'abc')).toBe('https://x.test/c/abc');
     expect(recoveryLink('https://x.test', 'abc', key)).toBe(`https://x.test/c/abc#key=${key}`);
@@ -54,7 +79,8 @@ describe('links and keys', () => {
     for (const bad of ['', '../x', 'a b', 'a'.repeat(65)]) expect(isShareId(bad)).toBe(false);
   });
   test('parseShareKey ignores damaged records', () => {
-    expect(parseShareKey({ shareId: 'abc', editToken: key, version: 2 })).toEqual({ shareId: 'abc', editToken: key, version: 2 });
-    for (const bad of [null, 'x', {}, { shareId: 'abc', editToken: 'short', version: 1 }, { shareId: 'abc', editToken: key, version: -1 }, { shareId: 'a b', editToken: key, version: 1 }]) expect(parseShareKey(bad)).toBeNull();
+    expect(parseShareKey({ shareId: ID, editToken: key, version: 2, responseCount: 12 })).toEqual({ shareId: ID, editToken: key, version: 2, responseCount: 12 });
+    expect(parseShareKey({ shareId: ID, editToken: key, version: 0 })).toEqual({ shareId: ID, editToken: key, version: 0 });
+    for (const bad of [null, 'x', {}, { shareId: ID, editToken: 'short', version: 1 }, { shareId: ID, editToken: key, version: -1 }, { shareId: 'abc', editToken: key, version: 1 }, { shareId: ID, editToken: key, version: 1, responseCount: -1 }, { shareId: ID, editToken: key, version: 1, responseCount: 1.5 }]) expect(parseShareKey(bad)).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import { parseSnapshot, type Snapshot } from '@form-city/core';
+import { SHARE_ID, TOKEN } from './ids';
 
 export type ErrorCode = 'invalid_snapshot' | 'too_large' | 'not_found' | 'unauthorized' | 'rate_limited' | 'offline' | 'unknown';
 
@@ -34,7 +35,7 @@ export interface Created {
 type Fetch = typeof fetch;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isVersion = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
-const isToken = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{16,200}$/.test(v);
+const isToken = (v: unknown): v is string => typeof v === 'string' && TOKEN.test(v);
 
 async function json(res: Response): Promise<unknown> {
   try {
@@ -73,7 +74,7 @@ export function createApi(base = '', fetchImpl?: Fetch) {
       const res = await call('', send('POST', snapshot));
       if (!res.ok) throw await failure(res);
       const b = await json(res);
-      if (!isObj(b) || typeof b.shareId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(b.shareId) || !isToken(b.editToken) || !isVersion(b.version)) throw new ApiError('unknown', res.status);
+      if (!isObj(b) || typeof b.shareId !== 'string' || !SHARE_ID.test(b.shareId) || !isToken(b.editToken) || !isVersion(b.version)) throw new ApiError('unknown', res.status);
       return { shareId: b.shareId, editToken: b.editToken, version: b.version };
     },
     async get(shareId: string): Promise<Snapshot> {
