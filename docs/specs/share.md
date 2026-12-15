@@ -50,7 +50,7 @@ The owner clicks **Publish**. Form City checks the data for privacy risks, shows
 4. **Identifiers.** `shareId` is 128 random bits, base64url (22 characters). `editToken` is 256 random bits, base64url. D1 stores only `SHA-256(editToken)`. Comparison is constant-time.
 5. **API** (JSON, under `/api`):
    - `POST /api/cities` with a snapshot. Returns `201 { shareId, editToken, version: 1 }`.
-   - `GET /api/cities/:shareId`. Returns the latest snapshot. `404` when missing or removed. Cacheable for 60 s.
+   - `GET /api/cities/:shareId`. Returns the latest snapshot. `404` when missing or removed. Not cached: `Cache-Control: no-cache` with an ETag, so a take-down shows at once.
    - `PUT /api/cities/:shareId` with `Authorization: Bearer <editToken>` and a snapshot. Returns `{ version }`.
    - `DELETE /api/cities/:shareId` with the bearer token. Marks it removed. Returns `204`.
    - Errors: `{ error: { code, message } }` with codes `invalid_snapshot`, `too_large`, `not_found`, `unauthorized`, `rate_limited`.

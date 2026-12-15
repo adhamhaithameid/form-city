@@ -55,7 +55,7 @@ describe('create and get', () => {
 
     const got = await call(`/api/cities/${shareId}`);
     expect(got.status).toBe(200);
-    expect(got.headers.get('Cache-Control')).toBe('public, max-age=60');
+    expect(got.headers.get('Cache-Control')).toBe('public, no-cache');
     const body = await got.json();
     const parsed = parseSnapshot(snapshot);
     expect(parsed.ok && body).toEqual(parsed.ok && parsed.snapshot);
@@ -155,6 +155,19 @@ describe('update', () => {
     const { shareId, editToken } = await create();
     const res = await call(`/api/cities/${shareId}`, { method: 'PUT', headers: bearer(editToken), body: '{}' });
     expect(res.status).toBe(400);
+  });
+});
+
+describe('caching', () => {
+  it('sends an ETag and no-cache, answers 304 when unchanged, and 404 after a take-down', async () => {
+    const { shareId, editToken } = await create();
+    const first = await call(`/api/cities/${shareId}`);
+    expect(first.headers.get('Cache-Control')).toBe('public, no-cache');
+    const etag = first.headers.get('ETag')!;
+    expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
+    expect((await call(`/api/cities/${shareId}`, { headers: { 'If-None-Match': etag } })).status).toBe(304);
+    await call(`/api/cities/${shareId}`, { method: 'DELETE', headers: bearer(editToken) });
+    expect((await call(`/api/cities/${shareId}`, { headers: { 'If-None-Match': etag } })).status).toBe(404);
   });
 });
 

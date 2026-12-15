@@ -120,18 +120,22 @@ export async function createCity(request: Request, env: Env): Promise<Response> 
   return json({ shareId, editToken, version: 1 }, 201);
 }
 
-export async function getCity(_request: Request, env: Env, shareId: string): Promise<Response> {
+export async function getCity(request: Request, env: Env, shareId: string): Promise<Response> {
   if (!SHARE_ID.test(shareId)) return notFound();
   const row = await env.DB.prepare(
-    'SELECT v.r2_key FROM cities c JOIN city_versions v ON v.share_id = c.share_id AND v.version = c.current_version WHERE c.share_id = ? AND c.removed_at IS NULL'
+    'SELECT v.r2_key, v.sha256 FROM cities c JOIN city_versions v ON v.share_id = c.share_id AND v.version = c.current_version WHERE c.share_id = ? AND c.removed_at IS NULL'
   )
     .bind(shareId)
-    .first<{ r2_key: string }>();
+    .first<{ r2_key: string; sha256: string }>();
   if (!row) return notFound();
+  // no-cache + ETag: every view checks with the Worker, so a take-down or an update shows at once. An unchanged city is a cheap 304.
+  const etag = `"${row.sha256}"`;
+  const headers = { 'Cache-Control': 'public, no-cache', ETag: etag };
+  if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
   const object = await env.SNAPSHOTS.get(row.r2_key);
   if (!object) return notFound();
   return new Response(object.body, {
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' }
+    headers: { 'Content-Type': 'application/json', ...headers }
   });
 }
 
