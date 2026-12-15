@@ -2,7 +2,8 @@
   import { onMount } from 'svelte';
   import type { QuestionKind, RawTable, SourceKind } from '@form-city/core';
   import { sampleProject } from '../sample';
-  import { KINDS, analyze, loadText, type Project } from './wizard';
+  import { createPipeline } from './pipeline';
+  import { KINDS, type Project } from './wizard';
 
   let { onclose, onbuilt }: { onclose: () => void; onbuilt: (p: Project) => void } = $props();
 
@@ -12,17 +13,34 @@
   let pasted = $state('');
   let file = $state<File | null>(null);
   let error = $state('');
-  let table = $state<RawTable | null>(null);
+  // raw: the table is replaced as a whole and sent to the worker, so it must not be a reactive proxy.
+  let table = $state.raw<RawTable | null>(null);
+  let preview = $state.raw<Project | null>(null);
+  let busy = $state(false);
   let name = $state('');
   let source = $state<SourceKind>('csv');
   let overrides = $state<Record<number, QuestionKind>>({});
   let sectionSize = $state(4);
   const steps = ['Source', 'Review columns', 'Build'];
 
-  onMount(() => dialog.showModal());
+  const pipeline = createPipeline();
+  let seq = 0;
+  onMount(() => {
+    dialog.showModal();
+    return () => pipeline.terminate();
+  });
 
-  // Recomputed on every fix. Nothing is parsed again.
-  const preview = $derived(table ? analyze(table, { name, source, overrides, sectionSize }) : null);
+  // Re-analyze after every fix in the worker. Nothing is parsed again. Only the newest answer is used.
+  $effect(() => {
+    if (!table) return;
+    const id = ++seq;
+    busy = true;
+    pipeline
+      .analyze(table, { name, source, overrides: $state.snapshot(overrides), sectionSize })
+      .then((p) => id === seq && (preview = p))
+      .catch(() => id === seq && (error = 'Could not analyze this file.'))
+      .finally(() => id === seq && (busy = false));
+  });
 
   async function next() {
     error = '';
@@ -31,7 +49,9 @@
       error = mode === 'paste' ? 'Paste your cells first.' : 'Choose a CSV file first.';
       return;
     }
-    const result = loadText(text);
+    busy = true;
+    const result = await pipeline.load(text).catch(() => ({ ok: false as const, error: 'Could not read this file.' }));
+    busy = false;
     if (!result.ok) {
       error = result.error;
       return;
@@ -40,6 +60,7 @@
     name = mode === 'paste' ? 'Pasted data' : (file?.name ?? 'Imported data');
     source = mode === 'paste' ? 'paste' : 'csv';
     overrides = {};
+    preview = null;
     step = 2;
   }
 
@@ -78,6 +99,8 @@
           </label>
         {/if}
         <p class="mt-3 text-xs text-slate-500">Your file stays on this device. Nothing is uploaded.</p>
+      {:else if step === 2 && table && !preview}
+        <p class="text-slate-600" role="status">Analyzing {table.rows.length} responses…</p>
       {:else if step === 2 && table && preview}
         <p class="text-slate-600">{table.rows.length} responses. Check the type of each question. Change it if the guess is wrong.</p>
         <label class="mt-3 flex items-center gap-2">Questions per district
@@ -118,11 +141,12 @@
       <div class="flex gap-2">
         <button type="button" class="rounded px-3 py-1.5 hover:bg-slate-100" onclick={() => dialog.close()}>Cancel</button>
         {#if step === 1}
-          <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white" data-testid="next" onclick={next}>Next</button>
+          <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white disabled:opacity-40" data-testid="next" disabled={busy} onclick={next}>{busy ? 'Reading…' : 'Next'}</button>
         {:else if step === 2}
           <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white disabled:opacity-40" data-testid="next" disabled={!preview || preview.dataset.questions.length === 0} onclick={() => (step = 3)}>Next</button>
         {:else if preview}
-          <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white" data-testid="build" onclick={() => onbuilt(preview)}>Build my city</button>
+          {@const ready = preview}
+          <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white" data-testid="build" onclick={() => onbuilt(ready)}>Build my city</button>
         {/if}
       </div>
     </footer>

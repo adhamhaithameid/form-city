@@ -22,6 +22,7 @@
   let hover = $state<Hover | null>(null);
   let drawCalls = $state(0);
   let ready = false;
+  let hydrated = $state(false); // tests wait for this: a click before it has no handler yet
 
   const detail = $derived(detailOf(selection, city, dataset, aggregates));
   const tip = $derived(hover && optionInfo(hover.box.questionId, hover.box.optionId, dataset, aggregates));
@@ -29,6 +30,7 @@
   onMount(() => {
     selection = fromHash(location.hash, city);
     ready = true;
+    hydrated = true;
   });
 
   // Each level has its own URL fragment, so a link can point at one building.
@@ -55,7 +57,7 @@
 
 <svelte:window {onkeydown} onhashchange={() => (selection = fromHash(location.hash, city))} />
 
-<main class="relative h-screen w-screen overflow-hidden">
+<main class="relative h-screen w-screen overflow-hidden" data-hydrated={hydrated}>
   <Canvas>
     <City {city} {selection} onselect={(s) => (selection = s)} onhover={(h) => (hover = h)} />
     <Stats bind:calls={drawCalls} />

@@ -1,3 +1,4 @@
+import { open } from './helpers';
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
@@ -5,7 +6,7 @@ const fixture = (name: string) => fileURLToPath(new URL(`../../../fixtures/${nam
 const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3\nEd,latte,5';
 
 test('paste cells, fix a type, and build', async ({ page }) => {
-  await page.goto('/');
+  await open(page, '/');
   await page.getByTestId('import').click();
   const wizard = page.getByTestId('wizard');
   await expect(wizard).toBeVisible();
@@ -30,7 +31,7 @@ test('paste cells, fix a type, and build', async ({ page }) => {
 });
 
 test('upload the Arabic CSV with a BOM', async ({ page }) => {
-  await page.goto('/');
+  await open(page, '/');
   await page.getByTestId('import').click();
   const wizard = page.getByTestId('wizard');
   await wizard.getByTestId('file').setInputFiles(fixture('arabic-club-survey.csv'));
@@ -44,7 +45,7 @@ test('upload the Arabic CSV with a BOM', async ({ page }) => {
 });
 
 test('bad input shows a readable error and keeps the dialog open', async ({ page }) => {
-  await page.goto('/');
+  await open(page, '/');
   await page.getByTestId('import').click();
   const wizard = page.getByTestId('wizard');
   await wizard.getByTestId('next').click();
@@ -56,7 +57,7 @@ test('bad input shows a readable error and keeps the dialog open', async ({ page
 });
 
 test('cancel, Escape, and the sample button', async ({ page }) => {
-  await page.goto('/');
+  await open(page, '/');
   await page.getByTestId('import').click();
   await page.getByTestId('wizard').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByTestId('wizard')).toBeHidden();

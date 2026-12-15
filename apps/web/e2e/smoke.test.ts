@@ -1,3 +1,4 @@
+import { open } from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('home page draws the sample city in a WebGL canvas with no console errors', async ({ page }) => {
@@ -5,7 +6,7 @@ test('home page draws the sample city in a WebGL canvas with no console errors',
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/');
+  await open(page, '/');
   const canvas = page.locator('canvas');
   await expect(canvas).toBeVisible();
   const box = await canvas.boundingBox();

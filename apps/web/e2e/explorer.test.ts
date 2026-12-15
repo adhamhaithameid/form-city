@@ -1,3 +1,4 @@
+import { open } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 /** Hover over a grid of points until the tooltip shows: that point is on a tower. */
@@ -17,7 +18,7 @@ test('explorer: hover, click to enter, Esc to go up, URL hash, arrow keys', asyn
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
-  await page.goto('/');
+  await open(page, '/');
   await expect(page.locator('canvas')).toBeVisible();
   const crumbs = page.getByTestId('breadcrumbs').locator('li');
   await expect(crumbs).toHaveCount(1);
@@ -57,13 +58,13 @@ test('explorer: hover, click to enter, Esc to go up, URL hash, arrow keys', asyn
 });
 
 test('a link to one building opens it', async ({ page }) => {
-  await page.goto('/#district-2/question-5');
+  await open(page, '/#district-2/question-5');
   await expect(page.getByTestId('breadcrumbs').locator('li')).toHaveCount(3);
   await expect(page.getByTestId('sheet').locator('h2')).not.toHaveText('Cafe survey');
 });
 
 test('a breadcrumb goes back to its level', async ({ page }) => {
-  await page.goto('/#district-1/question-2');
+  await open(page, '/#district-1/question-2');
   await page.getByTestId('breadcrumbs').getByRole('button').first().click();
   await expect(page.getByTestId('breadcrumbs').locator('li')).toHaveCount(1);
 });
