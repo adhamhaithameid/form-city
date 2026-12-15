@@ -10,7 +10,9 @@
   import { crumbs, detailOf, fromHash, optionInfo, parentOf, step, toHash, type Selection } from '../lib/explorer/explorer';
   import { sampleProject } from '../lib/sample';
   import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../lib/theme/theme';
-  import { loadProject, saveProject } from '../lib/storage/idb';
+  import { clearCurrentShare, loadProject, loadShareKey, saveProject } from '../lib/storage/idb';
+  import type { ShareKey } from '../lib/storage/share';
+  import Publish from '../lib/share/Publish.svelte';
   import { savedOf, toFile } from '../lib/storage/saved';
   import { createPipeline } from '../lib/wizard/pipeline';
   import Wizard from '../lib/wizard/Wizard.svelte';
@@ -24,6 +26,8 @@
   let importing = $state(false);
   let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle');
   let tables = $state(false);
+  let publishing = $state(false);
+  let share = $state<ShareKey | null>(null); // the edit key of the saved project, when it is published
 
   let selection = $state<Selection>({});
   let hover = $state<Hover | null>(null);
@@ -93,6 +97,7 @@
   async function restore() {
     const saved = await loadProject();
     if (!saved) return;
+    share = await loadShareKey();
     const pipeline = createPipeline();
     try {
       project = await pipeline.analyze(saved.table, { ...saved });
@@ -123,6 +128,8 @@
     selection = {};
     hover = null;
     importing = false;
+    share = null; // a new project is a new city
+    clearCurrentShare().catch(() => undefined);
     saveState = 'saving';
     saveProject(savedOf(p)) // kept on this device only
       .then(() => (saveState = 'saved'))
@@ -130,7 +137,7 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (importing) return; // the wizard dialog owns the keys
+    if (importing || publishing) return; // a dialog owns the keys
     if (tables) {
       if (e.key === 'Escape') tables = false;
       return;
@@ -157,6 +164,7 @@
       <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={(s) => (selection = s)} />
       <button type="button" class="pointer-events-auto rounded-xl bg-sky-800 px-3 py-2 text-sm font-medium text-white shadow hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="import" onclick={() => (importing = true)}>Import data</button>
       <button type="button" class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="save-file" onclick={download}>Save file</button>
+      <button type="button" class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="publish" onclick={() => (publishing = true)}>Publish</button>
       <button type="button" aria-pressed={tables} class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="table-toggle" onclick={() => (tables = true)}>Table view</button>
       <button type="button" aria-label={`Theme: ${mode}. Change`} class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="theme-toggle" data-mode={mode} data-resolved={resolved} onclick={cycleMode}>Theme: {mode}</button>
     </div>
@@ -183,6 +191,8 @@
   {#if tables}
     <TableView {city} {dataset} {aggregates} onselect={(s) => { selection = s; tables = false; }} onclose={() => (tables = false)} />
   {/if}
+
+  {#if publishing}<Publish {project} theme={mode} {share} onshare={(k) => (share = k)} onclose={() => (publishing = false)} />{/if}
 
   {#if importing}<Wizard onclose={() => (importing = false)} onbuilt={built} />{/if}
 
