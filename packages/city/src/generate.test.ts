@@ -1,0 +1,115 @@
+import { aggregate, buildDataset, parseTable } from '@form-city/core';
+import { describe, expect, test } from 'vitest';
+import { LOTS_PER_ROW, MAX_FLOORS, generateCity } from './generate';
+import type { CitySpec } from './types';
+
+/** n questions, 10 responses. Question k has answers "a".."c" with a fixed spread. */
+function csv(questions: number): string {
+  const head = ['Timestamp', ...Array.from({ length: questions }, (_, k) => `Question ${k + 1}`)].join(',');
+  const rows = Array.from({ length: 10 }, (_, r) =>
+    [`2026/11/02 9:0${r}:00 AM GMT+2`, ...Array.from({ length: questions }, (_, k) => ['a', 'a', 'a', 'a', 'a', 'b', 'b', 'b', 'c', k % 2 ? 'a' : 'c'][r])].join(',')
+  );
+  return [head, ...rows].join('\n');
+}
+
+function city(questions: number, cfg: { seed: number; scaleMode?: 'share' | 'count' } = { seed: 1 }): CitySpec {
+  const table = parseTable(csv(questions));
+  const dataset = buildDataset(table, { name: 'x' });
+  return generateCity(aggregate(dataset, table), dataset, cfg);
+}
+
+describe('determinism (M2 criterion 1)', () => {
+  test('same input twice gives identical JSON', () => {
+    expect(JSON.stringify(city(9))).toBe(JSON.stringify(city(9)));
+  });
+
+  test('a different seed changes seeds only, never positions or floors', () => {
+    const a = city(6, { seed: 1 });
+    const b = city(6, { seed: 2 });
+    const strip = (c: CitySpec) => c.buildings.map((b) => ({ ...b, seed: 0 }));
+    expect(strip(a)).toEqual(strip(b));
+    expect(a.buildings[0]!.seed).not.toBe(b.buildings[0]!.seed);
+  });
+
+  test('every number in the JSON is a whole number', () => {
+    const spec = city(9);
+    const all = [spec.bounds.w, spec.bounds.d, ...spec.districts.flatMap((d) => [d.x, d.w, d.d]), ...spec.buildings.flatMap((b) => [b.x, b.z, b.seed, ...b.units.map((u) => u.floors)])];
+    expect(all.every(Number.isInteger)).toBe(true);
+  });
+});
+
+describe('appending moves nothing (M2 criterion 2)', () => {
+  // 3 -> 4 fills a district row; 4 -> 5 starts a district; 8 -> 9 starts another; 5 -> 6 grows the district.
+  test.each([[3], [4], [5], [8]])('%i questions plus one more', (n) => {
+    const before = city(n);
+    const after = city(n + 1);
+    const find = (c: CitySpec, id: string) => c.buildings.find((b) => b.questionId === id)!;
+    for (const b of before.buildings) expect(find(after, b.questionId)).toEqual(b);
+    for (const d of before.districts) expect(after.districts.find((x) => x.id === d.id)).toEqual(d);
+    expect(after.buildings).toHaveLength(n + 1);
+  });
+
+  test('a district grows along z only, and its width stays fixed', () => {
+    const c = city(6);
+    const first = c.districts[0]!;
+    expect(first.w).toBe(LOTS_PER_ROW);
+    expect(c.districts[1]!.x).toBe(first.x + LOTS_PER_ROW + 1);
+    expect(c.buildings.filter((b) => b.districtId === first.id).map((b) => [b.x, b.z])).toEqual([[0, 0], [1, 0], [2, 0], [3, 0]]);
+  });
+
+  test('five questions in one section wrap to a second row', () => {
+    const table = parseTable(csv(5));
+    const dataset = buildDataset(table, { name: 'x', sectionSize: 5 });
+    const c = generateCity(aggregate(dataset, table), dataset, { seed: 1 });
+    expect(c.districts[0]!.d).toBe(2);
+    expect(c.buildings[4]).toMatchObject({ x: 0, z: 1 });
+  });
+});
+
+describe('scale', () => {
+  test('share mode: floors = round(share x 25), legend says 1 floor = 4%', () => {
+    const c = city(1);
+    // Question 1 answers: a 5, b 3, c 2 of 10 -> shares 0.5, 0.3, 0.2 -> 13 (12.5 rounds up), 8 (7.5), 5
+    expect(c.buildings[0]!.units.map((u) => u.floors)).toEqual([13, 8, 5]);
+    expect(c.legend).toMatchObject({ mode: 'share', perFloor: 4 });
+    expect(c.legend.text).toContain('1 floor = 4% of answers');
+  });
+
+  test('count mode: floors scale with answers, legend gives answers per floor', () => {
+    const c = city(1, { seed: 1, scaleMode: 'count' });
+    expect(c.legend).toMatchObject({ mode: 'count', perFloor: 1 });
+    expect(c.buildings[0]!.units.map((u) => u.floors)).toEqual([5, 3, 2]);
+  });
+
+  test('count mode with many responses uses ceil(responses / 25) per floor', () => {
+    const rows = Array.from({ length: 100 }, (_, i) => (i < 60 ? 'x' : 'y'));
+    const t = parseTable('q\n' + rows.join('\n'));
+    const d = buildDataset(t, { name: 'x' });
+    const c = generateCity(aggregate(d, t), d, { seed: 1, scaleMode: 'count' });
+    expect(c.legend.perFloor).toBe(4);
+    expect(c.buildings[0]!.units.map((u) => u.floors)).toEqual([15, 10]);
+  });
+
+  test('zero answers give 0 floors, any answer gives at least 1', () => {
+    const t = parseTable('q\n' + [...Array(200).fill('big'), 'tiny'].join('\n'));
+    const d = buildDataset(t, { name: 'x' });
+    const a = aggregate(d, t);
+    a.questions[0]!.options.push({ id: 'none', label: 'none', count: 0, share: 0 });
+    const units = generateCity(a, d, { seed: 1 }).buildings[0]!.units;
+    expect(units.map((u) => u.floors)).toEqual([MAX_FLOORS, 1, 0]);
+  });
+
+  test('text questions have no units; a missing aggregate does not crash', () => {
+    const t = parseTable('q\n' + Array.from({ length: 60 }, (_, i) => `free answer ${i}`).join('\n'));
+    const d = buildDataset(t, { name: 'x' });
+    const a = aggregate(d, t);
+    expect(generateCity(a, d, { seed: 1 }).buildings[0]).toMatchObject({ kind: 'text', units: [] });
+    expect(generateCity({ ...a, questions: [] }, d, { seed: 1 }).buildings[0]!.units).toEqual([]);
+  });
+
+  test('an empty dataset gives an empty city', () => {
+    const t = parseTable('a,b');
+    const d = buildDataset(t, { name: 'x' });
+    expect(generateCity(aggregate(d, t), d, { seed: 1 })).toMatchObject({ bounds: { w: 0, d: 0 }, districts: [], buildings: [] });
+  });
+});

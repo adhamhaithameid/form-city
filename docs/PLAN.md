@@ -197,17 +197,18 @@ generateCity(aggregates: Aggregates, config: CityConfig, kit: BuildingKit): City
 - Use one seeded PRNG (for example `mulberry32`).
 - Derive a child seed per item: `seed(cityseed, districtId, questionId)`. If the user adds one question, the other buildings do not change.
 - A "Shuffle" button changes the city seed only.
+- Stability holds for **appended** questions and sections. Inserting a question shifts the later buildings in its district and changes their ids (an id is a hash of the title and the column index).
 
 ### 5.3 Layout
 
-- v1: grid of districts with streets, the same as v0.0.1. Lots sized from the largest building in the district.
+- v1: districts side by side in one strip along x, with one lot of street between them. Lots have a **fixed size**, 4 per row, in form order. A district grows along z only. A fixed size is the only way to meet M2 criterion 2: if lots followed the largest building, one tall new building would resize the whole district.
 - v2: organic layout. Districts become blocks around a main road. Large districts get more blocks. Use a simple treemap (squarified) for district areas, then roads on the cell borders.
 - The layout never uses data to place buildings at a "better" or "worse" position. Order inside a district follows the form order.
 
 ### 5.4 Scale (the truth layer)
 
-- **One global scale per city.** Default: `floors = round(share × MAX_FLOORS)`, minimum 1 floor.
-- Scale modes: `share` (default, compares questions fairly) and `count` (compares raw volume). The legend always states the mode, for example "1 floor = 4% of answers".
+- **One global scale per city.** Default: `floors = round(share × MAX_FLOORS)` with `MAX_FLOORS` = 25, so 1 floor = 4 percent. An option with no answers has 0 floors. Any other option has at least 1 floor.
+- Scale modes: `share` (default, compares questions fairly) and `count` (compares raw volume; answers per floor = `ceil(responses / 25)`, never the largest count in the city, so a new question cannot resize old buildings). The legend always states the mode, for example "1 floor = 4% of answers".
 - An archetype changes the shape and footprint of a building. It never changes the floors-per-percent value.
 
 ---
