@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { FOV, contentBox, eyeOf, fitFrame, focusFrame, type Frame } from './frame';
 
 const city = (w: number, d: number): CitySpec => ({
-  version: 1,
+  version: 2,
   bounds: { w, d },
   legend: { mode: 'share', perFloor: 4, text: '' },
   districts: [
@@ -12,8 +12,8 @@ const city = (w: number, d: number): CitySpec => ({
     { id: 'b', title: 'B', x: 5, w: w - 5, d }
   ],
   buildings: [
-    { questionId: 'q0', districtId: 'a', kind: 'single', x: 0, z: 0, seed: 1, units: [{ optionId: 'o', floors: 20 }] },
-    { questionId: 'q1', districtId: 'b', kind: 'single', x: 5, z: 1, seed: 2, units: [{ optionId: 'o', floors: 6 }] }
+    { questionId: 'q0', districtId: 'a', kind: 'single', archetype: 'residential.apartment', x: 0, z: 0, seed: 1, units: [{ optionId: 'o', floors: 20 }] },
+    { questionId: 'q1', districtId: 'b', kind: 'single', archetype: 'residential.apartment', x: 5, z: 1, seed: 2, units: [{ optionId: 'o', floors: 6 }] }
   ] as CitySpec['buildings']
 });
 
