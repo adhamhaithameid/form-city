@@ -20,6 +20,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - The import wizard parses and analyzes in a Web Worker. Measured with the browser long-task API on the 10,000-row file: before, long tasks of 96 ms and 217 ms on the main thread; after, none.
 - Persistence: the last project is kept in IndexedDB on the device and restored on reload. "Save file" writes a versioned `.formcity` JSON file, and the wizard opens one. Both are validated as untrusted input.
 - Table view: every question as a real table (caption, column and row headers, exact counts and shares), a way back to the city, and Esc to close. It is the equal non-3D view that PLAN 8.4 asks for.
+- Archetypes (phase A): each question gets a family (from its kind) and a tier (from its size), such as `residential.tower`. Towers get roofs, bases, and stepped or tapered bodies built from simple parts, in 4 instanced meshes. Text and date questions show as a ground slab. Tests prove that a shape never changes a floor count. `CitySpec` is version 2. See ADR-0005.
 - `pnpm lint` fails if pnpm adds a release-age gate exclusion.
 - `scripts/tools.sh`, pull request template, and `.editorconfig`.
 

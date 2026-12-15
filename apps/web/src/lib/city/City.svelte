@@ -6,7 +6,7 @@
   import type { PerspectiveCamera } from 'three';
   import type { OrbitControls as Controls } from 'three/addons/controls/OrbitControls.js';
   import { selectBuilding, type Selection } from '../explorer/explorer';
-  import { LOT, boxesOf, focusFrame, type Box } from './boxes';
+  import { LOT, PARTS, boxesOf, focusFrame, type Box } from './boxes';
 
   export interface Hover {
     box: Box;
@@ -26,6 +26,8 @@
   let controls = $state<Controls>();
   let camera = $state<PerspectiveCamera>();
   const boxes = $derived(boxesOf(city, selection));
+  // One InstancedMesh per part type: a handful of draw calls however big the city is.
+  const groups = $derived(PARTS.map((part) => ({ part, boxes: boxes.filter((b) => b.part === part) })).filter((g) => g.boxes.length > 0));
   const goal = $derived(focusFrame(city, selection));
   const eye = (g: typeof goal): [number, number, number] => [g.target[0] + g.radius * 0.8, g.target[1] + g.radius * 0.88, g.target[2] + g.radius * 1.05];
   const start = untrack(() => eye(focusFrame(city, selection))); // first frame only; later moves are animated
@@ -83,7 +85,7 @@
     return () => cancelAnimationFrame(id);
   });
 
-  const boxAt = (id: number | undefined) => (id === undefined ? undefined : boxes[id]);
+  const boxAt = (group: Box[], id: number | undefined) => (id === undefined ? undefined : group[id]);
 </script>
 
 <T.PerspectiveCamera bind:ref={camera} makeDefault fov={42} position={start} near={0.1} far={focusFrame(city, {}).radius * 8}>
@@ -98,23 +100,31 @@
   <T.MeshStandardMaterial color="#d9dde3" />
 </T.Mesh>
 
-<InstancedMesh
-  update={dirty}
-  onclick={(e: { delta: number; instanceId?: number; stopPropagation: () => void }) => {
-    const b = boxAt(e.instanceId);
-    if (e.delta > 4 || !b) return; // a drag is an orbit, not a click
-    e.stopPropagation();
-    onselect(selectBuilding(b.questionId, city));
-  }}
-  onpointermove={(e: { instanceId?: number; nativeEvent: PointerEvent }) => {
-    const b = boxAt(e.instanceId);
-    onhover(b ? { box: b, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } : null);
-  }}
-  onpointerleave={() => onhover(null)}
->
-  <T.BoxGeometry />
-  <T.MeshStandardMaterial />
-  {#each boxes as box (box.key)}
-    <Instance position={box.position} scale={box.scale} color={box.color} />
-  {/each}
-</InstancedMesh>
+{#each groups as group (group.part)}
+  <InstancedMesh
+    limit={5000}
+    update={dirty}
+    onclick={(e: { delta: number; instanceId?: number; stopPropagation: () => void }) => {
+      const b = boxAt(group.boxes, e.instanceId);
+      if (e.delta > 4 || !b) return; // a drag is an orbit, not a click
+      e.stopPropagation();
+      onselect(selectBuilding(b.questionId, city));
+    }}
+    onpointermove={(e: { instanceId?: number; nativeEvent: PointerEvent }) => {
+      const b = boxAt(group.boxes, e.instanceId);
+      onhover(b && b.optionId ? { box: b, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } : null);
+    }}
+    onpointerleave={() => onhover(null)}
+  >
+    {#if group.part === 'roofGable'}
+      <!-- A four-sided pyramid whose base fits a unit square. -->
+      <T.CylinderGeometry args={[0, Math.SQRT1_2, 1, 4]} oncreate={(g: { rotateY: (a: number) => void }) => g.rotateY(Math.PI / 4)} />
+    {:else}
+      <T.BoxGeometry />
+    {/if}
+    <T.MeshStandardMaterial />
+    {#each group.boxes as box (box.key)}
+      <Instance position={box.position} scale={box.scale} color={box.color} />
+    {/each}
+  </InstancedMesh>
+{/each}
