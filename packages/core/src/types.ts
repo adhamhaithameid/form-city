@@ -1,0 +1,63 @@
+export const SCHEMA_VERSION = 1;
+
+export type QuestionKind = 'single' | 'multi' | 'scale' | 'number' | 'text' | 'date';
+export type SourceKind = 'csv' | 'xlsx' | 'paste' | 'sheet';
+
+/** Rows of text exactly as read. Every row has one cell per header. This is the one seam: store it, re-analyze it. */
+export interface RawTable {
+  header: string[];
+  rows: string[][];
+}
+
+export interface Question {
+  /** Stable: hash of column title + index. */
+  id: string;
+  title: string;
+  kind: QuestionKind;
+  /** The user can correct the detection. */
+  kindSource: 'detected' | 'user';
+  columnIndex: number;
+}
+
+export interface Section {
+  id: string;
+  title: string;
+  questionIds: string[];
+}
+
+export interface Dataset {
+  id: string;
+  title: string;
+  questions: Question[];
+  sections: Section[];
+  responseCount: number;
+  source: { kind: SourceKind; name: string };
+  /** Column of the response time, kept for the timeline feature. It is not a question. */
+  timestampColumn?: number;
+  schemaVersion: typeof SCHEMA_VERSION;
+}
+
+export interface OptionAggregate {
+  id: string;
+  label: string;
+  count: number;
+  /** count / answered, rounded to 4 places. Multi-choice shares can sum above 1. */
+  share: number;
+  isOther?: boolean;
+}
+
+export interface QuestionAggregate {
+  questionId: string;
+  /** Non-empty cells. */
+  answered: number;
+  /** Empty for text and date questions. */
+  options: OptionAggregate[];
+  stats?: { mean: number; median: number; min: number; max: number };
+}
+
+export interface Aggregates {
+  schemaVersion: typeof SCHEMA_VERSION;
+  datasetId: string;
+  responseCount: number;
+  questions: QuestionAggregate[];
+}

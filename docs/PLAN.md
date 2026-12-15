@@ -133,9 +133,11 @@ type QuestionKind = 'single' | 'multi' | 'scale' | 'number' | 'text' | 'date';
 interface Dataset {
   id: string;
   title: string;
+  questions: Question[];
   sections: Section[];              // districts
   responseCount: number;
   source: { kind: 'csv' | 'xlsx' | 'paste' | 'sheet'; name: string };
+  timestampColumn?: number;         // kept for the timeline; not a question
   schemaVersion: 1;
 }
 
@@ -149,12 +151,14 @@ interface Question {
   columnIndex: number;
 }
 
+interface Aggregates { schemaVersion: 1; datasetId: string; responseCount: number; questions: QuestionAggregate[] }
+
 interface QuestionAggregate {
   questionId: string;
   answered: number;                 // non-empty responses
   options: OptionAggregate[];       // ordered: by count, or natural order for scale
   stats?: { mean?: number; median?: number; min?: number; max?: number };
-  themes?: ThemeAggregate[];        // text only, from keywords or AI
+  themes?: ThemeAggregate[];        // text only, from keywords or AI (not built yet: M3 and M6)
 }
 
 interface OptionAggregate {
@@ -170,7 +174,7 @@ interface OptionAggregate {
 
 1. Skip known meta columns: timestamp, email, response ID. Keep the timestamp for the timeline feature (section 7.5).
 2. Type detection gives a **suggestion**. The import wizard shows it, and the user can change it.
-3. Long tail: keep the top `N` options (default 8). Merge the rest into "Other".
+3. Long tail: keep the top `N` options (default 8). Merge the rest into "Other". A person counts once in "Other", even if they picked two merged options.
 4. **Small-group protection:** when you publish, hide any option with a count below `k` (default 3). Show it as "Fewer than 3". Small counts can identify people.
 5. All cell values are untrusted text. Render them with text nodes only. Never execute or evaluate them (formula injection, XSS).
 

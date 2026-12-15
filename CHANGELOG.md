@@ -12,6 +12,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - `docs/ROADMAP.md`: order of work to v0.8.0. Beads holds 138 issues: milestone epics, tickets, the validation gate, and the Q1–Q10 decisions.
 - Monorepo scaffold: `apps/web` (SvelteKit, Tailwind, Threlte empty canvas), `packages/core`, `packages/city` (seeded `mulberry32` RNG). Lint rules enforce the pure-package and no-`Math.random()` rules.
 - CI workflow (lint, typecheck, test, build, E2E), Playwright smoke test, synthetic fixtures with a generator, ADR-0001 to ADR-0003.
+- Data core (`packages/core`): `parseTable` (CSV, TSV, pasted cells, BOM, quotes), `buildDataset` (meta columns, type detection, sections, user overrides), `aggregate` (counts, shares, stats, long tail). 44 unit tests, 99 percent statement coverage, gate at 90. Fixture pipeline tests with snapshots.
 - `scripts/tools.sh`, pull request template, and `.editorconfig`.
 
 ### Changed
