@@ -52,3 +52,32 @@ describe('detectPersonalColumns', () => {
     expect(found[0]?.reason).toMatch(/phone numbers/);
   });
 });
+
+describe('personal names found by cells', () => {
+  const latin = ['Ahmed Hassan', 'Sara Mohamed Ali', 'John Smith', 'Mary Jane Watson', 'Omar Khaled', 'Layla Ibrahim', 'Peter Parker', "Anna O'Neil", 'Karim Nabil Fouad', 'Jean-Luc Picard'];
+  const arabic = ['أحمد حسن', 'سارة محمد علي', 'عمر خالد', 'ليلى إبراهيم', 'كريم نبيل فؤاد', 'منى سعيد', 'يوسف أحمد', 'هدى علي حسن'];
+
+  test('flags a Latin column of unique 2 to 4 word capitalized names', () => {
+    expect(detectPersonalColumns(table(['Who are you'], latin))).toMatchObject([{ index: 0, kind: 'name', reason: expect.stringContaining('personal names') }]);
+  });
+
+  test('flags an Arabic column of unique 2 to 4 word names', () => {
+    expect(kinds(table(['من أنت'], arabic))).toEqual([[0, 'name']]);
+  });
+
+  test('a column with many repeats is a choice, not a name', () => {
+    expect(kinds(table(['Major'], Array.from({ length: 10 }, (_, i) => (i % 2 ? 'Computer Science' : 'Data Science'))))).toEqual([]);
+  });
+
+  test('digits, single words, lowercase text, and long sentences are not names', () => {
+    expect(kinds(table(['A'], Array.from({ length: 8 }, (_, i) => `Room Number ${i}`)))).toEqual([]);
+    expect(kinds(table(['B'], Array.from({ length: 8 }, (_, i) => `Word${'x'.repeat(i)}`)))).toEqual([]);
+    expect(kinds(table(['C'], Array.from({ length: 8 }, (_, i) => `i liked item ${'x'.repeat(i)} a lot`)))).toEqual([]);
+    expect(kinds(table(['D'], Array.from({ length: 8 }, (_, i) => `الخدمة ${i} جيدة جدا`)))).toEqual([]);
+    expect(kinds(table(['E'], Array.from({ length: 8 }, (_, i) => `هذه جملة طويلة جدا جدا جدا ${'ا'.repeat(i + 1)}`)))).toEqual([]);
+  });
+
+  test('five or fewer answers are too few to call', () => {
+    expect(kinds(table(['Who'], ['Ahmed Hassan', 'Sara Ali', 'John Smith']))).toEqual([]);
+  });
+});

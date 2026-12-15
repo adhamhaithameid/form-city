@@ -32,7 +32,7 @@ Monorepo with `pnpm` workspaces. TypeScript `strict` everywhere. Versions below 
 | Lint | eslint | 10.17.0 |
 | Lint | typescript-eslint | 8.75.0 |
 | Lint | eslint-plugin-svelte, @eslint/js, globals | 3.24.1, 10.0.1, 17.15.0 |
-| Types | @types/three, @types/node | 0.187.0, 22 |
+| Types | @types/three | 0.187.0 |
 | Svelte check | svelte-check | 4.8.0 |
 
 Choices that depart from "latest":
@@ -43,6 +43,7 @@ Choices that depart from "latest":
 
 Departures from the plan table (section 3.3):
 
+- **No @types/node.** Node is 24 (`.nvmrc`). No package installs `@types/node`: `tsconfig.base.json` sets `types: []`, and each package lists the types it needs. The old row said 22. It was wrong.
 - **No PapaParse.** `packages/core` has its own 60-line RFC 4180 parser (`parse.ts`). `@types/papaparse` pulls Node types into a package that must stay pure, and the parser has full test coverage. Revisit if a real file breaks it.
 - **No `idb`.** `apps/web/src/lib/storage/idb.ts` is about 30 lines of native IndexedDB for one key. A dependency would add more than it saves. Revisit when we store a list of projects.
 - **Coverage:** `@vitest/coverage-v8` 5.1.2 enforces 90 percent in `packages/core` (plan section 12.2, criterion 5).

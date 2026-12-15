@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hashToken, newEditToken, newShareId, safeEqual } from '../src/ids';
+import { hashToken, newEditToken, newShareId, safeEqual, sha256Hex } from '../src/ids';
 
 const B64URL = /^[A-Za-z0-9_-]+$/;
 
@@ -39,5 +39,14 @@ describe('ids', () => {
     expect(safeEqual('abc', 'abcd')).toBe(false);
     expect(safeEqual('', '')).toBe(true);
     expect(safeEqual('', 'a')).toBe(false);
+  });
+});
+
+describe('sha256Hex', () => {
+  it('hashes text and bytes to the same lowercase hex, and hashToken uses it', async () => {
+    const known = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'; // SHA-256 of "abc"
+    expect(await sha256Hex('abc')).toBe(known);
+    expect(await sha256Hex(new TextEncoder().encode('abc'))).toBe(known);
+    expect(await hashToken('abc')).toBe(known);
   });
 });

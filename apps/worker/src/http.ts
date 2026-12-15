@@ -7,7 +7,7 @@ export interface Env {
   SNAPSHOTS: R2Bucket;
   CREATE_LIMITER: RateLimiter;
   UPDATE_LIMITER: RateLimiter;
-  /** The web origin allowed by CORS. Default http://localhost:5173. */
+  /** The web origin allowed by CORS. Not set means no origin is allowed. */
   ALLOWED_ORIGIN?: string;
 }
 

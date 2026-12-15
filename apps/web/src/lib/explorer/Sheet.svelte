@@ -31,7 +31,7 @@
       {detail.answered} of {detail.responses} answered
     </p>
     {#if detail.stats}
-      <p class="mt-1 text-slate-600 dark:text-slate-300">Mean {detail.stats.mean}, median {detail.stats.median}, range {detail.stats.min} to {detail.stats.max}.</p>
+      <p class="mt-1 text-slate-600 dark:text-slate-300">Mean {detail.stats.mean}, median {detail.stats.median}{#if detail.stats.min !== undefined && detail.stats.max !== undefined}, range {detail.stats.min} to {detail.stats.max}{/if}.</p>
     {/if}
     <ul class="mt-3 space-y-2" data-testid="options">
       {#each detail.options as o (o.id)}

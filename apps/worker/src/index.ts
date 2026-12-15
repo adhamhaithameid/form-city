@@ -42,7 +42,8 @@ function match(request: Request): { pattern: string; handler: Handler; shareId: 
 
 function withCors(response: Response, env: Env): Response {
   const headers = new Headers(response.headers);
-  headers.set('Access-Control-Allow-Origin', env.ALLOWED_ORIGIN ?? 'http://localhost:5173');
+  // Fail closed: with no ALLOWED_ORIGIN, no origin is allowed. Local dev sets it in .dev.vars.
+  if (env.ALLOWED_ORIGIN) headers.set('Access-Control-Allow-Origin', env.ALLOWED_ORIGIN);
   headers.set('Vary', 'Origin');
   return new Response(response.body, { status: response.status, headers });
 }
@@ -52,6 +53,7 @@ export default {
     const start = Date.now();
     const { pattern, handler, shareId } = match(request);
     let response: Response;
+    let errorName: string | undefined;
     if (request.method === 'OPTIONS') {
       response = new Response(null, {
         status: 204,
@@ -64,12 +66,13 @@ export default {
     } else {
       try {
         response = await handler(request, env, shareId);
-      } catch {
+      } catch (e) {
+        errorName = e instanceof Error ? e.name : 'unknown'; // the name only: a message may hold ids, tokens, or answers
         response = errorResponse(500, 'internal', 'Something went wrong.');
       }
     }
     response = withCors(response, env);
-    console.log(JSON.stringify({ method: request.method, route: pattern, status: response.status, ms: Date.now() - start }));
+    console.log(JSON.stringify({ method: request.method, route: pattern, status: response.status, ms: Date.now() - start, ...(errorName ? { error: errorName } : {}) }));
     return response;
   }
 } satisfies ExportedHandler<Env>;
