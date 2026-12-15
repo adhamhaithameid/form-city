@@ -16,7 +16,7 @@ Monorepo with `pnpm` workspaces. TypeScript `strict` everywhere. Versions below 
 | Area | Package | Version |
 | --- | --- | --- |
 | Package manager | pnpm | 12.15.0 |
-| Runtime (dev and CI) | Node.js | 22 |
+| Runtime (dev and CI) | Node.js | 24 (`.nvmrc`). The Workers test pool needs 22.15 or later. |
 | Language | typescript | 6.0.3 |
 | App | svelte | 5.61.0 |
 | App | @sveltejs/kit | 3.5.3 |
