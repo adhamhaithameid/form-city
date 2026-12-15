@@ -45,6 +45,10 @@ scripts/tools.sh index && scripts/tools.sh doctor
 
 The project `.claude/settings.json` enables Floorplan for this repository only and registers the hooks.
 
+## Supply-chain gate
+
+pnpm blocks packages younger than its release-age gate. When you install a very new package, pnpm writes `minimumReleaseAgeExclude` into `pnpm-workspace.yaml` by itself. Do not keep it. Delete the entry and pin an older version. `pnpm lint` runs `check:gates`, and CI fails if the setting appears. See ADR-0002.
+
 ## Beads notes
 
 - Issue IDs look like `fc-axl` (epic) and `fc-axl.1` (child task). Milestone epics block each other in plan order.

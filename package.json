@@ -11,8 +11,9 @@
     "build": "pnpm -r --if-present build",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
-    "lint": "eslint .",
-    "test:e2e": "pnpm --filter @form-city/web test:e2e"
+    "lint": "eslint . && pnpm check:gates",
+    "test:e2e": "pnpm --filter @form-city/web test:e2e",
+    "check:gates": "! grep -n minimumReleaseAge pnpm-workspace.yaml"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

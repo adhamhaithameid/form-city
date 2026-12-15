@@ -13,7 +13,13 @@ test('home page draws the sample city in a WebGL canvas with no console errors',
   const hasWebGL = await canvas.evaluate((c: HTMLCanvasElement) => !!(c.getContext('webgl2') ?? c.getContext('webgl')));
   expect(hasWebGL).toBe(true);
   await expect(page.getByTestId('city-summary')).toContainText('7 buildings');
-  await page.waitForTimeout(500); // let the first frame finish
+  // Nudge the camera so a second frame renders; the counter reads the previous frame.
+  await page.mouse.move(640, 360);
+  await page.mouse.wheel(0, 50);
+  const summary = page.getByTestId('city-summary');
+  await expect.poll(async () => Number(await summary.getAttribute('data-draw-calls'))).toBeGreaterThan(0);
+  // PLAN 7.4: fewer than 150 draw calls on desktop. One instanced mesh keeps us far below.
+  expect(Number(await summary.getAttribute('data-draw-calls'))).toBeLessThan(150);
   await page.screenshot({ path: 'test-results/city.png' });
   expect(errors).toEqual([]);
 });
