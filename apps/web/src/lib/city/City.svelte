@@ -1,41 +1,89 @@
 <script lang="ts">
-  import { T } from '@threlte/core';
-  import { Instance, InstancedMesh, OrbitControls } from '@threlte/extras';
+  import { T, useTask } from '@threlte/core';
+  import { untrack } from 'svelte';
+  import { Instance, InstancedMesh, OrbitControls, interactivity } from '@threlte/extras';
   import type { CitySpec } from '@form-city/city';
+  import type { PerspectiveCamera } from 'three';
   import type { OrbitControls as Controls } from 'three/addons/controls/OrbitControls.js';
-  import { LOT, boxesOf, frame } from './boxes';
+  import { selectBuilding, type Selection } from '../explorer/explorer';
+  import { LOT, boxesOf, focusFrame, type Box } from './boxes';
 
-  let { city }: { city: CitySpec } = $props();
+  export interface Hover {
+    box: Box;
+    x: number;
+    y: number;
+  }
+
+  let {
+    city,
+    selection,
+    onselect,
+    onhover
+  }: { city: CitySpec; selection: Selection; onselect: (s: Selection) => void; onhover: (h: Hover | null) => void } = $props();
+
+  interactivity();
 
   let controls = $state<Controls>();
-  const boxes = $derived(boxesOf(city));
-  const view = $derived(frame(city));
-  const cam = $derived<[number, number, number]>([
-    view.target[0] + view.radius * 0.8,
-    view.radius * 0.88,
-    view.target[2] + view.radius * 1.05
-  ]);
+  let camera = $state<PerspectiveCamera>();
+  const boxes = $derived(boxesOf(city, selection));
+  const goal = $derived(focusFrame(city, selection));
+  const eye = (g: typeof goal): [number, number, number] => [g.target[0] + g.radius * 0.8, g.target[1] + g.radius * 0.88, g.target[2] + g.radius * 1.05];
+  const start = untrack(() => eye(focusFrame(city, selection))); // first frame only; later moves are animated
 
-  // The camera looks at the city centre (the controls target), not at the origin.
+  // Fly the camera to the goal. The task runs only while moving, so a still city costs no frames.
+  const fly = useTask(
+    (dt) => {
+      if (!camera || !controls) return;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const k = reduce ? 1 : 1 - Math.exp(-dt * 5);
+      const want = eye(goal);
+      let gap = 0;
+      for (const i of [0, 1, 2] as const) {
+        const axis = (['x', 'y', 'z'] as const)[i];
+        const dp = want[i] - camera.position[axis];
+        const dt2 = goal.target[i] - controls.target[axis];
+        camera.position[axis] += dp * k;
+        controls.target[axis] += dt2 * k;
+        gap = Math.max(gap, Math.abs(dp), Math.abs(dt2));
+      }
+      controls.update();
+      if (gap < 0.02) fly.stop();
+    },
+    { autoStart: false }
+  );
   $effect(() => {
-    controls?.target.set(...view.target);
-    controls?.update();
+    void goal;
+    fly.start();
   });
+
+  const boxAt = (id: number | undefined) => (id === undefined ? undefined : boxes[id]);
 </script>
 
-<T.PerspectiveCamera makeDefault fov={42} position={cam} near={0.1} far={view.radius * 8}>
-  <OrbitControls bind:ref={controls} enableDamping maxDistance={view.radius * 2.6} maxPolarAngle={Math.PI / 2.05} />
+<T.PerspectiveCamera bind:ref={camera} makeDefault fov={42} position={start} near={0.1} far={focusFrame(city, {}).radius * 8}>
+  <OrbitControls bind:ref={controls} enableDamping maxDistance={focusFrame(city, {}).radius * 2.6} maxPolarAngle={Math.PI / 2.05} />
 </T.PerspectiveCamera>
 
 <T.HemisphereLight args={['#ffffff', '#8892a6', 1.1]} />
-<T.DirectionalLight position={[view.radius, view.radius * 1.4, view.radius * 0.6]} intensity={1.6} />
+<T.DirectionalLight position={[goal.radius, goal.radius * 1.4, goal.radius * 0.6]} intensity={1.6} />
 
-<T.Mesh position={[view.target[0], -0.02, view.target[2]]} rotation.x={-Math.PI / 2}>
+<T.Mesh position={[city.bounds.w * LOT * 0.5, -0.02, city.bounds.d * LOT * 0.5]} rotation.x={-Math.PI / 2}>
   <T.PlaneGeometry args={[city.bounds.w * LOT + 12, city.bounds.d * LOT + 12]} />
   <T.MeshStandardMaterial color="#d9dde3" />
 </T.Mesh>
 
-<InstancedMesh>
+<InstancedMesh
+  onclick={(e: { delta: number; instanceId?: number; stopPropagation: () => void }) => {
+    const b = boxAt(e.instanceId);
+    if (e.delta > 4 || !b) return; // a drag is an orbit, not a click
+    e.stopPropagation();
+    onselect(selectBuilding(b.questionId, city));
+  }}
+  onpointermove={(e: { instanceId?: number; nativeEvent: PointerEvent }) => {
+    const b = boxAt(e.instanceId);
+    onhover(b ? { box: b, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } : null);
+  }}
+  onpointerleave={() => onhover(null)}
+>
   <T.BoxGeometry />
   <T.MeshStandardMaterial />
   {#each boxes as box (box.key)}
