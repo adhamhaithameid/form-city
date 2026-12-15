@@ -1,0 +1,64 @@
+import { parseTable } from '@form-city/core';
+import { describe, expect, test } from 'vitest';
+import { analyze } from '../wizard/wizard';
+import { FILE_VERSION, fromFile, parseSaved, savedOf, toFile, toRecord } from './saved';
+
+const table = parseTable('Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4');
+const project = analyze(table, { name: 'Test', source: 'paste', overrides: { 2: 'single' }, sectionSize: 2, seed: 7 });
+const good = () => JSON.parse(toFile(savedOf(project)));
+
+describe('.formcity file', () => {
+  test('round trip keeps the table, the fixes, and the seed; the city is rebuilt the same', () => {
+    const r = fromFile(toFile(savedOf(project)));
+    expect(r.ok && r.saved).toEqual({ name: 'Test', source: 'paste', table, overrides: { 2: 'single' }, sectionSize: 2, seed: 7 });
+    const again = r.ok && analyze(r.saved.table, { ...r.saved });
+    expect(JSON.stringify(again && again.city)).toBe(JSON.stringify(analyze(table, { name: 'Test', source: 'paste', overrides: { 2: 'single' }, sectionSize: 2, seed: 7 }).city));
+  });
+
+  test('the file holds no derived data', () => {
+    expect(Object.keys(good()).sort()).toEqual(['format', 'name', 'overrides', 'sectionSize', 'seed', 'source', 'table', 'version']);
+  });
+
+  test('the stored record is the same shape as the file', () => {
+    expect(parseSaved(toRecord(savedOf(project))).ok).toBe(true);
+  });
+});
+
+describe('untrusted input is rejected with a readable error', () => {
+  const mutate = (fn: (o: Record<string, unknown>) => void) => {
+    const o = good();
+    fn(o);
+    return parseSaved(o);
+  };
+
+  test.each([
+    ['not JSON', () => fromFile('{nope')],
+    ['JSON but not an object', () => parseSaved(42)],
+    ['null', () => parseSaved(null)],
+    ['wrong format', () => mutate((o) => (o.format = 'other'))],
+    ['newer version', () => mutate((o) => (o.version = FILE_VERSION + 1))],
+    ['no header', () => mutate((o) => (o.table = { header: [], rows: [] }))],
+    ['header not strings', () => mutate((o) => (o.table = { header: [1, 2], rows: [] }))],
+    ['row width differs from header', () => mutate((o) => (o.table = { header: ['a', 'b'], rows: [['1']] }))],
+    ['row cell not a string', () => mutate((o) => (o.table = { header: ['a'], rows: [[5]] }))],
+    ['too many rows', () => mutate((o) => (o.table = { header: ['a'], rows: Array.from({ length: 100_001 }, () => ['x']) }))],
+    ['empty name', () => mutate((o) => (o.name = ''))],
+    ['unknown source', () => mutate((o) => (o.source = 'ftp'))],
+    ['section size 0', () => mutate((o) => (o.sectionSize = 0))],
+    ['section size 99', () => mutate((o) => (o.sectionSize = 99))],
+    ['non-integer seed', () => mutate((o) => (o.seed = 1.5))],
+    ['unknown kind in overrides', () => mutate((o) => (o.overrides = { 0: 'evil' }))],
+    ['override column out of range', () => mutate((o) => (o.overrides = { 9: 'text' }))]
+  ])('%s', (_name, run) => {
+    const r = run();
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error.length).toBeGreaterThan(10);
+  });
+
+  test('a script in a title stays plain text and is not executed anywhere in this module', () => {
+    const o = good();
+    o.name = '<img src=x onerror=alert(1)>';
+    const r = parseSaved(o);
+    expect(r.ok && r.saved.name).toBe('<img src=x onerror=alert(1)>'); // kept as text; the UI renders text nodes only
+  });
+});

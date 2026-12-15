@@ -8,6 +8,9 @@
   import Sheet from '../lib/explorer/Sheet.svelte';
   import { crumbs, detailOf, fromHash, optionInfo, parentOf, step, toHash, type Selection } from '../lib/explorer/explorer';
   import { sampleProject } from '../lib/sample';
+  import { loadProject, saveProject } from '../lib/storage/idb';
+  import { savedOf, toFile } from '../lib/storage/saved';
+  import { createPipeline } from '../lib/wizard/pipeline';
   import Wizard from '../lib/wizard/Wizard.svelte';
   import type { Project } from '../lib/wizard/wizard';
 
@@ -31,7 +34,30 @@
     selection = fromHash(location.hash, city);
     ready = true;
     hydrated = true;
+    restore();
   });
+
+  // The last project survives a reload. It is analyzed again from the stored table, in the worker.
+  async function restore() {
+    const saved = await loadProject();
+    if (!saved) return;
+    const pipeline = createPipeline();
+    try {
+      project = await pipeline.analyze(saved.table, { ...saved });
+      selection = fromHash(location.hash, project.city);
+    } catch {
+      // A damaged or unreadable project is ignored. The sample stays.
+    } finally {
+      pipeline.terminate();
+    }
+  }
+
+  function download() {
+    const url = URL.createObjectURL(new Blob([toFile(savedOf(project))], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `${project.name.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}_-]+/gu, '-')}.formcity` });
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   // Each level has its own URL fragment, so a link can point at one building.
   $effect(() => {
@@ -45,6 +71,7 @@
     selection = {};
     hover = null;
     importing = false;
+    void saveProject(savedOf(p)); // kept on this device only
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -67,6 +94,7 @@
     <div class="flex flex-wrap items-start gap-2">
       <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={(s) => (selection = s)} />
       <button type="button" class="pointer-events-auto rounded-xl bg-sky-800 px-3 py-2 text-sm font-medium text-white shadow hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="import" onclick={() => (importing = true)}>Import data</button>
+      <button type="button" class="pointer-events-auto rounded-xl bg-white/90 px-3 py-2 text-sm font-medium text-slate-800 shadow backdrop-blur hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="save-file" onclick={download}>Save file</button>
     </div>
     <div class="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-end">
       <p class="pointer-events-auto w-fit rounded-xl bg-white/90 px-3 py-2 text-xs text-slate-700 shadow backdrop-blur" data-testid="legend">{city.legend.text}</p>

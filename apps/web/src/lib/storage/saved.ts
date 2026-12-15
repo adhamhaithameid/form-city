@@ -1,0 +1,67 @@
+import type { QuestionKind, RawTable, SourceKind } from '@form-city/core';
+import { KINDS, type Project } from '../wizard/wizard';
+
+export const FILE_FORMAT = 'formcity';
+export const FILE_VERSION = 1;
+const SOURCES: SourceKind[] = ['csv', 'xlsx', 'paste', 'sheet'];
+const MAX_ROWS = 100_000;
+const MAX_COLUMNS = 500;
+
+/** What we keep: the raw table and the user's choices. Aggregates and the city are recomputed, so they never go stale. */
+export interface SavedProject {
+  name: string;
+  source: SourceKind;
+  table: RawTable;
+  overrides: Record<number, QuestionKind>;
+  sectionSize: number;
+  seed: number;
+}
+
+export const savedOf = (p: Project): SavedProject => ({
+  name: p.name,
+  source: p.source,
+  table: p.table,
+  overrides: p.overrides,
+  sectionSize: p.sectionSize,
+  seed: p.seed
+});
+
+/** The record we store and the .formcity file hold: plain JSON, versioned. */
+export const toRecord = (s: SavedProject) => ({ format: FILE_FORMAT, version: FILE_VERSION, ...s });
+export const toFile = (s: SavedProject): string => JSON.stringify(toRecord(s));
+
+const isStrings = (x: unknown): x is string[] => Array.isArray(x) && x.every((v) => typeof v === 'string');
+
+/** Check data from a file or from storage. It is untrusted: a shared file can hold anything. */
+export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | { ok: false; error: string } {
+  const bad = (error: string) => ({ ok: false as const, error });
+  if (typeof value !== 'object' || value === null) return bad('This is not a Form City file.');
+  const v = value as Record<string, unknown>;
+  if (v.format !== FILE_FORMAT) return bad('This is not a Form City file.');
+  if (typeof v.version !== 'number' || v.version > FILE_VERSION) return bad('This file was made by a newer version of Form City.');
+  const t = v.table as Partial<RawTable> | undefined;
+  if (!t || !isStrings(t.header) || t.header.length === 0 || t.header.length > MAX_COLUMNS) return bad('The file has no valid header row.');
+  const width = t.header.length;
+  if (!Array.isArray(t.rows) || t.rows.length > MAX_ROWS || !t.rows.every((r) => isStrings(r) && r.length === width)) return bad('The responses in the file are not valid.');
+  if (typeof v.name !== 'string' || v.name === '' || v.name.length > 200) return bad('The file has no valid name.');
+  if (!SOURCES.includes(v.source as SourceKind)) return bad('The file has an unknown source.');
+  const sectionSize = v.sectionSize;
+  if (typeof sectionSize !== 'number' || !Number.isInteger(sectionSize) || sectionSize < 1 || sectionSize > 20) return bad('The file has an invalid section size.');
+  const seed = v.seed;
+  if (typeof seed !== 'number' || !Number.isInteger(seed)) return bad('The file has an invalid seed.');
+  const overrides: Record<number, QuestionKind> = {};
+  for (const [k, kind] of Object.entries((v.overrides ?? {}) as Record<string, unknown>)) {
+    const col = Number(k);
+    if (!Number.isInteger(col) || col < 0 || col >= width || !KINDS.includes(kind as QuestionKind)) return bad('The file has an invalid type setting.');
+    overrides[col] = kind as QuestionKind;
+  }
+  return { ok: true, saved: { name: v.name, source: v.source as SourceKind, table: { header: t.header, rows: t.rows as string[][] }, overrides, sectionSize, seed } };
+}
+
+export function fromFile(text: string) {
+  try {
+    return parseSaved(JSON.parse(text));
+  } catch {
+    return { ok: false as const, error: 'This is not a Form City file.' };
+  }
+}

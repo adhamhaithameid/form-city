@@ -30,6 +30,7 @@ export interface Project {
   city: CitySpec;
   overrides: Record<number, QuestionKind>;
   sectionSize: number;
+  seed: number;
 }
 
 export interface AnalyzeOptions {
@@ -44,6 +45,7 @@ export interface AnalyzeOptions {
 export function analyze(table: RawTable, opts: AnalyzeOptions): Project {
   const overrides = opts.overrides ?? {};
   const sectionSize = opts.sectionSize ?? 4;
+  const seed = opts.seed ?? 1;
   const dataset = buildDataset(table, { name: opts.name, kind: opts.source, overrides, sectionSize });
   const aggregates = aggregate(dataset, table);
   return {
@@ -52,8 +54,9 @@ export function analyze(table: RawTable, opts: AnalyzeOptions): Project {
     table,
     dataset,
     aggregates,
-    city: generateCity(aggregates, dataset, { seed: opts.seed ?? 1 }),
+    city: generateCity(aggregates, dataset, { seed }),
     overrides,
-    sectionSize
+    sectionSize,
+    seed
   };
 }

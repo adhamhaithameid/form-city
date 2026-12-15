@@ -4,12 +4,13 @@
   import { sampleProject } from '../sample';
   import { createPipeline } from './pipeline';
   import { KINDS, type Project } from './wizard';
+  import { fromFile } from '../storage/saved';
 
   let { onclose, onbuilt }: { onclose: () => void; onbuilt: (p: Project) => void } = $props();
 
   let dialog: HTMLDialogElement;
   let step = $state<1 | 2 | 3>(1);
-  let mode = $state<'file' | 'paste'>('file');
+  let mode = $state<'file' | 'paste' | 'saved'>('file');
   let pasted = $state('');
   let file = $state<File | null>(null);
   let error = $state('');
@@ -21,6 +22,7 @@
   let source = $state<SourceKind>('csv');
   let overrides = $state<Record<number, QuestionKind>>({});
   let sectionSize = $state(4);
+  let seed = 1;
   const steps = ['Source', 'Review columns', 'Build'];
 
   const pipeline = createPipeline();
@@ -36,7 +38,7 @@
     const id = ++seq;
     busy = true;
     pipeline
-      .analyze(table, { name, source, overrides: $state.snapshot(overrides), sectionSize })
+      .analyze(table, { name, source, overrides: $state.snapshot(overrides), sectionSize, seed })
       .then((p) => id === seq && (preview = p))
       .catch(() => id === seq && (error = 'Could not analyze this file.'))
       .finally(() => id === seq && (busy = false));
@@ -46,10 +48,23 @@
     error = '';
     const text = mode === 'paste' ? pasted : ((await file?.text()) ?? '');
     if (!text.trim()) {
-      error = mode === 'paste' ? 'Paste your cells first.' : 'Choose a CSV file first.';
+      error = mode === 'paste' ? 'Paste your cells first.' : mode === 'saved' ? 'Choose a Form City file first.' : 'Choose a CSV file first.';
       return;
     }
     busy = true;
+    if (mode === 'saved') {
+      const opened = fromFile(text);
+      if (!opened.ok) {
+        error = opened.error;
+        return;
+      }
+      ({ name, source, sectionSize, seed } = opened.saved);
+      overrides = opened.saved.overrides;
+      table = opened.saved.table;
+      preview = null;
+      step = 2;
+      return;
+    }
     const result = await pipeline.load(text).catch(() => ({ ok: false as const, error: 'Could not read this file.' }));
     busy = false;
     if (!result.ok) {
@@ -58,6 +73,7 @@
     }
     table = result.table;
     name = mode === 'paste' ? 'Pasted data' : (file?.name ?? 'Imported data');
+    seed = 1;
     source = mode === 'paste' ? 'paste' : 'csv';
     overrides = {};
     preview = null;
@@ -86,11 +102,12 @@
           <legend class="sr-only">Where is your data?</legend>
           <label><input type="radio" bind:group={mode} value="file" /> CSV file</label>
           <label><input type="radio" bind:group={mode} value="paste" /> Paste cells</label>
+          <label><input type="radio" bind:group={mode} value="saved" /> Form City file</label>
         </fieldset>
-        {#if mode === 'file'}
+        {#if mode === 'file' || mode === 'saved'}
           <label class="mt-3 block">
-            <span class="block text-slate-600">CSV or TSV exported from Google Forms, Sheets, or Excel</span>
-            <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="mt-1 block w-full" data-testid="file" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} />
+            <span class="block text-slate-600">{mode === 'saved' ? 'A .formcity file saved from Form City' : 'CSV or TSV exported from Google Forms, Sheets, or Excel'}</span>
+            <input type="file" accept={mode === 'saved' ? '.formcity,.json,application/json' : '.csv,.tsv,.txt,text/csv,text/plain'} class="mt-1 block w-full" data-testid="file" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} />
           </label>
         {:else}
           <label class="mt-3 block">

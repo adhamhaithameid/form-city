@@ -18,6 +18,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - Explorer (`apps/web`): hover tooltip with exact counts, click a tower to enter its building, breadcrumbs, a detail sheet and legend, Esc to go up, arrow keys between buildings, and a URL fragment per level (`#district-2/question-5`). The camera flies to the selection, and everything else fades. Draw calls are counted and checked against the 150 budget.
 - Import wizard (`apps/web`): choose a CSV or paste cells, review the detected type of each question and fix it, set questions per district, then build the city. Errors show as text. Files stay on the device.
 - The import wizard parses and analyzes in a Web Worker. Measured with the browser long-task API on the 10,000-row file: before, long tasks of 96 ms and 217 ms on the main thread; after, none.
+- Persistence: the last project is kept in IndexedDB on the device and restored on reload. "Save file" writes a versioned `.formcity` JSON file, and the wizard opens one. Both are validated as untrusted input.
 - `pnpm lint` fails if pnpm adds a release-age gate exclusion.
 - `scripts/tools.sh`, pull request template, and `.editorconfig`.
 
