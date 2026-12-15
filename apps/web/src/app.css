@@ -1,1 +1,8 @@
 @import 'tailwindcss';
+
+/* Night is a data attribute, set from one setting (src/lib/theme). The sky uses the same setting. */
+@custom-variant dark (&:where([data-theme='night'], [data-theme='night'] *));
+
+html[data-theme='night'] {
+  color-scheme: dark; /* native controls, scrollbars, and the dialog backdrop */
+}

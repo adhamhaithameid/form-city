@@ -21,6 +21,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - Persistence: the last project is kept in IndexedDB on the device and restored on reload. "Save file" writes a versioned `.formcity` JSON file, and the wizard opens one. Both are validated as untrusted input.
 - Table view: every question as a real table (caption, column and row headers, exact counts and shares), a way back to the city, and Esc to close. It is the equal non-3D view that PLAN 8.4 asks for.
 - Archetypes (phase A): each question gets a family (from its kind) and a tier (from its size), such as `residential.tower`. Towers get roofs, bases, and stepped or tapered bodies built from simple parts, in 4 instanced meshes. Text and date questions show as a ground slab. Tests prove that a shape never changes a floor count. `CitySpec` is version 2. See ADR-0005.
+- Day and night: one Theme button (system, day, night) sets the page theme and the sky together. Night has dark panels, a gradient sky with stars, moonlight, and a faint warm glow in the towers. The change is a dusk animation that jumps with reduced motion. The choice is saved on the device, applied before first paint, and a bad stored value is ignored. Overlay text meets WCAG AA contrast (4.5:1) in both themes, checked in the browser.
 - `pnpm lint` fails if pnpm adds a release-age gate exclusion.
 - `scripts/tools.sh`, pull request template, and `.editorconfig`.
 
