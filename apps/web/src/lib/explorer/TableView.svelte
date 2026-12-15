@@ -1,0 +1,55 @@
+<script lang="ts">
+  import type { Aggregates, Dataset } from '@form-city/core';
+  import type { CitySpec } from '@form-city/city';
+  import { detailOf, selectBuilding, type Selection } from './explorer';
+
+  let {
+    city,
+    dataset,
+    aggregates,
+    onselect,
+    onclose
+  }: { city: CitySpec; dataset: Dataset; aggregates: Aggregates; onselect: (s: Selection) => void; onclose: () => void } = $props();
+  const pct = (share: number) => `${Math.round(share * 1000) / 10}%`;
+</script>
+
+<!-- The same numbers as the city, as plain tables: for screen readers, keyboards, and print. -->
+<section aria-label="Results as tables" class="absolute inset-0 z-20 overflow-y-auto bg-white p-6 text-sm text-slate-800" data-testid="table-view">
+  <div class="mx-auto max-w-3xl">
+    <div class="flex items-center justify-between gap-4">
+      <h1 class="text-lg font-semibold" dir="auto">{dataset.title}</h1>
+      <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" onclick={onclose}>Back to the city</button>
+    </div>
+    <p class="mt-1 text-slate-600">{aggregates.responseCount} responses. {city.legend.text}</p>
+
+    {#each city.districts as district (district.id)}
+      <h2 class="mt-8 text-base font-semibold" dir="auto">{district.title}</h2>
+      {#each city.buildings.filter((b) => b.districtId === district.id) as b (b.questionId)}
+        {@const d = detailOf(selectBuilding(b.questionId, city), city, dataset, aggregates)}
+        {#if d.level === 'question'}
+          <table class="mt-4 w-full text-left">
+            <caption class="pb-1 text-left font-medium" dir="auto">
+              {d.title}
+              <span class="font-normal text-slate-500">({d.kind}, {d.answered} of {d.responses} answered)</span>
+            </caption>
+            <thead class="text-xs text-slate-500">
+              <tr><th scope="col" class="py-1">Answer</th><th scope="col" class="text-right">Count</th><th scope="col" class="text-right">Share</th></tr>
+            </thead>
+            <tbody>
+              {#each d.options as o (o.id)}
+                <tr class="border-t border-slate-100">
+                  <th scope="row" class="py-1 font-normal" dir="auto">{o.label}</th>
+                  <td class="text-right tabular-nums">{o.count}</td>
+                  <td class="text-right tabular-nums">{pct(o.share)}</td>
+                </tr>
+              {:else}
+                <tr class="border-t border-slate-100"><td colspan="3" class="py-1 text-slate-500">Free text and dates have no counts yet.</td></tr>
+              {/each}
+            </tbody>
+          </table>
+          <button type="button" class="mt-1 text-sky-800 underline focus-visible:outline focus-visible:outline-2" onclick={() => onselect(selectBuilding(b.questionId, city))}>Show “{d.title}” in the city</button>
+        {/if}
+      {/each}
+    {/each}
+  </div>
+</section>

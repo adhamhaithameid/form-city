@@ -6,6 +6,7 @@
   import Stats from '../lib/city/Stats.svelte';
   import Breadcrumbs from '../lib/explorer/Breadcrumbs.svelte';
   import Sheet from '../lib/explorer/Sheet.svelte';
+  import TableView from '../lib/explorer/TableView.svelte';
   import { crumbs, detailOf, fromHash, optionInfo, parentOf, step, toHash, type Selection } from '../lib/explorer/explorer';
   import { sampleProject } from '../lib/sample';
   import { loadProject, saveProject } from '../lib/storage/idb';
@@ -20,6 +21,7 @@
   const aggregates = $derived(project.aggregates);
   const units = $derived(city.buildings.reduce((n, b) => n + b.units.length, 0));
   let importing = $state(false);
+  let tables = $state(false);
 
   let selection = $state<Selection>({});
   let hover = $state<Hover | null>(null);
@@ -76,6 +78,10 @@
 
   function onkeydown(e: KeyboardEvent) {
     if (importing) return; // the wizard dialog owns the keys
+    if (tables) {
+      if (e.key === 'Escape') tables = false;
+      return;
+    }
     if (e.key === 'Escape') selection = parentOf(selection);
     else if (e.key === 'ArrowRight') selection = step(selection, city, 1);
     else if (e.key === 'ArrowLeft') selection = step(selection, city, -1);
@@ -95,6 +101,7 @@
       <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={(s) => (selection = s)} />
       <button type="button" class="pointer-events-auto rounded-xl bg-sky-800 px-3 py-2 text-sm font-medium text-white shadow hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="import" onclick={() => (importing = true)}>Import data</button>
       <button type="button" class="pointer-events-auto rounded-xl bg-white/90 px-3 py-2 text-sm font-medium text-slate-800 shadow backdrop-blur hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="save-file" onclick={download}>Save file</button>
+      <button type="button" aria-pressed={tables} class="pointer-events-auto rounded-xl bg-white/90 px-3 py-2 text-sm font-medium text-slate-800 shadow backdrop-blur hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="table-toggle" onclick={() => (tables = true)}>Table view</button>
     </div>
     <div class="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-end">
       <p class="pointer-events-auto w-fit rounded-xl bg-white/90 px-3 py-2 text-xs text-slate-700 shadow backdrop-blur" data-testid="legend">{city.legend.text}</p>
@@ -109,6 +116,10 @@
       <div class="font-semibold">{tip.question}</div>
       <div>{tip.label}: {tip.count} ({Math.round(tip.share * 1000) / 10}%)</div>
     </div>
+  {/if}
+
+  {#if tables}
+    <TableView {city} {dataset} {aggregates} onselect={(s) => { selection = s; tables = false; }} onclose={() => (tables = false)} />
   {/if}
 
   {#if importing}<Wizard onclose={() => (importing = false)} onbuilt={built} />{/if}
