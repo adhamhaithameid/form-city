@@ -1,0 +1,243 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`cafe city matches the snapshot 1`] = `
+{
+  "bounds": {
+    "d": 1,
+    "w": 9,
+  },
+  "buildings": [
+    {
+      "districtId": "s1",
+      "kind": "single",
+      "questionId": "2df138ef",
+      "seed": 357114469,
+      "units": [
+        {
+          "floors": 9,
+          "optionId": "fb694aae",
+        },
+        {
+          "floors": 6,
+          "optionId": "a8ec83b6",
+        },
+        {
+          "floors": 5,
+          "optionId": "ea3e071e",
+        },
+        {
+          "floors": 4,
+          "optionId": "5eef032e",
+        },
+        {
+          "floors": 1,
+          "optionId": "6adcd6aa",
+        },
+      ],
+      "x": 0,
+      "z": 0,
+    },
+    {
+      "districtId": "s1",
+      "kind": "multi",
+      "questionId": "d054f54d",
+      "seed": 4262304618,
+      "units": [
+        {
+          "floors": 11,
+          "optionId": "d9f2f45e",
+        },
+        {
+          "floors": 10,
+          "optionId": "a7db35fd",
+        },
+        {
+          "floors": 9,
+          "optionId": "78b029be",
+        },
+        {
+          "floors": 8,
+          "optionId": "771012e1",
+        },
+        {
+          "floors": 7,
+          "optionId": "d2ce88f5",
+        },
+        {
+          "floors": 7,
+          "optionId": "b401e629",
+        },
+        {
+          "floors": 1,
+          "optionId": "61148cb9",
+        },
+      ],
+      "x": 1,
+      "z": 0,
+    },
+    {
+      "districtId": "s1",
+      "kind": "scale",
+      "questionId": "25a74ad3",
+      "seed": 2654893981,
+      "units": [
+        {
+          "floors": 1,
+          "optionId": "b0",
+        },
+        {
+          "floors": 2,
+          "optionId": "b1",
+        },
+        {
+          "floors": 6,
+          "optionId": "b2",
+        },
+        {
+          "floors": 9,
+          "optionId": "b3",
+        },
+        {
+          "floors": 8,
+          "optionId": "b4",
+        },
+      ],
+      "x": 2,
+      "z": 0,
+    },
+    {
+      "districtId": "s1",
+      "kind": "scale",
+      "questionId": "4d92a47f",
+      "seed": 190408261,
+      "units": [
+        {
+          "floors": 1,
+          "optionId": "b0",
+        },
+        {
+          "floors": 3,
+          "optionId": "b1",
+        },
+        {
+          "floors": 6,
+          "optionId": "b2",
+        },
+        {
+          "floors": 8,
+          "optionId": "b3",
+        },
+        {
+          "floors": 7,
+          "optionId": "b4",
+        },
+      ],
+      "x": 3,
+      "z": 0,
+    },
+    {
+      "districtId": "s2",
+      "kind": "number",
+      "questionId": "90ab65ea",
+      "seed": 844082112,
+      "units": [
+        {
+          "floors": 5,
+          "optionId": "b0",
+        },
+        {
+          "floors": 5,
+          "optionId": "b1",
+        },
+        {
+          "floors": 6,
+          "optionId": "b2",
+        },
+        {
+          "floors": 4,
+          "optionId": "b3",
+        },
+        {
+          "floors": 1,
+          "optionId": "b4",
+        },
+        {
+          "floors": 3,
+          "optionId": "b5",
+        },
+      ],
+      "x": 5,
+      "z": 0,
+    },
+    {
+      "districtId": "s2",
+      "kind": "single",
+      "questionId": "755c082c",
+      "seed": 1724108174,
+      "units": [
+        {
+          "floors": 6,
+          "optionId": "121ee9b7",
+        },
+        {
+          "floors": 4,
+          "optionId": "26285d10",
+        },
+        {
+          "floors": 4,
+          "optionId": "4cfa1739",
+        },
+        {
+          "floors": 4,
+          "optionId": "c39645d7",
+        },
+        {
+          "floors": 3,
+          "optionId": "49b74432",
+        },
+        {
+          "floors": 2,
+          "optionId": "121cf816",
+        },
+        {
+          "floors": 1,
+          "optionId": "a429a0d9",
+        },
+      ],
+      "x": 6,
+      "z": 0,
+    },
+    {
+      "districtId": "s2",
+      "kind": "text",
+      "questionId": "8b459e3d",
+      "seed": 806288445,
+      "units": [],
+      "x": 7,
+      "z": 0,
+    },
+  ],
+  "districts": [
+    {
+      "d": 1,
+      "id": "s1",
+      "title": "Section 1",
+      "w": 4,
+      "x": 0,
+    },
+    {
+      "d": 1,
+      "id": "s2",
+      "title": "Section 2",
+      "w": 4,
+      "x": 5,
+    },
+  ],
+  "legend": {
+    "mode": "share",
+    "perFloor": 4,
+    "text": "1 floor = 4% of answers. Any answer shows at least 1 floor.",
+  },
+  "version": 1,
+}
+`;
