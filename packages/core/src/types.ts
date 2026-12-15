@@ -44,6 +44,10 @@ export interface OptionAggregate {
   /** count / answered, rounded to 4 places. Multi-choice shares can sum above 1. */
   share: number;
   isOther?: boolean;
+  /** Set by the small-group rule: fewer than k people chose it, so count and share are hidden (0). */
+  hidden?: boolean;
+  /** Why it is hidden: a small group, or to stop a small group being worked out from the total (complement). */
+  hiddenReason?: 'small' | 'complement';
 }
 
 export interface QuestionAggregate {
