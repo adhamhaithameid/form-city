@@ -21,6 +21,7 @@
   const aggregates = $derived(project.aggregates);
   const units = $derived(city.buildings.reduce((n, b) => n + b.units.length, 0));
   let importing = $state(false);
+  let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle');
   let tables = $state(false);
 
   let selection = $state<Selection>({});
@@ -74,7 +75,10 @@
     selection = {};
     hover = null;
     importing = false;
-    void saveProject(savedOf(p)); // kept on this device only
+    saveState = 'saving';
+    saveProject(savedOf(p)) // kept on this device only
+      .then(() => (saveState = 'saved'))
+      .catch(() => (saveState = 'failed'));
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -106,6 +110,11 @@
     </div>
     <div class="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-end">
       <p class="pointer-events-auto w-fit rounded-xl bg-white/90 px-3 py-2 text-xs text-slate-700 shadow backdrop-blur" data-testid="legend">{city.legend.text}</p>
+      {#if saveState !== 'idle'}
+        <p role="status" class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="save-status" data-state={saveState}>
+          {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved on this device' : 'Could not save on this device'}
+        </p>
+      {/if}
     </div>
   </div>
   <div class="pointer-events-none absolute inset-x-0 bottom-0 flex md:inset-y-4 md:left-auto md:right-4 md:items-start">
