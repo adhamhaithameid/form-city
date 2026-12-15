@@ -39,7 +39,15 @@ def english_rows(n, seed):
     freq = [("Daily", 14), ("Weekly", 40), ("Monthly", 26), ("Rarely", 14), ("First time", 6)]
     drinks = ["Espresso", "Latte", "Cappuccino", "Tea", "Cold brew", "Hot chocolate"]
     days = [("Sunday", 6), ("Monday", 10), ("Tuesday", 12), ("Wednesday", 14), ("Thursday", 18), ("Friday", 8), ("Saturday", 10)]
-    wishes = ["More seats", "Faster service", "Cheaper prices", "Better music", "Vegan snacks", "Open earlier", "Nothing", "Loyalty card", "Quiet corner", ""]
+    openers = ["Please add", "We need", "Could you offer", "More", "Would love", "Try", "Consider", "Fix the", "Improve the"]
+    topics = ["seating", "wifi speed", "menu variety", "opening hours", "music volume", "prices", "pastry options",
+              "outdoor tables", "study space", "payment options", "staff training", "cleanliness"]
+    tails = ["near the window", "on weekends", "in the evening", "for students", "during exams", "at lunch", "for groups", ""]
+
+    def wish():  # free text: many distinct answers, 10 percent empty
+        if rng.random() < 0.1:
+            return ""
+        return " ".join(x for x in (rng.choice(openers), rng.choice(topics), rng.choice(tails)) if x)
     rows = []
     for i in range(n):
         picks = rng.sample(drinks, rng.randint(1, 3))
@@ -51,7 +59,7 @@ def english_rows(n, seed):
             weighted(rng, [(1, 5), (2, 10), (3, 25), (4, 35), (5, 25)]),
             max(15, min(70, int(rng.gauss(26, 8)))),
             weighted(rng, days),
-            rng.choice(wishes),
+            wish(),
         ])
     return head, rows
 
@@ -62,12 +70,19 @@ def arabic_rows(n, seed):
             "قيّم الفعالية (١-٥)", "كم ساعة تذاكر يوميًا؟", "ما اقتراحك لتحسين النادي؟"]
     colleges = [("الهندسة", 38), ("الحاسبات", 30), ("الأعمال", 18), ("الصيدلة", 8), ("العلوم", 6)]
     acts = ["ورش عمل", "مسابقات", "رحلات", "تطوع", "محاضرات", "ألعاب"]
-    ideas = ["مواعيد أفضل", "مزيد من الورش", "قاعة أكبر", "أسعار أقل", "إعلانات أوضح", "لا شيء", "تنظيم أفضل", ""]
+    openers = ["نقترح", "نحتاج", "ننصح بتحسين", "نرجو توفير", "نتمنى"]
+    topics = ["مواعيد الفعاليات", "القاعة", "الإعلانات", "الورش", "الأسعار", "المواصلات", "التنظيم", "الأنشطة الرياضية", "التسجيل"]
+    tails = ["للطلاب", "في الأسبوع القادم", "قبل الامتحانات", "", "بشكل دوري"]
+
+    def idea():  # free text: many distinct answers, 10 percent empty
+        if rng.random() < 0.1:
+            return ""
+        return " ".join(x for x in (rng.choice(openers), rng.choice(topics), rng.choice(tails)) if x)
     rows = []
     for i in range(n):
         rows.append([stamp(rng, i), weighted(rng, colleges), ", ".join(rng.sample(acts, rng.randint(1, 3))),
                      weighted(rng, [(1, 2), (2, 6), (3, 18), (4, 42), (5, 32)]),
-                     round(max(0.5, rng.gauss(3.2, 1.4)), 1), rng.choice(ideas)])
+                     round(max(0.5, rng.gauss(3.2, 1.4)), 1), idea()])
     return head, rows
 
 
