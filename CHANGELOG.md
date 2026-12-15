@@ -8,6 +8,8 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 - Owner notes, prototype session notes, and a business overview in `docs/`.
 - `AGENTS.md` that points all agents to `CLAUDE.md`.
+- Agent tooling: beads task list (seeded from `docs/PLAN.md` section 12), Floorplan map, graphify code index. See `docs/WORKFLOW.md` and ADR-0004.
+- `scripts/tools.sh`, pull request template, and `.editorconfig`.
 
 ### Changed
 
