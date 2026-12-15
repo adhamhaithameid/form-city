@@ -16,6 +16,7 @@ async function buildFromPaste(page: Page) {
   await wizard.getByTestId('next').click();
   await wizard.getByTestId('build').click();
   await expect(page.getByTestId('breadcrumbs')).toContainText('Pasted data');
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-state', 'saved'); // the write is done
 }
 
 test('a project survives a reload', async ({ page }) => {
