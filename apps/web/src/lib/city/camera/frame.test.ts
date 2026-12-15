@@ -1,0 +1,66 @@
+import type { CitySpec } from '@form-city/city';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { expect, test } from 'vitest';
+import { FOV, contentBox, eyeOf, fitFrame, focusFrame, type Frame } from './frame';
+
+const city = (w: number, d: number): CitySpec => ({
+  version: 1,
+  bounds: { w, d },
+  legend: { mode: 'share', perFloor: 4, text: '' },
+  districts: [
+    { id: 'a', title: 'A', x: 0, w: 4, d },
+    { id: 'b', title: 'B', x: 5, w: w - 5, d }
+  ],
+  buildings: [
+    { questionId: 'q0', districtId: 'a', kind: 'single', x: 0, z: 0, seed: 1, units: [{ optionId: 'o', floors: 20 }] },
+    { questionId: 'q1', districtId: 'b', kind: 'single', x: 5, z: 1, seed: 2, units: [{ optionId: 'o', floors: 6 }] }
+  ] as CitySpec['buildings']
+});
+
+/** NDC of the 8 corners of the box, seen from the frame. */
+function project(f: Frame, aspect: number, min: number[], max: number[]) {
+  const cam = new PerspectiveCamera(FOV, aspect, 0.1, 1e5);
+  cam.position.set(...eyeOf(f));
+  cam.lookAt(new Vector3(...f.target));
+  cam.updateMatrixWorld();
+  cam.updateProjectionMatrix();
+  const out: Vector3[] = [];
+  for (const x of [min[0]!, max[0]!]) for (const y of [min[1]!, max[1]!]) for (const z of [min[2]!, max[2]!]) out.push(new Vector3(x, y, z).project(cam));
+  return out;
+}
+
+const cases: [string, number][] = [['16:9', 16 / 9], ['4:3', 4 / 3], ['9:16', 9 / 16]];
+const shapes: [string, CitySpec][] = [['square', city(10, 8)], ['wide strip', city(60, 2)]];
+
+for (const [shape, c] of shapes)
+  for (const [name, aspect] of cases)
+    for (const inset of [0, 0.3]) {
+      test(`fitFrame: ${shape}, ${name}, inset ${inset}: all 8 corners of the content are inside the free view`, () => {
+        const f = fitFrame(c, aspect, inset);
+        const box = contentBox(c);
+        const ndc = project(f, aspect, box.min, box.max);
+        for (const p of ndc) {
+          expect(p.x).toBeGreaterThanOrEqual(-1);
+          expect(p.x).toBeLessThanOrEqual(1 - 2 * inset + 1e-6);
+          expect(Math.abs(p.y)).toBeLessThanOrEqual(1);
+          expect(p.z).toBeLessThan(1);
+        }
+      });
+    }
+
+test('fitFrame fills the view: the widest corner spread is close to the edge', () => {
+  const c = city(10, 8);
+  const box = contentBox(c);
+  const ndc = project(fitFrame(c, 16 / 9, 0), 16 / 9, box.min, box.max);
+  const span = Math.max(...ndc.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y))));
+  expect(span).toBeGreaterThan(0.85);
+});
+
+test('focusFrame: no selection is the city; a building is closer than its district', () => {
+  const c = city(10, 8);
+  const all = focusFrame(c, {}, 16 / 9, 0.2);
+  expect(all).toEqual(fitFrame(c, 16 / 9, 0.2));
+  const district = focusFrame(c, { districtId: 'a' }, 16 / 9, 0.2);
+  const building = focusFrame(c, { districtId: 'a', questionId: 'q0' }, 16 / 9, 0.2);
+  expect(building.distance).toBeLessThan(district.distance);
+});

@@ -1,6 +1,6 @@
 import type { CitySpec } from '@form-city/city';
 import { expect, test } from 'vitest';
-import { FLOOR_H, LOT, boxesOf, focusFrame, frame, hslToHex } from './boxes';
+import { FLOOR_H, LOT, boxesOf, hslToHex } from './boxes';
 
 const city = (units: number[][]): CitySpec => ({
   version: 1,
@@ -48,11 +48,6 @@ test('zero floors still gets a thin marker; keys are unique', () => {
   expect(new Set(boxes.map((b) => b.key)).size).toBe(boxes.length);
 });
 
-test('frame centres on the city and never goes below the minimum radius', () => {
-  expect(frame(city([[1]]))).toEqual({ target: [22.5, 0, 2.5], radius: 27 });
-  expect(frame({ ...city([]), bounds: { w: 0, d: 0 } }).radius).toBe(16);
-});
-
 test('hslToHex gives known colors', () => {
   expect(hslToHex(0, 100, 50)).toBe('#ff0000');
   expect(hslToHex(120, 100, 50)).toBe('#00ff00');
@@ -80,11 +75,4 @@ test('outside the selection, boxes fade to grey; the selection keeps its color',
 
 test('boxes know their question, option, and district for hit testing', () => {
   expect(boxesOf(city([[5]]))[0]).toMatchObject({ questionId: 'q0', optionId: 'o0', districtId: 's1' });
-});
-
-test('focus: city, district, and building frames', () => {
-  const c = city([[1], [2]]);
-  expect(focusFrame(c, {})).toEqual(frame(c));
-  expect(focusFrame(c, { districtId: 's1' }).target).toEqual([10, 0, 2.5]);
-  expect(focusFrame(c, { districtId: 's1', questionId: 'q1' })).toEqual({ target: [LOT * 1.5, 3, LOT / 2], radius: LOT * 3 });
 });

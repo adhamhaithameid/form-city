@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { T, useTask } from '@threlte/core';
+  import { T, useTask, useThrelte } from '@threlte/core';
   import { untrack } from 'svelte';
   import { Instance, InstancedMesh, OrbitControls, interactivity } from '@threlte/extras';
   import type { CitySpec } from '@form-city/city';
   import type { PerspectiveCamera } from 'three';
   import type { OrbitControls as Controls } from 'three/addons/controls/OrbitControls.js';
   import { selectBuilding, type Selection } from '../explorer/explorer';
-  import { LOT, boxesOf, focusFrame, type Box } from './boxes';
+  import { LOT, boxesOf, type Box } from './boxes';
+  import { createOrbit } from './camera/orbit';
+  import { FOV, eyeOf, fitFrame, focusFrame } from './camera/frame';
 
   export interface Hover {
     box: Box;
@@ -25,29 +27,23 @@
 
   let controls = $state<Controls>();
   let camera = $state<PerspectiveCamera>();
+  const { size } = useThrelte();
   const boxes = $derived(boxesOf(city, selection));
-  const goal = $derived(focusFrame(city, selection));
-  const eye = (g: typeof goal): [number, number, number] => [g.target[0] + g.radius * 0.8, g.target[1] + g.radius * 0.88, g.target[2] + g.radius * 1.05];
-  const start = untrack(() => eye(focusFrame(city, selection))); // first frame only; later moves are animated
+  // The side panel is 20rem wide with a 1rem margin on wide screens. Below that it sits at the bottom.
+  const inset = $derived($size.width >= 768 ? 336 / $size.width : 0);
+  const aspect = $derived($size.width > 0 && $size.height > 0 ? $size.width / $size.height : 16 / 9);
+  const goal = $derived(focusFrame(city, selection, aspect, inset));
+  const whole = $derived(fitFrame(city, aspect, 0));
+  const start = untrack(() => eyeOf(goal)); // first frame only; later moves are animated
 
-  // Fly the camera to the goal. The task runs only while moving, so a still city costs no frames.
+  const orbit = createOrbit();
+  const input = { reducedMotion: false };
+  // The task runs only while the camera moves, so a still city costs no frames.
   const fly = useTask(
     (dt) => {
-      if (!camera || !controls) return;
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const k = reduce ? 1 : 1 - Math.exp(-dt * 5);
-      const want = eye(goal);
-      let gap = 0;
-      for (const i of [0, 1, 2] as const) {
-        const axis = (['x', 'y', 'z'] as const)[i];
-        const dp = want[i] - camera.position[axis];
-        const dt2 = goal.target[i] - controls.target[axis];
-        camera.position[axis] += dp * k;
-        controls.target[axis] += dt2 * k;
-        gap = Math.max(gap, Math.abs(dp), Math.abs(dt2));
-      }
-      controls.update();
-      if (gap < 0.02) fly.stop();
+      input.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      orbit.update(dt, input);
+      if (!orbit.moving) fly.stop();
     },
     { autoStart: false }
   );
@@ -55,18 +51,19 @@
   let placed = false;
   $effect(() => {
     if (placed || !camera || !controls) return;
-    const g = untrack(() => goal);
-    camera.position.set(...eye(g));
-    controls.target.set(...g.target);
-    controls.update();
+    orbit.enter({ camera, controls });
+    orbit.place(untrack(() => goal));
     placed = true;
+    return () => orbit.exit();
   });
 
   // Each later change of goal starts a flight. untrack: start() must not become a dependency of this effect,
   // or every stop() could start the flight again.
   $effect(() => {
-    void goal;
-    if (placed) untrack(() => fly.start());
+    const g = goal;
+    if (!placed) return;
+    orbit.flyTo(g);
+    untrack(() => fly.start());
   });
 
   // The instanced mesh refreshes its instances on every frame while `update` is true, and each refresh
@@ -86,12 +83,12 @@
   const boxAt = (id: number | undefined) => (id === undefined ? undefined : boxes[id]);
 </script>
 
-<T.PerspectiveCamera bind:ref={camera} makeDefault fov={42} position={start} near={0.1} far={focusFrame(city, {}).radius * 8}>
-  <OrbitControls bind:ref={controls} enableDamping maxDistance={focusFrame(city, {}).radius * 2.6} maxPolarAngle={Math.PI / 2.05} />
+<T.PerspectiveCamera bind:ref={camera} makeDefault fov={FOV} position={start} near={0.1} far={whole.distance * 8}>
+  <OrbitControls bind:ref={controls} enableDamping maxDistance={whole.distance * 1.6} maxPolarAngle={Math.PI / 2.05} />
 </T.PerspectiveCamera>
 
 <T.HemisphereLight args={['#ffffff', '#8892a6', 1.1]} />
-<T.DirectionalLight position={[goal.radius, goal.radius * 1.4, goal.radius * 0.6]} intensity={1.6} />
+<T.DirectionalLight position={[whole.distance, whole.distance * 1.4, whole.distance * 0.6]} intensity={1.6} />
 
 <T.Mesh position={[city.bounds.w * LOT * 0.5, -0.02, city.bounds.d * LOT * 0.5]} rotation.x={-Math.PI / 2}>
   <T.PlaneGeometry args={[city.bounds.w * LOT + 12, city.bounds.d * LOT + 12]} />
