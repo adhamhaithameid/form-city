@@ -1,4 +1,5 @@
 import type { Aggregates, Dataset } from '@form-city/core';
+import { archetypeOf } from './archetype';
 import { childSeed } from './rng';
 import type { BuildingSpec, CityConfig, CitySpec, DistrictSpec, LegendSpec, UnitSpec } from './types';
 import { CITY_VERSION } from './types';
@@ -39,14 +40,17 @@ export function generateCity(aggregates: Aggregates, dataset: Dataset, config: C
   dataset.sections.forEach((section, i) => {
     const x0 = i * (LOTS_PER_ROW + 1); // one lot of street between districts
     section.questionIds.forEach((questionId, slot) => {
-      const units: UnitSpec[] = (byId.get(questionId)?.options ?? []).map((o) => ({
+      const agg = byId.get(questionId);
+      const kind = kindOf.get(questionId) ?? 'text';
+      const units: UnitSpec[] = (agg?.options ?? []).map((o) => ({
         optionId: o.id,
         floors: floorsFor(o.count, o.share)
       }));
       buildings.push({
         questionId,
         districtId: section.id,
-        kind: kindOf.get(questionId) ?? 'text',
+        kind,
+        archetype: archetypeOf(kind, agg?.answered ?? 0, units.length, config.tiers),
         x: x0 + (slot % LOTS_PER_ROW),
         z: Math.floor(slot / LOTS_PER_ROW),
         seed: childSeed(config.seed, section.id, questionId),

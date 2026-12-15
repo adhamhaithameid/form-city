@@ -140,12 +140,12 @@
 </script>
 
 <dialog bind:this={dialog} {onclose} aria-labelledby="wizard-title" class="m-auto w-[min(42rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-slate-900/50" data-testid="wizard">
-  <div class="flex max-h-[85vh] flex-col text-sm text-slate-800">
-    <header class="border-b border-slate-200 p-4">
+  <div class="flex max-h-[85vh] flex-col text-sm text-slate-800 dark:text-slate-100">
+    <header class="border-b border-slate-200 dark:border-slate-700 p-4">
       <h2 id="wizard-title" class="text-base font-semibold">Build your city</h2>
-      <ol class="mt-2 flex gap-4 text-xs text-slate-500">
+      <ol class="mt-2 flex gap-4 text-xs text-slate-500 dark:text-slate-400">
         {#each steps as label, i (label)}
-          <li aria-current={step === i + 1 ? 'step' : undefined} class={step === i + 1 ? 'font-semibold text-slate-900' : ''}>{i + 1}. {label}</li>
+          <li aria-current={step === i + 1 ? 'step' : undefined} class={step === i + 1 ? 'font-semibold text-slate-900 dark:text-slate-100' : ''}>{i + 1}. {label}</li>
         {/each}
       </ol>
     </header>
@@ -160,64 +160,64 @@
         </fieldset>
         {#if mode === 'file' || mode === 'saved'}
           <label class="mt-3 block">
-            <span class="block text-slate-600">{mode === 'saved' ? 'A .formcity file saved from Form City' : 'CSV or TSV exported from Google Forms, Sheets, or Excel, or an .xlsx workbook (up to 10 MB)'}</span>
+            <span class="block text-slate-600 dark:text-slate-300">{mode === 'saved' ? 'A .formcity file saved from Form City' : 'CSV or TSV exported from Google Forms, Sheets, or Excel, or an .xlsx workbook (up to 10 MB)'}</span>
             <input type="file" accept={mode === 'saved' ? '.formcity,.json,application/json' : '.csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'} class="mt-1 block w-full" data-testid="file" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} />
           </label>
         {:else}
           <label class="mt-3 block">
-            <span class="block text-slate-600">Copy a table from a spreadsheet, including the header row</span>
-            <textarea bind:value={pasted} rows="8" class="mt-1 block w-full rounded border border-slate-300 p-2 font-mono text-xs" data-testid="paste"></textarea>
+            <span class="block text-slate-600 dark:text-slate-300">Copy a table from a spreadsheet, including the header row</span>
+            <textarea bind:value={pasted} rows="8" class="mt-1 block w-full rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 p-2 font-mono text-xs" data-testid="paste"></textarea>
           </label>
         {/if}
-        <p class="mt-3 text-xs text-slate-500">Your file stays on this device. Nothing is uploaded.</p>
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Your file stays on this device. Nothing is uploaded.</p>
       {:else if step === 2 && table && !preview}
-        <p class="text-slate-600" role="status">Analyzing {table.rows.length} responses…</p>
+        <p class="text-slate-600 dark:text-slate-300" role="status">Analyzing {table.rows.length} responses…</p>
       {:else if step === 2 && table && preview}
-        <p class="text-slate-600">{table.rows.length} responses. Check the type of each question. Change it if the guess is wrong.</p>
+        <p class="text-slate-600 dark:text-slate-300">{table.rows.length} responses. Check the type of each question. Change it if the guess is wrong.</p>
         {#if sheets.length > 1}
           <label class="mt-3 flex items-center gap-2">Sheet
-            <select class="rounded border border-slate-300" data-testid="sheet" value={sheet} disabled={busy} onchange={(e) => pickSheet(e.currentTarget.value)}>
+            <select class="rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" data-testid="sheet" value={sheet} disabled={busy} onchange={(e) => pickSheet(e.currentTarget.value)}>
               {#each sheets as s (s)}<option value={s}>{s}</option>{/each}
             </select>
           </label>
         {/if}
         <label class="mt-3 flex items-center gap-2">Questions per district
-          <input type="number" min="1" max="20" bind:value={sectionSize} class="w-16 rounded border border-slate-300 px-1" />
+          <input type="number" min="1" max="20" bind:value={sectionSize} class="w-16 rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 px-1" />
         </label>
         {#if preview.dataset.questions.length === 0}
-          <p class="mt-3 rounded bg-amber-50 p-2 text-amber-900" role="alert">No question has any answers. Check the file.</p>
+          <p class="mt-3 rounded bg-amber-50 dark:bg-amber-950 p-2 text-amber-900 dark:text-amber-100" role="alert">No question has any answers. Check the file.</p>
         {/if}
         <table class="mt-3 w-full text-left" data-testid="columns">
-          <thead class="text-xs text-slate-500"><tr><th class="py-1">Question</th><th>Type</th><th>First answers</th></tr></thead>
+          <thead class="text-xs text-slate-500 dark:text-slate-400"><tr><th class="py-1">Question</th><th>Type</th><th>First answers</th></tr></thead>
           <tbody>
             {#each preview.dataset.questions as q (q.id)}
-              <tr class="border-t border-slate-100 align-top">
+              <tr class="border-t border-slate-100 dark:border-slate-800 align-top">
                 <td class="py-1 pr-2" dir="auto">{q.title}</td>
                 <td class="pr-2">
-                  <select aria-label={`Type of ${q.title}`} class="rounded border border-slate-300" value={q.kind} onchange={(e) => (overrides = { ...overrides, [q.columnIndex]: e.currentTarget.value as QuestionKind })}>
+                  <select aria-label={`Type of ${q.title}`} class="rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" value={q.kind} onchange={(e) => (overrides = { ...overrides, [q.columnIndex]: e.currentTarget.value as QuestionKind })}>
                     {#each KINDS as k (k)}<option value={k}>{k}{k === q.kind && q.kindSource === 'detected' ? ' (guess)' : ''}</option>{/each}
                   </select>
                 </td>
-                <td class="text-xs text-slate-500" dir="auto">{sample(q.columnIndex).join(' · ')}</td>
+                <td class="text-xs text-slate-500 dark:text-slate-400" dir="auto">{sample(q.columnIndex).join(' · ')}</td>
               </tr>
             {/each}
           </tbody>
         </table>
       {:else if preview}
         <p>This will build <strong>{preview.city.buildings.length} buildings</strong> in <strong>{preview.city.districts.length} districts</strong> from <strong>{preview.dataset.responseCount} responses</strong>.</p>
-        <p class="mt-2 text-slate-600">{preview.city.legend.text}</p>
+        <p class="mt-2 text-slate-600 dark:text-slate-300">{preview.city.legend.text}</p>
       {/if}
 
-      {#if error}<p class="mt-3 rounded bg-red-50 p-2 text-red-800" role="alert" data-testid="wizard-error">{error}</p>{/if}
+      {#if error}<p class="mt-3 rounded bg-red-50 dark:bg-red-950 p-2 text-red-800 dark:text-red-200" role="alert" data-testid="wizard-error">{error}</p>{/if}
     </div>
 
-    <footer class="flex items-center justify-between gap-2 border-t border-slate-200 p-4">
+    <footer class="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-700 p-4">
       <div class="flex gap-2">
-        {#if step === 1}<button type="button" class="text-sky-800 underline" onclick={useSample}>Use the sample</button>{/if}
-        {#if step > 1}<button type="button" class="rounded px-3 py-1.5 hover:bg-slate-100" onclick={() => (step = (step - 1) as 1 | 2)}>Back</button>{/if}
+        {#if step === 1}<button type="button" class="text-sky-800 dark:text-sky-300 underline" onclick={useSample}>Use the sample</button>{/if}
+        {#if step > 1}<button type="button" class="rounded px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800" onclick={() => (step = (step - 1) as 1 | 2)}>Back</button>{/if}
       </div>
       <div class="flex gap-2">
-        <button type="button" class="rounded px-3 py-1.5 hover:bg-slate-100" onclick={() => dialog.close()}>Cancel</button>
+        <button type="button" class="rounded px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800" onclick={() => dialog.close()}>Cancel</button>
         {#if step === 1}
           <button type="button" class="rounded bg-sky-800 px-3 py-1.5 text-white disabled:opacity-40" data-testid="next" disabled={busy} onclick={next}>{busy ? 'Reading…' : 'Next'}</button>
         {:else if step === 2}

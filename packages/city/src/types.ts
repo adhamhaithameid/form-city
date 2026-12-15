@@ -1,6 +1,7 @@
 import type { QuestionKind } from '@form-city/core';
+import type { TierThresholds } from './archetype';
 
-export const CITY_VERSION = 1;
+export const CITY_VERSION = 2;
 
 export type ScaleMode = 'share' | 'count';
 
@@ -9,6 +10,8 @@ export interface CityConfig {
   seed: number;
   /** share: height is the share of answers (default). count: height is the number of answers. */
   scaleMode?: ScaleMode;
+  /** Where each tier starts. Defaults follow PLAN 6.2. */
+  tiers?: TierThresholds;
 }
 
 /** One answer option as a stack of floors. Zero floors means nobody chose it. */
@@ -22,6 +25,8 @@ export interface BuildingSpec {
   questionId: string;
   districtId: string;
   kind: QuestionKind;
+  /** Family and tier, for example "residential.tower". The renderer builds the parts from it and from the seed. */
+  archetype: string;
   x: number;
   z: number;
   /** Child seed for this building. M3 uses it for roof and facade variants. */

@@ -185,7 +185,7 @@ interface OptionAggregate {
 ### 5.1 Inputs and output
 
 ```ts
-generateCity(aggregates: Aggregates, config: CityConfig, kit: BuildingKit): CitySpec
+generateCity(aggregates: Aggregates, dataset: Dataset, config: CityConfig): CitySpec
 ```
 
 - `CityConfig`: seed, layout mode, scale mode, district grouping, theme ID, agent density.
@@ -260,7 +260,7 @@ BuildingKit
     └── decoration slots    balcony, sign, antenna, rooftop garden (seeded on/off)
 ```
 
-- Phase A (milestone 3): parts are procedural boxes and simple shapes in code. Fast to iterate.
+- Phase A (milestone 3): parts are procedural boxes and simple shapes in code. Fast to iterate. The kit is code until phase B (ADR-0005).
 - Phase B (milestone 4): parts are low-poly glTF models that you make in Blender. One `.glb` file per archetype family. Each part has named nodes, for example `body_floor`, `roof_a`, `roof_b`.
 - Rendering uses `InstancedMesh` per part type. One draw call per part type, not per building.
 - The kit is a JSON file in `packages/themes`. You can add an archetype without a code change.

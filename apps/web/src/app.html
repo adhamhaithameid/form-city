@@ -4,6 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="text-scale" content="scale" />
+    <script>
+      // Set the theme before the first paint. Keep in step with src/lib/theme/theme.ts.
+      try {
+        var m = localStorage.getItem('formcity.theme');
+        var dark = matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = m === 'day' || m === 'night' ? m : dark ? 'night' : 'day';
+      } catch (e) {}
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">
