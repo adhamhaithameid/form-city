@@ -7,10 +7,16 @@
   import Breadcrumbs from '../lib/explorer/Breadcrumbs.svelte';
   import Sheet from '../lib/explorer/Sheet.svelte';
   import { crumbs, detailOf, fromHash, optionInfo, parentOf, step, toHash, type Selection } from '../lib/explorer/explorer';
-  import { sampleCity } from '../lib/sample';
+  import { sampleProject } from '../lib/sample';
+  import Wizard from '../lib/wizard/Wizard.svelte';
+  import type { Project } from '../lib/wizard/wizard';
 
-  const { city, dataset, aggregates } = sampleCity();
-  const units = city.buildings.reduce((n, b) => n + b.units.length, 0);
+  let project = $state<Project>(sampleProject());
+  const city = $derived(project.city);
+  const dataset = $derived(project.dataset);
+  const aggregates = $derived(project.aggregates);
+  const units = $derived(city.buildings.reduce((n, b) => n + b.units.length, 0));
+  let importing = $state(false);
 
   let selection = $state<Selection>({});
   let hover = $state<Hover | null>(null);
@@ -32,7 +38,15 @@
     if (ready && location.hash !== hash) replaceState(location.pathname + location.search + hash, {});
   });
 
+  function built(p: Project) {
+    project = p;
+    selection = {};
+    hover = null;
+    importing = false;
+  }
+
   function onkeydown(e: KeyboardEvent) {
+    if (importing) return; // the wizard dialog owns the keys
     if (e.key === 'Escape') selection = parentOf(selection);
     else if (e.key === 'ArrowRight') selection = step(selection, city, 1);
     else if (e.key === 'ArrowLeft') selection = step(selection, city, -1);
@@ -48,8 +62,9 @@
   </Canvas>
 
   <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-4">
-    <div class="flex items-start justify-between gap-4">
+    <div class="flex flex-wrap items-start gap-2">
       <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={(s) => (selection = s)} />
+      <button type="button" class="pointer-events-auto rounded-xl bg-sky-800 px-3 py-2 text-sm font-medium text-white shadow hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="import" onclick={() => (importing = true)}>Import data</button>
     </div>
     <div class="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-end">
       <p class="pointer-events-auto w-fit rounded-xl bg-white/90 px-3 py-2 text-xs text-slate-700 shadow backdrop-blur" data-testid="legend">{city.legend.text}</p>
@@ -66,8 +81,10 @@
     </div>
   {/if}
 
+  {#if importing}<Wizard onclose={() => (importing = false)} onbuilt={built} />{/if}
+
   <!-- Text summary for screen readers: the canvas itself is not readable. -->
   <p class="sr-only" data-testid="city-summary" data-draw-calls={drawCalls}>
-    Sample city: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {city.legend.text}
+    {dataset.title}: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {city.legend.text}
   </p>
 </main>

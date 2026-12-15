@@ -16,6 +16,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - City engine (`packages/city`): `generateCity` turns aggregates into a plain-JSON `CitySpec` (districts, buildings, floors, legend). It is deterministic, and appending a question or a section moves no other building. Includes `childSeed`.
 - 3D scene (`apps/web`): the home page renders the sample cafe city with one instanced mesh, per-district colors, an orbit camera, and a text summary for screen readers.
 - Explorer (`apps/web`): hover tooltip with exact counts, click a tower to enter its building, breadcrumbs, a detail sheet and legend, Esc to go up, arrow keys between buildings, and a URL fragment per level (`#district-2/question-5`). The camera flies to the selection, and everything else fades. Draw calls are counted and checked against the 150 budget.
+- Import wizard (`apps/web`): choose a CSV or paste cells, review the detected type of each question and fix it, set questions per district, then build the city. Errors show as text. Files stay on the device.
 - `pnpm lint` fails if pnpm adds a release-age gate exclusion.
 - `scripts/tools.sh`, pull request template, and `.editorconfig`.
 

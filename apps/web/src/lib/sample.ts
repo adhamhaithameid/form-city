@@ -1,11 +1,6 @@
-import { aggregate, buildDataset, parseTable } from '@form-city/core';
-import { generateCity } from '@form-city/city';
+import { parseTable } from '@form-city/core';
 import csv from '../../../../fixtures/cafe-survey.csv?raw';
+import { analyze } from './wizard/wizard';
 
-/** The demo city on the landing page: the synthetic cafe survey from fixtures/. */
-export function sampleCity() {
-  const table = parseTable(csv);
-  const dataset = buildDataset(table, { name: 'Cafe survey' });
-  const aggregates = aggregate(dataset, table);
-  return { dataset, aggregates, city: generateCity(aggregates, dataset, { seed: 1 }) };
-}
+/** The demo project on the landing page: the synthetic cafe survey from fixtures/. */
+export const sampleProject = () => analyze(parseTable(csv), { name: 'Cafe survey', source: 'csv' });
