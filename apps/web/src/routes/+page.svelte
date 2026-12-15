@@ -24,6 +24,7 @@
   let selection = $state<Selection>({});
   let hover = $state<Hover | null>(null);
   let drawCalls = $state(0);
+  let frames = $state(0);
   let ready = false;
   let hydrated = $state(false); // tests wait for this: a click before it has no handler yet
 
@@ -87,7 +88,7 @@
 <main class="relative h-screen w-screen overflow-hidden" data-hydrated={hydrated}>
   <Canvas>
     <City {city} {selection} onselect={(s) => (selection = s)} onhover={(h) => (hover = h)} />
-    <Stats bind:calls={drawCalls} />
+    <Stats bind:calls={drawCalls} bind:frames />
   </Canvas>
 
   <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-4">
@@ -114,7 +115,7 @@
   {#if importing}<Wizard onclose={() => (importing = false)} onbuilt={built} />{/if}
 
   <!-- Text summary for screen readers: the canvas itself is not readable. -->
-  <p class="sr-only" data-testid="city-summary" data-draw-calls={drawCalls}>
+  <p class="sr-only" data-testid="city-summary" data-draw-calls={drawCalls} data-frames={frames}>
     {dataset.title}: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {city.legend.text}
   </p>
 </main>
