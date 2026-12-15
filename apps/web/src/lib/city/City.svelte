@@ -6,6 +6,7 @@
   import type { PerspectiveCamera } from 'three';
   import type { OrbitControls as Controls } from 'three/addons/controls/OrbitControls.js';
   import { selectBuilding, type Selection } from '../explorer/explorer';
+  import type { Atmosphere } from '../theme/theme';
   import { LOT, PARTS, boxesOf, focusFrame, type Box } from './boxes';
 
   export interface Hover {
@@ -16,10 +17,11 @@
 
   let {
     city,
+    atmo,
     selection,
     onselect,
     onhover
-  }: { city: CitySpec; selection: Selection; onselect: (s: Selection) => void; onhover: (h: Hover | null) => void } = $props();
+  }: { city: CitySpec; atmo: Atmosphere; selection: Selection; onselect: (s: Selection) => void; onhover: (h: Hover | null) => void } = $props();
 
   interactivity();
 
@@ -65,12 +67,13 @@
   <OrbitControls bind:ref={controls} enableDamping maxDistance={focusFrame(city, {}).radius * 2.6} maxPolarAngle={Math.PI / 2.05} />
 </T.PerspectiveCamera>
 
-<T.HemisphereLight args={['#ffffff', '#8892a6', 1.1]} />
-<T.DirectionalLight position={[goal.radius, goal.radius * 1.4, goal.radius * 0.6]} intensity={1.6} />
+<T.HemisphereLight color={atmo.ambientSky} groundColor={atmo.ambientGround} intensity={atmo.ambient} />
+<!-- The sun by day and the moon by night: the same light, another color and strength. -->
+<T.DirectionalLight position={[goal.radius, goal.radius * 1.4, goal.radius * 0.6]} color={atmo.light} intensity={atmo.lightIntensity} />
 
 <T.Mesh position={[city.bounds.w * LOT * 0.5, -0.02, city.bounds.d * LOT * 0.5]} rotation.x={-Math.PI / 2}>
   <T.PlaneGeometry args={[city.bounds.w * LOT + 12, city.bounds.d * LOT + 12]} />
-  <T.MeshStandardMaterial color="#d9dde3" />
+  <T.MeshStandardMaterial color={atmo.ground} />
 </T.Mesh>
 
 {#each groups as group (group.part)}
@@ -94,7 +97,8 @@
     {:else}
       <T.BoxGeometry />
     {/if}
-    <T.MeshStandardMaterial />
+    <!-- Lit windows at night: a warm glow in the towers (body parts only). -->
+    <T.MeshStandardMaterial emissive={group.part === 'body' ? atmo.emissive : '#000000'} emissiveIntensity={group.part === 'body' ? atmo.emissiveIntensity : 0} />
     {#each group.boxes as box (box.key)}
       <Instance position={box.position} scale={box.scale} color={box.color} />
     {/each}
