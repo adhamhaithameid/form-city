@@ -13,6 +13,11 @@
     }
   ],
   "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "form-city-snapshots" }],
-  // Placeholder: the rate-limit rules (10 creates, 60 updates per hour) are set in a later ticket.
-  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }]
+  "vars": { "ALLOWED_ORIGIN": "http://localhost:5173" },
+  // The binding allows a period of 10 or 60 seconds only, so these are per-minute guards per location.
+  // The hourly caps (10 creates, 60 updates) in the spec need a longer window. See ADR-0006.
+  "ratelimits": [
+    { "name": "CREATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "UPDATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+  ]
 }

@@ -238,6 +238,10 @@ importers:
         version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.3(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0))
 
   apps/worker:
+    dependencies:
+      '@form-city/core':
+        specifier: workspace:*
+        version: link:../../packages/core
     devDependencies:
       '@cloudflare/vitest-plugin':
         specifier: ^1.11.3

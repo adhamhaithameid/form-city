@@ -1,45 +1,74 @@
-export interface Env {
-  DB: D1Database;
-  SNAPSHOTS: R2Bucket;
-  RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
-}
+import { createCity, deleteCity, getCity, updateCity } from './cities';
+import { errorResponse, json, type Env } from './http';
 
-type Handler = (request: Request, env: Env) => Response | Promise<Response>;
+export type { Env } from './http';
 
-export function json(body: unknown, status = 200): Response {
-  return Response.json(body, { status });
-}
-
-export function errorResponse(status: number, code: string, message: string): Response {
-  return json({ error: { code, message } }, status);
-}
+type Handler = (request: Request, env: Env, shareId: string) => Response | Promise<Response>;
 
 interface Route {
   method: string;
+  /** Route pattern. A `:shareId` segment is the share id. Also the label in logs. */
   pattern: string;
   handler: Handler;
 }
 
-const routes: Route[] = [{ method: 'GET', pattern: '/api/health', handler: () => json({ ok: true }) }];
+const routes: Route[] = [
+  { method: 'GET', pattern: '/api/health', handler: () => json({ ok: true }) },
+  { method: 'POST', pattern: '/api/cities', handler: createCity },
+  { method: 'GET', pattern: '/api/cities/:shareId', handler: getCity },
+  { method: 'PUT', pattern: '/api/cities/:shareId', handler: updateCity },
+  { method: 'DELETE', pattern: '/api/cities/:shareId', handler: deleteCity }
+];
 
-function match(request: Request): { pattern: string; handler: Handler } {
-  const { pathname } = new URL(request.url);
-  const route = routes.find((r) => r.method === request.method && r.pattern === pathname);
-  if (route) return route;
+function match(request: Request): { pattern: string; handler: Handler; shareId: string } {
+  const parts = new URL(request.url).pathname.split('/');
+  for (const route of routes) {
+    if (route.method !== request.method) continue;
+    const want = route.pattern.split('/');
+    if (want.length !== parts.length) continue;
+    let shareId = '';
+    const ok = want.every((w, i) => {
+      if (w === ':shareId') {
+        shareId = parts[i] ?? '';
+        return shareId !== '';
+      }
+      return w === parts[i];
+    });
+    if (ok) return { pattern: route.pattern, handler: route.handler, shareId };
+  }
   // Logs use a fixed label, never the raw path (it may hold a share id).
-  return { pattern: 'unmatched', handler: () => errorResponse(404, 'not_found', 'Not found.') };
+  return { pattern: 'unmatched', handler: () => errorResponse(404, 'not_found', 'Not found.'), shareId: '' };
+}
+
+function withCors(response: Response, env: Env): Response {
+  const headers = new Headers(response.headers);
+  headers.set('Access-Control-Allow-Origin', env.ALLOWED_ORIGIN ?? 'http://localhost:5173');
+  headers.set('Vary', 'Origin');
+  return new Response(response.body, { status: response.status, headers });
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const start = Date.now();
-    const { pattern, handler } = match(request);
+    const { pattern, handler, shareId } = match(request);
     let response: Response;
-    try {
-      response = await handler(request, env);
-    } catch {
-      response = errorResponse(500, 'internal', 'Something went wrong.');
+    if (request.method === 'OPTIONS') {
+      response = new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+          'Access-Control-Max-Age': '86400'
+        }
+      });
+    } else {
+      try {
+        response = await handler(request, env, shareId);
+      } catch {
+        response = errorResponse(500, 'internal', 'Something went wrong.');
+      }
     }
+    response = withCors(response, env);
     console.log(JSON.stringify({ method: request.method, route: pattern, status: response.status, ms: Date.now() - start }));
     return response;
   }
