@@ -19,5 +19,5 @@ export { keywordThemes } from './keywords';
 export { detectPersonalColumns } from './personal';
 export type { PersonalColumn, PersonalKind } from './personal';
 export { SMALL_GROUP_K, applySmallGroupRule } from './smallgroup';
-export { HIDDEN_LABEL, LIMITS, SNAPSHOT_VERSION, buildSnapshot, parseSnapshot } from './snapshot';
+export { HIDDEN_LABEL, LIMITS, SNAPSHOT_VERSION, buildSnapshot, checkPublishable, parseSnapshot } from './snapshot';
 export type { Snapshot, SnapshotCityConfig, SnapshotInput, SnapshotOptions, SnapshotReport, SnapshotTheme } from './snapshot';

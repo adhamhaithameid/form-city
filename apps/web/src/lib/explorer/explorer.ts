@@ -67,7 +67,7 @@ export type Detail =
       answered: number;
       responses: number;
       options: { id: string; label: string; count: number; share: number }[];
-      stats?: { mean: number; median: number; min: number; max: number };
+      stats?: { mean: number; median: number; min?: number; max?: number };
     };
 
 /** Everything the detail sheet shows. Labels come from Aggregates, floors from the city; counts are exact. */

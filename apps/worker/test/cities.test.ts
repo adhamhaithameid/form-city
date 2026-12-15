@@ -33,7 +33,7 @@ const withEnv = (over: Partial<Env> = {}): Env => ({
 });
 const call = (path: string, init?: RequestInit, e: Env = withEnv()) => worker.fetch(new Request(`http://example.com${path}`, init), e);
 const post = (body: unknown, e?: Env, headers: Record<string, string> = {}) =>
-  call('/api/cities', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }, e);
+  call('/api/cities', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.1', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }, e);
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
 async function create(): Promise<{ shareId: string; editToken: string }> {
   const res = await post(snapshot);
@@ -238,10 +238,19 @@ describe('rate limits', () => {
 });
 
 describe('cors', () => {
-  it('answers the preflight for the default origin', async () => {
-    const res = await call('/api/cities', { method: 'OPTIONS', headers: { Origin: 'http://localhost:5173', 'Access-Control-Request-Method': 'PUT' } });
+  it('fails closed when ALLOWED_ORIGIN is not set: no allow-origin header, no localhost fallback', async () => {
+    const pre = await call('/api/cities', { method: 'OPTIONS', headers: { Origin: 'http://localhost:5173', 'Access-Control-Request-Method': 'PUT' } });
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get('Access-Control-Allow-Origin')).toBeNull();
+    const res = await call('/api/health', { headers: { Origin: 'http://localhost:5173' } });
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull();
+    expect(res.headers.get('Vary')).toBe('Origin');
+  });
+
+  it('answers the preflight for the configured origin', async () => {
+    const res = await call('/api/cities', { method: 'OPTIONS', headers: { Origin: 'https://form.example', 'Access-Control-Request-Method': 'PUT' } }, withEnv({ ALLOWED_ORIGIN: 'https://form.example' }));
     expect(res.status).toBe(204);
-    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:5173');
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://form.example');
     expect(res.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, PUT, DELETE, OPTIONS');
     expect(res.headers.get('Access-Control-Allow-Headers')).toBe('Authorization, Content-Type');
   });

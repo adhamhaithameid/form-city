@@ -4,7 +4,7 @@ import { aggregate } from './aggregate';
 import { buildDataset } from './dataset';
 import { parseTable } from './parse';
 import { detectPersonalColumns } from './personal';
-import { buildSnapshot, COMPLEMENT_LABEL, HIDDEN_LABEL, LIMITS, parseSnapshot, type SnapshotInput } from './snapshot';
+import { buildSnapshot, checkPublishable, COMPLEMENT_LABEL, HIDDEN_LABEL, LIMITS, parseSnapshot, type SnapshotInput } from './snapshot';
 
 const secretNotes = ['alpha secret note', 'bravo secret note', 'charlie secret note', 'delta secret note', 'echo secret note', 'foxtrot secret note'];
 const rows = Array.from({ length: 14 }, (_, i) => [
@@ -187,5 +187,127 @@ describe('property: raw text answers never reach the snapshot', () => {
       const json = JSON.stringify(out.snapshot);
       for (const c of cells) expect(json).not.toContain(JSON.stringify(c).slice(1, -1));
     }
+  });
+});
+
+describe('number questions do not publish exact extremes', () => {
+  // 12 respondents. Exact minimum 23, exact maximum 57. The bins hold 3 or more people each.
+  const ages = [23, 23, 23, 30, 30, 30, 38, 38, 38, 55, 56, 57];
+  const tbl = parseTable(['Age', ...ages.map(String)].join('\n'));
+  const ds = buildDataset(tbl, { name: 'ages.csv' });
+  const agg = aggregate(ds, tbl);
+  const q = ds.questions[0]!;
+  const published = () => {
+    const { snapshot } = buildSnapshot({ dataset: ds, aggregates: agg, city: { seed: 1 }, theme: 'day' });
+    return snapshot.aggregates.questions.find((x) => x.questionId === q.id)!;
+  };
+
+  test('the fixture is a number question with exact extremes before publishing', () => {
+    expect(q.kind).toBe('number');
+    expect(agg.questions[0]!.stats).toMatchObject({ min: 23, max: 57 });
+  });
+
+  test('stats keep mean and median but drop min and max', () => {
+    const stats = published().stats;
+    expect(stats).toBeDefined();
+    expect(stats).not.toHaveProperty('min');
+    expect(stats).not.toHaveProperty('max');
+    expect(stats).toHaveProperty('mean');
+    expect(stats).toHaveProperty('median');
+  });
+
+  test('the first and last labels are rounded outward, so they are not the exact extremes', () => {
+    const labels = published().options.map((o) => o.label);
+    const numbers = labels.flatMap((l) => (l.match(/-?\d+(\.\d+)?/g) ?? []).map(Number));
+    expect(numbers).not.toContain(23);
+    expect(numbers).not.toContain(57);
+    expect(Math.min(...numbers)).toBeLessThan(23);
+    expect(Math.max(...numbers)).toBeGreaterThan(57);
+    expect(JSON.stringify(published())).not.toMatch(/"(min|max)"/);
+  });
+
+  test('labels stay in order: every bin starts where the one before ends', () => {
+    const edges = published().options.map((o) => o.label.split('–').map(Number));
+    for (let i = 1; i < edges.length; i++) expect(edges[i]![0]).toBe(edges[i - 1]![1]);
+  });
+
+  test('a round extreme still moves outward', () => {
+    const t = parseTable(['Score', ...[20, 20, 20, 30, 30, 30, 50, 50, 50].map(String)].join('\n'));
+    const d = buildDataset(t, { name: 's.csv' });
+    d.questions[0]!.kind = 'number';
+    const { snapshot } = buildSnapshot({ dataset: d, aggregates: aggregate(d, t), city: { seed: 1 }, theme: 'day' });
+    const labels = snapshot.aggregates.questions[0]!.options.map((o) => o.label);
+    expect(labels[0]!.startsWith('19')).toBe(true);
+    expect(labels.at(-1)!.endsWith('51')).toBe(true);
+  });
+
+  test('negative and tiny values are bounded too', () => {
+    const t = parseTable(['Delta', ...[-4.5, -4.5, -4.5, 0.25, 0.25, 0.25, 3.5, 3.5, 3.5].map(String)].join('\n'));
+    const d = buildDataset(t, { name: 'd.csv' });
+    d.questions[0]!.kind = 'number';
+    const { snapshot } = buildSnapshot({ dataset: d, aggregates: aggregate(d, t), city: { seed: 1 }, theme: 'day' });
+    const nums = snapshot.aggregates.questions[0]!.options.flatMap((o) => o.label.split(/(?<=\d)–/).map(Number));
+    expect(Math.min(...nums)).toBeLessThan(-4.5);
+    expect(Math.max(...nums)).toBeGreaterThan(3.5);
+  });
+
+  test('a question where everybody gave one value keeps that single label (a group, not a person)', () => {
+    const t = parseTable(['Seats', ...Array(5).fill('4')].join('\n'));
+    const d = buildDataset(t, { name: 'o.csv' });
+    d.questions[0]!.kind = 'number';
+    const { snapshot } = buildSnapshot({ dataset: d, aggregates: aggregate(d, t), city: { seed: 1 }, theme: 'day' });
+    expect(snapshot.aggregates.questions[0]!.options.map((o) => o.label)).toEqual(['4']);
+  });
+
+  test('an all-zero number question does not break the rounding', () => {
+    const t = parseTable(['Z', ...Array(4).fill('0')].join('\n'));
+    const d = buildDataset(t, { name: 'z.csv' });
+    d.questions[0]!.kind = 'number';
+    expect(() => buildSnapshot({ dataset: d, aggregates: aggregate(d, t), city: { seed: 1 }, theme: 'day' })).not.toThrow();
+  });
+});
+
+describe('checkPublishable', () => {
+  const clean = () => JSON.parse(JSON.stringify(build().snapshot));
+  const run = (edit: (s: any) => void, k?: number) => {
+    const s = clean();
+    edit(s);
+    return checkPublishable(s, k);
+  };
+
+  test('accepts what buildSnapshot makes', () => {
+    expect(checkPublishable(build().snapshot)).toEqual({ ok: true });
+    expect(checkPublishable(buildSnapshot(input).snapshot)).toEqual({ ok: true });
+  });
+
+  const textQ = () => {
+    const fb = dataset.questions.find((q) => q.title === 'Feedback')!;
+    return fb.id;
+  };
+  const bad: Array<[string, (s: any) => void, RegExp]> = [
+    ['options on a text question', (s) => s.aggregates.questions.find((q: any) => q.questionId === textQ()).options.push({ id: 'x', label: 'secret', count: 5, share: 0.3 }), /text or date/],
+    ['a visible count below k', (s) => Object.assign(s.aggregates.questions.find((q: any) => q.options.length).options[0], { count: 2, share: 0.1, hidden: undefined }), /fewer than 3/],
+    ['stats.min', (s) => (s.aggregates.questions[0].stats = { mean: 1, median: 1, min: 1 }), /min or max/],
+    ['stats.max', (s) => (s.aggregates.questions[0].stats = { mean: 1, median: 1, max: 1 }), /min or max/],
+    ['a hidden option with a count', (s) => (s.aggregates.questions.find((q: any) => q.options.some((o: any) => o.hidden)).options.find((o: any) => o.hidden).count = 5), /hidden option/],
+    ['a hidden option with a share', (s) => (s.aggregates.questions.find((q: any) => q.options.some((o: any) => o.hidden)).options.find((o: any) => o.hidden).share = 0.5), /hidden option/]
+  ];
+  test.each(bad)('rejects %s', (_n, edit, why) => {
+    const r = run(edit);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(why);
+  });
+
+  test('a visible zero count is fine, and k can be raised', () => {
+    expect(run((s) => Object.assign(s.aggregates.questions.find((q: any) => q.options.length).options[0], { count: 0, share: 0 })).ok).toBe(true);
+    expect(run(() => undefined, 1000).ok).toBe(false);
+  });
+
+  test('parseSnapshot keeps min and max if sent, so the check can see them', () => {
+    const s = clean();
+    s.aggregates.questions[0].stats = { mean: 1, median: 1, min: 0, max: 2 };
+    const parsed = parseSnapshot(s);
+    expect(parsed.ok && parsed.snapshot.aggregates.questions[0]!.stats).toMatchObject({ min: 0, max: 2 });
+    expect(parsed.ok && checkPublishable(parsed.snapshot).ok).toBe(false);
   });
 });

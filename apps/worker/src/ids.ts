@@ -14,11 +14,14 @@ export const newShareId = (): string => randomId(16);
 /** 256 random bits, base64url: 43 characters. */
 export const newEditToken = (): string => randomId(32);
 
-/** SHA-256 of the token as lowercase hex. D1 stores this, never the token. */
-export async function hashToken(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+/** SHA-256 as lowercase hex. */
+export async function sha256Hex(data: string | Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', typeof data === 'string' ? new TextEncoder().encode(data) : data);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+/** SHA-256 of the token as lowercase hex. D1 stores this, never the token. */
+export const hashToken = (token: string): Promise<string> => sha256Hex(token);
 
 /** Constant-time string compare. Time depends on the longer length, not on where strings differ. */
 export function safeEqual(a: string, b: string): boolean {

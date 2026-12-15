@@ -54,6 +54,32 @@ export interface SnapshotReport {
 
 const COUNT_ONLY: QuestionKind[] = ['text', 'date'];
 
+const edgeText = (x: number): string => String(+x.toPrecision(10));
+
+/**
+ * Bin edges of a number question that do not name the exact minimum or maximum.
+ * Inner edges are rounded to 2 significant figures. The first edge moves down and the last moves up,
+ * always past the extreme, so an exact answer such as 20 never shows as a bound.
+ */
+function publishedEdges(min: number, max: number, bins: number): number[] {
+  const magnitude = Math.max(Math.abs(min), Math.abs(max));
+  const step = 10 ** (Math.floor(Math.log10(magnitude)) - 1);
+  const width = (max - min) / bins;
+  const eps = 1e-9;
+  return Array.from({ length: bins + 1 }, (_, i) => {
+    if (i === 0) return (Math.ceil(min / step - eps) - 1) * step;
+    if (i === bins) return (Math.floor(max / step + eps) + 1) * step;
+    return Math.round((min + i * width) / step) * step;
+  });
+}
+
+/** New labels for the visible bins of a number question. The exact extremes come from the owner-side stats. */
+function boundedLabels(options: OptionAggregate[], min: number, max: number): string[] {
+  if (min === max) return options.map((o) => o.label);
+  const edges = publishedEdges(min, max, options.length);
+  return options.map((o, i) => (o.hidden ? o.label : `${edgeText(edges[i] as number)}–${edgeText(edges[i + 1] as number)}`));
+}
+
 /**
  * Build what the owner may publish, and a plain report of what was left out.
  *
@@ -90,7 +116,12 @@ export function buildSnapshot(input: SnapshotInput, options: SnapshotOptions = {
       }
       let n = 0;
       const opts: OptionAggregate[] = q.options.map((o) => (o.hidden ? { ...o, id: `hidden${n++}`, label: o.hiddenReason === 'complement' ? COMPLEMENT_LABEL : HIDDEN_LABEL } : o));
-      return { questionId: q.questionId, answered: q.answered, options: opts, ...(q.stats ? { stats: q.stats } : {}) }; // themes are raw words: never published
+      // The owner-side stats hold the exact extremes. Published bin labels use rounded, outward bounds instead.
+      const exact = input.aggregates.questions.find((a) => a.questionId === q.questionId)?.stats;
+      const labels = kind === 'number' && exact && exact.min !== undefined && exact.max !== undefined ? boundedLabels(opts, exact.min, exact.max) : undefined;
+      const published = labels ? opts.map((o, i) => ({ ...o, label: labels[i] as string })) : opts;
+      // min and max belong to single people: only mean and median leave the device. Themes are raw words: never published.
+      return { questionId: q.questionId, answered: q.answered, options: published, ...(q.stats ? { stats: { mean: q.stats.mean, median: q.stats.median } } : {}) };
     });
 
   const sections: Section[] = input.dataset.sections
@@ -171,7 +202,10 @@ function parseQuestionAggregate(raw: unknown, path: string, answeredMax: number)
   let stats: QuestionAggregate['stats'];
   if (q.stats !== undefined) {
     const s = obj(q.stats, `${path}.stats`);
-    stats = { mean: num(s.mean, `${path}.stats.mean`), median: num(s.median, `${path}.stats.median`), min: num(s.min, `${path}.stats.min`), max: num(s.max, `${path}.stats.max`) };
+    stats = { mean: num(s.mean, `${path}.stats.mean`), median: num(s.median, `${path}.stats.median`) };
+    // Kept when sent, so checkPublishable can refuse them. A good snapshot has neither.
+    if (s.min !== undefined) stats.min = num(s.min, `${path}.stats.min`);
+    if (s.max !== undefined) stats.max = num(s.max, `${path}.stats.max`);
   }
   return { questionId: id(q.questionId, `${path}.questionId`), answered, options, ...(stats ? { stats } : {}) };
 }
@@ -266,4 +300,23 @@ export function parseSnapshot(input: unknown): { ok: true; snapshot: Snapshot } 
   } catch (e) {
     return { ok: false, error: e instanceof Bad ? e.message : 'snapshot could not be read' };
   }
+}
+
+/**
+ * The privacy rules, checked again on a parsed snapshot. The Worker runs this, so a client that skips
+ * buildSnapshot cannot publish what buildSnapshot would have removed. It cannot prove a hidden option was
+ * hidden for a good reason, but it refuses every shape that leaks a small group or an exact answer.
+ */
+export function checkPublishable(snapshot: Snapshot, k: number = SMALL_GROUP_K): { ok: true } | { ok: false; error: string } {
+  const kindOf = new Map(snapshot.dataset.questions.map((q) => [q.id, q.kind]));
+  for (const q of snapshot.aggregates.questions) {
+    const kind = kindOf.get(q.questionId);
+    if (kind && COUNT_ONLY.includes(kind) && q.options.length > 0) return { ok: false, error: 'a text or date question must not have options' };
+    if (q.stats && (q.stats.min !== undefined || q.stats.max !== undefined)) return { ok: false, error: 'stats must not hold min or max' };
+    for (const o of q.options) {
+      if (o.hidden && (o.count !== 0 || o.share !== 0)) return { ok: false, error: 'a hidden option must have count 0 and share 0' };
+      if (!o.hidden && o.count > 0 && o.count < k) return { ok: false, error: `a visible option has fewer than ${k} answers` };
+    }
+  }
+  return { ok: true };
 }

@@ -13,7 +13,7 @@
     }
   ],
   "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "form-city-snapshots" }],
-  "vars": { "ALLOWED_ORIGIN": "http://localhost:5173" },
+  // ALLOWED_ORIGIN is not set here: with no value, CORS allows no origin. Local dev sets it in .dev.vars.
   // The binding allows a period of 10 or 60 seconds only, so these are per-minute guards per location.
   // The hourly caps (10 creates, 60 updates) in the spec need a longer window. See ADR-0006.
   "ratelimits": [

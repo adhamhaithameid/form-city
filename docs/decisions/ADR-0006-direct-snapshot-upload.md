@@ -15,7 +15,8 @@ The browser posts the snapshot JSON to the Worker. The Worker does these steps:
 
 1. Check the size (5 MB) and the content type.
 2. Validate the body with `parseSnapshot` from `@form-city/core`.
-3. Store the rebuilt snapshot in R2 and the metadata in D1.
+3. Check the privacy rules again with `checkPublishable` (see Privacy re-check).
+4. Store the rebuilt snapshot in R2 and the metadata in D1.
 
 The Worker stores the output of `parseSnapshot`, not the raw input. Extra fields cannot ride along.
 
@@ -26,8 +27,44 @@ This replaces the signed-URL step in the plan (section 11.1, step 3). The rest o
 - Good: the server never hosts unchecked data. One request, no signed URL to expire.
 - Good: the browser and the Worker use the same validator.
 - Cost: snapshot bytes pass through the Worker. The 5 MB cap keeps this small.
-- Cost: the rate-limiting binding allows only 10 or 60 second periods. The binding gives per-minute guards, not the hourly caps in the spec. An hourly cap needs a D1 counter. This is a follow-up.
+- Cost: the rate-limiting binding allows only 10 or 60 second periods. It gives per-minute guards only. Daily caps use a D1 counter (see Quotas).
 
 ## Concurrent updates
 
-Each write uses a unique R2 key with a random suffix. D1 records the live key per version. Two updates at the same time can never overwrite each other. The loser gets 409 `conflict`, because the D1 batch fails on the primary key and rolls back.
+Each write uses a unique R2 key with a random suffix. D1 records the live key per version. Two updates at the same time can never overwrite each other.
+
+An update writes only while the city is still at the version it read. The version insert and the `UPDATE ... WHERE current_version = <read version>` both carry that condition. A request that lost the race changes no row. The Worker checks `meta.changes`, deletes its R2 object, and answers 409 `conflict`. No error message is parsed.
+
+## Quotas
+
+Anyone can create a city. These limits bound storage cost (threat model TM-001). The counters live in the D1 table `usage` (migration 0002), one row per UTC day and key. A create increments its counter before the body is read.
+
+| Limit | Value | Key |
+| --- | --- | --- |
+| Creates per client per day | 50 | IPv4 address, or IPv6 `/64` prefix |
+| Creates per day, requests with no `CF-Connecting-IP` | 20, one shared bucket | `no-ip` |
+| Creates per day, whole service | 5000 | `*` |
+| Per-minute guard (rate-limit binding) | 10 creates, 60 updates | same client key |
+
+A refused client does not count against the global total. Rows of earlier days are deleted on the next create. Over a cap the Worker answers 429 `rate_limited` with `Retry-After`. The numbers are constants in `apps/worker/src/quota.ts`. They are a guess for a small launch: change them when real traffic is known.
+
+## Retention
+
+A city keeps its newest 2 versions. After an update, the Worker deletes older versions from R2 first, then from D1. If R2 fails, the update still succeeds and the next update repeats the cleanup. Fewer versions also mean fewer snapshots to difference (TM-003).
+
+A take-down deletes every R2 object, then the version rows. If R2 fails, the request answers 500. The owner can send the same DELETE again with the same key: a removed city accepts it and the call is idempotent (204). Without the key a removed city answers 404.
+
+## Privacy re-check
+
+The browser applies the privacy rules in `buildSnapshot`. A modified client can skip them. The Worker therefore runs `checkPublishable(snapshot)` from `@form-city/core` and answers 400 `invalid_snapshot` when:
+
+- a text or date question has options,
+- a visible option has a count above 0 and below 3,
+- a question has `stats.min` or `stats.max`,
+- a hidden option has a count or share above 0.
+
+The Worker cannot prove that an option was hidden for a good reason. It refuses every shape that publishes a small group or an exact answer. Number questions publish mean and median only, with bin labels rounded outward past the extremes (TM-002).
+
+## CORS
+
+`ALLOWED_ORIGIN` is a Worker variable. When it is not set, the Worker sends no `Access-Control-Allow-Origin` header: it fails closed. Local development sets the variable in `apps/worker/.dev.vars`.

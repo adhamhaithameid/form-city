@@ -67,7 +67,8 @@ export interface QuestionAggregate {
   answered: number;
   /** Empty for text and date questions. */
   options: OptionAggregate[];
-  stats?: { mean: number; median: number; min: number; max: number };
+  /** min and max are exact answers of single people. A published snapshot leaves them out. */
+  stats?: { mean: number; median: number; min?: number; max?: number };
   /** Text questions only. Keyword counts in v1. */
   themes?: ThemeAggregate[];
 }
