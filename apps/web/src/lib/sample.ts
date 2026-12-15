@@ -6,5 +6,6 @@ import csv from '../../../../fixtures/cafe-survey.csv?raw';
 export function sampleCity() {
   const table = parseTable(csv);
   const dataset = buildDataset(table, { name: 'Cafe survey' });
-  return generateCity(aggregate(dataset, table), dataset, { seed: 1 });
+  const aggregates = aggregate(dataset, table);
+  return { dataset, aggregates, city: generateCity(aggregates, dataset, { seed: 1 }) };
 }

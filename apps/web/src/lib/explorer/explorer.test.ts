@@ -1,0 +1,81 @@
+import { aggregate, buildDataset, parseTable } from '@form-city/core';
+import { generateCity } from '@form-city/city';
+import { describe, expect, test } from 'vitest';
+import { crumbs, detailOf, fromHash, optionInfo, parentOf, selectBuilding, step, toHash } from './explorer';
+
+// 6 questions, sections of 4: district 1 has q1..q4, district 2 has q5..q6.
+const csv = ['Timestamp,' + [1, 2, 3, 4, 5, 6].map((i) => `Q${i}`).join(','), ...Array.from({ length: 10 }, (_, r) => `2026/11/02 9:0${r}:00 AM GMT+2,` + [1, 2, 3, 4, 5, 6].map((k) => (r < 6 ? 'a' : k % 2 ? 'b' : 'c')).join(','))].join('\n');
+const table = parseTable(csv);
+const dataset = buildDataset(table, { name: 'Demo' });
+const aggregates = aggregate(dataset, table);
+const city = generateCity(aggregates, dataset, { seed: 1 });
+const q = (n: number) => dataset.questions[n - 1]!.id;
+
+describe('selection and URL hash', () => {
+  test('hash round trip at every level', () => {
+    for (const sel of [{}, { districtId: 's1' }, { districtId: 's2', questionId: q(5) }]) {
+      expect(fromHash(toHash(sel, city), city)).toEqual(sel);
+    }
+    expect(toHash({ districtId: 's2', questionId: q(5) }, city)).toBe('#district-2/question-5');
+    expect(toHash({}, city)).toBe('');
+  });
+
+  test('a bad, empty, or stale hash gives the whole city; a question outside its district falls back to the district', () => {
+    for (const h of ['', '#', '#foo', '#district-9', '#district-0', '#district-1/question-99']) expect(fromHash(h, city)).toEqual(h === '#district-1/question-99' ? { districtId: 's1' } : {});
+    expect(fromHash('#district-1/question-5', city)).toEqual({ districtId: 's1' });
+  });
+
+  test('Esc goes up one level at a time', () => {
+    const b = selectBuilding(q(2), city);
+    expect(b).toEqual({ districtId: 's1', questionId: q(2) });
+    expect(parentOf(b)).toEqual({ districtId: 's1' });
+    expect(parentOf(parentOf(b))).toEqual({});
+    expect(parentOf({})).toEqual({});
+  });
+
+  test('step moves through buildings in form order, across districts, and stops at the ends', () => {
+    expect(step(selectBuilding(q(4), city), city, 1)).toEqual(selectBuilding(q(5), city));
+    expect(step(selectBuilding(q(1), city), city, -1)).toEqual(selectBuilding(q(1), city));
+    expect(step(selectBuilding(q(6), city), city, 1)).toEqual(selectBuilding(q(6), city));
+    expect(step({ districtId: 's1' }, city, 1)).toEqual({ districtId: 's1' });
+  });
+
+  test('selectBuilding with an unknown id gives the whole city', () => {
+    expect(selectBuilding('nope', city)).toEqual({});
+  });
+});
+
+describe('breadcrumbs and detail', () => {
+  test('breadcrumbs grow with depth and each one goes to its level', () => {
+    expect(crumbs({}, city, dataset).map((c) => c.label)).toEqual(['Demo']);
+    const deep = crumbs(selectBuilding(q(5), city), city, dataset);
+    expect(deep.map((c) => c.label)).toEqual(['Demo', 'Section 2', 'Q5']);
+    expect(deep[1]!.sel).toEqual({ districtId: 's2' });
+  });
+
+  test('city detail', () => {
+    expect(detailOf({}, city, dataset, aggregates)).toMatchObject({ level: 'city', districts: 2, questions: 6, responses: 10 });
+  });
+
+  test('district detail lists its questions', () => {
+    const d = detailOf({ districtId: 's2' }, city, dataset, aggregates);
+    expect(d).toMatchObject({ level: 'district', title: 'Section 2' });
+    expect(d.level === 'district' && d.questions.map((x) => x.title)).toEqual(['Q5', 'Q6']);
+  });
+
+  test('question detail has exact counts and shares from the aggregates', () => {
+    const d = detailOf(selectBuilding(q(1), city), city, dataset, aggregates);
+    expect(d).toMatchObject({ level: 'question', title: 'Q1', answered: 10 });
+    expect(d.level === 'question' && d.options.map((o) => [o.label, o.count, o.share])).toEqual([['a', 6], ['b', 4]].map(([l, c]) => [l, c, (c as number) / 10]));
+  });
+
+  test('an unknown question id falls back to the district level', () => {
+    expect(detailOf({ districtId: 's1', questionId: 'nope' }, city, dataset, aggregates).level).toBe('district');
+  });
+});
+
+test('optionInfo gives the label, exact count, and share; unknown ids give nothing', () => {
+  const a = aggregates.questions[0]!.options[0]!;
+  expect(optionInfo(q(1), a.id, dataset, aggregates)).toEqual({ question: 'Q1', label: 'a', count: 6, share: 0.6 });
+  expect(optionInfo(q(1), 'nope', dataset, aggregates)).toBeUndefined();
+});

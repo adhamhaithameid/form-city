@@ -1,6 +1,6 @@
 import type { CitySpec } from '@form-city/city';
 import { expect, test } from 'vitest';
-import { FLOOR_H, LOT, boxesOf, frame, hslToHex } from './boxes';
+import { FLOOR_H, LOT, boxesOf, focusFrame, frame, hslToHex } from './boxes';
 
 const city = (units: number[][]): CitySpec => ({
   version: 1,
@@ -67,4 +67,24 @@ test('boxes of different districts get different colors', () => {
   c.buildings[1]!.districtId = 's2';
   const [a, b] = boxesOf(c);
   expect(a!.color).not.toBe(b!.color);
+});
+
+test('outside the selection, boxes fade to grey; the selection keeps its color', () => {
+  const c = city([[5], [5]]);
+  const all = boxesOf(c);
+  const sel = boxesOf(c, { districtId: 's1', questionId: 'q0' });
+  expect(sel[0]!.color).toBe(all[0]!.color);
+  expect(sel[1]!.color).not.toBe(all[1]!.color);
+  expect(boxesOf(c, { districtId: 's1' })[1]!.color).toBe(all[1]!.color); // same district stays lit
+});
+
+test('boxes know their question, option, and district for hit testing', () => {
+  expect(boxesOf(city([[5]]))[0]).toMatchObject({ questionId: 'q0', optionId: 'o0', districtId: 's1' });
+});
+
+test('focus: city, district, and building frames', () => {
+  const c = city([[1], [2]]);
+  expect(focusFrame(c, {})).toEqual(frame(c));
+  expect(focusFrame(c, { districtId: 's1' }).target).toEqual([10, 0, 2.5]);
+  expect(focusFrame(c, { districtId: 's1', questionId: 'q1' })).toEqual({ target: [LOT * 1.5, 3, LOT / 2], radius: LOT * 3 });
 });

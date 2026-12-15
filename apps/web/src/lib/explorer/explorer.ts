@@ -1,0 +1,107 @@
+import type { Aggregates, Dataset, QuestionKind } from '@form-city/core';
+import type { CitySpec } from '@form-city/city';
+
+/** Where the viewer is. Empty = the whole city. City > District > Building (a question). */
+export interface Selection {
+  districtId?: string;
+  questionId?: string;
+}
+
+export const parentOf = (sel: Selection): Selection => (sel.questionId ? { districtId: sel.districtId } : {});
+
+/** URL fragment for a level, for example #district-2/question-5. Numbers are 1-based positions in form order. */
+export function toHash(sel: Selection, city: CitySpec): string {
+  if (!sel.districtId) return '';
+  const d = city.districts.findIndex((x) => x.id === sel.districtId) + 1;
+  if (!sel.questionId) return `#district-${d}`;
+  return `#district-${d}/question-${city.buildings.findIndex((b) => b.questionId === sel.questionId) + 1}`;
+}
+
+/** Inverse of toHash. A bad or stale fragment gives the whole city. */
+export function fromHash(hash: string, city: CitySpec): Selection {
+  const m = /^#district-(\d+)(?:\/question-(\d+))?$/.exec(hash);
+  const district = m && city.districts[Number(m[1]) - 1];
+  if (!m || !district) return {};
+  const building = m[2] ? city.buildings[Number(m[2]) - 1] : undefined;
+  return building && building.districtId === district.id
+    ? { districtId: district.id, questionId: building.questionId }
+    : { districtId: district.id };
+}
+
+/** Selection for a building, with its district. */
+export function selectBuilding(questionId: string, city: CitySpec): Selection {
+  const b = city.buildings.find((x) => x.questionId === questionId);
+  return b ? { districtId: b.districtId, questionId } : {};
+}
+
+/** The next or previous building in form order, or the same selection at the ends. */
+export function step(sel: Selection, city: CitySpec, delta: 1 | -1): Selection {
+  if (!sel.questionId) return sel;
+  const i = city.buildings.findIndex((b) => b.questionId === sel.questionId);
+  const next = city.buildings[i + delta];
+  return next ? { districtId: next.districtId, questionId: next.questionId } : sel;
+}
+
+const titleOf = (dataset: Dataset, questionId: string) => dataset.questions.find((q) => q.id === questionId)?.title ?? questionId;
+
+export interface Crumb {
+  label: string;
+  sel: Selection;
+}
+
+export function crumbs(sel: Selection, city: CitySpec, dataset: Dataset): Crumb[] {
+  const out: Crumb[] = [{ label: dataset.title, sel: {} }];
+  const district = city.districts.find((d) => d.id === sel.districtId);
+  if (district) out.push({ label: district.title, sel: { districtId: district.id } });
+  if (district && sel.questionId) out.push({ label: titleOf(dataset, sel.questionId), sel });
+  return out;
+}
+
+export type Detail =
+  | { level: 'city'; title: string; districts: number; questions: number; responses: number; legend: string }
+  | { level: 'district'; title: string; questions: { id: string; title: string }[] }
+  | {
+      level: 'question';
+      title: string;
+      kind: QuestionKind;
+      answered: number;
+      responses: number;
+      options: { id: string; label: string; count: number; share: number }[];
+      stats?: { mean: number; median: number; min: number; max: number };
+    };
+
+/** Everything the detail sheet shows. Labels come from Aggregates, floors from the city; counts are exact. */
+export function detailOf(sel: Selection, city: CitySpec, dataset: Dataset, aggregates: Aggregates): Detail {
+  const district = city.districts.find((d) => d.id === sel.districtId);
+  const question = sel.questionId ? dataset.questions.find((q) => q.id === sel.questionId) : undefined;
+  if (district && question) {
+    const agg = aggregates.questions.find((a) => a.questionId === question.id);
+    return {
+      level: 'question',
+      title: question.title,
+      kind: question.kind,
+      answered: agg?.answered ?? 0,
+      responses: aggregates.responseCount,
+      options: (agg?.options ?? []).map(({ id, label, count, share }) => ({ id, label, count, share })),
+      ...(agg?.stats ? { stats: agg.stats } : {})
+    };
+  }
+  if (district) {
+    const ids = city.buildings.filter((b) => b.districtId === district.id).map((b) => b.questionId);
+    return { level: 'district', title: district.title, questions: ids.map((id) => ({ id, title: titleOf(dataset, id) })) };
+  }
+  return {
+    level: 'city',
+    title: dataset.title,
+    districts: city.districts.length,
+    questions: city.buildings.length,
+    responses: aggregates.responseCount,
+    legend: city.legend.text
+  };
+}
+
+/** What the hover tooltip shows for one answer option. Counts are exact. */
+export function optionInfo(questionId: string, optionId: string, dataset: Dataset, aggregates: Aggregates) {
+  const option = aggregates.questions.find((a) => a.questionId === questionId)?.options.find((o) => o.id === optionId);
+  return option ? { question: titleOf(dataset, questionId), label: option.label, count: option.count, share: option.share } : undefined;
+}
