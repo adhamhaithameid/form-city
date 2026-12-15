@@ -51,9 +51,36 @@
     },
     { autoStart: false }
   );
+  // First placement is a jump, not a flight: the controls start looking at the origin.
+  let placed = false;
+  $effect(() => {
+    if (placed || !camera || !controls) return;
+    const g = untrack(() => goal);
+    camera.position.set(...eye(g));
+    controls.target.set(...g.target);
+    controls.update();
+    placed = true;
+  });
+
+  // Each later change of goal starts a flight. untrack: start() must not become a dependency of this effect,
+  // or every stop() could start the flight again.
   $effect(() => {
     void goal;
-    fly.start();
+    if (placed) untrack(() => fly.start());
+  });
+
+  // The instanced mesh refreshes its instances on every frame while `update` is true, and each refresh
+  // asks for another frame: the page then renders forever. Refresh only for a few frames after the boxes change.
+  let dirty = $state(true);
+  $effect(() => {
+    void boxes;
+    dirty = true;
+    let ticks = 0;
+    let id = requestAnimationFrame(function step() {
+      if (++ticks < 4) id = requestAnimationFrame(step);
+      else dirty = false;
+    });
+    return () => cancelAnimationFrame(id);
   });
 
   const boxAt = (id: number | undefined) => (id === undefined ? undefined : boxes[id]);
@@ -72,6 +99,7 @@
 </T.Mesh>
 
 <InstancedMesh
+  update={dirty}
   onclick={(e: { delta: number; instanceId?: number; stopPropagation: () => void }) => {
     const b = boxAt(e.instanceId);
     if (e.delta > 4 || !b) return; // a drag is an orbit, not a click
