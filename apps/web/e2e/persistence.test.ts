@@ -68,7 +68,7 @@ test('damaged stored data is ignored and the sample stays', async ({ page }) => 
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
-        const req = indexedDB.open('form-city', 1);
+        const req = indexedDB.open('form-city'); // any version: the app may have upgraded it
         req.onupgradeneeded = () => req.result.createObjectStore('projects');
         req.onsuccess = () => {
           const tx = req.result.transaction('projects', 'readwrite');
