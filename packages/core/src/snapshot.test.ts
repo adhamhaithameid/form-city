@@ -70,6 +70,18 @@ describe('buildSnapshot', () => {
     expect(report.countOnlyQuestions).toEqual(['Feedback']);
   });
 
+  test('keyword themes never leave the device', () => {
+    const fb = dataset.questions.find((q) => q.title === 'Feedback')!;
+    // The input does have themes (the words repeat) ...
+    const themes = aggregates.questions.find((q) => q.questionId === fb.id)?.themes ?? [];
+    expect(themes.length).toBeGreaterThan(0);
+    // ... and the snapshot has none, for any question.
+    const { snapshot } = build();
+    expect(JSON.stringify(snapshot)).not.toContain('themes');
+    expect(JSON.stringify(snapshot)).not.toContain(themes[0]!.label);
+    expect(snapshot.aggregates.questions.every((q) => !('themes' in q))).toBe(true);
+  });
+
   test('no timestamp column, no source file name, no raw text', () => {
     const { snapshot } = build();
     expect(snapshot.dataset.timestampColumn).toBeUndefined();
