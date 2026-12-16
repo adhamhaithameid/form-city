@@ -1,257 +1,113 @@
 <script lang="ts">
   import { Canvas } from '@threlte/core';
-  import { onMount, untrack } from 'svelte';
-  import { replaceState } from '$app/navigation';
-  import City, { type Hover } from '../lib/city/City.svelte';
+  import { onMount } from 'svelte';
+  import { resolve } from '$app/paths';
+  import City from '../lib/city/City.svelte';
   import Stats from '../lib/city/Stats.svelte';
-  import Palette from '../lib/palette/Palette.svelte';
-  import { buildItems, type PaletteItem } from '../lib/palette/palette';
-  import Breadcrumbs from '../lib/explorer/Breadcrumbs.svelte';
-  import Sheet from '../lib/explorer/Sheet.svelte';
-  import TableView from '../lib/explorer/TableView.svelte';
-  import { crumbs, detailOf, fromHash, optionInfo, parentOf, step, toHash, type Selection } from '../lib/explorer/explorer';
-  import { buildTimeline } from '@form-city/core';
   import { sampleProject } from '../lib/sample';
-  import Timeline from '../lib/timeline/Timeline.svelte';
-  import { createCityReplay, totalFloors } from '../lib/timeline/replay';
-  import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../lib/theme/theme';
-  import { clearCurrentShare, loadProject, loadShareKey, saveProject } from '../lib/storage/idb';
-  import type { ShareKey } from '../lib/storage/share';
-  import { bucketRows, telemetry } from '../lib/telemetry';
-  import Publish from '../lib/share/Publish.svelte';
-  import { savedOf, toFile } from '../lib/storage/saved';
-  import { createPipeline } from '../lib/wizard/pipeline';
-  import Wizard from '../lib/wizard/Wizard.svelte';
-  import type { Project } from '../lib/wizard/wizard';
+  import { atmosphere } from '../lib/theme/theme';
 
-  let project = $state<Project>(sampleProject());
-  // Timeline replay: null shows every response. A number shows the first responses in time order.
-  const timeline = $derived(buildTimeline(project.dataset, project.table));
-  let replayStep = $state<number | null>(null);
-  // The replayer is built on the first step and kept while the project stays the same: it adds only new responses.
-  let replayer: { for: Project; at: ReturnType<typeof createCityReplay>['at'] } | null = null;
-  const replay = $derived.by(() => {
-    if (!timeline || timeline.times.length === 0 || replayStep === null) return null;
-    if (replayer?.for !== project) replayer = { for: project, at: createCityReplay(project, timeline).at };
-    return replayer.at(replayStep);
-  });
-  const city = $derived(replay?.city ?? project.city);
-  const dataset = $derived(project.dataset);
-  const aggregates = $derived(replay?.aggregates ?? project.aggregates);
-  const units = $derived(city.buildings.reduce((n, b) => n + b.units.length, 0));
-  let importing = $state(false);
-  let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle');
-  let tables = $state(false);
-  let publishing = $state(false);
-  let palette = $state(false);
-  let share = $state<ShareKey | null>(null); // the edit key of the saved project, when it is published
-
-  let selection = $state<Selection>({});
-  let hover = $state<Hover | null>(null);
-  let drawCalls = $state(0);
-
-  // Day and night: one setting for the page theme and the sky (PLAN 7.3).
-  let mode = $state<Mode>('system');
-  let prefersDark = $state(false);
-  let phase = $state(0); // 0 day, 1 night; moves between them as dusk
-  const resolved = $derived(resolve(mode, prefersDark));
-  const atmo = $derived(atmosphere(phase));
-  const stars = 'radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 27% 9%,#fff,transparent),radial-gradient(1.5px 1.5px at 41% 24%,#fff,transparent),radial-gradient(1px 1px at 58% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 73% 21%,#fff,transparent),radial-gradient(1px 1px at 86% 8%,#fff,transparent),radial-gradient(1px 1px at 93% 30%,#fff,transparent),radial-gradient(1px 1px at 6% 36%,#fff,transparent),radial-gradient(1.5px 1.5px at 66% 36%,#fff,transparent),radial-gradient(1px 1px at 34% 38%,#fff,transparent)';
-
-  $effect(() => {
-    document.documentElement.dataset.theme = resolved;
-  });
-
-  // Dusk: move the phase toward day or night. The loop runs only while moving, and jumps with reduced motion.
-  $effect(() => {
-    const target = resolved === 'night' ? 1 : 0;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let raf = 0;
-    let last = performance.now();
-    const tick = (now: number) => {
-      phase = stepPhase(untrack(() => phase), target, (now - last) / 1000, reduce);
-      last = now;
-      if (phase !== target) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  });
-
-  function cycleMode() {
-    mode = nextMode(mode);
-    try {
-      localStorage.setItem(STORAGE_KEY, mode);
-    } catch {
-      // Storage can be blocked. The choice then lasts for this visit only.
-    }
-  }
+  const city = sampleProject().city;
+  let hydrated = $state(false); // tests wait for this
+  let night = $state(false);
   let frames = $state(0);
-  let ready = false;
-  let hydrated = $state(false); // tests wait for this: a click before it has no handler yet
-
-  const detail = $derived(detailOf(selection, city, dataset, aggregates));
-  const tip = $derived(hover && optionInfo(hover.box.questionId, hover.box.optionId, dataset, aggregates));
+  const atmo = $derived(atmosphere(night ? 1 : 0)); // no dusk here: the page opens in the right light
+  const url = 'https://form-city.adhamhaithameid.is-a.dev/';
+  const title = 'Form City: turn survey results into a city you can explore';
+  const description = 'Import a Google Forms export, CSV, or Excel file. See each question as a building and each answer as a tower. Your data stays in your browser.';
 
   onMount(() => {
-    const dark = matchMedia('(prefers-color-scheme: dark)');
-    prefersDark = dark.matches;
-    const follow = (e: MediaQueryListEvent) => (prefersDark = e.matches);
-    dark.addEventListener('change', follow);
-    try {
-      mode = readMode(localStorage.getItem(STORAGE_KEY));
-    } catch {
-      mode = 'system';
-    }
-    phase = resolve(mode, prefersDark) === 'night' ? 1 : 0; // start in the right light, no dusk on load
-    selection = fromHash(location.hash, city);
-    ready = true;
+    night = document.documentElement.dataset.theme === 'night';
     hydrated = true;
-    restore();
-    return () => dark.removeEventListener('change', follow);
   });
 
-  // The last project survives a reload. It is analyzed again from the stored table, in the worker.
-  async function restore() {
-    const saved = await loadProject();
-    if (!saved) return;
-    share = await loadShareKey();
-    const pipeline = createPipeline();
-    try {
-      project = await pipeline.analyze(saved.table, { ...saved });
-      replayStep = null;
-      selection = fromHash(location.hash, project.city);
-    } catch {
-      // A damaged or unreadable project is ignored. The sample stays.
-    } finally {
-      pipeline.terminate();
-    }
-  }
-
-  function download() {
-    const url = URL.createObjectURL(new Blob([toFile(savedOf(project))], { type: 'application/json' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `${project.name.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}_-]+/gu, '-')}.formcity` });
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  // Each level has its own URL fragment, so a link can point at one building.
-  $effect(() => {
-    const hash = toHash(selection, city);
-    // eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, fragment only
-    if (ready && location.hash !== hash) replaceState(location.pathname + location.search + hash, {});
-  });
-
-  function built(p: Project) {
-    telemetry.track('city_built', { rows_bucket: bucketRows(p.dataset.responseCount), questions: p.dataset.questions.length });
-    project = p;
-    replayStep = null;
-    selection = {};
-    hover = null;
-    importing = false;
-    share = null; // a new project is a new city
-    clearCurrentShare().catch(() => undefined);
-    saveState = 'saving';
-    saveProject(savedOf(p)) // kept on this device only
-      .then(() => (saveState = 'saved'))
-      .catch(() => (saveState = 'failed'));
-  }
-
-  const actions: PaletteItem[] = [
-    { id: 'x:import', kind: 'action', label: 'Import data' },
-    { id: 'x:save', kind: 'action', label: 'Save file' },
-    { id: 'x:publish', kind: 'action', label: 'Publish' },
-    { id: 'x:table', kind: 'action', label: 'Table view' },
-    { id: 'x:theme', kind: 'action', label: 'Change theme' }
+  const steps = [
+    { name: 'Import', text: 'Open a CSV or Excel file, such as a Google Forms export. Or paste cells from a spreadsheet.' },
+    { name: 'Check', text: 'Form City guesses the type of each question. You can fix any guess before it builds the city.' },
+    { name: 'Explore', text: 'Sections become districts and questions become buildings. Click a building to see exact counts.' }
   ];
-  const paletteItems = $derived([...actions, ...buildItems(city, dataset, aggregates)]);
-
-  function runPalette(item: PaletteItem) {
-    if (item.sel) {
-      selection = item.sel; // the camera follows the selection, and the URL fragment is updated by the effect above
-      tables = false;
-    } else if (item.id === 'x:import') importing = true;
-    else if (item.id === 'x:save') download();
-    else if (item.id === 'x:publish') publishing = true;
-    else if (item.id === 'x:table') tables = true;
-    else if (item.id === 'x:theme') cycleMode();
-  }
-
-  function onkeydown(e: KeyboardEvent) {
-    if (importing || publishing || palette) return; // a dialog owns the keys
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      palette = true;
-      return;
-    }
-    // The timeline slider owns the arrow keys. Escape still climbs.
-    if (e.target instanceof HTMLInputElement && e.target.type === 'range' && e.key.startsWith('Arrow')) return;
-    if (tables) {
-      if (e.key === 'Escape') tables = false;
-      return;
-    }
-    if (e.key === 'Escape') selection = parentOf(selection);
-    else if (e.key === 'ArrowRight') selection = step(selection, city, 1);
-    else if (e.key === 'ArrowLeft') selection = step(selection, city, -1);
-  }
+  const button = 'inline-block rounded-xl bg-sky-800 px-5 py-3 text-base font-medium text-white hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-800 dark:focus-visible:outline-sky-300';
 </script>
 
-<svelte:window {onkeydown} onhashchange={() => (selection = fromHash(location.hash, city))} />
+<svelte:head>
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={url} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={url} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <!-- Old links to the app used the home page with a fragment, such as /#district-2/question-5. Move before first paint. -->
+  <script>
+    if (location.hash.indexOf('#district-') === 0) location.replace('/app' + location.search + location.hash);
+  </script>
+</svelte:head>
 
-<main tabindex="-1" class="relative outline-none h-screen w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-slate-50 dark:from-slate-950 dark:to-slate-800" data-hydrated={hydrated}>
-  <!-- The sky: a gradient and stars, from the same phase that lights the scene. -->
-  <div class="pointer-events-none absolute inset-0" style:background={hydrated ? `linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})` : undefined} data-testid="sky"></div>
-  <div class="pointer-events-none absolute inset-0" style:background-image={stars} style:opacity={atmo.stars} aria-hidden="true"></div>
-  <Canvas>
-    <City {city} {atmo} {selection} onselect={(s) => (selection = s)} onhover={(h) => (hover = h)} />
-    <Stats bind:calls={drawCalls} bind:frames />
-  </Canvas>
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-20 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-slate-900 focus:shadow">Skip to content</a>
 
-  <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-4">
-    <div class="flex flex-wrap items-start gap-2">
-      <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={(s) => (selection = s)} />
-      <button type="button" class="pointer-events-auto rounded-xl bg-sky-800 px-3 py-2 text-sm font-medium text-white shadow hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="import" onclick={() => (importing = true)}>Import data</button>
-      <button type="button" class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="save-file" onclick={download}>Save file</button>
-      <button type="button" class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="publish" onclick={() => (publishing = true)}>Publish</button>
-      <button type="button" aria-pressed={tables} class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="table-toggle" onclick={() => (tables = true)}>Table view</button>
-      <button type="button" aria-label={`Theme: ${mode}. Change`} class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="theme-toggle" data-mode={mode} data-resolved={resolved} onclick={cycleMode}>Theme: {mode}</button>
-    </div>
-    <div class="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-end">
-      <p class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="legend">{city.legend.text}</p>
-      {#if timeline && (timeline.times.length > 0 || timeline.unparsed > 0)}
-        {#key timeline}
-          <Timeline {timeline} step={replayStep ?? timeline.times.length} onstep={(n) => (replayStep = n >= timeline.times.length && timeline.unparsed === 0 ? null : n)} />
-        {/key}
-      {/if}
-      {#if saveState !== 'idle'}
-        <p role="status" class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="save-status" data-state={saveState}>
-          {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved on this device' : 'Could not save on this device'}
-        </p>
-      {/if}
-    </div>
-  </div>
-  <div class="pointer-events-none absolute inset-x-0 bottom-0 flex md:inset-y-4 md:left-auto md:right-4 md:items-start">
-    <Sheet {detail} {city} onselect={(s) => (selection = s)} />
-  </div>
+<div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100">
+  <header class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+    <span class="text-lg font-semibold">Form City</span>
+    <a href={resolve('/app')} class="rounded-lg px-3 py-2 text-sm font-medium text-sky-800 underline dark:text-sky-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-800 dark:focus-visible:outline-sky-300" data-testid="header-open">Open the app</a>
+  </header>
 
-  {#if hover && tip}
-    <div class="pointer-events-none fixed z-10 max-w-64 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow" style:left="{hover.x + 14}px" style:top="{hover.y + 14}px" data-testid="tooltip" dir="auto">
-      <div class="font-semibold">{tip.question}</div>
-      <div>{tip.label}: {tip.count} ({Math.round(tip.share * 1000) / 10}%)</div>
-    </div>
-  {/if}
+  <main id="main" tabindex="-1" class="mx-auto max-w-5xl px-4 pb-16 outline-none" data-hydrated={hydrated}>
+    <section class="py-10 sm:py-16">
+      <h1 class="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">Turn survey results into a city you can explore.</h1>
+      <p class="mt-4 max-w-2xl text-lg text-slate-700 dark:text-slate-300">Each question becomes a building. Each answer becomes a tower, as tall as its share of the answers. Import a file, look around, and share what you find.</p>
+      <p class="mt-6"><a href={resolve('/app')} class={button} data-testid="cta">Open the app</a></p>
+    </section>
 
-  {#if tables}
-    <TableView {city} {dataset} {aggregates} onselect={(s) => { selection = s; tables = false; }} onclose={() => (tables = false)} />
-  {/if}
+    <section aria-labelledby="demo-title" class="pb-12">
+      <h2 id="demo-title" class="text-2xl font-semibold">A sample city</h2>
+      <p class="mt-2 max-w-2xl text-slate-700 dark:text-slate-300">This is a made-up survey of 248 cafe visitors. It is drawn live in your browser.</p>
+      <div class="relative mt-4 h-[22rem] overflow-hidden rounded-2xl shadow ring-1 ring-slate-300 dark:ring-slate-700 sm:h-[28rem]" role="img" aria-label="A 3D city built from the sample cafe survey. A table of the same results is in the app." data-testid="demo">
+        <div class="absolute inset-0" style:background={hydrated ? `linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})` : undefined}></div>
+        <!-- Not interactive on purpose: a canvas that takes touch and scroll would trap the page. The app has the full controls. -->
+        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+          <svelte:boundary>
+            <Canvas>
+              <City {city} {atmo} selection={{}} onselect={() => undefined} onhover={() => undefined} />
+              <Stats bind:frames />
+            </Canvas>
+            {#snippet failed()}
+              <p class="flex h-full items-center justify-center p-6 text-center text-slate-800" data-testid="no-3d">The 3D view does not work on this device. The app also shows every result as a table.</p>
+            {/snippet}
+          </svelte:boundary>
+        </div>
+      </div>
+      <p class="sr-only" data-testid="city-summary" data-frames={frames}>
+        Sample city: {city.districts.length} districts and {city.buildings.length} buildings. {city.legend.text}
+        <a href={resolve('/app')}>Open the app to read the same results as a table.</a>
+      </p>
+      <p class="mt-3"><a href={resolve('/app')} class="rounded font-medium text-sky-800 underline dark:text-sky-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-800 dark:focus-visible:outline-sky-300">Explore this city in the app</a></p>
+    </section>
 
-  {#if publishing}<Publish {project} theme={mode} {share} onshare={(k) => (share = k)} onclose={() => (publishing = false)} />{/if}
+    <section aria-labelledby="how-title" class="pb-12">
+      <h2 id="how-title" class="text-2xl font-semibold">How it works</h2>
+      <ol class="mt-4 grid gap-4 sm:grid-cols-3">
+        {#each steps as step, i (step.name)}
+          <li class="rounded-2xl bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+            <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Step {i + 1}</p>
+            <h3 class="mt-1 text-lg font-semibold">{step.name}</h3>
+            <p class="mt-2 text-slate-700 dark:text-slate-300">{step.text}</p>
+          </li>
+        {/each}
+      </ol>
+      <p class="mt-4 max-w-2xl text-slate-700 dark:text-slate-300">You can also see every question as a plain table, search with Ctrl+K or Cmd+K, switch between day and night, and save your work as a file.</p>
+    </section>
 
-  {#if palette}<Palette items={paletteItems} onrun={runPalette} onclose={() => (palette = false)} />{/if}
+    <section aria-labelledby="privacy-title" class="rounded-2xl bg-white p-6 ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+      <h2 id="privacy-title" class="text-2xl font-semibold">Your data stays with you</h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5 text-slate-700 dark:text-slate-300">
+        <li>Your file is read in your browser. It is not uploaded, and the last project is kept on your device only.</li>
+        <li>If you publish a city, only the totals leave your device. No rows, no written answers, and no timestamps.</li>
+        <li>A group of fewer than 3 people is hidden in a published city, so nobody can pick out one person.</li>
+        <li>A published link is unlisted, not private: anyone who has the link can see it. You can take the city down at any time.</li>
+      </ul>
+      <p class="mt-6"><a href={resolve('/app')} class={button}>Open the app</a></p>
+    </section>
+  </main>
 
-  {#if importing}<Wizard onclose={() => (importing = false)} onbuilt={built} />{/if}
-
-  <!-- Text summary for screen readers: the canvas itself is not readable. -->
-  <p class="sr-only" data-testid="city-summary" dir="auto" data-draw-calls={drawCalls} data-frames={frames} data-floors={totalFloors(city)}>
-    {dataset.title}: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {city.legend.text}
-  </p>
-</main>
+  <footer class="mx-auto max-w-5xl px-4 pb-8 text-sm text-slate-600 dark:text-slate-300">Form City reads results that already exist. It does not collect responses.</footer>
+</div>

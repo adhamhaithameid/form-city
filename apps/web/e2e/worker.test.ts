@@ -11,7 +11,7 @@ test('the 10,000-row import leaves the main thread free', async ({ page }) => {
     w.__long = [];
     new PerformanceObserver((list) => list.getEntries().forEach((e) => w.__long.push(e.duration))).observe({ type: 'longtask', buffered: true });
   });
-  await open(page, '/');
+  await open(page, '/app');
   await page.waitForTimeout(1500); // let the page settle: its own long tasks are not what we measure
   await page.evaluate(() => ((window as unknown as { __long: number[] }).__long.length = 0));
 

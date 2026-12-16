@@ -6,6 +6,8 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ### Added
 
+- The 3D view fails safe: with no WebGL, the landing page, app, and share page show a text note instead of an error page. Table view still works. The app and share page carry `noindex`. `static/_redirects` sends `/c/*` to the share page shell.
+- Landing page at `/`: one sentence, a sample city, three steps, and the privacy promise. The button opens the app. The sample city is drawn once and draws no frames when idle. Page has title, description, Open Graph tags, and a canonical link. E2E tests cover render, button, tags, old-link redirect, and idle frames with reduced motion.
 - Command palette (`Ctrl+K` or `Cmd+K`) on the app and the share page. It searches districts, questions, and answers, and runs actions: import, save file, publish, table view, theme. Enter selects through the explorer, so the URL fragment and camera follow. Ranking is a pure function with unit tests.
 - Right-to-left support: all labels from user data use `dir="auto"`, counts stay left-to-right, and the font stack ends with Arabic system fonts. No font download. E2E test with the Arabic fixture.
 - Monitoring (`apps/web/src/lib/telemetry/`, `docs/ops/monitoring.md`). Errors go to Sentry and four product events go to PostHog. It is fully off unless `PUBLIC_SENTRY_DSN` or `PUBLIC_POSTHOG_KEY` is set at build time, and it honors Do Not Track. A scrubber removes the URL fragment, the query, share ids, error messages, and all other text. It has no new dependency: two small `fetch` senders replace the vendor SDKs.
@@ -34,6 +36,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ### Changed
 
+- The app moved from `/` to `/app`. Old links such as `/#district-2/question-5` redirect to `/app#district-2/question-5`. Shared pages still live at `/c/{id}`.
 - `docs/PLAN.md`: `Q3` is decided. The repository is public from the start.
 
 ## [0.0.1] — 2026-12-11
@@ -51,6 +54,6 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ### Known limits
 
-- No saving, no sharing, and no live link to Google Sheets.
+- No saving, no sharing, and no live link to Google Sheets. (Saving and sharing came later, in the app.)
 - Mobile touch input was not tested.
-- XLSX import was not tested with a real file.
+- XLSX import was not tested with a real file. (The app now covers it with an end-to-end test on a real workbook.)
