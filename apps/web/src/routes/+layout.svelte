@@ -1,9 +1,13 @@
 <script lang="ts">
   import '../app.css';
   import favicon from '#lib/assets/favicon.svg';
+  import { onMount } from 'svelte';
+  import { telemetry } from '../lib/telemetry';
   import type { LayoutProps } from './$types';
 
   let { children }: LayoutProps = $props();
+
+  onMount(() => telemetry.init()); // does nothing unless a key was set at build time
 </script>
 
 <svelte:head>

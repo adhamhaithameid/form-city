@@ -1,6 +1,6 @@
 import { parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
-import { MAX_BYTES, analyze, gridToTable, loadText } from './wizard';
+import { MAX_BYTES, analyze, gridToTable, importReason, loadText } from './wizard';
 
 const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3';
 
@@ -64,5 +64,18 @@ describe('gridToTable', () => {
   ])('%s gives a readable error', (_n, grid) => {
     const r = gridToTable(grid);
     expect(!r.ok && r.error.length).toBeGreaterThan(10);
+  });
+});
+
+describe('importReason', () => {
+  test('maps each fixed message to a code and anything else to other', () => {
+    expect(importReason('This file is larger than 10 MB. Export fewer columns or rows.')).toBe('too_large');
+    expect(importReason('Found only one column. Check that the first row holds the question titles.')).toBe('one_column');
+    expect(importReason('Found a header row but no responses.')).toBe('no_rows');
+    expect(importReason('No header row found. The first row must hold the question titles.')).toBe('no_header');
+    expect(importReason('Could not read this Excel file. Save it again as .xlsx or export a CSV.')).toBe('unreadable');
+    expect(importReason('Paste your cells first.')).toBe('empty_input');
+    expect(importReason('Choose a CSV or Excel file first.')).toBe('empty_input');
+    expect(importReason('Something with أحمد in it')).toBe('other');
   });
 });

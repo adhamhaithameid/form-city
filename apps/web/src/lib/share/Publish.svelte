@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import type { SnapshotTheme } from '@form-city/core';
   import type { Project } from '../wizard/wizard';
+  import { telemetry } from '../telemetry';
   import { ApiError, createApi } from './api';
   import { API_URL } from './config';
   import { prepare, recoveryLink, shareLink, updateCheck } from './publish';
@@ -47,6 +48,7 @@
     act(async () => {
       const made = await api.create(prepared.snapshot);
       const key: ShareKey = { shareId: made.shareId, editToken: made.editToken, version: made.version, responseCount: prepared.snapshot.dataset.responseCount };
+      telemetry.track('share_published');
       onshare(key); // show the link first; a storage failure must not hide the only copy of the key
       await saveShareKey(key).catch(() => (keyWarning = 'The link was made, but this device could not keep the edit key. Copy the recovery link now.'));
     });

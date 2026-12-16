@@ -3,7 +3,8 @@
   import type { QuestionKind, RawTable, SourceKind } from '@form-city/core';
   import { sampleProject } from '../sample';
   import { createPipeline } from './pipeline';
-  import { KINDS, MAX_BYTES, type Project } from './wizard';
+  import { KINDS, MAX_BYTES, importReason, type Project } from './wizard';
+  import { telemetry } from '../telemetry';
   import { fromFile } from '../storage/saved';
 
   let { onclose, onbuilt }: { onclose: () => void; onbuilt: (p: Project) => void } = $props();
@@ -34,6 +35,11 @@
   onMount(() => {
     dialog.showModal();
     return () => pipeline.terminate();
+  });
+
+  // Only a fixed reason code is sent, never the file name or any cell.
+  $effect(() => {
+    if (error) telemetry.track('import_failed', { reason: importReason(error) });
   });
 
   // Re-analyze after every fix in the worker. Nothing is parsed again. Only the newest answer is used.
