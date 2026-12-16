@@ -8,6 +8,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 - Monitoring (`apps/web/src/lib/telemetry/`, `docs/ops/monitoring.md`). Errors go to Sentry and four product events go to PostHog. It is fully off unless `PUBLIC_SENTRY_DSN` or `PUBLIC_POSTHOG_KEY` is set at build time, and it honors Do Not Track. A scrubber removes the URL fragment, the query, share ids, error messages, and all other text. It has no new dependency: two small `fetch` senders replace the vendor SDKs.
 - Worker: Workers Logs is on with the automatic request log off, so no log line holds a share id. Tests cover the log fields and the setting.
+- Top words for text questions (`apps/web`): the detail sheet and the table view list the most common words with count and share. They show only on the owner's device. A shared city shows a note that top words are not shared.
 - M6 spec `docs/specs/ai-themes.md` and AI threat model `docs/security/threat-model-ai.md`. No code yet.
 - Owner notes, prototype session notes, and a business overview in `docs/`.
 - `AGENTS.md` that points all agents to `CLAUDE.md`.
