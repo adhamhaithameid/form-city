@@ -44,6 +44,21 @@ export interface OptionAggregate {
   /** count / answered, rounded to 4 places. Multi-choice shares can sum above 1. */
   share: number;
   isOther?: boolean;
+  /** Set by the small-group rule: fewer than k people chose it, so count and share are hidden (0). */
+  hidden?: boolean;
+  /** Why it is hidden: a small group, or to stop a small group being worked out from the total (complement). */
+  hiddenReason?: 'small' | 'complement';
+}
+
+/** A group of text answers. Raw words: never published (see buildSnapshot). */
+export interface ThemeAggregate {
+  id: string;
+  label: string;
+  /** Answers that contain it. */
+  count: number;
+  /** count / answered, rounded to 4 places. */
+  share: number;
+  source: 'keywords';
 }
 
 export interface QuestionAggregate {
@@ -52,7 +67,10 @@ export interface QuestionAggregate {
   answered: number;
   /** Empty for text and date questions. */
   options: OptionAggregate[];
-  stats?: { mean: number; median: number; min: number; max: number };
+  /** min and max are exact answers of single people. A published snapshot leaves them out. */
+  stats?: { mean: number; median: number; min?: number; max?: number };
+  /** Text questions only. Keyword counts in v1. */
+  themes?: ThemeAggregate[];
 }
 
 export interface Aggregates {

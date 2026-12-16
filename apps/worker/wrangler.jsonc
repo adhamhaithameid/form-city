@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "form-city-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-15",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "form-city",
+      // Placeholder. Replace with the real id after `wrangler d1 create` (needs the owner).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "form-city-snapshots" }],
+  // ALLOWED_ORIGIN is not set here: with no value, CORS allows no origin. Local dev sets it in .dev.vars.
+  // The binding allows a period of 10 or 60 seconds only, so these are per-minute guards per location.
+  // The hourly caps (10 creates, 60 updates) in the spec need a longer window. See ADR-0006.
+  "ratelimits": [
+    { "name": "CREATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "UPDATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+  ]
+}

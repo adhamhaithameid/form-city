@@ -1,5 +1,5 @@
 import { aggregate, buildDataset, parseTable } from '@form-city/core';
-import type { Aggregates, Dataset, QuestionKind, RawTable, SourceKind } from '@form-city/core';
+import type { Aggregates, Dataset, QuestionKind, RawTable, SnapshotCityConfig, SourceKind } from '@form-city/core';
 import { generateCity, type CitySpec } from '@form-city/city';
 
 /** Browser limit from PLAN 7.4: 10,000 rows are about 1 MB, so 10 MB leaves room. */
@@ -47,6 +47,9 @@ export interface Project {
   overrides: Record<number, QuestionKind>;
   sectionSize: number;
   seed: number;
+  /** Set when the owner changed the city scale or tiers. Published with the city. */
+  scaleMode?: SnapshotCityConfig['scaleMode'];
+  tiers?: SnapshotCityConfig['tiers'];
 }
 
 export interface AnalyzeOptions {
@@ -55,6 +58,8 @@ export interface AnalyzeOptions {
   overrides?: Record<number, QuestionKind>;
   sectionSize?: number;
   seed?: number;
+  scaleMode?: SnapshotCityConfig['scaleMode'];
+  tiers?: SnapshotCityConfig['tiers'];
 }
 
 /** RawTable in, a whole project out. Re-run it after every user fix; nothing is parsed again. */
@@ -70,9 +75,11 @@ export function analyze(table: RawTable, opts: AnalyzeOptions): Project {
     table,
     dataset,
     aggregates,
-    city: generateCity(aggregates, dataset, { seed }),
+    city: generateCity(aggregates, dataset, { seed, scaleMode: opts.scaleMode, tiers: opts.tiers }),
     overrides,
     sectionSize,
-    seed
+    seed,
+    ...(opts.scaleMode && { scaleMode: opts.scaleMode }),
+    ...(opts.tiers && { tiers: opts.tiers })
   };
 }

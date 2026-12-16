@@ -16,7 +16,7 @@ Monorepo with `pnpm` workspaces. TypeScript `strict` everywhere. Versions below 
 | Area | Package | Version |
 | --- | --- | --- |
 | Package manager | pnpm | 12.15.0 |
-| Runtime (dev and CI) | Node.js | 22 |
+| Runtime (dev and CI) | Node.js | 24 (`.nvmrc`). The Workers test pool needs 22.15 or later. |
 | Language | typescript | 6.0.3 |
 | App | svelte | 5.61.0 |
 | App | @sveltejs/kit | 3.5.3 |
@@ -33,7 +33,7 @@ Monorepo with `pnpm` workspaces. TypeScript `strict` everywhere. Versions below 
 | Lint | typescript-eslint | 8.75.0 |
 | Lint | eslint-plugin-svelte, @eslint/js, globals | 3.24.1, 10.0.1, 17.15.0 |
 | XLSX import | xlsx (SheetJS) | 0.20.3, from `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz` |
-| Types | @types/three, @types/node | 0.187.0, 22 |
+| Types | @types/three | 0.187.0 |
 | Svelte check | svelte-check | 4.8.0 |
 
 Choices that depart from "latest":
@@ -46,6 +46,7 @@ Choices that depart from "latest":
 
 Departures from the plan table (section 3.3):
 
+- **No @types/node.** Node is 24 (`.nvmrc`). No package installs `@types/node`: `tsconfig.base.json` sets `types: []`, and each package lists the types it needs. The old row said 22. It was wrong.
 - **No PapaParse.** `packages/core` has its own 60-line RFC 4180 parser (`parse.ts`). `@types/papaparse` pulls Node types into a package that must stay pure, and the parser has full test coverage. Revisit if a real file breaks it.
 - **No `idb`.** `apps/web/src/lib/storage/idb.ts` is about 30 lines of native IndexedDB for one key. A dependency would add more than it saves. Revisit when we store a list of projects.
 - **Coverage:** `@vitest/coverage-v8` 5.1.2 enforces 90 percent in `packages/core` (plan section 12.2, criterion 5).
