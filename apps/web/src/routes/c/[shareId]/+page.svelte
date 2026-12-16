@@ -8,6 +8,8 @@
   import type { Snapshot } from '@form-city/core';
   import City, { type Hover } from '../../../lib/city/City.svelte';
   import Stats from '../../../lib/city/Stats.svelte';
+  import Palette from '../../../lib/palette/Palette.svelte';
+  import { buildItems, type PaletteItem } from '../../../lib/palette/palette';
   import Breadcrumbs from '../../../lib/explorer/Breadcrumbs.svelte';
   import Sheet from '../../../lib/explorer/Sheet.svelte';
   import TableView from '../../../lib/explorer/TableView.svelte';
@@ -29,6 +31,7 @@
   let busy = $state(false);
   let ownerError = $state('');
   let tables = $state(false);
+  let palette = $state(false);
   let selection = $state<Selection>({});
   let hover = $state<Hover | null>(null);
   let drawCalls = $state(0);
@@ -129,8 +132,23 @@
     if (ready && location.hash !== hash && !keyFromHash(location.hash)) replaceState(location.pathname + location.search + hash, {});
   });
 
+  const actions: PaletteItem[] = [{ id: 'x:table', kind: 'action', label: 'Table view' }];
+  const paletteItems = $derived(city && dataset && aggregates ? [...actions, ...buildItems(city, dataset, aggregates)] : actions);
+
+  function runPalette(item: PaletteItem) {
+    if (item.sel) {
+      selection = item.sel;
+      tables = false;
+    } else if (item.id === 'x:table') tables = true;
+  }
+
   function onkeydown(e: KeyboardEvent) {
-    if (!city) return;
+    if (!city || palette) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      palette = true;
+      return;
+    }
     if (tables) {
       if (e.key === 'Escape') tables = false;
       return;
@@ -150,7 +168,7 @@
 
 <svelte:window {onkeydown} onhashchange={() => city && (selection = fromHash(location.hash, city))} />
 
-<main class="relative h-screen w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-slate-50 dark:from-slate-950 dark:to-slate-800 text-slate-800 dark:text-slate-100" data-hydrated={hydrated}>
+<main tabindex="-1" class="relative outline-none h-screen w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-slate-50 dark:from-slate-950 dark:to-slate-800 text-slate-800 dark:text-slate-100" data-hydrated={hydrated}>
   {#if view.kind === 'ready' && city && dataset && aggregates}
     <div class="pointer-events-none absolute inset-0" style:background={`linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})`} data-testid="sky"></div>
     <Canvas>
@@ -202,11 +220,13 @@
       </div>
     {/if}
 
+    {#if palette}<Palette items={paletteItems} onrun={runPalette} onclose={() => (palette = false)} />{/if}
+
     {#if tables}
       <TableView {city} {dataset} {aggregates} onselect={(s) => { selection = s; tables = false; }} onclose={() => (tables = false)} />
     {/if}
 
-    <p class="sr-only" data-testid="city-summary" data-draw-calls={drawCalls} data-frames={frames}>
+    <p class="sr-only" data-testid="city-summary" dir="auto" data-draw-calls={drawCalls} data-frames={frames}>
       {dataset.title}: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {city.legend.text}
     </p>
   {:else if view.kind === 'loading'}

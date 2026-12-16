@@ -21,7 +21,7 @@
     <ul class="mt-2 space-y-1">
       {#each detail.questions as q (q.id)}
         <li>
-          <button type="button" class="w-full rounded px-2 py-1 text-left hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2" dir="auto" onclick={() => onselect(selectBuilding(q.id, city))}>{q.title}</button>
+          <button type="button" class="w-full rounded px-2 py-1 text-start hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2" dir="auto" onclick={() => onselect(selectBuilding(q.id, city))}>{q.title}</button>
         </li>
       {/each}
     </ul>
@@ -36,7 +36,7 @@
     <ul class="mt-3 space-y-2" data-testid="options">
       {#each detail.options as o (o.id)}
         <li>
-          <div class="flex justify-between gap-2"><span dir="auto">{o.label}</span><span class="tabular-nums">{o.count} · {pct(o.share)}</span></div>
+          <div class="flex justify-between gap-2"><span dir="auto">{o.label}</span><span class="tabular-nums" dir="ltr">{o.count} · {pct(o.share)}</span></div>
           <div class="mt-0.5 h-1.5 rounded bg-slate-200 dark:bg-slate-700"><div class="h-1.5 rounded bg-sky-700" style:width={pct(o.share)}></div></div>
         </li>
       {:else}

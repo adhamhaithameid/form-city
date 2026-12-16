@@ -4,6 +4,8 @@
   import { replaceState } from '$app/navigation';
   import City, { type Hover } from '../lib/city/City.svelte';
   import Stats from '../lib/city/Stats.svelte';
+  import Palette from '../lib/palette/Palette.svelte';
+  import { buildItems, type PaletteItem } from '../lib/palette/palette';
   import Breadcrumbs from '../lib/explorer/Breadcrumbs.svelte';
   import Sheet from '../lib/explorer/Sheet.svelte';
   import TableView from '../lib/explorer/TableView.svelte';
@@ -27,6 +29,7 @@
   let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle');
   let tables = $state(false);
   let publishing = $state(false);
+  let palette = $state(false);
   let share = $state<ShareKey | null>(null); // the edit key of the saved project, when it is published
 
   let selection = $state<Selection>({});
@@ -136,8 +139,33 @@
       .catch(() => (saveState = 'failed'));
   }
 
+  const actions: PaletteItem[] = [
+    { id: 'x:import', kind: 'action', label: 'Import data' },
+    { id: 'x:save', kind: 'action', label: 'Save file' },
+    { id: 'x:publish', kind: 'action', label: 'Publish' },
+    { id: 'x:table', kind: 'action', label: 'Table view' },
+    { id: 'x:theme', kind: 'action', label: 'Change theme' }
+  ];
+  const paletteItems = $derived([...actions, ...buildItems(city, dataset, aggregates)]);
+
+  function runPalette(item: PaletteItem) {
+    if (item.sel) {
+      selection = item.sel; // the camera follows the selection, and the URL fragment is updated by the effect above
+      tables = false;
+    } else if (item.id === 'x:import') importing = true;
+    else if (item.id === 'x:save') download();
+    else if (item.id === 'x:publish') publishing = true;
+    else if (item.id === 'x:table') tables = true;
+    else if (item.id === 'x:theme') cycleMode();
+  }
+
   function onkeydown(e: KeyboardEvent) {
-    if (importing || publishing) return; // a dialog owns the keys
+    if (importing || publishing || palette) return; // a dialog owns the keys
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      palette = true;
+      return;
+    }
     if (tables) {
       if (e.key === 'Escape') tables = false;
       return;
@@ -150,7 +178,7 @@
 
 <svelte:window {onkeydown} onhashchange={() => (selection = fromHash(location.hash, city))} />
 
-<main class="relative h-screen w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-slate-50 dark:from-slate-950 dark:to-slate-800" data-hydrated={hydrated}>
+<main tabindex="-1" class="relative outline-none h-screen w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-slate-50 dark:from-slate-950 dark:to-slate-800" data-hydrated={hydrated}>
   <!-- The sky: a gradient and stars, from the same phase that lights the scene. -->
   <div class="pointer-events-none absolute inset-0" style:background={hydrated ? `linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})` : undefined} data-testid="sky"></div>
   <div class="pointer-events-none absolute inset-0" style:background-image={stars} style:opacity={atmo.stars} aria-hidden="true"></div>
@@ -194,10 +222,12 @@
 
   {#if publishing}<Publish {project} theme={mode} {share} onshare={(k) => (share = k)} onclose={() => (publishing = false)} />{/if}
 
+  {#if palette}<Palette items={paletteItems} onrun={runPalette} onclose={() => (palette = false)} />{/if}
+
   {#if importing}<Wizard onclose={() => (importing = false)} onbuilt={built} />{/if}
 
   <!-- Text summary for screen readers: the canvas itself is not readable. -->
-  <p class="sr-only" data-testid="city-summary" data-draw-calls={drawCalls} data-frames={frames}>
+  <p class="sr-only" data-testid="city-summary" dir="auto" data-draw-calls={drawCalls} data-frames={frames}>
     {dataset.title}: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {city.legend.text}
   </p>
 </main>

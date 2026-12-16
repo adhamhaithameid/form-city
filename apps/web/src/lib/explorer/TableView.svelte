@@ -27,8 +27,8 @@
       {#each city.buildings.filter((b) => b.districtId === district.id) as b (b.questionId)}
         {@const d = detailOf(selectBuilding(b.questionId, city), city, dataset, aggregates)}
         {#if d.level === 'question'}
-          <table class="mt-4 w-full text-left">
-            <caption class="pb-1 text-left font-medium" dir="auto">
+          <table class="mt-4 w-full text-start">
+            <caption class="pb-1 text-start font-medium" dir="auto">
               {d.title}
               <span class="font-normal text-slate-500 dark:text-slate-400">({d.kind}, {d.answered} of {d.responses} answered)</span>
             </caption>
@@ -39,8 +39,8 @@
               {#each d.options as o (o.id)}
                 <tr class="border-t border-slate-100 dark:border-slate-800">
                   <th scope="row" class="py-1 font-normal" dir="auto">{o.label}</th>
-                  <td class="text-right tabular-nums">{o.count}</td>
-                  <td class="text-right tabular-nums">{pct(o.share)}</td>
+                  <td class="text-right tabular-nums" dir="ltr">{o.count}</td>
+                  <td class="text-right tabular-nums" dir="ltr">{pct(o.share)}</td>
                 </tr>
               {:else}
                 <tr class="border-t border-slate-100 dark:border-slate-800"><td colspan="3" class="py-1 text-slate-500 dark:text-slate-400">Free text and dates have no counts yet.</td></tr>
