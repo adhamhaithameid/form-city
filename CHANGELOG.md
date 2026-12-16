@@ -5,6 +5,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 ## [Unreleased]
 
 ### Added
+- Under-construction home page (`/`): a skyline that rises floor by floor, a sun by day and a moon by night, and a short build log. A quiet footer link and the crane hook open the early demo at `/app`. No WebGL on the home page.
 
 - The 3D view fails safe: with no WebGL, the landing page, app, and share page show a text note instead of an error page. Table view still works. The app and share page carry `noindex`. `static/_redirects` sends `/c/*` to the share page shell.
 - Landing page at `/`: one sentence, a sample city, three steps, and the privacy promise. The button opens the app. The sample city is drawn once and draws no frames when idle. Page has title, description, Open Graph tags, and a canonical link. E2E tests cover render, button, tags, old-link redirect, and idle frames with reduced motion.
