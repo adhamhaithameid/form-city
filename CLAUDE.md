@@ -11,10 +11,12 @@
 
 ## Current state
 
-- Version: v0.0.1 tag. No release since. `main` holds M0 foundations, the M1 data core (`packages/core`), the M2 city engine (`packages/city`), and a first 3D scene (`apps/web`).
-- Not done: M0 Figma tokens, license, branch protection, deploy. M1 XLSX import and Worker. Most of M2 (explorer, wizard, UI, persistence). Run `bd ready` for the task list.
-- The owner approved starting M1 and M2 before the M0 release. Releases still go in order: v0.1.0, then v0.2.0, then v0.3.0.
-- Otherwise, do not start a milestone before the one before it meets its acceptance criteria.
+- Latest tag: v0.0.1. Merged to `main` since then: M0 to M3 work, listed below. Run `bd ready` for the task list.
+- Done: M0 foundations (monorepo, CI, fixtures, ADR-0001 to ADR-0004). M1 data core (`packages/core`) and Web Worker import.
+- Done: M2 city engine (`packages/city`), 3D scene, explorer, import wizard, IndexedDB persistence, `.formcity` files, and table view. M3 archetypes (ADR-0005), day and night theme, and camera mode interface.
+- In progress: M5 sharing (spec `docs/specs/share.md`, branch `feat/m5-share`). Open: XLSX import, PR #14.
+- Not done: Figma tokens, license, branch protection, deploy, M3 presets and visual tests, M4 life layer, M6 AI text theming, M7 explore modes. The 3D look is decided later (owner decision, 2026-12-15).
+- Releases still go in order: v0.1.0, then v0.2.0, then later ones. The owner approved building later milestones before earlier releases.
 
 ## Rules
 

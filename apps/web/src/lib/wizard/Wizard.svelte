@@ -3,7 +3,7 @@
   import type { QuestionKind, RawTable, SourceKind } from '@form-city/core';
   import { sampleProject } from '../sample';
   import { createPipeline } from './pipeline';
-  import { KINDS, type Project } from './wizard';
+  import { KINDS, MAX_BYTES, type Project } from './wizard';
   import { fromFile } from '../storage/saved';
 
   let { onclose, onbuilt }: { onclose: () => void; onbuilt: (p: Project) => void } = $props();
@@ -18,6 +18,10 @@
   let table = $state.raw<RawTable | null>(null);
   let preview = $state.raw<Project | null>(null);
   let busy = $state(false);
+  // XLSX: the bytes stay here, so the user can pick another sheet. The worker gets a copy each time.
+  let xlsxBytes: ArrayBuffer | null = null;
+  let sheets = $state<string[]>([]);
+  let sheet = $state('');
   let name = $state('');
   let source = $state<SourceKind>('csv');
   let overrides = $state<Record<number, QuestionKind>>({});
@@ -46,9 +50,12 @@
 
   async function next() {
     error = '';
+    sheets = [];
+    xlsxBytes = null;
+    if (mode === 'file' && file && /\.xlsx$/i.test(file.name)) return nextXlsx(file);
     const text = mode === 'paste' ? pasted : ((await file?.text()) ?? '');
     if (!text.trim()) {
-      error = mode === 'paste' ? 'Paste your cells first.' : mode === 'saved' ? 'Choose a Form City file first.' : 'Choose a CSV file first.';
+      error = mode === 'paste' ? 'Paste your cells first.' : mode === 'saved' ? 'Choose a Form City file first.' : 'Choose a CSV or Excel file first.';
       return;
     }
     busy = true;
@@ -80,6 +87,53 @@
     step = 2;
   }
 
+  async function nextXlsx(f: File) {
+    if (f.size > MAX_BYTES) {
+      error = 'This file is larger than 10 MB. Export fewer columns or rows.';
+      return;
+    }
+    busy = true;
+    xlsxBytes = await f.arrayBuffer().catch(() => null);
+    const ok = xlsxBytes ? await readSheet() : false;
+    busy = false;
+    if (!ok) {
+      error ||= 'Could not read this file.';
+      return;
+    }
+    name = f.name;
+    source = 'xlsx';
+    seed = 1;
+    overrides = {};
+    preview = null;
+    step = 2;
+  }
+
+  /** Read one sheet in the worker. Returns false and sets the error when it fails. */
+  async function readSheet(chosen?: string) {
+    if (!xlsxBytes) return false;
+    const result = await pipeline.loadXlsx(xlsxBytes.slice(0), chosen).catch(() => ({ ok: false as const, error: 'Could not read this file.' }));
+    if (!result.ok) {
+      error = result.error;
+      return false;
+    }
+    table = result.table;
+    sheets = result.sheets;
+    sheet = result.sheet;
+    return true;
+  }
+
+  async function pickSheet(chosen: string) {
+    error = '';
+    const before = sheet;
+    busy = true;
+    const ok = await readSheet(chosen);
+    busy = false;
+    if (ok) {
+      overrides = {};
+      preview = null;
+    } else sheet = before;
+  }
+
   const useSample = () => onbuilt(sampleProject());
   const sample = (columnIndex: number, n = 3) =>
     table ? table.rows.map((r) => r[columnIndex] ?? '').filter(Boolean).slice(0, n) : [];
@@ -100,14 +154,14 @@
       {#if step === 1}
         <fieldset class="flex gap-4">
           <legend class="sr-only">Where is your data?</legend>
-          <label><input type="radio" bind:group={mode} value="file" /> CSV file</label>
+          <label><input type="radio" bind:group={mode} value="file" /> CSV or Excel file</label>
           <label><input type="radio" bind:group={mode} value="paste" /> Paste cells</label>
           <label><input type="radio" bind:group={mode} value="saved" /> Form City file</label>
         </fieldset>
         {#if mode === 'file' || mode === 'saved'}
           <label class="mt-3 block">
-            <span class="block text-slate-600 dark:text-slate-300">{mode === 'saved' ? 'A .formcity file saved from Form City' : 'CSV or TSV exported from Google Forms, Sheets, or Excel'}</span>
-            <input type="file" accept={mode === 'saved' ? '.formcity,.json,application/json' : '.csv,.tsv,.txt,text/csv,text/plain'} class="mt-1 block w-full" data-testid="file" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} />
+            <span class="block text-slate-600 dark:text-slate-300">{mode === 'saved' ? 'A .formcity file saved from Form City' : 'CSV or TSV exported from Google Forms, Sheets, or Excel, or an .xlsx workbook (up to 10 MB)'}</span>
+            <input type="file" accept={mode === 'saved' ? '.formcity,.json,application/json' : '.csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'} class="mt-1 block w-full" data-testid="file" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} />
           </label>
         {:else}
           <label class="mt-3 block">
@@ -120,6 +174,13 @@
         <p class="text-slate-600 dark:text-slate-300" role="status">Analyzing {table.rows.length} responses…</p>
       {:else if step === 2 && table && preview}
         <p class="text-slate-600 dark:text-slate-300">{table.rows.length} responses. Check the type of each question. Change it if the guess is wrong.</p>
+        {#if sheets.length > 1}
+          <label class="mt-3 flex items-center gap-2">Sheet
+            <select class="rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" data-testid="sheet" value={sheet} disabled={busy} onchange={(e) => pickSheet(e.currentTarget.value)}>
+              {#each sheets as s (s)}<option value={s}>{s}</option>{/each}
+            </select>
+          </label>
+        {/if}
         <label class="mt-3 flex items-center gap-2">Questions per district
           <input type="number" min="1" max="20" bind:value={sectionSize} class="w-16 rounded border border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 px-1" />
         </label>

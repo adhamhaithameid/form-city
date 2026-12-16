@@ -3,6 +3,26 @@
 The order of work from v0.0.1 to v0.8.0. `docs/PLAN.md` holds scope and acceptance criteria. If this file and the plan disagree, the plan wins.
 Beads holds the tickets. Run `bd list --parent <epic>` to see one milestone. Run `bd ready` to see what you can start.
 
+## Status on 2026-12-15
+
+Done on `main`:
+
+- M0 foundations: monorepo, CI, fixtures, ADR-0001 to ADR-0004.
+- M1 data core: `parseTable`, `buildDataset`, `aggregate`, and Web Worker import.
+- M2 city engine: `generateCity`, 3D scene, explorer, import wizard, IndexedDB persistence, `.formcity` files, and table view.
+- M3 archetypes (ADR-0005), day and night theme, and camera mode interface.
+
+In progress:
+
+- M5 share: spec `docs/specs/share.md`, branch `feat/m5-share`.
+- XLSX import: PR #14, open.
+
+Deferred:
+
+- The 3D look (graphics, art style, layout like the prototype) is decided later. The owner made this decision on 2026-12-15.
+- Work now focuses on logic and business features.
+- Not done: M0 Figma tokens, license, branch protection, deploy; M3 presets and visual tests; M4 life layer; M6 AI text theming; M7 explore modes.
+
 ## Order and size
 
 Hours come from `docs/PLAN.md` section 12. Weeks assume the default of 8 focused hours per week (decision Q2).
