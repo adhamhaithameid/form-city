@@ -9,6 +9,17 @@ export const KINDS: QuestionKind[] = ['single', 'multi', 'scale', 'number', 'tex
 export type LoadResult = { ok: true; table: RawTable } | { ok: false; error: string };
 export type XlsxResult = { ok: true; table: RawTable; sheets: string[]; sheet: string } | { ok: false; error: string };
 
+/** A coarse reason code for a failed import. Sent as telemetry in place of the message. */
+export function importReason(message: string): 'too_large' | 'one_column' | 'no_rows' | 'no_header' | 'unreadable' | 'empty_input' | 'other' {
+  if (message.startsWith('This file is larger')) return 'too_large';
+  if (message.startsWith('Found only one column')) return 'one_column';
+  if (message.startsWith('Found a header row but') || message.startsWith('This sheet is empty') || message.startsWith('This workbook has no sheets')) return 'no_rows';
+  if (message.startsWith('No header row')) return 'no_header';
+  if (message.startsWith('Could not read') || message.startsWith('This is not a Form City file') || message.startsWith('Could not analyze')) return 'unreadable';
+  if (/first\.$|^Choose a /.test(message)) return 'empty_input';
+  return 'other';
+}
+
 /** Shared checks for every source: at least two columns and at least one response. */
 function checkTable(table: RawTable): LoadResult {
   if (table.header.length < 2) return { ok: false, error: 'Found only one column. Check that the first row holds the question titles.' };

@@ -14,6 +14,7 @@
   import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../lib/theme/theme';
   import { clearCurrentShare, loadProject, loadShareKey, saveProject } from '../lib/storage/idb';
   import type { ShareKey } from '../lib/storage/share';
+  import { bucketRows, telemetry } from '../lib/telemetry';
   import Publish from '../lib/share/Publish.svelte';
   import { savedOf, toFile } from '../lib/storage/saved';
   import { createPipeline } from '../lib/wizard/pipeline';
@@ -127,6 +128,7 @@
   });
 
   function built(p: Project) {
+    telemetry.track('city_built', { rows_bucket: bucketRows(p.dataset.responseCount), questions: p.dataset.questions.length });
     project = p;
     selection = {};
     hover = null;

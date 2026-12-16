@@ -14,6 +14,7 @@
   import Sheet from '../../../lib/explorer/Sheet.svelte';
   import TableView from '../../../lib/explorer/TableView.svelte';
   import { crumbs, detailOf, fromHash, optionInfo, parentOf, step, toHash, type Selection } from '../../../lib/explorer/explorer';
+  import { telemetry } from '../../../lib/telemetry';
   import { ApiError, createApi } from '../../../lib/share/api';
   import { API_URL } from '../../../lib/share/config';
   import { isShareId, keyFromHash } from '../../../lib/share/publish';
@@ -58,6 +59,7 @@
       const city = generateCity(snapshot.aggregates, snapshot.dataset, snapshot.city);
       selection = fromHash(location.hash, city);
       view = { kind: 'ready', snapshot, city };
+      telemetry.track('share_viewed');
     } catch (e) {
       view = e instanceof ApiError && e.code === 'not_found' ? { kind: 'missing' } : { kind: 'error', message: e instanceof ApiError ? e.message : 'Something went wrong. Try again in a moment.' };
     }
