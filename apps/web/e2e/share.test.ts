@@ -134,6 +134,25 @@ test('the shared view renders the city read only, with the table view', async ({
   await expect(page.getByTestId('table-view')).toContainText('Fewer than 3'); // the small-group rule applies to the viewer too
 });
 
+test('the shared view shows no top words for a text question', async ({ page }) => {
+  const text = 'Id,Note\n' + Array.from({ length: 6 }, (_, i) => `${i},slow coffee please`).join('\n');
+  const table = parseTable(text);
+  const dataset = buildDataset(table, { name: 'Club', kind: 'csv', overrides: { 1: 'text' } });
+  const aggregates = aggregate(dataset, table);
+  expect(aggregates.questions.some((q) => q.themes?.some((t) => t.label === 'coffee'))).toBe(true);
+  const published = buildSnapshot({ dataset, aggregates, city: { seed: 3 }, theme: 'day' }).snapshot;
+  expect(JSON.stringify(published)).not.toContain('coffee');
+  await page.route('**/api/cities/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(published) }));
+  await open(page, `/c/${ID}#district-1/question-1`);
+  const sheet = page.getByTestId('sheet');
+  await expect(sheet.getByTestId('themes-empty')).toContainText('not shared');
+  await expect(sheet.getByTestId('themes')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('coffee');
+  await page.getByTestId('table-toggle').click();
+  await expect(page.getByTestId('table-view').getByTestId('themes-table')).toContainText('not shared');
+  await expect(page.getByTestId('table-view')).not.toContainText('coffee');
+});
+
 test('an unknown link shows the not-found page', async ({ page }) => {
   await page.route('**/api/cities/**', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":{"code":"not_found","message":"x"}}' }));
   await open(page, `/c/${ID}`);
