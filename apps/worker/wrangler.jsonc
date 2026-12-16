@@ -11,9 +11,11 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Workers Logs: on for our own JSON line (method, route pattern, status, ms; see src/index.ts).
+  // invocation_logs is off: the automatic request log holds the full URL, which has the share id.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "form-city-snapshots" }],
   "workers_dev": true,
-  "observability": { "enabled": true },
   // Production origins (comma-separated). Local dev overrides this in .dev.vars. With no value, CORS allows no origin.
   "vars": { "ALLOWED_ORIGIN": "https://form-city.adhamhaithameid.is-a.dev,https://form-city.pages.dev" },
   // The binding allows a period of 10 or 60 seconds only, so these are per-minute guards per location.
