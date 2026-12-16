@@ -205,6 +205,7 @@ test('an update that changes the response count by 1 or 2 is blocked (TM-003)', 
   // A key from a recovery link has no count: the dialog reads it from the published city.
   await putKey(page, 'current', { shareId: ID, editToken: TOKEN, version: 1 });
   await page.reload();
+  await expect(page.locator('main[data-hydrated="true"]')).toBeAttached(); // a click before hydration opens nothing
   await page.getByTestId('publish').click();
   const dialog = page.getByTestId('publish-dialog');
 
