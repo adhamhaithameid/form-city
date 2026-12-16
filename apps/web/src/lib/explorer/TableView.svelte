@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Aggregates, Dataset } from '@form-city/core';
   import type { CitySpec } from '@form-city/city';
-  import { detailOf, selectBuilding, type Selection } from './explorer';
+  import { NO_THEMES, THEMES_NOT_SHARED, detailOf, selectBuilding, type Selection } from './explorer';
 
   let {
     city,
@@ -27,26 +27,49 @@
       {#each city.buildings.filter((b) => b.districtId === district.id) as b (b.questionId)}
         {@const d = detailOf(selectBuilding(b.questionId, city), city, dataset, aggregates)}
         {#if d.level === 'question'}
-          <table class="mt-4 w-full text-start">
-            <caption class="pb-1 text-start font-medium" dir="auto">
-              {d.title}
-              <span class="font-normal text-slate-500 dark:text-slate-400">({d.kind}, {d.answered} of {d.responses} answered)</span>
-            </caption>
-            <thead class="text-xs text-slate-500 dark:text-slate-400">
-              <tr><th scope="col" class="py-1">Answer</th><th scope="col" class="text-right">Count</th><th scope="col" class="text-right">Share</th></tr>
-            </thead>
-            <tbody>
-              {#each d.options as o (o.id)}
-                <tr class="border-t border-slate-100 dark:border-slate-800">
-                  <th scope="row" class="py-1 font-normal" dir="auto">{o.label}</th>
-                  <td class="text-right tabular-nums" dir="ltr">{o.count}</td>
-                  <td class="text-right tabular-nums" dir="ltr">{pct(o.share)}</td>
-                </tr>
-              {:else}
-                <tr class="border-t border-slate-100 dark:border-slate-800"><td colspan="3" class="py-1 text-slate-500 dark:text-slate-400">Free text and dates have no counts yet.</td></tr>
-              {/each}
-            </tbody>
-          </table>
+          {#if d.kind !== 'text'}
+            <table class="mt-4 w-full text-start">
+              <caption class="pb-1 text-start font-medium" dir="auto">
+                {d.title}
+                <span class="font-normal text-slate-500 dark:text-slate-400">({d.kind}, {d.answered} of {d.responses} answered)</span>
+              </caption>
+              <thead class="text-xs text-slate-500 dark:text-slate-400">
+                <tr><th scope="col" class="py-1">Answer</th><th scope="col" class="text-right">Count</th><th scope="col" class="text-right">Share</th></tr>
+              </thead>
+              <tbody>
+                {#each d.options as o (o.id)}
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <th scope="row" class="py-1 font-normal" dir="auto">{o.label}</th>
+                    <td class="text-right tabular-nums" dir="ltr">{o.count}</td>
+                    <td class="text-right tabular-nums" dir="ltr">{pct(o.share)}</td>
+                  </tr>
+                {:else}
+                  <tr class="border-t border-slate-100 dark:border-slate-800"><td colspan="3" class="py-1 text-slate-500 dark:text-slate-400">Dates have no counts yet.</td></tr>
+                {/each}
+              </tbody>
+            </table>
+          {:else}
+            <table class="mt-1 w-full text-start" data-testid="themes-table">
+              <caption class="pb-1 text-start font-medium" dir="auto">
+                {d.title}: top words
+                <span class="font-normal text-slate-500 dark:text-slate-400">({d.kind}, {d.answered} of {d.responses} answered)</span>
+              </caption>
+              <thead class="text-xs text-slate-500 dark:text-slate-400">
+                <tr><th scope="col" class="py-1">Word</th><th scope="col" class="text-right">Answers</th><th scope="col" class="text-right">Share</th></tr>
+              </thead>
+              <tbody>
+                {#each d.themes ?? [] as t (t.id)}
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <th scope="row" class="py-1 font-normal" dir="auto">{t.label}</th>
+                    <td class="text-right tabular-nums" dir="ltr">{t.count}</td>
+                    <td class="text-right tabular-nums" dir="ltr">{pct(t.share)}</td>
+                  </tr>
+                {:else}
+                  <tr class="border-t border-slate-100 dark:border-slate-800"><td colspan="3" class="py-1 text-slate-500 dark:text-slate-400">{d.themes ? NO_THEMES : THEMES_NOT_SHARED}</td></tr>
+                {/each}
+              </tbody>
+            </table>
+          {/if}
           <button type="button" class="mt-1 text-sky-800 dark:text-sky-300 underline focus-visible:outline focus-visible:outline-2" onclick={() => onselect(selectBuilding(b.questionId, city))}>Show “{d.title}” in the city</button>
         {/if}
       {/each}

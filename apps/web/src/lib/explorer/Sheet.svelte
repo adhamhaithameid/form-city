@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { selectBuilding, type Detail, type Selection } from './explorer';
+  import { NO_THEMES, THEMES_NOT_SHARED, selectBuilding, type Detail, type Selection } from './explorer';
   import type { CitySpec } from '@form-city/city';
 
   let { detail, city, onselect }: { detail: Detail; city: CitySpec; onselect: (s: Selection) => void } = $props();
@@ -21,7 +21,7 @@
     <ul class="mt-2 space-y-1">
       {#each detail.questions as q (q.id)}
         <li>
-          <button type="button" class="w-full rounded px-2 py-1 text-start hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2" dir="auto" onclick={() => onselect(selectBuilding(q.id, city))}>{q.title}</button>
+          <button type="button" class="w-full rounded px-2 py-1 text-left hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2" dir="auto" onclick={() => onselect(selectBuilding(q.id, city))}>{q.title}</button>
         </li>
       {/each}
     </ul>
@@ -33,15 +33,28 @@
     {#if detail.stats}
       <p class="mt-1 text-slate-600 dark:text-slate-300">Mean {detail.stats.mean}, median {detail.stats.median}{#if detail.stats.min !== undefined && detail.stats.max !== undefined}, range {detail.stats.min} to {detail.stats.max}{/if}.</p>
     {/if}
-    <ul class="mt-3 space-y-2" data-testid="options">
-      {#each detail.options as o (o.id)}
-        <li>
-          <div class="flex justify-between gap-2"><span dir="auto">{o.label}</span><span class="tabular-nums" dir="ltr">{o.count} · {pct(o.share)}</span></div>
-          <div class="mt-0.5 h-1.5 rounded bg-slate-200 dark:bg-slate-700"><div class="h-1.5 rounded bg-sky-700" style:width={pct(o.share)}></div></div>
-        </li>
+    {#if detail.kind !== 'text'}
+      <ul class="mt-3 space-y-2" data-testid="options">
+        {#each detail.options as o (o.id)}
+          <li>
+            <div class="flex justify-between gap-2"><span dir="auto">{o.label}</span><span class="tabular-nums" dir="ltr">{o.count} · {pct(o.share)}</span></div>
+            <div class="mt-0.5 h-1.5 rounded bg-slate-200 dark:bg-slate-700"><div class="h-1.5 rounded bg-sky-700" style:width={pct(o.share)}></div></div>
+          </li>
+        {:else}
+          <li class="text-slate-500 dark:text-slate-400">Dates have no chart yet.</li>
+        {/each}
+      </ul>
+    {:else}
+      <h3 class="mt-3 font-medium text-slate-900 dark:text-slate-100">Top words</h3>
+      {#if detail.themes?.length}
+        <ul class="mt-1 space-y-1" data-testid="themes">
+          {#each detail.themes as t (t.id)}
+            <li class="flex justify-between gap-2"><span dir="auto">{t.label}</span><span class="tabular-nums" dir="ltr">{t.count} · {pct(t.share)}</span></li>
+          {/each}
+        </ul>
       {:else}
-        <li class="text-slate-500 dark:text-slate-400">Free text and dates have no chart yet.</li>
-      {/each}
-    </ul>
+        <p class="mt-1 text-slate-500 dark:text-slate-400" data-testid="themes-empty">{detail.themes ? NO_THEMES : THEMES_NOT_SHARED}</p>
+      {/if}
+    {/if}
   {/if}
 </aside>

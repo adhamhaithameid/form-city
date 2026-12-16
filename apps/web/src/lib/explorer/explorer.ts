@@ -57,6 +57,10 @@ export function crumbs(sel: Selection, city: CitySpec, dataset: Dataset): Crumb[
   return out;
 }
 
+/** Shown in place of top words. The owner sees the first; a shared city has no themes and shows the second. */
+export const NO_THEMES = 'No word repeats in at least 2 answers.';
+export const THEMES_NOT_SHARED = 'Top words stay on the owner’s device and are not shared.';
+
 export type Detail =
   | { level: 'city'; title: string; districts: number; questions: number; responses: number; legend: string }
   | { level: 'district'; title: string; questions: { id: string; title: string }[] }
@@ -68,6 +72,8 @@ export type Detail =
       responses: number;
       options: { id: string; label: string; count: number; share: number }[];
       stats?: { mean: number; median: number; min?: number; max?: number };
+      /** Text questions only. `undefined` = not available (a published city never has themes); `[]` = none repeat. */
+      themes?: { id: string; label: string; count: number; share: number }[];
     };
 
 /** Everything the detail sheet shows. Labels come from Aggregates, floors from the city; counts are exact. */
@@ -83,7 +89,8 @@ export function detailOf(sel: Selection, city: CitySpec, dataset: Dataset, aggre
       answered: agg?.answered ?? 0,
       responses: aggregates.responseCount,
       options: (agg?.options ?? []).map(({ id, label, count, share }) => ({ id, label, count, share })),
-      ...(agg?.stats ? { stats: agg.stats } : {})
+      ...(agg?.stats ? { stats: agg.stats } : {}),
+      ...(question.kind === 'text' && agg?.themes ? { themes: agg.themes } : {})
     };
   }
   if (district) {

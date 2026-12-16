@@ -7,6 +7,7 @@ test('table view shows every question as a real table with exact counts', async 
   const view = page.getByTestId('table-view');
   await expect(view).toBeVisible();
 
+  // Coupled to the sample cafe survey (fixtures/cafe-survey.csv): 7 questions, one table each. The text question's table lists top words.
   const tables = view.getByRole('table');
   await expect(tables).toHaveCount(7);
   const first = tables.first();
@@ -41,4 +42,18 @@ test('the table view works for a project built from the wizard', async ({ page }
   await wizard.getByTestId('build').click();
   await page.getByTestId('table-toggle').click();
   await expect(page.getByTestId('table-view').getByRole('table')).toHaveCount(2);
+});
+
+test('the sample text question lists its top words in the sheet and the table view', async ({ page }) => {
+  // Coupled to the sample layout: question 7 ("What should we improve?") is the text question.
+  await open(page, '/#district-2/question-7');
+  const sheet = page.getByTestId('sheet');
+  await expect(sheet.getByRole('heading', { name: 'Top words' })).toBeVisible();
+  await expect(sheet).not.toContainText('not shared'); // the owner path
+  const first = sheet.getByTestId('themes').locator('li').first();
+  await expect(first).toContainText(/\d+ · \d+(\.\d)?%/);
+  await page.getByTestId('table-toggle').click();
+  const words = page.getByTestId('table-view').getByTestId('themes-table');
+  await expect(words.getByRole('columnheader')).toHaveText(['Word', 'Answers', 'Share']);
+  expect(await words.getByRole('row').count()).toBeGreaterThan(1);
 });

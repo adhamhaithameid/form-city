@@ -69,6 +69,26 @@ describe('breadcrumbs and detail', () => {
     expect(d.level === 'question' && d.options.map((o) => [o.label, o.count, o.share])).toEqual([['a', 6], ['b', 4]].map(([l, c]) => [l, c, (c as number) / 10]));
   });
 
+  test('text question detail has top words; other kinds have none; a published aggregate gives none', () => {
+    const t = parseTable(['Id,Note', ...['slow coffee here', 'slow service here', 'good coffee', 'nice view'].map((n, i) => `${i},${n}`)].join('\n'));
+    const ds = buildDataset(t, { name: 'T', overrides: { 1: 'text' } });
+    const ag = aggregate(ds, t);
+    const c = generateCity(ag, ds, { seed: 1 });
+    const id = ds.questions.find((x) => x.title === 'Note')!.id;
+    const d = detailOf(selectBuilding(id, c), c, ds, ag);
+    expect(d.level === 'question' && d.themes?.map((x) => [x.label, x.count, x.share])).toEqual([['coffee', 2, 0.5], ['slow', 2, 0.5]]);
+    // A snapshot-style aggregate has no themes, so the sheet cannot show any.
+    const stripped = { ...ag, questions: ag.questions.map((x) => ({ questionId: x.questionId, answered: x.answered, options: x.options })) };
+    expect(detailOf(selectBuilding(id, c), c, ds, stripped)).not.toHaveProperty('themes');
+    expect(detailOf(selectBuilding(q(1), city), city, dataset, aggregates)).not.toHaveProperty('themes');
+    // Owner path: with no repeating word the themes are an empty list, not undefined, so the UI says "none repeat", never "not shared".
+    const t2 = parseTable(['Id,Note', ...['alpha', 'bravo', 'delta'].map((n, i) => `${i},${n}`)].join('\n'));
+    const ds2 = buildDataset(t2, { name: 'T', overrides: { 1: 'text' } });
+    const ag2 = aggregate(ds2, t2);
+    const c2 = generateCity(ag2, ds2, { seed: 1 });
+    expect(detailOf(selectBuilding(ds2.questions.find((x) => x.title === 'Note')!.id, c2), c2, ds2, ag2)).toMatchObject({ themes: [] });
+  });
+
   test('an unknown question id falls back to the district level', () => {
     expect(detailOf({ districtId: 's1', questionId: 'nope' }, city, dataset, aggregates).level).toBe('district');
   });
