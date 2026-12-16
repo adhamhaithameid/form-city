@@ -8,6 +8,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 - Command palette (`Ctrl+K` or `Cmd+K`) on the app and the share page. It searches districts, questions, and answers, and runs actions: import, save file, publish, table view, theme. Enter selects through the explorer, so the URL fragment and camera follow. Ranking is a pure function with unit tests.
 - Right-to-left support: all labels from user data use `dir="auto"`, counts stay left-to-right, and the font stack ends with Arabic system fonts. No font download. E2E test with the Arabic fixture.
+- M6 spec `docs/specs/ai-themes.md` and AI threat model `docs/security/threat-model-ai.md`. No code yet.
 - Owner notes, prototype session notes, and a business overview in `docs/`.
 - `AGENTS.md` that points all agents to `CLAUDE.md`.
 - Agent tooling: beads task list (seeded from `docs/PLAN.md` section 12), Floorplan map, graphify code index. See `docs/WORKFLOW.md` and ADR-0004.
