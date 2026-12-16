@@ -1,4 +1,6 @@
 export { aggregate } from './aggregate';
+export { buildTimeline, createReplay, onFullScale, parseTimestamp } from './timeline';
+export type { Replay, Timeline } from './timeline';
 export { buildDataset } from './dataset';
 export type { BuildOptions } from './dataset';
 export { parseTable } from './parse';

@@ -74,3 +74,20 @@ export function generateCity(aggregates: Aggregates, dataset: Dataset, config: C
     buildings
   };
 }
+
+/**
+ * The full city with the floors of `partial`, for a timeline replay.
+ * Lots, archetypes, and seeds stay those of the full city, so nothing moves. Only floors change.
+ * `partial` must come from the same dataset and config, with aggregates built on the whole table as their frame.
+ * Pass the full response count in the partial aggregates, so a count scale keeps its floors-per-answer value.
+ */
+export function replayCity(full: CitySpec, partial: CitySpec): CitySpec {
+  const floors = new Map(partial.buildings.map((b) => [b.questionId, new Map(b.units.map((u) => [u.optionId, u.floors]))]));
+  return {
+    ...full,
+    buildings: full.buildings.map((b) => ({
+      ...b,
+      units: b.units.map((u) => ({ ...u, floors: floors.get(b.questionId)?.get(u.optionId) ?? 0 }))
+    }))
+  };
+}
