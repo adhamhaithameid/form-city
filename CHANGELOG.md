@@ -6,6 +6,8 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ### Added
 
+- Command palette (`Ctrl+K` or `Cmd+K`) on the app and the share page. It searches districts, questions, and answers, and runs actions: import, save file, publish, table view, theme. Enter selects through the explorer, so the URL fragment and camera follow. Ranking is a pure function with unit tests.
+- Right-to-left support: all labels from user data use `dir="auto"`, counts stay left-to-right, and the font stack ends with Arabic system fonts. No font download. E2E test with the Arabic fixture.
 - Monitoring (`apps/web/src/lib/telemetry/`, `docs/ops/monitoring.md`). Errors go to Sentry and four product events go to PostHog. It is fully off unless `PUBLIC_SENTRY_DSN` or `PUBLIC_POSTHOG_KEY` is set at build time, and it honors Do Not Track. A scrubber removes the URL fragment, the query, share ids, error messages, and all other text. It has no new dependency: two small `fetch` senders replace the vendor SDKs.
 - Worker: Workers Logs is on with the automatic request log off, so no log line holds a share id. Tests cover the log fields and the setting.
 - Top words for text questions (`apps/web`): the detail sheet and the table view list the most common words with count and share. They show only on the owner's device. A shared city shows a note that top words are not shared.
