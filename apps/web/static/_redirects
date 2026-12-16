@@ -1,0 +1,2 @@
+# Cloudflare Pages: serve the share page shell for any /c/{id}. The id is not known at build time.
+/c/* /200.html 200

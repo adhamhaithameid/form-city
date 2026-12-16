@@ -173,10 +173,15 @@
 <main tabindex="-1" class="relative outline-none h-screen w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-slate-50 dark:from-slate-950 dark:to-slate-800 text-slate-800 dark:text-slate-100" data-hydrated={hydrated}>
   {#if view.kind === 'ready' && city && dataset && aggregates}
     <div class="pointer-events-none absolute inset-0" style:background={`linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})`} data-testid="sky"></div>
-    <Canvas>
-      <City {city} {atmo} {selection} onselect={(s) => (selection = s)} onhover={(h) => (hover = h)} />
-      <Stats bind:calls={drawCalls} bind:frames />
-    </Canvas>
+    <svelte:boundary>
+      <Canvas>
+        <City {city} {atmo} {selection} onselect={(s) => (selection = s)} onhover={(h) => (hover = h)} />
+        <Stats bind:calls={drawCalls} bind:frames />
+      </Canvas>
+      {#snippet failed()}
+        <p class="absolute inset-x-0 top-1/3 mx-auto w-fit max-w-md rounded-xl bg-white/90 p-4 text-center text-sm text-slate-800" role="status" data-testid="no-3d">The 3D view does not work on this device. Use Table view to read all results.</p>
+      {/snippet}
+    </svelte:boundary>
 
     <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-4">
       <div class="flex flex-wrap items-start gap-2">
@@ -190,7 +195,7 @@
           <section aria-label="Owner controls" class="pointer-events-auto w-fit max-w-sm space-y-2 rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="owner-controls">
             <p class="font-semibold">You own this city.</p>
             {#if local}
-              <p data-testid="owner-update"><a href={route('/')} class="font-medium text-sky-800 dark:text-sky-300 underline">Open this city in Form City to publish an update</a></p>
+              <p data-testid="owner-update"><a href={route('/app')} class="font-medium text-sky-800 dark:text-sky-300 underline">Open this city in Form City to publish an update</a></p>
             {:else}
               <p data-testid="owner-update">To publish an update, open the project you made this city from, on the device where you made it. This device does not hold that project.</p>
             {/if}

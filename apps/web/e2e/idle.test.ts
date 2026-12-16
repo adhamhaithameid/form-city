@@ -26,7 +26,7 @@ test('an idle page draws no frames', async ({ page }) => {
 });
 
 test('after a camera flight the page goes idle again', async ({ page }) => {
-  await open(page, '/#district-1/question-2');
+  await open(page, '/app#district-1/question-2');
   await page.waitForTimeout(500);
   let last = -1;
   await expect
@@ -62,7 +62,7 @@ test('a selection still repaints the towers, then the page goes idle', async ({ 
   await settle();
   const before = await shot();
 
-  await page.goto('/#district-1/question-1'); // enters one building: the rest fades
+  await page.goto('/app#district-1/question-1'); // enters one building: the rest fades
   await settle();
   const inside = await shot();
   expect(inside.equals(before)).toBe(false);

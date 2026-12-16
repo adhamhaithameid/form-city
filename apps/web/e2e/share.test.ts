@@ -298,7 +298,7 @@ test('the owner is told how to update when the local project is this city', asyn
   await putKey(page, ID, key);
   await putKey(page, 'current', key);
   await page.goto(`/c/${ID}`);
-  await expect(page.getByTestId('owner-update').getByRole('link', { name: 'Open this city in Form City to publish an update' })).toHaveAttribute('href', '/');
+  await expect(page.getByTestId('owner-update').getByRole('link', { name: 'Open this city in Form City to publish an update' })).toHaveAttribute('href', '/app');
 });
 
 test('a viewer without a key sees no owner controls', async ({ page }) => {
