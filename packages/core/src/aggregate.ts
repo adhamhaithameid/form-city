@@ -39,6 +39,22 @@ function stats(nums: number[]) {
 
 const fmt = (x: number) => String(+x.toFixed(2));
 
+/** The distinct, non-empty answer keys of one cell's parts. */
+export const answerKeys = (parts: string[]): string[] => [...new Set(parts.map(answerKey))].filter(Boolean);
+
+/** Bins of a scale or number question, from its min and max. The timeline replay uses the same bins. */
+export function binner(kind: 'scale' | 'number', min: number, max: number) {
+  if (kind === 'scale') {
+    return { size: Math.round(max) - Math.round(min) + 1, labelAt: (i: number) => String(Math.round(min) + i), bucket: (v: number) => Math.round(v) - Math.round(min) };
+  }
+  const width = (max - min) / BINS;
+  return {
+    size: max === min ? 1 : BINS,
+    labelAt: (i: number) => (width === 0 ? fmt(min) : `${fmt(min + i * width)}–${fmt(min + (i + 1) * width)}`),
+    bucket: (v: number) => (width === 0 ? 0 : Math.min(BINS - 1, Math.floor((v - min) / width)))
+  };
+}
+
 function aggregateQuestion(q: Question, table: RawTable, topN: number): QuestionAggregate {
   const rawCells = table.rows.map((r) => (r[q.columnIndex] ?? '').trim());
   const answered = columnCells(table, q.columnIndex).length;
@@ -50,8 +66,7 @@ function aggregateQuestion(q: Question, table: RawTable, topN: number): Question
     rawCells.forEach((cell, row) => {
       if (!cell) return;
       const parts = q.kind === 'multi' ? splitMulti(cell) : [cell];
-      for (const part of new Set(parts.map(answerKey))) {
-        if (!part) continue;
+      for (const part of answerKeys(parts)) {
         (rowsByKey.get(part) ?? rowsByKey.set(part, []).get(part)!).push(row);
         if (!labels.has(part)) labels.set(part, parts.find((p) => answerKey(p) === part) ?? part);
       }
@@ -63,21 +78,10 @@ function aggregateQuestion(q: Question, table: RawTable, topN: number): Question
     const nums = rawCells.filter(Boolean).map(toNumber).filter(Number.isFinite);
     if (nums.length === 0) return { ...base, options: [] };
     const st = stats(nums);
-    const counts: number[] = [];
-    let labelAt: (i: number) => string;
-    let bucket: (v: number) => number;
-    if (q.kind === 'scale') {
-      labelAt = (i) => String(Math.round(st.min) + i);
-      bucket = (v) => Math.round(v) - Math.round(st.min);
-    } else {
-      const width = (st.max - st.min) / BINS;
-      labelAt = (i) => (width === 0 ? fmt(st.min) : `${fmt(st.min + i * width)}–${fmt(st.min + (i + 1) * width)}`);
-      bucket = (v) => (width === 0 ? 0 : Math.min(BINS - 1, Math.floor((v - st.min) / width)));
-    }
-    const size = q.kind === 'scale' ? Math.round(st.max) - Math.round(st.min) + 1 : st.max === st.min ? 1 : BINS;
-    for (let i = 0; i < size; i++) counts.push(0);
-    for (const v of nums) counts[bucket(v)] = (counts[bucket(v)] ?? 0) + 1;
-    return { ...base, options: counts.map((c, i) => option(`b${i}`, labelAt(i), c, answered)), stats: st };
+    const bins = binner(q.kind, st.min, st.max);
+    const counts: number[] = Array.from({ length: bins.size }, () => 0);
+    for (const v of nums) counts[bins.bucket(v)] = (counts[bins.bucket(v)] ?? 0) + 1;
+    return { ...base, options: counts.map((c, i) => option(`b${i}`, bins.labelAt(i), c, answered)), stats: st };
   }
 
   if (q.kind === 'text') return { ...base, options: [], themes: keywordThemes(rawCells.filter(Boolean)) };

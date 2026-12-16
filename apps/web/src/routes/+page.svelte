@@ -8,7 +8,10 @@
   import Sheet from '../lib/explorer/Sheet.svelte';
   import TableView from '../lib/explorer/TableView.svelte';
   import { crumbs, detailOf, fromHash, optionInfo, parentOf, step, toHash, type Selection } from '../lib/explorer/explorer';
+  import { buildTimeline } from '@form-city/core';
   import { sampleProject } from '../lib/sample';
+  import Timeline from '../lib/timeline/Timeline.svelte';
+  import { createCityReplay, totalFloors } from '../lib/timeline/replay';
   import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../lib/theme/theme';
   import { clearCurrentShare, loadProject, loadShareKey, saveProject } from '../lib/storage/idb';
   import type { ShareKey } from '../lib/storage/share';
@@ -19,9 +22,19 @@
   import type { Project } from '../lib/wizard/wizard';
 
   let project = $state<Project>(sampleProject());
-  const city = $derived(project.city);
+  // Timeline replay: null shows every response. A number shows the first responses in time order.
+  const timeline = $derived(buildTimeline(project.dataset, project.table));
+  let replayStep = $state<number | null>(null);
+  // The replayer is built on the first step and kept while the project stays the same: it adds only new responses.
+  let replayer: { for: Project; at: ReturnType<typeof createCityReplay>['at'] } | null = null;
+  const replay = $derived.by(() => {
+    if (!timeline || timeline.times.length === 0 || replayStep === null) return null;
+    if (replayer?.for !== project) replayer = { for: project, at: createCityReplay(project, timeline).at };
+    return replayer.at(replayStep);
+  });
+  const city = $derived(replay?.city ?? project.city);
   const dataset = $derived(project.dataset);
-  const aggregates = $derived(project.aggregates);
+  const aggregates = $derived(replay?.aggregates ?? project.aggregates);
   const units = $derived(city.buildings.reduce((n, b) => n + b.units.length, 0));
   let importing = $state(false);
   let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle');
@@ -101,6 +114,7 @@
     const pipeline = createPipeline();
     try {
       project = await pipeline.analyze(saved.table, { ...saved });
+      replayStep = null;
       selection = fromHash(location.hash, project.city);
     } catch {
       // A damaged or unreadable project is ignored. The sample stays.
@@ -125,6 +139,7 @@
 
   function built(p: Project) {
     project = p;
+    replayStep = null;
     selection = {};
     hover = null;
     importing = false;
@@ -138,6 +153,8 @@
 
   function onkeydown(e: KeyboardEvent) {
     if (importing || publishing) return; // a dialog owns the keys
+    // The timeline slider owns the arrow keys. Escape still climbs.
+    if (e.target instanceof HTMLInputElement && e.target.type === 'range' && e.key.startsWith('Arrow')) return;
     if (tables) {
       if (e.key === 'Escape') tables = false;
       return;
@@ -170,6 +187,11 @@
     </div>
     <div class="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-end">
       <p class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="legend">{city.legend.text}</p>
+      {#if timeline && (timeline.times.length > 0 || timeline.unparsed > 0)}
+        {#key timeline}
+          <Timeline {timeline} step={replayStep ?? timeline.times.length} onstep={(n) => (replayStep = n >= timeline.times.length && timeline.unparsed === 0 ? null : n)} />
+        {/key}
+      {/if}
       {#if saveState !== 'idle'}
         <p role="status" class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="save-status" data-state={saveState}>
           {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved on this device' : 'Could not save on this device'}
@@ -197,7 +219,7 @@
   {#if importing}<Wizard onclose={() => (importing = false)} onbuilt={built} />{/if}
 
   <!-- Text summary for screen readers: the canvas itself is not readable. -->
-  <p class="sr-only" data-testid="city-summary" data-draw-calls={drawCalls} data-frames={frames}>
+  <p class="sr-only" data-testid="city-summary" data-draw-calls={drawCalls} data-frames={frames} data-floors={totalFloors(city)}>
     {dataset.title}: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {city.legend.text}
   </p>
 </main>

@@ -75,6 +75,10 @@ describe('buildSnapshot', () => {
     expect(snapshot.dataset.timestampColumn).toBeUndefined();
     const text = JSON.stringify(snapshot);
     for (const r of rows) expect(text).not.toContain(r[5] as string);
+    // The real timestamp cells ("2026/11/02 9:10:00 AM GMT+2") and any date or time fragment of them stay out.
+    for (const r of rows) expect(text).not.toContain(r[0] as string);
+    expect(text).not.toMatch(/2026\/11\/02|GMT\+2|\d{1,2}:\d{2}:\d{2}/);
+    expect(JSON.stringify(parseSnapshot(JSON.parse(text)))).not.toMatch(/GMT\+2|timestampColumn/);
   });
 
   test('is deterministic and does not change its input', () => {

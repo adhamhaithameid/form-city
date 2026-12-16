@@ -1,6 +1,6 @@
-import { aggregate, buildDataset, parseTable } from '@form-city/core';
+import { aggregate, buildDataset, buildTimeline, createReplay, onFullScale, parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
-import { LOTS_PER_ROW, MAX_FLOORS, generateCity } from './generate';
+import { LOTS_PER_ROW, MAX_FLOORS, generateCity, replayCity } from './generate';
 import type { CitySpec } from './types';
 
 /** n questions, 10 responses. Question k has answers "a".."c" with a fixed spread. */
@@ -111,5 +111,59 @@ describe('scale', () => {
     const t = parseTable('a,b');
     const d = buildDataset(t, { name: 'x' });
     expect(generateCity(aggregate(d, t), d, { seed: 1 })).toMatchObject({ bounds: { w: 0, d: 0 }, districts: [], buildings: [] });
+  });
+});
+
+describe('timeline replay', () => {
+  const rows = Array.from({ length: 30 }, (_, i) => `2026-03-${String(i + 1).padStart(2, '0')},${['tea', 'tea', 'latte', 'mocha', 'tea'][i % 5]},${1 + (i % 5)},${20 + i}`);
+  const table = parseTable(['Timestamp,Drink,Rating,Age', ...rows].join('\n'));
+  const dataset = buildDataset(table, { name: 'x' });
+  const timeline = buildTimeline(dataset, table)!;
+  const fullAgg = aggregate(dataset, table);
+  const replay = createReplay(dataset, table, timeline, fullAgg);
+  const full = generateCity(fullAgg, dataset, { seed: 3 });
+  const at = (step: number, cfg: { seed: number; scaleMode?: 'share' | 'count' } = { seed: 3 }, whole = full) => {
+    const part = onFullScale(replay.at(step), fullAgg);
+    return replayCity(whole, generateCity({ ...part, responseCount: dataset.responseCount }, dataset, cfg));
+  };
+  const layout = (c: CitySpec) => ({ bounds: c.bounds, districts: c.districts, buildings: c.buildings.map((b) => ({ ...b, units: b.units.length })) });
+
+  test('lots, archetypes, and seeds are the same at every step', () => {
+    for (let step = 0; step <= 30; step++) expect(layout(at(step))).toEqual(layout(full));
+  });
+
+  test('every unit keeps its option at every step', () => {
+    expect(at(0).buildings.flatMap((b) => b.units).every((u) => u.floors === 0)).toBe(true);
+    for (let step = 1; step <= 30; step++) {
+      const now = at(step);
+      expect(now.buildings.map((b) => b.units.map((u) => u.optionId))).toEqual(full.buildings.map((b) => b.units.map((u) => u.optionId)));
+      expect(now.buildings.flatMap((b) => b.units).some((u) => u.floors > 0)).toBe(true);
+    }
+  });
+
+  test('the last step has the floors of the full city', () => {
+    expect(at(30)).toEqual(full);
+  });
+
+  test('share mode: no building ever loses a floor as responses arrive', () => {
+    const floorsOf = (c: CitySpec) => c.buildings.flatMap((b) => b.units.map((u) => u.floors));
+    let prev = floorsOf(at(0));
+    for (let step = 1; step <= 30; step++) {
+      const now = floorsOf(at(step));
+      now.forEach((f, i) => expect(f).toBeGreaterThanOrEqual(prev[i]!));
+      prev = now;
+    }
+  });
+
+  test('count scale keeps one floors-per-answer value, so floors only grow', () => {
+    const wholeCount = generateCity(aggregate(dataset, table), dataset, { seed: 3, scaleMode: 'count' });
+    const floorsOf = (c: CitySpec) => c.buildings.flatMap((b) => b.units.map((u) => u.floors));
+    let prev = floorsOf(at(0, { seed: 3, scaleMode: 'count' }, wholeCount));
+    for (let step = 1; step <= 30; step++) {
+      const now = floorsOf(at(step, { seed: 3, scaleMode: 'count' }, wholeCount));
+      now.forEach((f, i) => expect(f).toBeGreaterThanOrEqual(prev[i]!));
+      prev = now;
+    }
+    expect(prev).toEqual(floorsOf(wholeCount));
   });
 });
