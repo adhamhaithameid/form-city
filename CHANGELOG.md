@@ -6,6 +6,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ### Added
 
+- Top words for text questions (`apps/web`): the detail sheet and the table view list the most common words with count and share. They show only on the owner's device. A shared city shows a note that top words are not shared.
 - M6 spec `docs/specs/ai-themes.md` and AI threat model `docs/security/threat-model-ai.md`. No code yet.
 - Owner notes, prototype session notes, and a business overview in `docs/`.
 - `AGENTS.md` that points all agents to `CLAUDE.md`.
