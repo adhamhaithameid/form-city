@@ -260,4 +260,15 @@ describe('cors', () => {
     expect((await call('/api/health', undefined, e)).headers.get('Access-Control-Allow-Origin')).toBe('https://form.example');
     expect((await call('/api/cities/bad', undefined, e)).headers.get('Access-Control-Allow-Origin')).toBe('https://form.example');
   });
+
+  it('accepts a comma-separated list and echoes only a listed request origin', async () => {
+    const e = withEnv({ ALLOWED_ORIGIN: 'https://a.example, https://b.example' });
+    const fromB = await call('/api/health', { headers: { Origin: 'https://b.example' } }, e);
+    expect(fromB.headers.get('Access-Control-Allow-Origin')).toBe('https://b.example');
+    const pre = await call('/api/cities', { method: 'OPTIONS', headers: { Origin: 'https://a.example', 'Access-Control-Request-Method': 'PUT' } }, e);
+    expect(pre.headers.get('Access-Control-Allow-Origin')).toBe('https://a.example');
+    const evil = await call('/api/health', { headers: { Origin: 'https://evil.example' } }, e);
+    expect(evil.headers.get('Access-Control-Allow-Origin')).toBeNull();
+    expect((await call('/api/health', undefined, e)).headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
 });

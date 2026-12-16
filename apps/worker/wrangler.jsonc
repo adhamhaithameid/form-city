@@ -7,13 +7,15 @@
     {
       "binding": "DB",
       "database_name": "form-city",
-      // Placeholder. Replace with the real id after `wrangler d1 create` (needs the owner).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "c0063078-a341-4bde-be1d-738c0481bc12",
       "migrations_dir": "migrations"
     }
   ],
   "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "form-city-snapshots" }],
-  // ALLOWED_ORIGIN is not set here: with no value, CORS allows no origin. Local dev sets it in .dev.vars.
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  // Production origins (comma-separated). Local dev overrides this in .dev.vars. With no value, CORS allows no origin.
+  "vars": { "ALLOWED_ORIGIN": "https://form-city.adhamhaithameid.is-a.dev,https://form-city.pages.dev" },
   // The binding allows a period of 10 or 60 seconds only, so these are per-minute guards per location.
   // The hourly caps (10 creates, 60 updates) in the spec need a longer window. See ADR-0006.
   "ratelimits": [

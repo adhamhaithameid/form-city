@@ -40,10 +40,19 @@ function match(request: Request): { pattern: string; handler: Handler; shareId: 
   return { pattern: 'unmatched', handler: () => errorResponse(404, 'not_found', 'Not found.'), shareId: '' };
 }
 
-function withCors(response: Response, env: Env): Response {
+// Fail closed: with no ALLOWED_ORIGIN, no origin is allowed. Local dev sets it in .dev.vars.
+// A comma-separated list echoes the request origin only when it is in the list.
+function allowedOrigin(request: Request, env: Env): string | undefined {
+  const list = (env.ALLOWED_ORIGIN ?? '').split(',').map((o) => o.trim()).filter(Boolean);
+  if (list.length === 1) return list[0];
+  const origin = request.headers.get('Origin') ?? '';
+  return list.includes(origin) ? origin : undefined;
+}
+
+function withCors(response: Response, request: Request, env: Env): Response {
   const headers = new Headers(response.headers);
-  // Fail closed: with no ALLOWED_ORIGIN, no origin is allowed. Local dev sets it in .dev.vars.
-  if (env.ALLOWED_ORIGIN) headers.set('Access-Control-Allow-Origin', env.ALLOWED_ORIGIN);
+  const origin = allowedOrigin(request, env);
+  if (origin) headers.set('Access-Control-Allow-Origin', origin);
   headers.set('Vary', 'Origin');
   return new Response(response.body, { status: response.status, headers });
 }
@@ -71,7 +80,7 @@ export default {
         response = errorResponse(500, 'internal', 'Something went wrong.');
       }
     }
-    response = withCors(response, env);
+    response = withCors(response, request, env);
     console.log(JSON.stringify({ method: request.method, route: pattern, status: response.status, ms: Date.now() - start, ...(errorName ? { error: errorName } : {}) }));
     return response;
   }
