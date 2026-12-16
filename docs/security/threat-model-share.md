@@ -47,7 +47,7 @@ The owner did not answer questions for this model. These assumptions stand in fo
 - A6. Typical datasets have 10 to 500 responses. Small classes make re-identification easy.
 - A7. The repository is public. Attackers can read all code and limits.
 - A8. Cloudflare sets `CF-Connecting-IP`. Clients cannot forge it in production.
-- A9. Workers observability (request logs with full URLs) is off. `wrangler.jsonc` does not enable it.
+- A9. Workers Logs is on, but the automatic request log (full URLs) is off: `wrangler.jsonc` sets `invocation_logs` to `false`. Only our own JSON line is kept. See `docs/ops/monitoring.md`.
 
 ### Open questions that change the ranking
 
