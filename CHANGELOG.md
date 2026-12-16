@@ -6,6 +6,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ### Added
 
+- M6 spec `docs/specs/ai-themes.md` and AI threat model `docs/security/threat-model-ai.md`. No code yet.
 - Owner notes, prototype session notes, and a business overview in `docs/`.
 - `AGENTS.md` that points all agents to `CLAUDE.md`.
 - Agent tooling: beads task list (seeded from `docs/PLAN.md` section 12), Floorplan map, graphify code index. See `docs/WORKFLOW.md` and ADR-0004.
