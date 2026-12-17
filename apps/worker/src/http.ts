@@ -4,7 +4,6 @@ export interface RateLimiter {
 
 export interface Env {
   DB: D1Database;
-  SNAPSHOTS: R2Bucket;
   CREATE_LIMITER: RateLimiter;
   UPDATE_LIMITER: RateLimiter;
   /** The web origin allowed by CORS. Not set means no origin is allowed. */

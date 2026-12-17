@@ -1,5 +1,6 @@
 import { createCity, deleteCity, getCity, updateCity } from './cities';
 import { errorResponse, json, type Env } from './http';
+import { getCityMeta } from './meta';
 
 export type { Env } from './http';
 
@@ -16,6 +17,7 @@ const routes: Route[] = [
   { method: 'GET', pattern: '/api/health', handler: () => json({ ok: true }) },
   { method: 'POST', pattern: '/api/cities', handler: createCity },
   { method: 'GET', pattern: '/api/cities/:shareId', handler: getCity },
+  { method: 'GET', pattern: '/api/cities/:shareId/meta', handler: getCityMeta },
   { method: 'PUT', pattern: '/api/cities/:shareId', handler: updateCity },
   { method: 'DELETE', pattern: '/api/cities/:shareId', handler: deleteCity }
 ];
@@ -68,7 +70,7 @@ export default {
         status: 204,
         headers: {
           'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-Match',
           'Access-Control-Max-Age': '86400'
         }
       });

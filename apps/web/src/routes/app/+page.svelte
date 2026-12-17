@@ -22,6 +22,7 @@
   import { savedOf, toFile } from '../../lib/storage/saved';
   import { createPipeline } from '../../lib/wizard/pipeline';
   import Wizard from '../../lib/wizard/Wizard.svelte';
+  import Icon from '../../lib/ui/Icon.svelte';
   import type { Project } from '../../lib/wizard/wizard';
 
   let project = $state<Project>(sampleProject());
@@ -202,7 +203,7 @@
 
 <svelte:window {onkeydown} onhashchange={() => (selection = fromHash(location.hash, city))} />
 
-<main tabindex="-1" class="relative outline-none h-screen w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-slate-50 dark:from-slate-950 dark:to-slate-800" data-hydrated={hydrated}>
+<main tabindex="-1" class="relative outline-none h-dvh w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-stone-50 text-[var(--fc-text)] dark:from-stone-950 dark:to-stone-800" data-hydrated={hydrated}>
   <!-- The sky: a gradient and stars, from the same phase that lights the scene. -->
   <div class="pointer-events-none absolute inset-0" style:background={hydrated ? `linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})` : undefined} data-testid="sky"></div>
   <div class="pointer-events-none absolute inset-0" style:background-image={stars} style:opacity={atmo.stars} aria-hidden="true"></div>
@@ -212,39 +213,43 @@
       <Stats bind:calls={drawCalls} bind:frames />
     </Canvas>
     {#snippet failed()}
-      <p class="absolute inset-x-0 top-1/3 mx-auto w-fit max-w-md rounded-xl bg-white/90 p-4 text-center text-sm text-slate-800" role="status" data-testid="no-3d">The 3D view does not work on this device. Use Table view to read all results.</p>
+      <p class="fc-panel absolute inset-x-4 top-1/3 mx-auto flex w-fit max-w-md items-start gap-2 p-4" role="status" data-testid="no-3d"><span class="mt-0.5 shrink-0"><Icon name="info" /></span>The 3D view does not work on this device. Use Table view to read all results.</p>
     {/snippet}
   </svelte:boundary>
 
-  <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-4">
-    <div class="flex flex-wrap items-start gap-2">
+  <!-- Chrome over the scene. On narrow screens the status row and the sheet stack at the bottom, so nothing hides behind the sheet. -->
+  <div class="pointer-events-none absolute inset-0 flex flex-col justify-between">
+    <div class="flex flex-wrap items-start gap-2 p-4">
       <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={(s) => (selection = s)} />
-      <button type="button" class="pointer-events-auto rounded-xl bg-sky-800 px-3 py-2 text-sm font-medium text-white shadow hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="import" onclick={() => (importing = true)}>Import data</button>
-      <button type="button" class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="save-file" onclick={download}>Save file</button>
-      <button type="button" class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="publish" onclick={() => (publishing = true)}>Publish</button>
-      <button type="button" aria-pressed={tables} class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="table-toggle" onclick={() => (tables = true)}>Table view</button>
-      <button type="button" aria-label={`Theme: ${mode}. Change`} class="pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="theme-toggle" data-mode={mode} data-resolved={resolved} onclick={cycleMode}>Theme: {mode}</button>
+      <button type="button" class="fc-btn fc-btn-primary pointer-events-auto shadow-md" data-testid="import" onclick={() => (importing = true)}>Import data</button>
+      <button type="button" class="fc-btn fc-btn-hud" data-testid="save-file" onclick={download}>Save file</button>
+      <button type="button" class="fc-btn fc-btn-hud" data-testid="publish" onclick={() => (publishing = true)}>Publish</button>
+      <button type="button" aria-pressed={tables} class="fc-btn fc-btn-hud" data-testid="table-toggle" onclick={() => (tables = true)}>Table view</button>
+      <button type="button" aria-label={`Theme: ${mode}. Change`} class="fc-btn fc-btn-hud" data-testid="theme-toggle" data-mode={mode} data-resolved={resolved} onclick={cycleMode}>Theme: {mode}</button>
     </div>
-    <div class="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-end">
-      <p class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="legend">{city.legend.text}</p>
-      {#if timeline && (timeline.times.length > 0 || timeline.unparsed > 0)}
-        {#key timeline}
-          <Timeline {timeline} step={replayStep ?? timeline.times.length} onstep={(n) => (replayStep = n >= timeline.times.length && timeline.unparsed === 0 ? null : n)} />
-        {/key}
-      {/if}
-      {#if saveState !== 'idle'}
-        <p role="status" class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="save-status" data-state={saveState}>
-          {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved on this device' : 'Could not save on this device'}
-        </p>
-      {/if}
+    <div class="flex flex-col">
+      <div class="flex flex-col items-stretch justify-between gap-2 px-4 pb-3 md:flex-row md:items-end md:gap-3 md:pb-4 md:pe-[22rem]">
+        <p class="fc-panel pointer-events-auto w-fit text-pretty" data-testid="legend">{city.legend.text}</p>
+        {#if timeline && (timeline.times.length > 0 || timeline.unparsed > 0)}
+          {#key timeline}
+            <Timeline {timeline} step={replayStep ?? timeline.times.length} onstep={(n) => (replayStep = n >= timeline.times.length && timeline.unparsed === 0 ? null : n)} />
+          {/key}
+        {/if}
+        {#if saveState !== 'idle'}
+          <p role="status" class="fc-panel pointer-events-auto flex w-fit items-center gap-2" data-testid="save-status" data-state={saveState}>
+            {#if saveState === 'saved'}<Icon name="check" />{:else if saveState === 'failed'}<Icon name="alert" />{/if}
+            {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved on this device' : 'Could not save on this device'}
+          </p>
+        {/if}
+      </div>
+      <div class="pointer-events-none flex md:absolute md:inset-y-4 md:end-4 md:items-start">
+        <Sheet {detail} {city} onselect={(s) => (selection = s)} />
+      </div>
     </div>
-  </div>
-  <div class="pointer-events-none absolute inset-x-0 bottom-0 flex md:inset-y-4 md:left-auto md:right-4 md:items-start">
-    <Sheet {detail} {city} onselect={(s) => (selection = s)} />
   </div>
 
   {#if hover && tip}
-    <div class="pointer-events-none fixed z-10 max-w-64 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow" style:left="{hover.x + 14}px" style:top="{hover.y + 14}px" data-testid="tooltip" dir="auto">
+    <div class="fc-tip pointer-events-none fixed z-10 max-w-64" style:left="{hover.x + 14}px" style:top="{hover.y + 14}px" data-testid="tooltip" dir="auto">
       <div class="font-semibold">{tip.question}</div>
       <div>{tip.label}: {tip.count} ({Math.round(tip.share * 1000) / 10}%)</div>
     </div>

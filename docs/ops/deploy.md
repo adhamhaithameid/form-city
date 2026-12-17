@@ -12,7 +12,6 @@ The custom domain `form-city.adhamhaithameid.is-a.dev` is a CNAME to `form-city.
 ## Resources
 
 - D1 database `form-city`. Its id is in `apps/worker/wrangler.jsonc`.
-- R2 bucket `form-city-snapshots`. R2 must be turned on in the dashboard first.
 - Worker variable `ALLOWED_ORIGIN`: a comma-separated list of the two web origins. It is not a secret.
 
 ## First deploy of the Worker
@@ -20,7 +19,6 @@ The custom domain `form-city.adhamhaithameid.is-a.dev` is a CNAME to `form-city.
 Use Node 24 (`nvm use 24`). Run these commands from `apps/worker`:
 
 ```sh
-npx wrangler r2 bucket create form-city-snapshots
 npx wrangler d1 migrations apply form-city --remote
 npx wrangler deploy
 curl https://form-city-worker.adhamhaithameid.workers.dev/api/health
@@ -37,6 +35,7 @@ PUBLIC_API_URL=https://form-city-worker.adhamhaithameid.workers.dev pnpm build
 
 - Do not use `npx wrangler` in `apps/web`. That package has no Wrangler, so npx asks to install one.
 - `wrangler pages project create` now makes a Workers project. The `form-city` project was made through the Pages API instead.
+- Link previews: `apps/web/functions/c/[id].ts` is a Pages Function. `wrangler pages deploy` finds it because you run the command in `apps/web`. It reads the city title from `GET /api/cities/:id/meta` on the Worker. Set the Pages variable `SHARE_API_URL` (Production) to the Worker origin. Without it, every link shows the default preview. Deploy the Worker first, because the route is new. Check: `curl -s -A Twitterbot https://form-city.pages.dev/c/<id> | grep og:title`.
 - To turn monitoring on, also set `PUBLIC_SENTRY_DSN` and `PUBLIC_POSTHOG_KEY` at build time. See `monitoring.md`.
 
 ## Order

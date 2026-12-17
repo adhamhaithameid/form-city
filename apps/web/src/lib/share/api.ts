@@ -1,21 +1,23 @@
 import { parseSnapshot, type Snapshot } from '@form-city/core';
 import { SHARE_ID, TOKEN } from './ids';
 
-export type ErrorCode = 'invalid_snapshot' | 'too_large' | 'not_found' | 'unauthorized' | 'rate_limited' | 'offline' | 'unknown';
+export type ErrorCode = 'invalid_snapshot' | 'too_large' | 'not_found' | 'unauthorized' | 'rate_limited' | 'conflict' | 'storage_full' | 'offline' | 'unknown';
 
 /** Plain-English text for every error code. The server message is never shown: it is untrusted. */
 export const MESSAGES: Record<ErrorCode, string> = {
   invalid_snapshot: 'The server could not accept this city. Build it again and try once more.',
-  too_large: 'This city is too large to publish. Leave out some columns and try again.',
+  too_large: 'This city is too large to publish. Leave out some columns and try again. The limit is 1.5 MB.',
   not_found: 'This city was not found. The link may be wrong, or the owner took it down.',
   unauthorized: 'The edit key does not match this city. Open your recovery link on this device and try again.',
   rate_limited: 'Too many requests from this network. Wait a while and try again.',
+  conflict: 'This city changed somewhere else since you last published it. Open your recovery link again to get the newest version, then try again.',
+  storage_full: 'Sharing is paused for now because the free storage is full. Try again later. Your city is still saved on this device.',
   offline: 'The sharing service cannot be reached. Check your connection and try again.',
   unknown: 'Something went wrong. Try again in a moment.'
 };
 
 const CODES = Object.keys(MESSAGES) as ErrorCode[];
-const BY_STATUS: Record<number, ErrorCode> = { 400: 'invalid_snapshot', 401: 'unauthorized', 403: 'unauthorized', 404: 'not_found', 413: 'too_large', 429: 'rate_limited' };
+const BY_STATUS: Record<number, ErrorCode> = { 400: 'invalid_snapshot', 401: 'unauthorized', 403: 'unauthorized', 404: 'not_found', 409: 'conflict', 413: 'too_large', 429: 'rate_limited', 503: 'storage_full' };
 
 export class ApiError extends Error {
   constructor(
@@ -61,9 +63,14 @@ export function createApi(base = '', fetchImpl?: Fetch) {
       throw new ApiError('offline');
     }
   };
-  const send = (method: string, snapshot: Snapshot, token?: string): RequestInit => ({
+  const send = (method: string, snapshot: Snapshot, token?: string, baseVersion?: number): RequestInit => ({
     method,
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      // The version this device last saw: the server answers 409 if the city moved on.
+      ...(baseVersion ? { 'if-match': String(baseVersion) } : {})
+    },
     body: JSON.stringify(snapshot)
   });
   const bearer = (token: string): RequestInit => ({ method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
@@ -84,8 +91,8 @@ export function createApi(base = '', fetchImpl?: Fetch) {
       if (!parsed.ok) throw new ApiError('invalid_snapshot', res.status);
       return parsed.snapshot;
     },
-    async update(shareId: string, token: string, snapshot: Snapshot): Promise<{ version: number }> {
-      const res = await call(id(shareId), send('PUT', snapshot, token));
+    async update(shareId: string, token: string, snapshot: Snapshot, baseVersion?: number): Promise<{ version: number }> {
+      const res = await call(id(shareId), send('PUT', snapshot, token, baseVersion));
       if (!res.ok) throw await failure(res);
       const b = await json(res);
       if (!isObj(b) || !isVersion(b.version)) throw new ApiError('unknown', res.status);

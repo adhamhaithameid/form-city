@@ -11,3 +11,412 @@ html[data-theme='night'] {
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Arabic', 'Geeza Pro', 'Segoe UI Historic', Tahoma, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
 }
+
+/*
+ * 2D interface tokens: the one source for the explorer chrome, the dialogs, and the shared view.
+ * Semantic names only. Components read these, never a raw colour. Night overrides them in one block.
+ * Neutrals are warm stone, the accent is sky blue, status colours are for status only.
+ * Every text pair is at least 4.5:1, every control edge and focus ring at least 3:1 (WCAG 2.2 AA).
+ */
+:root {
+  --fc-surface: rgb(250 249 247 / 0.94); /* floating chrome over the scene */
+  --fc-surface-solid: #faf9f7; /* dialogs and full views */
+  --fc-input: #ffffff;
+  --fc-hover: #f4f2ef;
+  --fc-sunken: #e8e5e0;
+  --fc-text: #1c1917;
+  --fc-muted: #57534d;
+  --fc-border: #d5d1ca; /* decoration only */
+  --fc-control: #6b665f; /* edges of inputs and secondary buttons: 3:1 or more */
+  --fc-accent: #075985; /* fill: white label 7.9:1 */
+  --fc-accent-hover: #0c4a6e;
+  --fc-on-accent: #ffffff;
+  --fc-link: #075985;
+  --fc-selected: #e0f2fe;
+  --fc-focus: #1760ba;
+  --fc-danger: #b82121; /* white label 6:1 */
+  --fc-danger-hover: #951e1d;
+  --fc-danger-text: #741a18;
+  --fc-danger-bg: #f8e5e2;
+  --fc-warn-text: #7e540c;
+  --fc-warn-bg: #f9f0e2;
+  --fc-info-text: #154075;
+  --fc-info-bg: #e3ecf7;
+  --fc-disabled-bg: #e8e5e0;
+  --fc-disabled-text: #57534d;
+  --fc-tip-bg: #1c1917;
+  --fc-tip-border: #1c1917;
+  --fc-scrim: rgb(9 9 11 / 0.48);
+  --fc-shadow-low: 0 4px 16px 0 rgb(9 9 11 / 0.12);
+  --fc-shadow-high: 0 8px 24px 0 rgb(9 9 11 / 0.16);
+  --fc-radius-control: 0.5rem;
+  --fc-radius-panel: 0.75rem;
+  --fc-radius-dialog: 1rem;
+  --fc-control-h: 2.5rem; /* 40px; 44px on touch and narrow screens, see below */
+  --fc-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --fc-fast: 120ms; /* hover, press */
+  --fc-medium: 240ms; /* dialog entry */
+}
+
+html[data-theme='night'] {
+  --fc-surface: rgb(28 25 23 / 0.94);
+  --fc-surface-solid: #2a2724;
+  --fc-input: #1c1917;
+  --fc-hover: #403c37;
+  --fc-sunken: #1c1917;
+  --fc-text: #faf9f7;
+  --fc-muted: #d5d1ca;
+  --fc-border: #403c37;
+  --fc-control: #a8a39b;
+  --fc-accent: #38bdf8; /* dark label 8:1 */
+  --fc-accent-hover: #7dd3fc;
+  --fc-on-accent: #0c1f36;
+  --fc-link: #7dd3fc;
+  --fc-selected: #0c2a43;
+  --fc-focus: #8ebaf1;
+  --fc-danger: #b82121;
+  --fc-danger-hover: #951e1d;
+  --fc-danger-text: #f4c3bc;
+  --fc-danger-bg: #360f0c;
+  --fc-warn-text: #f7e1bb;
+  --fc-warn-bg: #3a2809;
+  --fc-info-text: #bfd6f2;
+  --fc-info-bg: #123259;
+  --fc-disabled-bg: #403c37;
+  --fc-disabled-text: #d5d1ca;
+  --fc-tip-bg: #403c37;
+  --fc-tip-border: #6b665f;
+  --fc-scrim: rgb(9 9 11 / 0.48);
+  --fc-shadow-low: 0 4px 16px 0 rgb(9 9 11 / 0.4);
+  --fc-shadow-high: 0 8px 24px 0 rgb(9 9 11 / 0.48);
+}
+
+@media (pointer: coarse), (max-width: 40rem) {
+  :root {
+    --fc-control-h: 2.75rem; /* 44px touch target */
+  }
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* Floating chrome over the 3D scene: toolbar chips, legend, status, timeline, sheet. */
+  .fc-panel {
+    background: var(--fc-surface);
+    color: var(--fc-text);
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-panel);
+    box-shadow: var(--fc-shadow-low);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    padding: 0.5rem 0.75rem;
+  }
+  /* Tooltip: a dark chip by day, a raised bordered surface at night. */
+  .fc-tip {
+    background: var(--fc-tip-bg);
+    color: #faf9f7;
+    border: 1px solid var(--fc-tip-border);
+    border-radius: var(--fc-radius-control);
+    box-shadow: var(--fc-shadow-low);
+    padding: 0.375rem 0.625rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  .fc-muted {
+    color: var(--fc-muted);
+  }
+
+  /* Buttons. One base, then a variant: primary, hud (on the scene), quiet, danger, danger-quiet. */
+  .fc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: var(--fc-control-h);
+    padding: 0.5rem 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--fc-radius-control);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--fc-fast) var(--fc-ease-out),
+      color var(--fc-fast) var(--fc-ease-out),
+      border-color var(--fc-fast) var(--fc-ease-out),
+      transform var(--fc-fast) var(--fc-ease-out);
+  }
+  .fc-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .fc-btn:disabled {
+    background: var(--fc-disabled-bg);
+    border-color: transparent;
+    color: var(--fc-disabled-text);
+    cursor: not-allowed;
+  }
+  .fc-btn-primary {
+    background: var(--fc-accent);
+    color: var(--fc-on-accent);
+  }
+  .fc-btn-hud {
+    background: var(--fc-surface);
+    color: var(--fc-text);
+    border-color: var(--fc-border);
+    box-shadow: var(--fc-shadow-low);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+  }
+  .fc-btn-secondary {
+    background: transparent;
+    color: var(--fc-text);
+    border-color: var(--fc-control);
+  }
+  .fc-btn-quiet {
+    background: transparent;
+    color: var(--fc-text);
+  }
+  .fc-btn-danger {
+    background: var(--fc-danger);
+    color: #ffffff;
+  }
+  .fc-btn-danger-quiet {
+    background: transparent;
+    color: var(--fc-danger-text);
+    border-color: var(--fc-danger);
+  }
+  .fc-btn-sm {
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+  }
+  @media (pointer: coarse), (max-width: 40rem) {
+    .fc-btn-sm {
+      min-height: 2.75rem;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fc-btn-primary:hover:not(:disabled) {
+      background: var(--fc-accent-hover);
+    }
+    .fc-btn-hud:hover,
+    .fc-btn-quiet:hover:not(:disabled),
+    .fc-btn-secondary:hover:not(:disabled) {
+      background: var(--fc-hover);
+    }
+    .fc-btn-danger:hover:not(:disabled) {
+      background: var(--fc-danger-hover);
+    }
+    .fc-btn-danger-quiet:hover:not(:disabled) {
+      background: var(--fc-danger-bg);
+    }
+  }
+
+  /* Text links and link-like buttons. Inline links are underlined. */
+  .fc-link {
+    color: var(--fc-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    border-radius: 0.25rem;
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fc-link:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  /* One focus ring for everything: 2px, 2px gap, 3:1 on both themes. */
+  .fc-btn:focus-visible,
+  .fc-link:focus-visible,
+  .fc-field:focus-visible,
+  .fc-row:focus-visible,
+  .fc-choice input:focus-visible,
+  input[type='range']:focus-visible,
+  main:focus-visible {
+    outline: 2px solid var(--fc-focus);
+    outline-offset: 2px;
+  }
+
+  /* Form controls. */
+  .fc-field {
+    min-height: var(--fc-control-h);
+    padding: 0.375rem 0.75rem;
+    background: var(--fc-input);
+    color: var(--fc-text);
+    border: 1px solid var(--fc-control);
+    border-radius: var(--fc-radius-control);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  .fc-field[readonly] {
+    background: var(--fc-sunken);
+  }
+  .fc-field::file-selector-button {
+    margin-inline-end: 0.75rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--fc-control);
+    border-radius: 0.375rem;
+    background: var(--fc-hover);
+    color: var(--fc-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .fc-field:disabled {
+    background: var(--fc-disabled-bg);
+    color: var(--fc-disabled-text);
+    cursor: not-allowed;
+  }
+  /* A radio or checkbox with a label: the whole row is the target. */
+  .fc-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-height: var(--fc-control-h);
+    padding-block: 0.5rem;
+    cursor: pointer;
+  }
+  .fc-choice input {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.125rem;
+    accent-color: var(--fc-accent);
+  }
+  input[type='range'] {
+    accent-color: var(--fc-accent);
+    min-height: var(--fc-control-h);
+  }
+
+  /* A list row that is a button: the sheet's question list and the palette. */
+  .fc-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: var(--fc-control-h);
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--fc-radius-control);
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--fc-fast) var(--fc-ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fc-row:hover {
+      background: var(--fc-hover);
+    }
+  }
+
+  /* Status messages: an icon, a title word, and a status colour. Never colour alone. */
+  .fc-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--fc-radius-control);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  .fc-alert > svg {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .fc-alert-danger {
+    background: var(--fc-danger-bg);
+    color: var(--fc-danger-text);
+  }
+  .fc-alert-warn {
+    background: var(--fc-warn-bg);
+    color: var(--fc-warn-text);
+  }
+  .fc-alert-info {
+    background: var(--fc-info-bg);
+    color: var(--fc-info-text);
+  }
+
+  /* Modal dialogs. Centered, 16px corners, scrim at 48%. Entry fades and scales from 0.97 in 240ms. */
+  .fc-dialog {
+    margin: auto;
+    padding: 0;
+    background: var(--fc-surface-solid);
+    color: var(--fc-text);
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-dialog);
+    box-shadow: var(--fc-shadow-high);
+    overflow: hidden;
+  }
+  .fc-dialog::backdrop {
+    background: var(--fc-scrim);
+  }
+  .fc-dialog:not(.fc-instant)[open] {
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity var(--fc-medium) var(--fc-ease-out),
+      transform var(--fc-medium) var(--fc-ease-out);
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  .fc-dialog:not(.fc-instant)[open]::backdrop {
+    transition: background-color var(--fc-medium) var(--fc-ease-out);
+    @starting-style {
+      background-color: transparent;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fc-dialog:not(.fc-instant)[open] {
+      transition: opacity var(--fc-medium) var(--fc-ease-out);
+      @starting-style {
+        transform: none;
+      }
+    }
+  }
+  .fc-dialog-head {
+    padding: 1rem;
+    border-bottom: 1px solid var(--fc-border);
+  }
+  .fc-dialog-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--fc-border);
+  }
+
+  /* Tables in the table view and the import review. Numbers align at the end, in both directions. */
+  .fc-table th,
+  .fc-table td {
+    padding-block: 0.5rem;
+    padding-inline: 0 0.75rem;
+    text-align: start;
+    vertical-align: top;
+  }
+  .fc-table th[scope='col'] {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--fc-muted);
+    border-bottom: 1px solid var(--fc-control);
+  }
+  .fc-table tbody tr + tr > * {
+    border-top: 1px solid var(--fc-border);
+  }
+  .fc-table .fc-num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+}

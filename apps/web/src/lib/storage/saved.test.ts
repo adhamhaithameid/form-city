@@ -46,6 +46,7 @@ describe('untrusted input is rejected with a readable error', () => {
     ['unknown source', () => mutate((o) => (o.source = 'ftp'))],
     ['section size 0', () => mutate((o) => (o.sectionSize = 0))],
     ['section size 99', () => mutate((o) => (o.sectionSize = 99))],
+    ['unsafe seed', () => mutate((o) => (o.seed = 2 ** 60))],
     ['non-integer seed', () => mutate((o) => (o.seed = 1.5))],
     ['unknown kind in overrides', () => mutate((o) => (o.overrides = { 0: 'evil' }))],
     ['override column out of range', () => mutate((o) => (o.overrides = { 9: 'text' }))]

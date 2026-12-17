@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// End to end against the real Worker (wrangler dev, local D1 and R2). No mocks.
+// End to end against the real Worker (wrangler dev, local D1). No mocks.
 export default defineConfig({
   testDir: 'e2e-live',
   webServer: [

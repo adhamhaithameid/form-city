@@ -21,6 +21,7 @@
   import { deleteShareKey, loadShareKey, loadShareKeyFor, saveShareKey } from '../../../lib/storage/idb';
   import type { ShareKey } from '../../../lib/storage/share';
   import { atmosphere, resolve } from '../../../lib/theme/theme';
+  import Icon from '../../../lib/ui/Icon.svelte';
 
   const shareId = page.params.shareId ?? '';
   type View = { kind: 'loading' } | { kind: 'ready'; snapshot: Snapshot; city: CitySpec } | { kind: 'missing' } | { kind: 'error'; message: string };
@@ -159,8 +160,6 @@
     else if (e.key === 'ArrowRight') selection = step(selection, city, 1);
     else if (e.key === 'ArrowLeft') selection = step(selection, city, -1);
   }
-
-  const button = 'pointer-events-auto rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 shadow backdrop-blur hover:bg-white dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
 </script>
 
 <svelte:head>
@@ -170,7 +169,7 @@
 
 <svelte:window {onkeydown} onhashchange={() => city && (selection = fromHash(location.hash, city))} />
 
-<main tabindex="-1" class="relative outline-none h-screen w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-slate-50 dark:from-slate-950 dark:to-slate-800 text-slate-800 dark:text-slate-100" data-hydrated={hydrated}>
+<main tabindex="-1" class="relative outline-none h-dvh w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-stone-50 dark:from-stone-950 dark:to-stone-800 text-[var(--fc-text)]" data-hydrated={hydrated}>
   {#if view.kind === 'ready' && city && dataset && aggregates}
     <div class="pointer-events-none absolute inset-0" style:background={`linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})`} data-testid="sky"></div>
     <svelte:boundary>
@@ -179,49 +178,51 @@
         <Stats bind:calls={drawCalls} bind:frames />
       </Canvas>
       {#snippet failed()}
-        <p class="absolute inset-x-0 top-1/3 mx-auto w-fit max-w-md rounded-xl bg-white/90 p-4 text-center text-sm text-slate-800" role="status" data-testid="no-3d">The 3D view does not work on this device. Use Table view to read all results.</p>
+        <p class="fc-panel absolute inset-x-4 top-1/3 mx-auto flex w-fit max-w-md items-start gap-2 p-4" role="status" data-testid="no-3d"><span class="mt-0.5 shrink-0"><Icon name="info" /></span>The 3D view does not work on this device. Use Table view to read all results.</p>
       {/snippet}
     </svelte:boundary>
 
-    <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-4">
-      <div class="flex flex-wrap items-start gap-2">
+    <div class="pointer-events-none absolute inset-0 flex flex-col justify-between">
+      <div class="flex flex-wrap items-start gap-2 p-4">
         <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={(s) => (selection = s)} />
-        <button type="button" aria-pressed={tables} class={button} data-testid="table-toggle" onclick={() => (tables = true)}>Table view</button>
-        <a href={route('/')} class={button} data-testid="made-with">Made with Form City</a>
+        <button type="button" aria-pressed={tables} class="fc-btn fc-btn-hud" data-testid="table-toggle" onclick={() => (tables = true)}>Table view</button>
+        <a href={route('/')} class="fc-btn fc-btn-hud" data-testid="made-with">Made with Form City</a>
       </div>
-      <div class="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-end">
-        <p class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="legend">{city.legend.text}</p>
-        {#if owner}
-          <section aria-label="Owner controls" class="pointer-events-auto w-fit max-w-sm space-y-2 rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="owner-controls">
-            <p class="font-semibold">You own this city.</p>
-            {#if local}
-              <p data-testid="owner-update"><a href={route('/app')} class="font-medium text-sky-800 dark:text-sky-300 underline">Open this city in Form City to publish an update</a></p>
-            {:else}
-              <p data-testid="owner-update">To publish an update, open the project you made this city from, on the device where you made it. This device does not hold that project.</p>
-            {/if}
-            {#if ownerError}<p role="alert" class="text-red-700 dark:text-red-300" data-testid="owner-error">{ownerError}</p>{/if}
-            {#if confirming}
-              <p>Take this city down? The link will stop working for everyone.</p>
-              <div class="flex gap-2">
-                <button type="button" class="rounded bg-red-700 px-3 py-1.5 text-white disabled:opacity-40" disabled={busy} data-testid="owner-confirm-takedown" onclick={takeDown}>{busy ? 'Taking down…' : 'Yes, take it down'}</button>
-                <button type="button" class="rounded px-3 py-1.5 ring-1 ring-slate-300 dark:ring-slate-600" onclick={() => (confirming = false)}>Keep it</button>
-              </div>
-            {:else}
-              <button type="button" class="rounded px-3 py-1.5 ring-1 ring-red-700 text-red-800 dark:text-red-300" data-testid="owner-takedown" onclick={() => (confirming = true)}>Take down</button>
-            {/if}
-          </section>
-        {/if}
-        {#if keySaved}
-          <p role="status" class="pointer-events-auto w-fit rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" data-testid="key-saved">Edit key saved on this device</p>
-        {/if}
+      <div class="flex flex-col">
+        <div class="flex flex-col items-stretch justify-between gap-2 px-4 pb-3 md:flex-row md:items-end md:gap-3 md:pb-4 md:pe-[22rem]">
+          <p class="fc-panel pointer-events-auto w-fit text-pretty" data-testid="legend">{city.legend.text}</p>
+          {#if owner}
+            <section aria-label="Owner controls" class="fc-panel pointer-events-auto w-fit max-w-sm space-y-2" data-testid="owner-controls">
+              <p class="font-semibold">You own this city.</p>
+              {#if local}
+                <p data-testid="owner-update"><a href={route('/app')} class="fc-link font-medium">Open this city in Form City to publish an update</a></p>
+              {:else}
+                <p class="fc-muted" data-testid="owner-update">To publish an update, open the project you made this city from, on the device where you made it. This device does not hold that project.</p>
+              {/if}
+              {#if ownerError}<p role="alert" class="fc-alert fc-alert-danger" data-testid="owner-error"><Icon name="alert" /><span>{ownerError}</span></p>{/if}
+              {#if confirming}
+                <p>Take this city down? The link will stop working for everyone.</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="fc-btn fc-btn-danger" disabled={busy} aria-busy={busy} data-testid="owner-confirm-takedown" onclick={takeDown}>{busy ? 'Taking down…' : 'Yes, take it down'}</button>
+                  <button type="button" class="fc-btn fc-btn-quiet" onclick={() => (confirming = false)}>Keep it</button>
+                </div>
+              {:else}
+                <button type="button" class="fc-btn fc-btn-danger-quiet" data-testid="owner-takedown" onclick={() => (confirming = true)}>Take down</button>
+              {/if}
+            </section>
+          {/if}
+          {#if keySaved}
+            <p role="status" class="fc-panel pointer-events-auto flex w-fit items-center gap-2" data-testid="key-saved"><Icon name="check" />Edit key saved on this device</p>
+          {/if}
+        </div>
+        <div class="pointer-events-none flex md:absolute md:inset-y-4 md:end-4 md:items-start">
+          {#if detail}<Sheet {detail} {city} onselect={(s) => (selection = s)} />{/if}
+        </div>
       </div>
-    </div>
-    <div class="pointer-events-none absolute inset-x-0 bottom-0 flex md:inset-y-4 md:left-auto md:right-4 md:items-start">
-      {#if detail}<Sheet {detail} {city} onselect={(s) => (selection = s)} />{/if}
     </div>
 
     {#if hover && tip}
-      <div class="pointer-events-none fixed z-10 max-w-64 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow" style:left="{hover.x + 14}px" style:top="{hover.y + 14}px" data-testid="tooltip" dir="auto">
+      <div class="fc-tip pointer-events-none fixed z-10 max-w-64" style:left="{hover.x + 14}px" style:top="{hover.y + 14}px" data-testid="tooltip" dir="auto">
         <div class="font-semibold">{tip.question}</div>
         <div>{tip.label}: {tip.count} ({Math.round(tip.share * 1000) / 10}%)</div>
       </div>
@@ -237,18 +238,25 @@
       {dataset.title}: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {city.legend.text}
     </p>
   {:else if view.kind === 'loading'}
-    <p class="p-8" role="status" data-testid="loading">Loading the city…</p>
+    <div class="mx-auto flex max-w-md flex-col gap-3 p-6 pt-24" role="status" data-testid="loading">
+      <p class="fc-muted">Loading the city…</p>
+      <div class="space-y-2" aria-hidden="true">
+        <div class="h-6 w-2/3 rounded bg-[var(--fc-sunken)] motion-safe:animate-pulse"></div>
+        <div class="h-4 w-full rounded bg-[var(--fc-sunken)] motion-safe:animate-pulse"></div>
+        <div class="h-4 w-5/6 rounded bg-[var(--fc-sunken)] motion-safe:animate-pulse"></div>
+      </div>
+    </div>
   {:else if view.kind === 'missing'}
-    <section class="mx-auto max-w-md p-8" data-testid="not-found">
-      <h1 class="text-xl font-semibold">City not found</h1>
-      <p class="mt-2">This link is wrong, or the owner took the city down.</p>
-      <a href={route('/')} class="mt-4 inline-block rounded-xl bg-sky-800 px-3 py-2 text-sm font-medium text-white">Make your own city with Form City</a>
+    <section class="mx-auto max-w-md p-6 pt-24" data-testid="not-found">
+      <h1 class="flex items-center gap-2 text-2xl font-semibold"><Icon name="search-x" />City not found</h1>
+      <p class="fc-muted mt-3 text-base">This link is wrong, or the owner took the city down.</p>
+      <a href={route('/')} class="fc-btn fc-btn-primary mt-6">Make your own city with Form City</a>
     </section>
   {:else if view.kind === 'error'}
-    <section class="mx-auto max-w-md p-8" role="alert" data-testid="load-error">
-      <h1 class="text-xl font-semibold">Could not open this city</h1>
-      <p class="mt-2" data-testid="load-error-message">{view.message}</p>
-      <button type="button" class="mt-4 rounded-xl bg-sky-800 px-3 py-2 text-sm font-medium text-white" data-testid="retry" onclick={load}>Try again</button>
+    <section class="mx-auto max-w-md p-6 pt-24" role="alert" data-testid="load-error">
+      <h1 class="flex items-center gap-2 text-2xl font-semibold"><Icon name="alert" />Could not open this city</h1>
+      <p class="fc-muted mt-3 text-base" data-testid="load-error-message">{view.message}</p>
+      <button type="button" class="fc-btn fc-btn-primary mt-6" data-testid="retry" onclick={load}>Try again</button>
     </section>
   {/if}
 </main>

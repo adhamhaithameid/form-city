@@ -14,11 +14,11 @@ Milestone 5 adds sharing. The design is local-first (ADR-0001), so the server st
 Use Cloudflare for hosting and sharing.
 
 - **Workers static assets** host the app.
-- **R2** stores snapshots. The browser uploads directly with a signed URL.
+- ~~**R2** stores snapshots. The browser uploads directly with a signed URL.~~ **Superseded by ADR-0006 (upload) and ADR-0007 (storage): snapshots are stored in D1.**
 - **D1** stores metadata: `cities` and `city_versions` (plan section 11.2).
 - **Worker** issues `shareId` (128-bit, random) and `editToken`. D1 keeps only a hash of the token.
 - No accounts in the first share release. The owner keeps the edit token and a recovery link.
-- All secrets (R2, AI keys) live in Worker secrets. Never in `apps/web`.
+- All secrets (AI keys) live in Worker secrets. Never in `apps/web`.
 
 ## Consequences
 

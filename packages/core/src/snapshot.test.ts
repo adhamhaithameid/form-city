@@ -152,6 +152,8 @@ describe('parseSnapshot', () => {
     ['section refers to unknown question', (s) => s.dataset.sections[0].questionIds.push('nope')],
     ['aggregate for unknown question', (s) => (s.aggregates.questions[0].questionId = 'nope')],
     ['answered above response count', (s) => (s.aggregates.questions[0].answered = 999)],
+    ['aggregate response count differs from dataset', (s) => (s.aggregates.responseCount = s.dataset.responseCount + 1)],
+    ['option count above answered', (s) => ((s.aggregates.questions[0].options[0].count = s.aggregates.questions[0].answered + 1), (s.aggregates.questions[0].options[0].share = 1))],
     ['bad theme', (s) => (s.theme = 'neon')],
     ['bad scale mode', (s) => (s.city.scaleMode = 'huge')],
     ['seed not whole', (s) => (s.city.seed = 1.5)],
@@ -253,8 +255,8 @@ describe('number questions do not publish exact extremes', () => {
     d.questions[0]!.kind = 'number';
     const { snapshot } = buildSnapshot({ dataset: d, aggregates: aggregate(d, t), city: { seed: 1 }, theme: 'day' });
     const labels = snapshot.aggregates.questions[0]!.options.map((o) => o.label);
-    expect(labels[0]!.startsWith('19')).toBe(true);
-    expect(labels.at(-1)!.endsWith('51')).toBe(true);
+    expect(Number(labels[0]!.split(/(?<=\d)–/)[0])).toBeLessThan(20);
+    expect(Number(labels.at(-1)!.split(/(?<=\d)–/)[1])).toBeGreaterThan(50);
   });
 
   test('negative and tiny values are bounded too', () => {
@@ -280,6 +282,151 @@ describe('number questions do not publish exact extremes', () => {
     const d = buildDataset(t, { name: 'z.csv' });
     d.questions[0]!.kind = 'number';
     expect(() => buildSnapshot({ dataset: d, aggregates: aggregate(d, t), city: { seed: 1 }, theme: 'day' })).not.toThrow();
+  });
+});
+
+describe('number bin edges follow the range, not the size of the numbers (fc-ztq)', () => {
+  const labelsFor = (values: number[]) => {
+    const t = parseTable(['V', ...values.map(String)].join('\n'));
+    const d = buildDataset(t, { name: 'v.csv' });
+    d.questions[0]!.kind = 'number';
+    const { snapshot } = buildSnapshot({ dataset: d, aggregates: aggregate(d, t), city: { seed: 1 }, theme: 'day' });
+    return snapshot.aggregates.questions[0]!.options.map((o) => o.label);
+  };
+  const repeat = (vs: number[], n = 3) => vs.flatMap((v) => Array(n).fill(v) as number[]);
+  const bounds = (labels: string[]) => labels.map((l) => l.split(/(?<=\d)–/).map(Number) as [number, number]);
+  const expectCovers = (labels: string[], min: number, max: number) => {
+    expect(new Set(labels).size).toBe(labels.length);
+    const b = bounds(labels);
+    expect(b[0]![0]).toBeLessThan(min);
+    expect(b.at(-1)![1]).toBeGreaterThan(max);
+    for (const [lo, hi] of b) expect(lo).toBeLessThan(hi);
+    for (let i = 1; i < b.length; i++) expect(b[i]![0]).toBe(b[i - 1]![1]);
+  };
+
+  test('years 2015 to 2024 get distinct labels that cover every year', () => {
+    const labels = labelsFor(repeat([2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]));
+    expect(labels.length).toBeGreaterThan(1);
+    expectCovers(labels, 2015, 2024);
+  });
+
+  test('ages 60 to 65 get distinct labels that cover every age', () => {
+    const labels = labelsFor(repeat([60, 61, 62, 63, 64, 65]));
+    expectCovers(labels, 60, 65);
+  });
+
+  test('a negative range is covered with distinct labels', () => {
+    const labels = labelsFor(repeat([-2024, -2020, -2018, -2015]));
+    expectCovers(labels, -2024, -2015);
+  });
+
+  test('a narrow range around zero is covered', () => {
+    const labels = labelsFor(repeat([-0.3, -0.1, 0.1, 0.3]));
+    expectCovers(labels, -0.3, 0.3);
+  });
+
+  test('one value keeps a single label', () => {
+    expect(labelsFor(Array(4).fill(2019))).toEqual(['2019']);
+  });
+
+  test('a small group is still hidden, and its label stays the hidden label', () => {
+    const labels = labelsFor([2015, 2015, 2020, 2020, 2020, 2020, 2024, 2024, 2024, 2024, 2024]);
+    expect(labels).toContain(HIDDEN_LABEL);
+  });
+});
+
+describe('checkPublishable: complement, stats and median (fc-kdy.18)', () => {
+  const kids = (...counts: Array<number | 'h'>) =>
+    counts.map((c, i) => (c === 'h' ? { id: `hidden${i}`, label: HIDDEN_LABEL, count: 0, share: 0, hidden: true as const } : { id: `o${i}`, label: `Option ${i}`, count: c, share: 0.1 }));
+  const forged = (kind: string, options: unknown[], answered: number, stats?: unknown) => {
+    const s = JSON.parse(JSON.stringify(build().snapshot));
+    const qid = s.aggregates.questions[0].questionId;
+    s.dataset.questions.find((q: any) => q.id === qid).kind = kind;
+    s.aggregates.questions[0] = { questionId: qid, answered, options, ...(stats ? { stats } : {}) };
+    return checkPublishable(s);
+  };
+
+  test.each(['single', 'scale', 'number'])('%s: one hidden option with visible 5 and 4, answered 10, is refused', (kind) => {
+    const r = forged(kind, kids(5, 4, 'h'), 10);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(/subtract|complement|hidden/i);
+  });
+
+  test('exclusive options: a hidden total of k or more is fine', () => {
+    expect(forged('single', kids(5, 'h', 'h'), 8).ok).toBe(true);
+    expect(forged('single', kids(4, 3, 'h'), 10).ok).toBe(true);
+  });
+
+  test('exclusive options: every option hidden reveals only the total, so it is fine', () => {
+    expect(forged('single', kids('h', 'h'), 2).ok).toBe(true);
+  });
+
+  test('multi questions are not exclusive, so the complement rule does not apply', () => {
+    expect(forged('multi', kids(5, 4, 'h'), 10).ok).toBe(true);
+  });
+
+  test('no hidden option: no complement rule', () => {
+    expect(forged('single', kids(5, 5), 10).ok).toBe(true);
+  });
+
+  test('stats on a question with a hidden option are refused', () => {
+    const r = forged('number', kids(6, 'h', 'h'), 12, { mean: 3, median: 3 });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(/stats/);
+  });
+
+  test('stats on a question with no hidden option are fine from 10 answers', () => {
+    expect(forged('number', kids(6, 6), 12, { mean: 3, median: 3 }).ok).toBe(true);
+  });
+
+  test('a median under 10 answers is refused, a mean alone is fine', () => {
+    const r = forged('number', kids(5, 4), 9, { mean: 3, median: 3 });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(/median/);
+    expect(forged('number', kids(5, 4), 9, { mean: 3 }).ok).toBe(true);
+  });
+
+  test('parseSnapshot accepts stats with no median', () => {
+    const s = JSON.parse(JSON.stringify(build().snapshot));
+    s.aggregates.questions[0].stats = { mean: 2 };
+    const p = parseSnapshot(s);
+    expect(p.ok && p.snapshot.aggregates.questions[0]!.stats).toEqual({ mean: 2 });
+  });
+
+  // buildSnapshot must never make a snapshot that the check refuses.
+  const drinkId = dataset.questions.find((q) => q.title === 'Drink')!.id;
+  const publish = (kind: 'single' | 'number', counts: number[], stats?: { mean: number; median: number; min: number; max: number }) => {
+    const ds = { ...dataset, questions: dataset.questions.map((q) => (q.id === drinkId ? { ...q, kind } : q)) };
+    const answered = counts.reduce((a, b) => a + b, 0);
+    const options = counts.map((c, i) => ({ id: `o${i}`, label: `${i * 10}`, count: c, share: answered ? c / answered : 0 }));
+    const agg = { ...aggregates, questions: [{ questionId: drinkId, answered, options, ...(stats ? { stats } : {}) }] };
+    const { snapshot } = buildSnapshot({ dataset: ds, aggregates: agg, city: { seed: 1 }, theme: 'day' });
+    return snapshot;
+  };
+
+  test('buildSnapshot output always passes the check, for every small count mix', () => {
+    let n = 0;
+    const lens = [2, 3, 4, 5];
+    for (const len of lens) {
+      const total = (4) ** len;
+      for (let code = 0; code < total; code++) {
+        const counts = Array.from({ length: len }, (_, i) => [0, 1, 2, 7][Math.floor(code / 4 ** i) % 4] as number);
+        if (counts.every((c) => c === 0)) continue;
+        const r = checkPublishable(publish('single', counts));
+        expect(r, JSON.stringify(counts)).toEqual({ ok: true });
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(500);
+  });
+
+  test('buildSnapshot drops stats when an option is hidden, and drops the median under 10 answers', () => {
+    const hiddenOne = publish('number', [1, 12], { mean: 5, median: 5, min: 1, max: 20 });
+    expect(hiddenOne.aggregates.questions[0]!.stats).toBeUndefined();
+    const nine = publish('number', [4, 5], { mean: 5, median: 5, min: 1, max: 20 }).aggregates.questions[0]!.stats;
+    expect(nine).toEqual({ mean: 5 });
+    const ten = publish('number', [5, 5], { mean: 5, median: 5, min: 1, max: 20 }).aggregates.questions[0]!.stats;
+    expect(ten).toEqual({ mean: 5, median: 5 });
   });
 });
 

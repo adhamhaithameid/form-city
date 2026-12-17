@@ -11,7 +11,7 @@ const dataset = buildDataset(table, { name: 'club.csv' });
 const snapshot: Snapshot = buildSnapshot({ dataset, aggregates: aggregate(dataset, table), city: { seed: 7 }, theme: 'day' }).snapshot;
 
 const allow = { limit: async () => ({ success: true }) };
-const withEnv = (over: Partial<Env> = {}): Env => ({ DB: env.DB, SNAPSHOTS: env.SNAPSHOTS, CREATE_LIMITER: allow, UPDATE_LIMITER: allow, ...over });
+const withEnv = (over: Partial<Env> = {}): Env => ({ DB: env.DB, CREATE_LIMITER: allow, UPDATE_LIMITER: allow, ...over });
 const call = (path: string, init?: RequestInit, e: Env = withEnv()) => worker.fetch(new Request(`http://example.com${path}`, init), e);
 const IP = '198.51.100.7';
 const post = (body: unknown, headers: Record<string, string> = { 'CF-Connecting-IP': IP }, e?: Env) =>
@@ -26,7 +26,9 @@ const create = async (): Promise<{ shareId: string; editToken: string }> => {
 const setUsage = (key: string, count: number, day = today()) =>
   env.DB.prepare('INSERT INTO usage (day, key, count) VALUES (?, ?, ?) ON CONFLICT(day, key) DO UPDATE SET count = excluded.count').bind(day, key, count).run();
 const usageOf = async (key: string) => (await env.DB.prepare('SELECT count FROM usage WHERE day = ? AND key = ?').bind(today(), key).first<{ count: number }>())?.count ?? 0;
-const stored = async (shareId: string, v: number) => (await env.SNAPSHOTS.list({ prefix: `cities/${shareId}/v${v}-` })).objects.length;
+const stored = async (shareId: string, v: number) =>
+  (await env.DB.prepare('SELECT COUNT(*) AS n FROM city_versions WHERE share_id = ? AND version = ? AND length(body) > 0').bind(shareId, v).first<{ n: number }>())!.n;
+const totalRows = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM city_versions').first<{ n: number }>())!.n;
 const versionsOf = async (shareId: string) =>
   (await env.DB.prepare('SELECT version FROM city_versions WHERE share_id = ? ORDER BY version').bind(shareId).all<{ version: number }>()).results.map((r) => r.version);
 
@@ -38,6 +40,8 @@ describe('W1 daily quotas', () => {
     expect(clientKey('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe(clientKey('2001:db8:1:2::1'));
     expect(clientKey('2001:DB8:1:2::1')).toBe(clientKey('2001:db8:1:2::1'));
     expect(clientKey('2001:db8:1:3::1')).not.toBe(clientKey('2001:db8:1:2::1'));
+    expect(clientKey('::ffff:203.0.113.9')).toBe('203.0.113.9');
+    expect(clientKey('::FFFF:203.0.113.9')).toBe('203.0.113.9');
     expect(clientKey('::1')).toBe(clientKey('0:0:0:0:ffff:0:0:1'));
     expect(clientKey(null)).not.toBe(clientKey('203.0.113.9'));
     expect(NO_IP_DAILY_CAP).toBeLessThan(CLIENT_DAILY_CAP);
@@ -74,6 +78,10 @@ describe('W1 daily quotas', () => {
     expect((await post(snapshot, { 'CF-Connecting-IP': '203.0.113.53' })).status).toBe(201);
   });
 
+  it('sets the global daily cap to 500', () => {
+    expect(GLOBAL_DAILY_CAP).toBe(500);
+  });
+
   it('stops everybody at the global daily cap', async () => {
     await setUsage('*', GLOBAL_DAILY_CAP);
     const res = await post(snapshot, { 'CF-Connecting-IP': '203.0.113.54' });
@@ -83,10 +91,10 @@ describe('W1 daily quotas', () => {
   });
 
   it('writes nothing when the quota refuses', async () => {
-    const before = (await env.SNAPSHOTS.list({ prefix: 'cities/' })).objects.length;
+    const before = await totalRows();
     await setUsage('203.0.113.55', CLIENT_DAILY_CAP);
     await post(snapshot, { 'CF-Connecting-IP': '203.0.113.55' });
-    expect((await env.SNAPSHOTS.list({ prefix: 'cities/' })).objects.length).toBe(before);
+    expect(await totalRows()).toBe(before);
   });
 
   it('forgets usage rows of earlier days', async () => {
@@ -98,7 +106,7 @@ describe('W1 daily quotas', () => {
 });
 
 describe('W1 retention: the last 2 versions only', () => {
-  it('prunes older versions from R2 and D1 on update', async () => {
+  it('prunes older versions on update', async () => {
     const { shareId, editToken } = await create();
     const put = (t: string) => call(`/api/cities/${shareId}`, { method: 'PUT', headers: bearer(editToken), body: JSON.stringify({ ...snapshot, title: t }) });
     for (const t of ['two', 'three', 'four']) expect((await put(t)).status).toBe(200);
@@ -110,17 +118,20 @@ describe('W1 retention: the last 2 versions only', () => {
     expect(((await (await call(`/api/cities/${shareId}`)).json()) as Snapshot).title).toBe('four');
   });
 
-  it('still answers 200 and retries the prune on the next update when R2 cannot delete', async () => {
+  it('prunes in the same batch as the update: a failed batch changes nothing', async () => {
     const { shareId, editToken } = await create();
     const put = (e?: Env) => call(`/api/cities/${shareId}`, { method: 'PUT', headers: bearer(editToken), body: JSON.stringify(snapshot) }, e);
     await put();
-    const broken = { get: (k: string) => env.SNAPSHOTS.get(k), put: (k: string, v: ArrayBuffer | Uint8Array, o?: R2PutOptions) => env.SNAPSHOTS.put(k, v, o), delete: async () => { throw new Error('r2 down'); } } as unknown as R2Bucket;
-    expect((await put(withEnv({ SNAPSHOTS: broken }))).status).toBe(200); // version 3: v1 should go, R2 fails
-    expect(await versionsOf(shareId)).toEqual([1, 2, 3]);
-    expect((await put()).status).toBe(200); // version 4: retry removes v1 and v2
-    expect(await versionsOf(shareId)).toEqual([3, 4]);
-    expect(await stored(shareId, 1)).toBe(0);
-    expect(await stored(shareId, 2)).toBe(0);
+    const failing = {
+      prepare: (q: string) => env.DB.prepare(q),
+      batch: async () => {
+        throw new Error('d1 down');
+      }
+    } as unknown as D1Database;
+    expect((await put(withEnv({ DB: failing }))).status).toBe(500);
+    expect(await versionsOf(shareId)).toEqual([1, 2]);
+    expect((await put()).status).toBe(200);
+    expect(await versionsOf(shareId)).toEqual([2, 3]);
   });
 });
 
@@ -167,17 +178,13 @@ describe('W4 a 500 logs the error name only', () => {
   });
 });
 
-describe('W6 delete can be retried', () => {
-  it('a second DELETE with the right token finishes the R2 cleanup after the first one failed', async () => {
+describe('W6 delete is one batch and can be repeated', () => {
+  it('removes the bodies with the take-down and is idempotent', async () => {
     const { shareId, editToken } = await create();
-    const del = (e?: Env, token = editToken) => call(`/api/cities/${shareId}`, { method: 'DELETE', headers: bearer(token) }, e);
-    const broken = { get: () => null, put: () => null, delete: async () => { throw new Error('r2 down'); } } as unknown as R2Bucket;
-    expect((await del(withEnv({ SNAPSHOTS: broken }))).status).toBe(500);
-    expect((await call(`/api/cities/${shareId}`)).status).toBe(404); // already taken down
-    expect(await stored(shareId, 1)).toBe(1); // objects still there
+    const del = (token = editToken) => call(`/api/cities/${shareId}`, { method: 'DELETE', headers: bearer(token) });
     expect((await del()).status).toBe(204);
-    expect(await stored(shareId, 1)).toBe(0);
-    expect((await del()).status).toBe(204); // idempotent
+    expect(await versionsOf(shareId)).toEqual([]);
+    expect((await del()).status).toBe(204);
   });
 
   it('does not tell a stranger that a removed city existed', async () => {
@@ -190,7 +197,7 @@ describe('W6 delete can be retried', () => {
 });
 
 describe('W7 conflicts come from a conditional write, not from an error message', () => {
-  it('a stale update answers 409 conflict and leaves no object behind', async () => {
+  it('a stale update answers 409 conflict and leaves no row behind', async () => {
     const { shareId, editToken } = await create();
     const sql = 'SELECT share_id, title, current_version, edit_token_hash, removed_at FROM cities WHERE share_id = ?';
     const stale = await env.DB.prepare(sql).bind(shareId).first(); // current_version 1
@@ -206,6 +213,7 @@ describe('W7 conflicts come from a conditional write, not from an error message'
     expect(await errorOf(res)).toBe('conflict');
     expect(await versionsOf(shareId)).toEqual([1, 2]);
     expect(await stored(shareId, 2)).toBe(1);
+    expect(await stored(shareId, 3)).toBe(0);
     const row = await env.DB.prepare('SELECT current_version FROM cities WHERE share_id = ?').bind(shareId).first<{ current_version: number }>();
     expect(row!.current_version).toBe(2);
   });

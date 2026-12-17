@@ -4,6 +4,8 @@ import type { Aggregates, Dataset, OptionAggregate, Question, QuestionAggregate,
 
 export const SNAPSHOT_VERSION = 1;
 export const HIDDEN_LABEL = 'Fewer than 3';
+/** A median of fewer answers than this is one person's answer, or close to it. */
+export const MIN_MEDIAN_ANSWERS = 10;
 export const COMPLEMENT_LABEL = 'Hidden for privacy';
 
 /** Limits shared by the builder, the validator, and the Worker. */
@@ -53,18 +55,21 @@ export interface SnapshotReport {
 }
 
 const COUNT_ONLY: QuestionKind[] = ['text', 'date'];
+const EXCLUSIVE: QuestionKind[] = ['single', 'scale', 'number'];
 
 const edgeText = (x: number): string => String(+x.toPrecision(10));
 
 /**
  * Bin edges of a number question that do not name the exact minimum or maximum.
- * Inner edges are rounded to 2 significant figures. The first edge moves down and the last moves up,
+ * Inner edges are rounded to a step that fits in one bin (1, 2 or 5 times a power of ten). The first edge moves down and the last moves up,
  * always past the extreme, so an exact answer such as 20 never shows as a bound.
  */
 function publishedEdges(min: number, max: number, bins: number): number[] {
-  const magnitude = Math.max(Math.abs(min), Math.abs(max));
-  const step = 10 ** (Math.floor(Math.log10(magnitude)) - 1);
   const width = (max - min) / bins;
+  // The step comes from the bin width: the largest of 1, 2, 5 times a power of ten that fits in a bin.
+  // So inner edges stay strictly increasing, and the labels stay distinct, whatever the size of the numbers.
+  const power = 10 ** Math.floor(Math.log10(width));
+  const step = ([5, 2, 1].map((m) => m * power).find((c) => c <= width * (1 + 1e-12)) ?? power);
   const eps = 1e-9;
   return Array.from({ length: bins + 1 }, (_, i) => {
     if (i === 0) return (Math.ceil(min / step - eps) - 1) * step;
@@ -120,8 +125,10 @@ export function buildSnapshot(input: SnapshotInput, options: SnapshotOptions = {
       const exact = input.aggregates.questions.find((a) => a.questionId === q.questionId)?.stats;
       const labels = kind === 'number' && exact && exact.min !== undefined && exact.max !== undefined ? boundedLabels(opts, exact.min, exact.max) : undefined;
       const published = labels ? opts.map((o, i) => ({ ...o, label: labels[i] as string })) : opts;
-      // min and max belong to single people: only mean and median leave the device. Themes are raw words: never published.
-      return { questionId: q.questionId, answered: q.answered, options: published, ...(q.stats ? { stats: { mean: q.stats.mean, median: q.stats.median } } : {}) };
+      // min and max belong to single people: only the mean and, from MIN_MEDIAN_ANSWERS answers, the median leave the device.
+      // With few answers the median is one person's answer. Themes are raw words: never published.
+      const stats = q.stats ? { mean: q.stats.mean, ...(q.answered >= MIN_MEDIAN_ANSWERS ? { median: q.stats.median } : {}) } : undefined;
+      return { questionId: q.questionId, answered: q.answered, options: published, ...(stats ? { stats } : {}) };
     });
 
   const sections: Section[] = input.dataset.sections
@@ -199,10 +206,14 @@ function parseQuestionAggregate(raw: unknown, path: string, answeredMax: number)
   const answered = int(q.answered, `${path}.answered`);
   if (answered > answeredMax) fail(`${path}.answered`, 'is more than the response count');
   const options = arr(q.options, `${path}.options`, LIMITS.options).map((o, i) => parseOption(o, `${path}.options[${i}]`));
+  options.forEach((o, i) => {
+    if (o.count > answered) fail(`${path}.options[${i}].count`, 'is more than the answered count');
+  });
   let stats: QuestionAggregate['stats'];
   if (q.stats !== undefined) {
     const s = obj(q.stats, `${path}.stats`);
-    stats = { mean: num(s.mean, `${path}.stats.mean`), median: num(s.median, `${path}.stats.median`) };
+    stats = { mean: num(s.mean, `${path}.stats.mean`) };
+    if (s.median !== undefined) stats.median = num(s.median, `${path}.stats.median`);
     // Kept when sent, so checkPublishable can refuse them. A good snapshot has neither.
     if (s.min !== undefined) stats.min = num(s.min, `${path}.stats.min`);
     if (s.max !== undefined) stats.max = num(s.max, `${path}.stats.max`);
@@ -274,10 +285,12 @@ function parseData(root: Obj): Snapshot {
     if (aggSeen.has(q.questionId)) fail('aggregates.questions', 'has a duplicate question');
     aggSeen.add(q.questionId);
   }
+  const aggResponseCount = int(a.responseCount, 'aggregates.responseCount');
+  if (aggResponseCount !== responseCount) fail('aggregates.responseCount', 'must equal dataset.responseCount');
   const aggregates: Aggregates = {
     schemaVersion: one(a.schemaVersion, 'aggregates.schemaVersion', 1),
     datasetId: id(a.datasetId, 'aggregates.datasetId'),
-    responseCount: int(a.responseCount, 'aggregates.responseCount'),
+    responseCount: aggResponseCount,
     questions: aggQuestions
   };
   return {
@@ -313,6 +326,15 @@ export function checkPublishable(snapshot: Snapshot, k: number = SMALL_GROUP_K):
     const kind = kindOf.get(q.questionId);
     if (kind && COUNT_ONLY.includes(kind) && q.options.length > 0) return { ok: false, error: 'a text or date question must not have options' };
     if (q.stats && (q.stats.min !== undefined || q.stats.max !== undefined)) return { ok: false, error: 'stats must not hold min or max' };
+    const hidden = q.options.filter((o) => o.hidden).length;
+    if (q.stats && hidden > 0) return { ok: false, error: 'stats must not be published when an option is hidden' };
+    if (q.stats?.median !== undefined && q.answered < MIN_MEDIAN_ANSWERS) return { ok: false, error: `a median needs at least ${MIN_MEDIAN_ANSWERS} answers` };
+    // Exclusive options add up to `answered`: the visible counts give the hidden total. It must be k or more.
+    // If every option is hidden, the total is all a viewer can learn, and it is public already.
+    if (hidden > 0 && kind && EXCLUSIVE.includes(kind)) {
+      const visible = q.options.reduce((sum, o) => sum + (o.hidden ? 0 : o.count), 0);
+      if (visible > 0 && q.answered - visible < k) return { ok: false, error: `the hidden options can be worked out from the visible counts: fewer than ${k} answers are hidden` };
+    }
     for (const o of q.options) {
       if (o.hidden && (o.count !== 0 || o.share !== 0)) return { ok: false, error: 'a hidden option must have count 0 and share 0' };
       if (!o.hidden && o.count > 0 && o.count < k) return { ok: false, error: `a visible option has fewer than ${k} answers` };

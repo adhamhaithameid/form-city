@@ -32,8 +32,10 @@ export function loadText(text: string): LoadResult {
   if (text.length > MAX_BYTES) return { ok: false, error: 'This file is larger than 10 MB. Export fewer columns or rows.' };
   try {
     return checkTable(parseTable(text));
-  } catch {
-    return { ok: false, error: 'No header row found. The first row must hold the question titles.' };
+  } catch (e) {
+    // parseTable messages are written for people: show an unclosed-quote error as it is.
+    const quote = e instanceof Error && /quote/i.test(e.message);
+    return { ok: false, error: quote ? e.message : 'No header row found. The first row must hold the question titles.' };
   }
 }
 

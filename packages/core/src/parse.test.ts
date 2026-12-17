@@ -35,8 +35,13 @@ describe('parseTable', () => {
     expect(parseTable('a|b\n1|2', { delimiter: '|' }).rows).toEqual([['1', '2']]);
   });
 
-  test('last row without a trailing newline and an unclosed quote do not lose data', () => {
-    expect(parseTable('a,b\n1,"2').rows).toEqual([['1', '2']]);
+  test('last row without a trailing newline keeps its data', () => {
+    expect(parseTable('a,b\n1,2').rows).toEqual([['1', '2']]);
+  });
+
+  test('a quote left open at the end of the input throws a clear error', () => {
+    expect(() => parseTable('a,b\n1,"2')).toThrow(/quote.*not closed/i);
+    expect(() => parseTable('a,"b\n1,2')).toThrow(/quote.*not closed/i);
   });
 
   test('empty input throws', () => {

@@ -38,13 +38,13 @@
   const label = $derived(stepLabel(timeline, step));
 </script>
 
-<section class="pointer-events-auto flex w-full max-w-xl flex-col gap-1 rounded-xl bg-white/90 dark:bg-slate-900/90 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 shadow backdrop-blur" aria-label="Timeline replay" data-testid="timeline">
+<section class="fc-panel pointer-events-auto flex w-full max-w-xl flex-col gap-1" aria-label="Timeline replay" data-testid="timeline">
   {#if total > 0}
     <div class="flex items-center gap-3">
       {#if !reduceMotion}
         <button
           type="button"
-          class="rounded-lg bg-sky-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          class="fc-btn fc-btn-primary min-w-20"
           aria-pressed={playing}
           data-testid="timeline-play"
           onclick={() => (playing = !playing)}
@@ -68,14 +68,14 @@
         }}
       />
     </div>
-    <p class="flex flex-wrap justify-between gap-x-3" data-testid="timeline-label">
+    <p class="flex flex-wrap justify-between gap-x-3 tabular-nums" data-testid="timeline-label">
       <span>{step} of {total} responses</span>
       <span>{label}</span>
     </p>
-    <p class="opacity-80">Times are UTC. A time with no zone counts as UTC.</p>
+    <p class="fc-muted">Times are UTC. A time with no zone counts as UTC.</p>
   {/if}
   {#if timeline.unparsed > 0}
-    <p data-testid="timeline-unparsed">
+    <p class="text-pretty" data-testid="timeline-unparsed">
       {timeline.unparsed} {timeline.unparsed === 1 ? 'response has' : 'responses have'} no readable time and {timeline.unparsed === 1 ? 'is' : 'are'} left out of the replay.
       Readable times: Google Forms (2026/03/01 10:00:00 AM GMT+2), ISO 8601 (2026-03-01 10:00), and Excel date numbers.
     </p>

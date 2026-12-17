@@ -17,7 +17,7 @@ function sniffDelimiter(text: string): string {
 /**
  * Parse CSV, TSV, or pasted spreadsheet text (RFC 4180 quotes, BOM, CRLF).
  * The delimiter is detected unless given. Blank rows are dropped. Short rows are padded.
- * Throws when there is no header.
+ * Throws when there is no header, or when a quote is still open at the end of the input.
  */
 export function parseTable(input: string, opts: { delimiter?: string } = {}): RawTable {
   const text = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -51,6 +51,7 @@ export function parseTable(input: string, opts: { delimiter?: string } = {}): Ra
     else if (ch === '\n') endRow();
     else cell += ch;
   }
+  if (quoted) throw new Error('A quote (") is not closed. Check the end of the file for a missing closing quote.');
   if (cell !== '' || row.length > 0) endRow();
 
   const [header, ...rows] = records;

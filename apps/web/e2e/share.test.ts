@@ -8,12 +8,13 @@ const TOKEN = 'k'.repeat(43);
 
 /** A small stand-in for the share Worker. It keeps one city. */
 function mockApi(context: BrowserContext | Page) {
-  const state = { body: null as unknown, removed: false, calls: [] as string[], auth: '' as string };
+  const state = { body: null as unknown, removed: false, calls: [] as string[], auth: '' as string, ifMatch: '' as string };
   const json = (route: Route, status: number, body?: unknown) => route.fulfill({ status, contentType: 'application/json', body: body === undefined ? undefined : JSON.stringify(body) });
   const ready = context.route('**/api/cities**', async (route) => {
     const req = route.request();
     state.calls.push(`${req.method()} ${new URL(req.url()).pathname}`);
     state.auth = req.headers().authorization ?? '';
+    state.ifMatch = req.headers()['if-match'] ?? '';
     if (req.method() === 'POST') {
       state.body = req.postDataJSON();
       return json(route, 201, { shareId: ID, editToken: TOKEN, version: 1 });
@@ -94,6 +95,7 @@ test('publish shows the link, saves the key, then updates and takes down', async
   await dialog.getByTestId('update').click();
   await expect(dialog.getByTestId('publish-notice')).toContainText('version 2');
   expect(state.auth).toBe(`Bearer ${TOKEN}`);
+  expect(state.ifMatch).toBe('1'); // the update names the version this device published
   await expect.poll(() => storedKey(page, 'current')).toMatchObject({ version: 2 });
   await dialog.getByTestId('takedown').click();
   await dialog.getByTestId('confirm-takedown').click();
@@ -106,6 +108,38 @@ test('publish shows the link, saves the key, then updates and takes down', async
 async function mockApiFor(page: Page, from: { body: unknown; removed: boolean }) {
   await page.route('**/api/cities/**', (route) => (from.body && !from.removed ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(from.body) }) : route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":{"code":"not_found","message":"x"}}' })));
 }
+
+test('the copy buttons put the link and the recovery link on the clipboard (story 8)', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { ready } = mockApi(page);
+  await ready;
+  await open(page);
+  await buildFromPaste(page);
+  await page.getByTestId('publish').click();
+  const dialog = page.getByTestId('publish-dialog');
+  await dialog.getByTestId('publish-go').click();
+  await expect(dialog.getByTestId('copy-link')).toHaveText('Copy');
+  await dialog.getByTestId('copy-link').click();
+  await expect(dialog.getByTestId('copy-link')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`http://localhost:4173/c/${ID}`);
+  await dialog.getByTestId('copy-recovery').click();
+  await expect(dialog.getByTestId('copy-recovery')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`http://localhost:4173/c/${ID}#key=${TOKEN}`);
+});
+
+test('a stale update shows the conflict message', async ({ page }) => {
+  const { ready } = mockApi(page);
+  await ready;
+  await open(page);
+  await buildFromPaste(page);
+  await page.getByTestId('publish').click();
+  const dialog = page.getByTestId('publish-dialog');
+  await dialog.getByTestId('publish-go').click();
+  await expect(dialog.getByTestId('share-link')).toBeVisible();
+  await page.route('**/api/cities/**', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 409, contentType: 'application/json', body: '{"error":{"code":"conflict","message":"x"}}' }) : route.fallback()));
+  await dialog.getByTestId('update').click();
+  await expect(dialog.getByTestId('publish-error')).toContainText('changed somewhere else');
+});
 
 test('a publish error is shown as text', async ({ page }) => {
   await page.route('**/api/cities', (route) => route.fulfill({ status: 429, contentType: 'application/json', body: '{"error":{"code":"rate_limited","message":"x"}}' }));

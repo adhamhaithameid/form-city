@@ -37,7 +37,7 @@
   }
 </script>
 
-<dialog bind:this={dialog} {onclose} aria-label="Command palette" class="mx-auto mt-[10vh] w-[min(36rem,calc(100vw-2rem))] rounded-2xl bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100" data-testid="palette">
+<dialog bind:this={dialog} {onclose} aria-label="Command palette" class="fc-dialog fc-instant mx-auto mt-[10dvh] w-[min(36rem,calc(100vw-2rem))]" data-testid="palette">
   <input
     type="text"
     role="combobox"
@@ -50,13 +50,13 @@
     autocomplete="off"
     spellcheck="false"
     dir="auto"
-    class="w-full rounded-t-2xl border-b border-slate-200 bg-transparent px-4 py-3 text-base outline-none dark:border-slate-700"
+    class="min-h-14 w-full border-b border-[var(--fc-border)] bg-transparent px-4 py-3 text-base outline-none placeholder:text-[var(--fc-muted)] focus-visible:bg-[var(--fc-hover)]"
     data-testid="palette-input"
     bind:value={query}
     oninput={() => (active = 0)}
     {onkeydown}
   />
-  <ul id="palette-list" role="listbox" aria-label="Results" class="max-h-[50vh] overflow-y-auto p-2 text-sm" data-testid="palette-list">
+  <ul id="palette-list" role="listbox" aria-label="Results" class="max-h-[50dvh] overflow-y-auto p-2 text-sm" data-testid="palette-list">
     {#each results as item, i (item.id)}
       <!-- The combobox input handles the keys. Options are not in the tab order. -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -64,17 +64,17 @@
         id={`palette-opt-${i}`}
         role="option"
         aria-selected={item === current}
-        class="flex cursor-pointer items-baseline justify-between gap-3 rounded-lg px-3 py-2 aria-selected:bg-sky-100 dark:aria-selected:bg-sky-950"
+        class="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 aria-selected:bg-[var(--fc-selected)] aria-selected:shadow-[inset_3px_0_0_var(--fc-accent)] rtl:aria-selected:shadow-[inset_-3px_0_0_var(--fc-accent)]"
         onmousemove={() => (active = i)}
         onclick={() => run(item)}
       >
         <span class="min-w-0">
           <span class="block truncate" dir="auto">{item.label}</span>
-          {#if item.hint}<span class="block truncate text-xs text-slate-500 dark:text-slate-400" dir="auto">{item.hint}</span>{/if}
+          {#if item.hint}<span class="fc-muted block truncate" dir="auto">{item.hint}</span>{/if}
         </span>
-        <span class="shrink-0 text-xs text-slate-500 dark:text-slate-400">{kindLabel[item.kind]}</span>
+        <span class="fc-muted shrink-0">{kindLabel[item.kind]}</span>
       </li>
     {/each}
   </ul>
-  <p role="status" class={results.length ? 'sr-only' : 'p-4 text-sm text-slate-500 dark:text-slate-400'}>{results.length === 0 ? 'No results' : `${results.length} ${results.length === 1 ? 'result' : 'results'}`}</p>
+  <p role="status" class={results.length ? 'sr-only' : 'fc-muted p-4 text-sm'}>{results.length === 0 ? 'No results. Check the spelling or try another word.' : `${results.length} ${results.length === 1 ? 'result' : 'results'}`}</p>
 </dialog>

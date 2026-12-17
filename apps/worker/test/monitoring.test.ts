@@ -4,7 +4,7 @@ import worker, { type Env } from '../src/index';
 import wrangler from '../wrangler.jsonc?raw';
 
 const allow = { limit: async () => ({ success: true }) };
-const withEnv = (): Env => ({ DB: env.DB, SNAPSHOTS: env.SNAPSHOTS, CREATE_LIMITER: allow, UPDATE_LIMITER: allow });
+const withEnv = (): Env => ({ DB: env.DB, CREATE_LIMITER: allow, UPDATE_LIMITER: allow });
 
 describe('Workers Logs', () => {
   it('logs one JSON line per request with method, route pattern, status, and ms only', async () => {

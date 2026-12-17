@@ -1,0 +1,25 @@
+version: 2
+updates:
+  # pnpm workspace root. Dependabot reads the root pnpm-lock.yaml.
+  # Release-age gate: pnpm enforces its own minimum release age (ADR-0002).
+  # `cooldown` waits 7 days before Dependabot opens a PR for a new release.
+  # Do not add exclusions here. Exclusions break the gate (see docs/WORKFLOW.md).
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Actions versions in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

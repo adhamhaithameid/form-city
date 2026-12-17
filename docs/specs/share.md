@@ -45,19 +45,23 @@ The owner clicks **Publish**. Form City checks the data for privacy risks, shows
    - `detectPersonalColumns(table)`: header names and cell patterns for email, phone, and personal names. It returns column indexes with a reason.
    - `applySmallGroupRule(aggregates, k = 3)`: options with a count below `k` (and above 0) get their count and share hidden and a flag. Other buckets are unchanged. Totals stay honest: `answered` is kept.
      - **Complement suppression.** When the option counts add up to `answered`, a viewer could subtract the visible counts from the total and read a hidden option. So `applySmallGroupRule` also hides the next smallest options until the hidden total reaches `k`. These options have `hiddenReason: 'complement'` and the label "Hidden for privacy".
-     - **Number questions.** `stats.min` and `stats.max` are single people's answers: they are never published. Bin labels are rounded to 2 significant figures, and the first and last edge move outward past the extremes.
+     - **Number questions.** `stats.min` and `stats.max` are single people's answers: they are never published. Bin edges are rounded to a step taken from the bin width (1, 2 or 5 times a power of ten), and the first and last edge move outward past the extremes.
+     - **Stats and median.** A question with a hidden option publishes no stats at all. The median is published only from 10 answers, because with fewer it is one person's answer. The mean can stay.
+     - **Recheck of complement suppression.** For single, scale and number questions, `checkPublishable` refuses a snapshot when an option is hidden and `answered` minus the visible counts is below `k`. If every option is hidden, nothing more can be learned, so it passes.
    - `checkPublishable(snapshot, k = 3)`: checks the rules again on a parsed snapshot. The Worker runs it and answers 400 on a break.
    - `buildSnapshot(project, options)`: applies both rules, drops text and date questions' content (counts only), and returns `{ snapshot, report }`. The report lists what was removed, for the dialog.
    - `parseSnapshot(unknown)`: validates untrusted snapshot JSON (shape, sizes, kinds, string lengths). The Worker and the viewer both use it.
-3. **The Worker validates and stores the snapshot itself.** The browser posts the snapshot JSON to the Worker. The Worker runs `parseSnapshot`, enforces 5 MB, then writes R2 and D1. This replaces the signed-URL upload in PLAN 11.1 step 3: the server must validate what it hosts, and one request is simpler. Record this in ADR-0006.
+3. **The Worker validates and stores the snapshot itself.** The browser posts the snapshot JSON to the Worker. The Worker runs `parseSnapshot`, enforces 1.5 MB, then writes D1 (ADR-0007). This replaces the signed-URL upload in PLAN 11.1 step 3: the server must validate what it hosts, and one request is simpler. Record this in ADR-0006.
 4. **Identifiers.** `shareId` is 128 random bits, base64url (22 characters). `editToken` is 256 random bits, base64url. D1 stores only `SHA-256(editToken)`. Comparison is constant-time.
 5. **API** (JSON, under `/api`):
    - `POST /api/cities` with a snapshot. Returns `201 { shareId, editToken, version: 1 }`.
    - `GET /api/cities/:shareId`. Returns the latest snapshot. `404` when missing or removed. Not cached: `Cache-Control: no-cache` with an ETag, so a take-down shows at once.
-   - `PUT /api/cities/:shareId` with `Authorization: Bearer <editToken>` and a snapshot. Returns `{ version }`.
+   - `PUT /api/cities/:shareId` with `Authorization: Bearer <editToken>` and a snapshot. Returns `{ version }`. The `If-Match: <version>` header (a number, quoted or not) names the version the client last saw. When the city is at another version, the answer is `409 conflict` and nothing is written. Without the header, the update overwrites the current version. A value that is not a number gives `400`. The web app sends the version it published.
+   - `201` on create and `200` on update carry `Cache-Control: no-store`, because they hold the edit token or the version.
+   - `GET` reads `If-None-Match` as a comma list and ignores a weak `W/` prefix.
    - `DELETE /api/cities/:shareId` with the bearer token. Marks it removed. Returns `204`.
-   - Errors: `{ error: { code, message } }` with codes `invalid_snapshot`, `too_large`, `not_found`, `unauthorized`, `rate_limited`.
-6. **Storage.** D1 tables `cities` and `city_versions` as in PLAN 11.2, plus `removed_at`, and `usage` for the daily counters. R2 key `cities/<shareId>/v<version>-<random>.json`: the suffix keeps two concurrent updates apart.
+   - Errors: `{ error: { code, message } }` with codes `invalid_snapshot`, `too_large`, `not_found`, `unauthorized`, `conflict` (409), `rate_limited`, `storage_full`.
+6. **Storage.** D1 tables `cities` and `city_versions` as in PLAN 11.2, plus `removed_at`, `usage` for the daily counters, and `counters` for the stored-bytes total. The snapshot JSON is the `body` column of `city_versions`. There is no R2 (ADR-0007). Each write is one D1 batch, so there are no orphan objects.
 7. **Rate limits.** Two layers, per client (IPv4 address or IPv6 `/64`). Per minute: 10 creates and 60 updates, with the Workers rate-limiting binding (it allows 10 or 60 second periods only). Per day: 50 creates per client, 20 for requests with no `CF-Connecting-IP`, 5000 creates in total, counted in D1. A city keeps its newest 2 versions. In tests, a fake binding that counts, and D1 rows set to the cap. See ADR-0006.
 8. **Logging.** The Worker logs only method, route pattern, status, and duration. On a 500 it adds the error name, never the message. Never the body, the token, or the share id in full.
 9. **Web app.**
@@ -65,7 +69,7 @@ The owner clicks **Publish**. Form City checks the data for privacy risks, shows
    - The edit key is saved in IndexedDB next to the project.
    - The shared view is the route `/c/[shareId]`. It fetches the snapshot, validates it with `parseSnapshot`, and renders the explorer read only (no import, no save, no publish).
    - The Worker URL comes from `PUBLIC_API_URL`. In development the Vite dev server proxies `/api` to `wrangler dev`.
-10. **Version-diff rule.** Two versions of one city can be subtracted to read the last few respondents (threat model TM-003). The web app stores the response count of the published version. It blocks an update when the new responses are more than 0 and fewer than 3: the owner waits for at least 3 new responses. The Worker also keeps only the newest 2 versions.
+10. **Version-diff rule.** Two versions of one city can be subtracted to read the last few respondents (threat model TM-003). The web app stores the response count of the published version. It blocks an update when the new responses are more than 0 and fewer than 3: the owner waits for at least 3 new responses. The Worker also keeps only the newest 2 versions. The Worker enforces the same rule: it stores `response_count` per city (migration 0004) and answers `400 invalid_snapshot` when an update changes the count by 1 or 2. A city made before the migration has its count filled from its stored body.
 11. **Out of scope for this spec:** OG images, QR codes, embed code, accounts, public gallery, production deploy and domain (needs the owner, `fc-kdy.14`).
 
 ## Testing decisions
@@ -73,7 +77,7 @@ The owner clicks **Publish**. Form City checks the data for privacy risks, shows
 Test at the highest seam:
 
 - **Core privacy and snapshot:** unit tests through `buildSnapshot` and `parseSnapshot` with the fixtures (cafe, Arabic) plus hand-made tables with emails, phones, names, and tiny counts. A property test: no raw cell value of a text question appears anywhere in the snapshot JSON.
-- **Worker:** tests through `fetch` against the Worker with real D1 and R2 in Miniflare (`@cloudflare/vitest-pool-workers`). Cover create, get, update with the right and the wrong token, delete, 404, size limit, invalid snapshot, rate limit, and that D1 holds only the token hash.
+- **Worker:** tests through `fetch` against the Worker with real D1 in Miniflare (`@cloudflare/vitest-pool-workers`). Cover create, get, update with the right and the wrong token, delete, 404, size limit, invalid snapshot, rate limit, and that D1 holds only the token hash.
 - **Web:** Playwright end to end against `wrangler dev`: build a city, publish, open the link in a fresh browser context, and see the same building count and the same counts in the table view. Check a removed link shows the not-found page.
 - Every test must fail when the behaviour it covers breaks. Run a mutation on the privacy rules once.
 

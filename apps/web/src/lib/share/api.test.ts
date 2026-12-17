@@ -33,6 +33,22 @@ describe('requests', () => {
     expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe(`/api/cities/${ID}`);
   });
 
+  test('update sends the known version as If-Match, and nothing when it is unknown', async () => {
+    const a = apiWith(reply(200, { version: 3 }));
+    await a.api.update(ID, TOKEN, snapshot, 2);
+    expect(((a.fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers as Record<string, string>)['if-match']).toBe('2');
+    const b = apiWith(reply(200, { version: 3 }));
+    await b.api.update(ID, TOKEN, snapshot);
+    expect(((b.fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers as Record<string, string>)['if-match']).toBeUndefined();
+  });
+
+  test('a 409 conflict maps to a clear message', async () => {
+    const e = await codeOf(apiWith(reply(409, { error: { code: 'conflict', message: 'x' } })).api.update(ID, TOKEN, snapshot, 1));
+    expect(e.code).toBe('conflict');
+    expect(e.message).toMatch(/changed|another/i);
+    expect((await codeOf(apiWith(reply(409)).api.update(ID, TOKEN, snapshot, 1))).code).toBe('conflict');
+  });
+
   test('update and delete send the bearer token', async () => {
     const put = apiWith(reply(200, { version: 2 }));
     expect(await put.api.update(ID, TOKEN, snapshot)).toEqual({ version: 2 });
@@ -58,7 +74,7 @@ describe('requests', () => {
 });
 
 describe('errors', () => {
-  const cases: ErrorCode[] = ['invalid_snapshot', 'too_large', 'not_found', 'unauthorized', 'rate_limited'];
+  const cases: ErrorCode[] = ['invalid_snapshot', 'too_large', 'not_found', 'unauthorized', 'rate_limited', 'storage_full'];
   test.each(cases)('code %s maps to its plain message and ignores the server text', async (code) => {
     const e = await codeOf(apiWith(reply(400, { error: { code, message: '<b>server words</b>' } })).api.create(snapshot));
     expect(e).toBeInstanceOf(ApiError);
@@ -73,6 +89,7 @@ describe('errors', () => {
     [404, 'not_found'],
     [413, 'too_large'],
     [429, 'rate_limited'],
+    [503, 'storage_full'],
     [500, 'unknown']
   ] as const)('status %i without a usable body maps to %s', async (status, code) => {
     expect((await codeOf(apiWith(reply(status, 'not json')).api.get(ID))).code).toBe(code);

@@ -1,0 +1,47 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { open, waitForIdleCity } from './helpers';
+
+/** Run axe with the WCAG 2.x A and AA rules. Only serious and critical findings fail the test. */
+async function seriousViolations(page: Page) {
+  // Axe reads colours as they are now. During a dialog fade-in the text is part transparent, so contrast reads low.
+  // Wait for CSS animations and transitions to end. Infinite animations (spinners) do not block.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)
+  );
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  return violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+}
+
+test.use({ colorScheme: 'light', reducedMotion: 'reduce' });
+
+test('a11y: the landing page has no serious or critical axe violations', async ({ page }) => {
+  await open(page, '/');
+  expect(await seriousViolations(page)).toEqual([]);
+});
+
+test('a11y: the explorer, its table view and the import wizard have no serious or critical axe violations', async ({ page }) => {
+  await open(page, '/app');
+  await waitForIdleCity(page);
+  expect(await seriousViolations(page), 'explorer').toEqual([]);
+
+  await page.getByTestId('table-toggle').click();
+  await expect(page.getByTestId('table-view')).toBeVisible();
+  expect(await seriousViolations(page), 'table view').toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('table-view')).toBeHidden();
+
+  await page.getByTestId('import').click();
+  const wizard = page.getByTestId('wizard');
+  await expect(wizard).toBeVisible();
+  expect(await seriousViolations(page), 'wizard step 1').toEqual([]);
+  await wizard.getByLabel('Paste cells').check();
+  await wizard.getByTestId('paste').fill('Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4');
+  await wizard.getByTestId('next').click();
+  await expect(wizard.getByTestId('columns')).toBeVisible();
+  expect(await seriousViolations(page), 'wizard step 2').toEqual([]);
+});
