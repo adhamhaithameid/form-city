@@ -56,15 +56,16 @@ test('bad input shows a readable error and keeps the dialog open', async ({ page
   await expect(wizard.getByTestId('wizard-error')).toContainText('only one column');
 });
 
-test('a paste over the size limit is rejected before the worker reads it', async ({ page }) => {
+test('an over-long pasted cell is refused with a readable error', async ({ page }) => {
   await open(page, '/app');
   await page.getByTestId('import').click();
   const wizard = page.getByTestId('wizard');
   await wizard.getByLabel('Paste cells').check();
-  // MAX_BYTES is 10 MiB (10485760); one more character must trip the paste limit, not the cell limit.
-  await wizard.getByTestId('paste').fill('x'.repeat(10_485_761));
+  // One cell over MAX_CELL_CHARS exercises the whole paste path: worker parse, readable error, no build.
+  // The 10 MiB paste limit itself is unit-tested on loadText; a 10 MB textarea is too slow to lay out in WebKit CI.
+  await wizard.getByTestId('paste').fill('x'.repeat(10_001));
   await wizard.getByTestId('next').click();
-  await expect(wizard.getByTestId('wizard-error')).toContainText('too large');
+  await expect(wizard.getByTestId('wizard-error')).toContainText('A cell is too long');
   await expect(wizard).toBeVisible();
 });
 
