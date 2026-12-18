@@ -51,7 +51,7 @@
     "@form-city/city": "workspace:*",
     "@form-city/core": "workspace:*",
     "@threlte/core": "^8.7.0",
-    "@threlte/extras": "9.23.0",
+    "@threlte/extras": "9.23.2",
     "three": "^0.187.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
