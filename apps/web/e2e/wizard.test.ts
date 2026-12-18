@@ -56,6 +56,31 @@ test('bad input shows a readable error and keeps the dialog open', async ({ page
   await expect(wizard.getByTestId('wizard-error')).toContainText('only one column');
 });
 
+test('an over-long pasted cell is refused with a readable error', async ({ page }) => {
+  await open(page, '/app');
+  await page.getByTestId('import').click();
+  const wizard = page.getByTestId('wizard');
+  await wizard.getByLabel('Paste cells').check();
+  // One cell over MAX_CELL_CHARS exercises the whole paste path: worker parse, readable error, no build.
+  // The 10 MiB paste limit itself is unit-tested on loadText; a 10 MB textarea is too slow to lay out in WebKit CI.
+  await wizard.getByTestId('paste').fill('x'.repeat(10_001));
+  await wizard.getByTestId('next').click();
+  await expect(wizard.getByTestId('wizard-error')).toContainText('A cell is too long');
+  await expect(wizard).toBeVisible();
+});
+
+test('a CSV over the size limit is refused without reading it', async ({ page }) => {
+  await open(page, '/app');
+  await page.getByTestId('import').click();
+  const wizard = page.getByTestId('wizard');
+  await wizard.getByTestId('file').setInputFiles({
+    name: 'big.csv', mimeType: 'text/csv', buffer: Buffer.alloc(10_485_761, 0x61),
+  });
+  await wizard.getByTestId('next').click();
+  await expect(wizard.getByTestId('wizard-error')).toContainText('larger than 10 MB');
+  await expect(wizard).toBeVisible();
+});
+
 test('cancel, Escape, and the sample button', async ({ page }) => {
   await open(page, '/app');
   await page.getByTestId('import').click();

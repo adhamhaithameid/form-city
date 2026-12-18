@@ -1,6 +1,8 @@
 import { parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
-import { MAX_BYTES, analyze, gridToTable, importReason, loadText } from './wizard';
+import { utils, write } from 'xlsx';
+import { MAX_BYTES, MAX_COLUMNS, MAX_ROWS, analyze, gridToTable, importReason, loadText } from './wizard';
+import { loadXlsx } from './xlsx';
 
 const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3';
 
@@ -72,6 +74,21 @@ describe('gridToTable', () => {
   });
 });
 
+describe('table limits (one set for every source, and the same set a saved project is held to)', () => {
+  test('a table over the row limit is refused, one at the limit loads', () => {
+    const rows = (n: number) => 'a,b\n' + Array.from({ length: n }, () => '1,2').join('\n');
+    const over = loadText(rows(MAX_ROWS + 1));
+    expect(!over.ok && over.error).toMatch(/too many rows/);
+    expect(!over.ok && importReason(over.error)).toBe('too_large');
+    expect(loadText(rows(MAX_ROWS)).ok).toBe(true);
+  });
+
+  test('a table over the column limit is refused', () => {
+    const r = loadText(Array.from({ length: MAX_COLUMNS + 1 }, (_, i) => `c${i}`).join(',') + '\n' + Array.from({ length: MAX_COLUMNS + 1 }, () => '1').join(','));
+    expect(!r.ok && r.error).toMatch(/too many rows or columns/);
+  });
+});
+
 describe('importReason', () => {
   test('maps each fixed message to a code and anything else to other', () => {
     expect(importReason('This file is larger than 10 MB. Export fewer columns or rows.')).toBe('too_large');
@@ -82,5 +99,35 @@ describe('importReason', () => {
     expect(importReason('Paste your cells first.')).toBe('empty_input');
     expect(importReason('Choose a CSV or Excel file first.')).toBe('empty_input');
     expect(importReason('Something with أحمد in it')).toBe('other');
+  });
+});
+
+describe('loadXlsx range guard', () => {
+  test('a workbook that only claims a huge range reads just its real cells', () => {
+    const book = utils.book_new();
+    const ws = utils.aoa_to_sheet([['a', 'b'], ['1', '2']]);
+    ws['!ref'] = 'A1:B500001';
+    utils.book_append_sheet(book, ws, 'Lie');
+    const r = loadXlsx(write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+    expect(r.ok && r.table.rows).toEqual([['1', '2']]);
+  });
+
+  test('a workbook that really holds too many rows is refused, one at the limit loads', () => {
+    const sheet = (n: number) => {
+      const book = utils.book_new();
+      utils.book_append_sheet(book, utils.aoa_to_sheet(Array.from({ length: n }, (_, i) => [`r${i}`, 'x'])), 'Data');
+      return write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+    };
+    const over = loadXlsx(sheet(MAX_ROWS + 2));
+    expect(!over.ok && over.error).toContain('too large');
+    expect(loadXlsx(sheet(MAX_ROWS)).ok).toBe(true);
+  });
+
+  test('a normal workbook still loads', () => {
+    const book = utils.book_new();
+    utils.book_append_sheet(book, utils.aoa_to_sheet([['Name', 'Rating'], ['Ada', '5']]), 'Data');
+    const buffer = write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+    const r = loadXlsx(buffer);
+    expect(r.ok && r.table.rows.length).toBe(1);
   });
 });

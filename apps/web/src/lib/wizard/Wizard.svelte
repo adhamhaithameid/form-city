@@ -3,7 +3,7 @@
   import type { QuestionKind, RawTable, SourceKind } from '@form-city/core';
   import { sampleProject } from '../sample';
   import { createPipeline } from './pipeline';
-  import { KINDS, MAX_BYTES, importReason, type Project } from './wizard';
+  import { KINDS, MAX_BYTES, TOO_LARGE, importReason, type Project } from './wizard';
   import { telemetry } from '../telemetry';
   import { fromFile } from '../storage/saved';
   import Icon from '../ui/Icon.svelte';
@@ -67,7 +67,16 @@
     sheets = [];
     xlsxBytes = null;
     if (mode === 'file' && file && /\.xlsx$/i.test(file.name)) return nextXlsx(file);
+    // Paste never reads the file: a stale picked file must not block this mode.
+    if (mode !== 'paste' && file && file.size > MAX_BYTES) {
+      error = TOO_LARGE;
+      return;
+    }
     const text = mode === 'paste' ? pasted : ((await file?.text()) ?? '');
+    if (text.length > MAX_BYTES) {
+      error = TOO_LARGE;
+      return;
+    }
     if (!text.trim()) {
       error = mode === 'paste' ? 'Paste your cells first.' : mode === 'saved' ? 'Choose a Form City file first.' : 'Choose a CSV or Excel file first.';
       return;
@@ -104,7 +113,7 @@
 
   async function nextXlsx(f: File) {
     if (f.size > MAX_BYTES) {
-      error = 'This file is larger than 10 MB. Export fewer columns or rows.';
+      error = TOO_LARGE;
       return;
     }
     busy = true;

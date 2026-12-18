@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { parseTable } from './parse';
+import { MAX_CELL_CHARS, parseTable } from './parse';
 
 describe('parseTable', () => {
   test('comma CSV with CRLF', () => {
@@ -42,6 +42,11 @@ describe('parseTable', () => {
   test('a quote left open at the end of the input throws a clear error', () => {
     expect(() => parseTable('a,b\n1,"2')).toThrow(/quote.*not closed/i);
     expect(() => parseTable('a,"b\n1,2')).toThrow(/quote.*not closed/i);
+  });
+
+  test('a cell past the length limit throws, and a cell at the limit passes', () => {
+    expect(() => parseTable(`a,b\n1,${'x'.repeat(MAX_CELL_CHARS + 1)}`)).toThrow(/too long/i);
+    expect(parseTable(`a,b\n1,${'x'.repeat(MAX_CELL_CHARS)}`).rows[0]?.[1]).toBe('x'.repeat(MAX_CELL_CHARS));
   });
 
   test('empty input throws', () => {
