@@ -11,12 +11,13 @@
 
 ## Current state
 
-- Latest tag: v0.0.1. Merged to `main` since then: M0 to M3 work, listed below. Run `bd ready` for the task list.
-- Done: M0 foundations (monorepo, CI, fixtures, ADR-0001 to ADR-0004). M1 data core (`packages/core`) and Web Worker import.
-- Done: M2 city engine (`packages/city`), 3D scene, explorer, import wizard, IndexedDB persistence, `.formcity` files, and table view. M3 archetypes (ADR-0005), day and night theme, and camera mode interface.
-- In progress: M5 sharing (spec `docs/specs/share.md`, branch `feat/m5-share`). Open: XLSX import, PR #14.
-- Not done: Figma tokens, license, branch protection, deploy, M3 presets and visual tests, M4 life layer, M6 AI text theming, M7 explore modes. The 3D look is decided later (owner decision, 2026-12-15).
-- Releases still go in order: v0.1.0, then v0.2.0, then later ones. The owner approved building later milestones before earlier releases.
+- Version 0.0.3 (tag `v0.0.3`). The owner sets version numbers. Run `bd ready` for the task list.
+- Done: M0 foundations, M1 data core, M2 city engine and UI, M3 archetypes (phase A), day and night, camera mode interface, timeline replay, command palette, font lab, What's new page.
+- Sharing is manual: the owner downloads a `.formcity` file and sends it (owner decision, 2026-12-18). Do not build server sharing on `main`.
+- The Cloudflare share engine (Worker, D1, link previews) is parked on branch `production`. History and return steps: `docs/history/cloudflare-sharing.md`.
+- Branch `production` holds production sites, production databases, and deploy configuration.
+- Not done: Figma tokens, M3 presets, M4 life layer, M6 AI text theming, M7 explore modes. The 3D look is decided later (owner decision, 2026-12-15).
+- License: PolyForm Noncommercial 1.0.0 (`LICENSE`).
 
 ## Rules
 

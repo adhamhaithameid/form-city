@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { APP_VERSION } from '../lib/version';
 
   const url = 'https://form-city.adhamhaithameid.is-a.dev/';
   const title = 'Form City: under construction';
@@ -125,9 +126,10 @@
   </div>
 
   <footer class="foot">
-    <span>Your files stay in your browser.</span>
+    <span>Your files stay in your browser.{#if APP_VERSION} <small class="ver" data-testid="app-version">v{APP_VERSION}</small>{/if}</span>
     <span class="links">
       <a class="quiet" href="https://github.com/adhamhaithameid/form-city" rel="noopener">Source on GitHub</a>
+      <a class="quiet" href={resolve('/changelog')}>What’s new</a>
       <a class="quiet" href={resolve('/app')}>Try the early demo</a>
     </span>
   </footer>
@@ -147,7 +149,7 @@
     --crane: #2c3542;
     --disc: #f3c77a;
     --floor: clamp(0.62rem, 1.55vh, 0.95rem);
-    --serif: ui-serif, 'New York', 'Iowan Old Style', Georgia, 'Noto Serif', serif;
+    --serif: var(--fc-font-heading, ui-serif, 'New York', 'Iowan Old Style', Georgia, 'Noto Serif', serif);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -214,6 +216,7 @@
     font-family: var(--serif);
     font-size: clamp(2.25rem, 5.4vw, 4.25rem);
     font-weight: 500;
+    font-synthesis-weight: none;
     line-height: 1.08;
     text-wrap: balance;
   }
@@ -335,6 +338,7 @@
     color: var(--soft);
   }
   .links { display: flex; gap: 1.25rem; }
+  .ver { margin-inline-start: 0.5rem; font-size: inherit; font-variant-numeric: tabular-nums; }
   .quiet {
     display: inline-block;
     padding: 0.375rem 0;

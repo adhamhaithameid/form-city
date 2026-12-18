@@ -2,6 +2,7 @@
   import { Canvas } from '@threlte/core';
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
+  import { resolve as route } from '$app/paths';
   import City, { type Hover } from '../../lib/city/City.svelte';
   import Stats from '../../lib/city/Stats.svelte';
   import Palette from '../../lib/palette/Palette.svelte';
@@ -256,6 +257,7 @@
     <div class="flex flex-col">
       <div class="flex flex-col items-stretch justify-between gap-2 px-4 pb-3 md:flex-row md:items-end md:gap-3 md:pb-4 md:pe-[22rem]">
         <p class="fc-panel pointer-events-auto w-fit text-pretty" data-testid="legend">{city.legend.text}</p>
+        <a href={route('/changelog')} class="fc-panel pointer-events-auto w-fit whitespace-nowrap underline underline-offset-2" data-testid="whats-new">What’s new</a>
         {#if timeline && (timeline.times.length > 0 || timeline.unparsed > 0)}
           {#key timeline}
             <Timeline {timeline} step={replayStep ?? timeline.times.length} onstep={(n) => (replayStep = n >= timeline.times.length && timeline.unparsed === 0 ? null : n)} />

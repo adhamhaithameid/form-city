@@ -11,6 +11,12 @@ Since v0.0.1: the app now has the full import wizard, 3D explorer, table view, a
 ### Added
 - Share by file: the Share button opens a dialog with three steps and a warning. Download the `.formcity` file, send it by email or chat, and the other person opens it with Open file. Tests cover the dialog, the file, and opening it in a fresh browser.
 - Open file button and drag and drop: drop a `.formcity`, CSV, or XLSX file anywhere on `/app`. A text hint shows while you drag. A bad file shows the same error as the import wizard.
+- Font lab: a Fonts button on the home page and the app. Pick an interface font and a heading font from 15 open-licence fonts and see the change live. Each font loads from this site only when you pick it, so the first page load downloads no font. The choice stays on your device. `FONT_LAB` in `apps/web/src/lib/fonts/config.ts` turns the lab off.
+- What's new page (`/changelog`): it shows this file as release notes, with the app version. The home page footer links to it.
+- License: PolyForm Noncommercial 1.0.0, the same terms as Classroom Quick Downloader.
+- Security policy (`SECURITY.md`) with private vulnerability reporting, Dependabot, and issue templates.
+- Accessibility test with axe on the home page, the app, the table view, and the import wizard. Visual snapshot tests of the city overview and one building (Chromium only).
+- CI runs the browser tests on Chromium, Firefox, and WebKit.
 - Under-construction home page (`/`): a skyline that rises floor by floor, a sun by day and a moon by night, and a short build log. A quiet footer link and the crane hook open the early demo at `/app`. No WebGL on the home page.
 - The 3D view fails safe: with no WebGL, the landing page and app show a text note instead of an error page. Table view still works. The app carries `noindex`.
 - Landing page at `/`: one sentence, a sample city, three steps, and the privacy promise. The button opens the app. The sample city is drawn once and draws no frames when idle. Page has title, description, Open Graph tags, and a canonical link. E2E tests cover render, button, tags, old-link redirect, and idle frames with reduced motion.
@@ -44,6 +50,15 @@ Since v0.0.1: the app now has the full import wizard, 3D explorer, table view, a
 
 - The app moved from `/` to `/app`. Old links such as `/#district-2/question-5` redirect to `/app#district-2/question-5`.
 - `docs/PLAN.md`: `Q3` is decided. The repository is public from the start.
+- The 2D interface uses one set of design tokens. Buttons are 44 px on touch screens, all controls show one focus ring, dialogs open with a short fade, and errors show an icon and text, not colour alone.
+- The home page copy is plain and true, and the status list says what works today.
+- Privacy rules (kept in `packages/core` for later sharing): hidden answer counts can no longer be worked out from visible counts, statistics are left out when an answer is hidden, and a median needs 10 answers. Number questions get bins that fit the range of the data, so years and ages show distinct labels.
+- IndexedDB saves report success only after the browser commits them.
+- `docs/PLAN.md`: `Q5` is decided (lit windows show the share of answers at night). `Q8` is decided (Arabic UI comes in a later release).
+
+### Fixed
+
+- After a bad `.formcity` file, the Next button in the import wizard stayed disabled. It now works again.
 
 ### Removed
 
