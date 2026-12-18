@@ -3,25 +3,27 @@
 The order of work from v0.0.1 to v0.8.0. `docs/PLAN.md` holds scope and acceptance criteria. If this file and the plan disagree, the plan wins.
 Beads holds the tickets. Run `bd list --parent <epic>` to see one milestone. Run `bd ready` to see what you can start.
 
-## Status on 2026-12-15
+## Status on 2026-12-18
 
 Done on `main`:
 
-- M0 foundations: monorepo, CI, fixtures, ADR-0001 to ADR-0004.
+- M0 foundations: monorepo, CI, fixtures, ADR-0001 to ADR-0004. License (PolyForm Noncommercial 1.0.0) and branch protection on `main` are in place.
 - M1 data core: `parseTable`, `buildDataset`, `aggregate`, and Web Worker import.
 - M2 city engine: `generateCity`, 3D scene, explorer, import wizard, IndexedDB persistence, `.formcity` files, and table view.
 - M3 archetypes (ADR-0005), day and night theme, and camera mode interface.
+- XLSX import (the old PR #14 merged long ago).
+- v0.0.3 shipped on 2026-12-18: share by file, landing page, command palette, font lab, monitoring, RTL support, changelog page. The owner numbers releases in the `0.0.x` line; the planned `v0.1.0` to `v0.4.0` tags did not happen, and their release tickets carry a note.
 
 In progress:
 
-- M5 share: spec `docs/specs/share.md`, branch `feat/m5-share`.
-- XLSX import: PR #14, open.
+- Security hardening: PR #30 (CSP with generated hashes, input caps, CI action pins, lint fix, audit job) plus the threat model and best-practices report in `docs/security/`.
+- Sharing stays manual: the owner decided on 2026-12-18 to download a `.formcity` file and send it. The M5 share engine stays parked on `production` (CLAUDE.md). The old `feat/m5-*` branches predate that decision.
 
 Deferred:
 
 - The 3D look (graphics, art style, layout like the prototype) is decided later. The owner made this decision on 2026-12-15.
 - Work now focuses on logic and business features.
-- Not done: M0 Figma tokens, license, branch protection, deploy; M3 presets and visual tests; M4 life layer; M6 AI text theming; M7 explore modes.
+- Not done: M0 Figma tokens and preview deploy; M3 presets and visual tests; M4 life layer; M6 AI text theming; M7 explore modes.
 
 ## Order and size
 
