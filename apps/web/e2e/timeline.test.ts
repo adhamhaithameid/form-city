@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './helpers';
+import { open, skipWithoutWebGL } from './helpers';
 
 const frames = async (page: Page) => Number(await page.getByTestId('city-summary').getAttribute('data-frames'));
 const slider = (page: Page) => page.getByTestId('timeline-slider');
@@ -56,6 +56,8 @@ test('the slider grows the city by response, and the legend stays', async ({ pag
 });
 
 test('play draws frames, pause goes idle again', async ({ page }) => {
+  await page.goto('/');
+  await skipWithoutWebGL(page);
   await open(page);
   await settle(page);
   await slider(page).fill('0');

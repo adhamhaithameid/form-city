@@ -38,4 +38,4 @@ Needs Node 22 and pnpm. Run `pnpm install`, then `pnpm dev`. Other commands: `pn
 
 ## License
 
-Not decided yet. All rights reserved until a license is added.
+Form City uses the [PolyForm Noncommercial License 1.0.0](LICENSE). The source is available. You may use, copy, and change it for any noncommercial purpose. You may not use it for a commercial purpose. For commercial use, contact the repository owner.

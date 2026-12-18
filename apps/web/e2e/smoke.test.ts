@@ -1,7 +1,9 @@
-import { open } from './helpers';
+import { open, skipWithoutWebGL } from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('home page draws the sample city in a WebGL canvas with no console errors', async ({ page }) => {
+  await page.goto('/');
+  await skipWithoutWebGL(page);
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));

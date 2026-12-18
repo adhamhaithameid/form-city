@@ -1,0 +1,55 @@
+name: Bug report
+description: Report something that does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste dataset contents, `.formcity` files with real data, or API keys.
+        For a security problem, use the private form in SECURITY.md.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - apps/web
+        - packages/core
+        - packages/city
+        - Docs or tooling
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps. Use a made-up dataset if needed.
+      placeholder: |
+        1. Import a CSV with two columns.
+        2. Open the explorer.
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Describe what happened. Add error text, without dataset values.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      placeholder: "For example, a commit hash on main"
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: "For example, Chrome 130 on macOS 15"

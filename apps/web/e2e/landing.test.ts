@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { open } from './helpers';
 
@@ -78,11 +76,9 @@ test.describe('without WebGL', () => {
   });
 });
 
-test('the app and share pages are not indexed, and the share rule is in _redirects', async ({ page }) => {
+test('the app page is not indexed', async ({ page }) => {
   await open(page, '/app');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-  const rules = readFileSync(join(process.cwd(), 'build', '_redirects'), 'utf8');
-  expect(rules).toMatch(/^\/c\/\*\s+\/200\.html\s+200$/m);
 });
 
 test('the demo link shows a visible focus ring', async ({ page }) => {

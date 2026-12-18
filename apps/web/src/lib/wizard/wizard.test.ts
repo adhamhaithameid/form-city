@@ -10,6 +10,11 @@ describe('loadText', () => {
     expect(r.ok && r.table.rows).toHaveLength(4);
   });
 
+  test('an unclosed quote shows its own message', () => {
+    const r = loadText('a,b\n1,"2');
+    expect(!r.ok && r.error).toMatch(/quote/i);
+  });
+
   test.each([
     ['empty text', '  \n '],
     ['one column', 'a\n1\n2'],

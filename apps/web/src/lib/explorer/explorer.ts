@@ -71,7 +71,7 @@ export type Detail =
       answered: number;
       responses: number;
       options: { id: string; label: string; count: number; share: number }[];
-      stats?: { mean: number; median: number; min?: number; max?: number };
+      stats?: { mean: number; median?: number; min?: number; max?: number };
       /** Text questions only. `undefined` = not available (a published city never has themes); `[]` = none repeat. */
       themes?: { id: string; label: string; count: number; share: number }[];
     };

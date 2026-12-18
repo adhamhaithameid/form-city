@@ -48,7 +48,7 @@ export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | 
   const sectionSize = v.sectionSize;
   if (typeof sectionSize !== 'number' || !Number.isInteger(sectionSize) || sectionSize < 1 || sectionSize > 20) return bad('The file has an invalid section size.');
   const seed = v.seed;
-  if (typeof seed !== 'number' || !Number.isInteger(seed)) return bad('The file has an invalid seed.');
+  if (typeof seed !== 'number' || !Number.isSafeInteger(seed)) return bad('The file has an invalid seed.');
   const overrides: Record<number, QuestionKind> = {};
   for (const [k, kind] of Object.entries((v.overrides ?? {}) as Record<string, unknown>)) {
     const col = Number(k);

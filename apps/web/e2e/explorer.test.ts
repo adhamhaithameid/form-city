@@ -1,4 +1,4 @@
-import { open } from './helpers';
+import { open, skipWithoutWebGL } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 /** Hover over a grid of points until the tooltip shows: that point is on a tower. */
@@ -14,6 +14,8 @@ async function findTower(page: Page): Promise<{ x: number; y: number }> {
 }
 
 test('explorer: hover, click to enter, Esc to go up, URL hash, arrow keys', async ({ page }) => {
+  await page.goto('/');
+  await skipWithoutWebGL(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

@@ -1,4 +1,8 @@
+> Parked on 2026-12-18. The share engine lives on the `production` branch. See docs/history/cloudflare-sharing.md.
+
 # Threat model: Form City sharing (Milestone 5)
+
+> Update 2026-12-17 (ADR-0007): snapshots are now stored in D1. R2 is gone, the size cap is 1.5 MB, and the global create cap is 500 a day. A storage guard stops creates at 3 GB. Read every "R2" and "5 MB" below with that in mind. Orphan objects (item 12) can no longer happen.
 
 | Field | Value |
 | --- | --- |

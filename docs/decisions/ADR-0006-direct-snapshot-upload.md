@@ -1,3 +1,5 @@
+> Parked on 2026-12-18. The share engine lives on the `production` branch. See docs/history/cloudflare-sharing.md.
+
 # ADR-0006: Direct snapshot upload
 
 | Field | Value |
@@ -13,10 +15,10 @@ ADR-0003 said the browser uploads snapshots to R2 with a signed URL. The Worker 
 
 The browser posts the snapshot JSON to the Worker. The Worker does these steps:
 
-1. Check the size (5 MB) and the content type.
+1. Check the size (1.5 MB; it was 5 MB before ADR-0007) and the content type.
 2. Validate the body with `parseSnapshot` from `@form-city/core`.
 3. Check the privacy rules again with `checkPublishable` (see Privacy re-check).
-4. Store the rebuilt snapshot in R2 and the metadata in D1.
+4. Store the rebuilt snapshot and the metadata in D1. (ADR-0007 replaced R2 with D1.)
 
 The Worker stores the output of `parseSnapshot`, not the raw input. Extra fields cannot ride along.
 
@@ -26,12 +28,12 @@ This replaces the signed-URL step in the plan (section 11.1, step 3). The rest o
 
 - Good: the server never hosts unchecked data. One request, no signed URL to expire.
 - Good: the browser and the Worker use the same validator.
-- Cost: snapshot bytes pass through the Worker. The 5 MB cap keeps this small.
+- Cost: snapshot bytes pass through the Worker. The 1.5 MB cap keeps this small.
 - Cost: the rate-limiting binding allows only 10 or 60 second periods. It gives per-minute guards only. Daily caps use a D1 counter (see Quotas).
 
 ## Concurrent updates
 
-Each write uses a unique R2 key with a random suffix. D1 records the live key per version. Two updates at the same time can never overwrite each other.
+Superseded by ADR-0007: there is no R2 key. Each version is its own D1 row, so two updates at the same time can never overwrite each other.
 
 An update writes only while the city is still at the version it read. The version insert and the `UPDATE ... WHERE current_version = <read version>` both carry that condition. A request that lost the race changes no row. The Worker checks `meta.changes`, deletes its R2 object, and answers 409 `conflict`. No error message is parsed.
 
@@ -50,9 +52,9 @@ A refused client does not count against the global total. Rows of earlier days a
 
 ## Retention
 
-A city keeps its newest 2 versions. After an update, the Worker deletes older versions from R2 first, then from D1. If R2 fails, the update still succeeds and the next update repeats the cleanup. Fewer versions also mean fewer snapshots to difference (TM-003).
+A city keeps its newest 2 versions. The update batch deletes older versions in the same D1 transaction, so no cleanup retry is needed. Fewer versions also mean fewer snapshots to difference (TM-003).
 
-A take-down deletes every R2 object, then the version rows. If R2 fails, the request answers 500. The owner can send the same DELETE again with the same key: a removed city accepts it and the call is idempotent (204). Without the key a removed city answers 404.
+A take-down marks the city removed and deletes the version rows in one D1 batch. The owner can send the same DELETE again with the same key: a removed city accepts it and the call is idempotent (204). Without the key a removed city answers 404.
 
 ## Privacy re-check
 

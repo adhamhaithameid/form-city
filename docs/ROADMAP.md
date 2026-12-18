@@ -51,7 +51,7 @@ scaffold ─▶ tooling ─▶ CI ─▶ release v0.1.0
   core types ─▶ importers + type detection ─▶ aggregates ─▶ Worker pipeline
     ─▶ generateCity (seed, scale, layout) ─▶ Threlte scene ─▶ explorer ─▶ wizard + IndexedDB
       ─▶ archetypes + day/night + camera interface ─▶ v0.4.0 ─▶ VALIDATION GATE
-        ─▶ life layer ─▶ share (Worker, R2, D1) ─▶ AI themes ─▶ explore modes
+        ─▶ life layer ─▶ share (Worker, D1) ─▶ AI themes ─▶ explore modes
 ```
 
 Work off the critical path can run in parallel: ADRs, fixtures, Figma tokens, Blender art, the interview guide.

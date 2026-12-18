@@ -49,7 +49,7 @@ The blueprint in `docs/research/` is a good base. This plan keeps most of it. Th
 
 | Topic | Blueprint | This plan | Reason |
 | --- | --- | --- | --- |
-| Backend choice | Cloudflare or Supabase | **Cloudflare (Workers + R2 + D1)** | Local-first fits object storage. No accounts are needed for the first share feature. |
+| Backend choice | Cloudflare or Supabase | **Cloudflare (Workers + D1)** (R2 dropped, ADR-0007) | Local-first needs only small snapshots. No accounts are needed for the first share feature. |
 | Accounts in first share release | Not clear | **No accounts.** The owner gets a secret edit token. | Accounts add weeks. Unlisted links are enough to validate sharing. |
 | Building look | One tower type | **Archetypes** (house, store, mall, tower, skyscraper, plaza) from rules | Owner request. See section 6. |
 | Data encoding | Height = count | **Height channel is global and separate from archetype** | Archetypes must not change how a number looks. |
@@ -115,7 +115,7 @@ form-city/
 | Local storage | IndexedDB through `idb` | Projects, raw tables, settings |
 | Tests | Vitest (unit, snapshot), Playwright (E2E, visual) | |
 | Hosting | Cloudflare Workers static assets | Same platform as the share API later |
-| Share storage | Cloudflare R2 (snapshots), D1 (metadata) | Milestone 5 |
+| Share storage | D1 (snapshots and metadata, ADR-0007) | Milestone 5 |
 | CI | GitHub Actions | lint → typecheck → unit → build → E2E |
 | Errors and analytics | Sentry, PostHog | Never send data contents, tokens, or answers |
 
@@ -414,8 +414,8 @@ For a text question, the AI groups answers into 3–8 themes. Each theme becomes
 
 1. The owner clicks **Publish**.
 2. The browser builds a snapshot: `Aggregates` + `CityConfig` + theme ID. No raw rows by default.
-3. The browser asks the Worker for an upload permission. The Worker returns a signed R2 URL and creates rows in D1.
-4. The browser uploads the snapshot directly to R2.
+3. The browser posts the snapshot to the Worker (ADR-0006). The Worker validates it and stores it in D1.
+4. (Merged into step 3.)
 5. The Worker returns `shareId` (random, 128-bit, URL-safe) and an `editToken` (random, stored as a hash in D1).
 6. The browser stores the `editToken` in IndexedDB and offers a "Save recovery link" action.
 7. A viewer opens `/c/{shareId}`. The browser downloads the snapshot and generates the city locally.
@@ -435,7 +435,7 @@ CREATE TABLE cities (
 CREATE TABLE city_versions (
   share_id    TEXT NOT NULL REFERENCES cities(share_id),
   version     INTEGER NOT NULL,
-  r2_key      TEXT NOT NULL,
+  body        TEXT NOT NULL,  -- snapshot JSON, max 1.5 MB (ADR-0007)
   bytes       INTEGER NOT NULL,
   sha256      TEXT NOT NULL,
   created_at  TEXT NOT NULL,
@@ -452,9 +452,9 @@ CREATE TABLE city_versions (
 | Personal data columns (email, phone, name) | Detect and exclude by default. Show a warning. |
 | Guessable links | 128-bit random IDs. Unlisted is not private: the dialog says so. |
 | Unauthorized edits | `editToken` checked by hash in the Worker |
-| Abuse | Size limit (5 MB snapshot), rate limit per IP, quotas |
+| Abuse | Size limit (1.5 MB snapshot), daily create cap, storage guard, rate limit per IP, quotas |
 | XSS through labels | Text nodes only, sanitize OG image text |
-| Secrets in the frontend | R2 and AI keys only in Worker secrets |
+| Secrets in the frontend | AI keys only in Worker secrets |
 
 ---
 
@@ -472,7 +472,7 @@ Estimates are in **focused hours**. Your available hours per week decide the cal
 | 3 | Archetypes + day and night | Building kit phase A, sun and moon, camera mode interface | 30–40 h | v0.4.0 |
 | — | **Validation gate** | 10 interviews and 5 usability tests with real datasets | 10–15 h | — |
 | 4 | Life layer | People agents, trees and props, glTF kit phase B, quality manager | 30–40 h | v0.5.0 |
-| 5 | Share | Worker, R2, D1, publish dialog, shared view, OG image, QR, embed | 25–35 h | v0.6.0 |
+| 5 | Share | Worker, D1, publish dialog, shared view, OG image, QR, embed | 25–35 h | v0.6.0 |
 | 6 | AI text theming | BYO key flow, structured output, theme editor, eval set | 20–30 h | v0.7.0 |
 | 7 | Explore modes | Drone, bird, walk, vehicle | 35–50 h | v0.8.0 |
 | 8 | Growth | Timeline replay, gallery, accounts, Google Sheets, pricing | open | v0.9.0+ |
@@ -539,10 +539,10 @@ Answer each item. Then this plan moves to Draft 2.
 | Q2 | How many focused hours per week can you give Form City? | 8 h |
 | Q3 | Repo visibility: private until v0.4, then public? | **Decided 2026-12-11:** public from the start |
 | Q4 | Do vehicles carry data, or are they decoration only? | Decoration |
-| Q5 | At night, do lit windows show share of answers? | Yes |
+| Q5 | At night, do lit windows show share of answers? | **Decided 2026-12-18:** yes |
 | Q6 | Is the game a separate product mode, or features inside the explorer? | Features inside the explorer |
 | Q7 | App name and domain: "Form City" or another name? | Form City |
-| Q8 | Arabic UI at launch, or English first? | English UI, Arabic data support from milestone 1 |
+| Q8 | Arabic UI at launch, or English first? | **Decided 2026-12-18:** English UI first. Arabic UI comes in a later release. Arabic data support stays. |
 | Q9 | AI provider for milestone 6? | One provider, BYO key first |
 | Q10 | Low-poly art style: flat colors (like v0.0.1) or textured? | Flat colors with soft shadows |
 

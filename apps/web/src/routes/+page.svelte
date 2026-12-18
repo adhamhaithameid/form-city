@@ -1,37 +1,39 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { APP_VERSION } from '../lib/version';
 
   const url = 'https://form-city.adhamhaithameid.is-a.dev/';
   const title = 'Form City: under construction';
-  const description = 'Form City turns a Google Forms export, CSV, or Excel file into a city you can walk through. Each question is a building. We are still building it.';
+  const description =
+    'Form City turns the results of a Google Forms survey, a CSV file, or pasted cells into a city you can explore. Each question is a building. It is under construction.';
 
-  // A skyline that reads like a bar chart: each tower is as tall as its floors.
-  // `scaffold` floors sit on top of the unfinished tower, under the crane.
-  type Tower = { floors: number; width: number; tone: 'stone' | 'clay' | 'sea' | 'slate'; scaffold?: number };
+  // The skyline is drawn on the app's one scale: whole floors only. `scaffold` floors are the part still being built.
+  type Tower = { floors: number; width: number; tone: 'stone' | 'slate'; scaffold?: number };
   const towers: Tower[] = [
     { floors: 5, width: 3, tone: 'stone' },
     { floors: 9, width: 4, tone: 'slate' },
-    { floors: 7, width: 3, tone: 'clay' },
+    { floors: 7, width: 3, tone: 'stone' },
     { floors: 13, width: 5, tone: 'stone' },
-    { floors: 8, width: 3, tone: 'sea' },
-    { floors: 17, width: 5, tone: 'clay' },
-    { floors: 10, width: 4, tone: 'slate' },
-    { floors: 6, width: 3, tone: 'stone' },
-    { floors: 12, width: 6, tone: 'sea', scaffold: 7 },
-    { floors: 9, width: 3, tone: 'stone' },
-    { floors: 14, width: 4, tone: 'slate' },
-    { floors: 7, width: 3, tone: 'clay' },
+    { floors: 8, width: 3, tone: 'slate' },
+    { floors: 17, width: 5, tone: 'slate' },
+    { floors: 10, width: 4, tone: 'stone' },
+    { floors: 6, width: 3, tone: 'slate' },
+    { floors: 12, width: 6, tone: 'stone', scaffold: 7 },
+    { floors: 9, width: 3, tone: 'slate' },
+    { floors: 14, width: 4, tone: 'stone' },
+    { floors: 7, width: 3, tone: 'slate' },
     { floors: 11, width: 4, tone: 'stone' },
-    { floors: 4, width: 3, tone: 'sea' },
-    { floors: 8, width: 3, tone: 'slate' }
+    { floors: 4, width: 3, tone: 'slate' },
+    { floors: 8, width: 3, tone: 'stone' }
   ];
   // Delays shrink along the row, so the rise reads as one wave, not a queue.
-  const delay = (i: number) => Math.round(260 + 900 * (1 - (1 - i / towers.length) ** 2));
+  const delay = (i: number) => Math.round(120 + 520 * (1 - (1 - i / towers.length) ** 2));
 
-  const log = [
-    { what: 'Import, explore, and the timeline', state: 'Built' },
-    { what: 'Sharing a city by link', state: 'Going live soon' },
-    { what: 'The final look of the city', state: 'On the drawing board' }
+  type Row = { kind: 'done' | 'doing' | 'open'; state: string; what: string };
+  const log: Row[] = [
+    { kind: 'done', state: 'Works today', what: 'Import a CSV, an Excel file, or pasted cells. Explore the city, or read it as a table.' },
+    { kind: 'doing', state: 'In progress', what: 'Sharing a city with a link' },
+    { kind: 'open', state: 'Not decided', what: 'The final 3D look of the city' }
   ];
 </script>
 
@@ -39,7 +41,6 @@
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={url} />
-  <meta property="og:type" content="website" />
   <meta property="og:url" content={url} />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
@@ -49,37 +50,49 @@
   </script>
 </svelte:head>
 
-<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-30 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-slate-900 focus:shadow">Skip to content</a>
+<a href="#main" class="skip">Skip to content</a>
 
-<div class="site relative flex min-h-dvh flex-col overflow-hidden text-slate-800 dark:text-slate-100">
-  <div class="orb" aria-hidden="true"></div>
-  <main id="main" tabindex="-1" class="relative z-10 mx-auto w-full max-w-6xl px-6 pt-10 outline-none sm:px-10 sm:pt-16" data-hydrated="true">
-    <p class="enter eyebrow flex items-center gap-2 text-[0.8125rem] font-medium uppercase tracking-[0.14em] text-slate-600 dark:text-slate-300" data-testid="status">
-      <span class="beacon" aria-hidden="true"></span>
-      Form City · Under construction
-    </p>
+<div class="site">
+  <header class="bar">
+    <span class="wordmark">Form City</span>
+    <p class="status" data-testid="status"><span class="dot" aria-hidden="true"></span>Under construction</p>
+  </header>
 
-    <h1 class="enter lead mt-5 max-w-[14ch] font-serif text-[clamp(2.6rem,6.4vw,5rem)] leading-[1.02] font-medium tracking-[-0.02em] text-balance text-slate-900 dark:text-white">
-      Your survey results, built into a city.
-    </h1>
+  <main id="main" tabindex="-1" class="main" data-hydrated="true">
+    <div class="copy">
+      <h1 class="enter">Form City turns survey results into a city</h1>
+      <p class="lede enter">
+        Import the results of a survey. Each question becomes a building. Each answer becomes floors, one for every 4% of the people who chose it. Open any building to see the exact count.
+      </p>
+    </div>
 
-    <p class="enter support mt-6 max-w-[42ch] text-lg leading-relaxed text-pretty text-slate-700 dark:text-slate-300">
-      Open a Google Forms export, a CSV, or an Excel file. Each question becomes a building, and each answer a tower as tall as its share. We are still pouring the concrete.
-    </p>
-
-    <ul class="enter support-late mt-8 grid max-w-md gap-2 text-[0.9375rem]" data-testid="build-log" aria-label="Build progress">
-      {#each log as row (row.what)}
-        <li class="flex flex-wrap items-baseline gap-x-3">
-          <span class="h-px min-w-6 flex-1 translate-y-[-0.3em] border-t border-dotted border-slate-400/70 dark:border-slate-500/70 order-2" aria-hidden="true"></span>
-          <span class="order-1 min-w-0">{row.what}</span>
-          <span class="order-3 text-slate-600 tabular-nums dark:text-slate-400">{row.state}</span>
-        </li>
-      {/each}
-    </ul>
+    <section class="where enter" aria-labelledby="where">
+      <h2 id="where">Where it stands</h2>
+      <ul data-testid="build-log">
+        {#each log as row (row.what)}
+          <li class="row {row.kind}">
+            <svg class="mark" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+              {#if row.kind === 'done'}
+                <circle cx="8" cy="8" r="7" fill="currentColor" stroke="none" />
+                <path d="M4.8 8.2l2.2 2.2 4.2-4.6" stroke="var(--ground)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              {:else if row.kind === 'doing'}
+                <circle cx="8" cy="8" r="6.9" />
+                <path d="M8 1.1a6.9 6.9 0 0 1 0 13.8z" fill="currentColor" stroke="none" />
+              {:else}
+                <circle cx="8" cy="8" r="6.9" stroke-dasharray="2.6 2.6" />
+              {/if}
+            </svg>
+            <span class="state">{row.state}</span>
+            <span class="what">{row.what}</span>
+          </li>
+        {/each}
+      </ul>
+    </section>
   </main>
 
   <!-- The skyline is decoration; the text above says everything it says. -->
-  <div class="skyline relative z-0 mx-auto mt-10 flex min-h-[14rem] w-full max-w-[100rem] flex-1 items-end gap-[0.6%] px-[2%]" aria-hidden="true" data-testid="skyline">
+  <div class="skyline" aria-hidden="true" data-testid="skyline">
+    <div class="orb"></div>
     {#each towers as t, i (i)}
       <div class="tower tone-{t.tone}" style:--n={t.floors} style:--d="{delay(i)}ms" style:flex-grow={t.width}>
         {#if t.scaffold}
@@ -112,10 +125,11 @@
     {/each}
   </div>
 
-  <footer class="relative z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-[var(--ground)] px-6 py-4 text-[0.8125rem] text-slate-600 sm:px-10 dark:text-slate-400">
-    <span>© Form City. Your files stay in your browser.</span>
-    <span class="flex gap-5">
+  <footer class="foot">
+    <span>Your files stay in your browser.{#if APP_VERSION} <small class="ver" data-testid="app-version">v{APP_VERSION}</small>{/if}</span>
+    <span class="links">
       <a class="quiet" href="https://github.com/adhamhaithameid/form-city" rel="noopener">Source on GitHub</a>
+      <a class="quiet" href={resolve('/changelog')}>What’s new</a>
       <a class="quiet" href={resolve('/app')}>Try the early demo</a>
     </span>
   </footer>
@@ -123,173 +137,229 @@
 
 <style>
   .site {
-    --ground: #e7e2d8;
+    --ground: #f4f0e8;
+    --ink: #1b222c;
+    --soft: #485361;
+    --rule: #cfc8ba;
+    --accent: #b8571a;
+    --foot: #e8e2d6;
+    --glass: #f7f3ea;
+    --stone: #cdc6b8;
+    --slate: #a9b3bd;
+    --crane: #2c3542;
+    --disc: #f3c77a;
     --floor: clamp(0.62rem, 1.55vh, 0.95rem);
-    --glass: #f6f1e7;
-    background:
-      radial-gradient(120% 70% at 78% 8%, #fde7c8 0%, transparent 55%),
-      linear-gradient(#f4efe6, #e9eef3 70%, #dfe6ec);
+    --serif: var(--fc-font-heading, ui-serif, 'New York', 'Iowan Old Style', Georgia, 'Noto Serif', serif);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--ink);
   }
   :global([data-theme='night']) .site {
-    --ground: #0f1622;
+    --ground: #0e1520;
+    --ink: #eaeff6;
+    --soft: #aab6c7;
+    --rule: #2b3648;
+    --accent: #f0a23a;
+    --foot: #0a101a;
     --glass: #f5b94a;
-    background:
-      radial-gradient(90% 60% at 80% 6%, #1d2c4a 0%, transparent 60%),
-      linear-gradient(#0b1220, #121b2c 70%, #172234);
+    --stone: #283245;
+    --slate: #202a3a;
+    --crane: #a9b9cf;
+    --disc: #dfe6f0;
   }
 
-  /* Sun by day, moon by night. Decoration: it fades in and never moves. */
-  .orb {
+  .skip {
     position: absolute;
-    top: clamp(5rem, 12vh, 8rem);
-    right: clamp(1.5rem, 12vw, 12rem);
-    width: clamp(4.5rem, 9vw, 8rem);
-    aspect-ratio: 1;
-    border-radius: 999px;
-    background: radial-gradient(circle at 40% 38%, #fff4dc, #ffd18a 62%, #f7b46a);
-    box-shadow: 0 0 5rem 1.5rem rgb(255 196 120 / 0.35);
-    animation: fade 900ms ease-out 400ms both;
+    left: 0.75rem;
+    top: 0.75rem;
+    z-index: 30;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    background: #fff;
+    color: #111;
+    transform: translateY(-200%);
+  }
+  .skip:focus { transform: none; outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .bar, .main, .foot { position: relative; z-index: 2; width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.5rem; }
+  @media (min-width: 40rem) { .bar, .main, .foot { padding-inline: 2.5rem; } }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 1.5rem;
+    font-size: 0.9375rem;
+  }
+  .wordmark { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; }
+  .status { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--soft); }
+  .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); }
+
+  .main {
+    display: grid;
+    gap: 2rem;
+    padding-top: 3rem;
+    padding-bottom: 4rem;
+    outline: none;
+  }
+  @media (min-width: 60rem) {
+    .main { grid-template-columns: minmax(0, 1fr) 21rem; gap: 4rem; align-items: end; padding-top: 5rem; }
+  }
+
+  h1 {
+    margin: 0;
+    max-width: 16ch;
+    font-family: var(--serif);
+    font-size: clamp(2.25rem, 5.4vw, 4.25rem);
+    font-weight: 500;
+    font-synthesis-weight: none;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  .lede {
+    margin: 1.5rem 0 0;
+    max-width: 38rem;
+    font-size: 1.125rem;
+    line-height: 1.55;
+    color: var(--soft);
+    text-wrap: pretty;
+  }
+
+  .where h2 { margin: 0 0 0.75rem; font-size: 0.9375rem; font-weight: 600; }
+  .where ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+  .row {
+    display: grid;
+    grid-template-columns: 1rem 1fr;
+    column-gap: 0.75rem;
+    row-gap: 0.125rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .mark { grid-row: 1 / span 2; margin-top: 0.1875rem; color: var(--soft); }
+  .done .mark { color: var(--ink); }
+  .doing .mark { color: var(--accent); }
+  .state { font-size: 0.8125rem; font-weight: 600; color: var(--soft); }
+  .done .state { color: var(--ink); }
+  .what { font-size: 0.9375rem; line-height: 1.45; }
+
+  /* Skyline: a flat sky, towers on one floor height, one accent for the part still being built. */
+  .skyline {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    gap: 0.6%;
+    width: 100%;
+    max-width: 100rem;
+    min-height: 13rem;
+    margin: 2.5rem auto 0;
+    padding-inline: 2%;
   }
   @media (max-width: 40rem) {
+    .skyline { --floor: 0.5rem; min-height: 11rem; margin-top: 0; }
     .orb { display: none; }
-    .site { --floor: 0.5rem; }
   }
-  :global([data-theme='night']) .orb {
-    background: radial-gradient(circle at 38% 36%, #f4f7fb, #d9e1ec 70%, #c3cedd);
-    box-shadow: 0 0 4rem 0.75rem rgb(190 210 240 / 0.14);
+  .orb {
+    position: absolute;
+    top: 8%;
+    right: 6%;
+    width: clamp(3rem, 6vw, 5rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--disc);
   }
 
-  /* Towers: body colour plus a grid of windows. Mullions and slabs are drawn in the body colour over glass. */
   .tower {
-    --body: #cfc8bb;
+    --body: var(--stone);
     position: relative;
     flex-basis: 0;
     height: calc(var(--n) * var(--floor));
     background:
       linear-gradient(to right, var(--body) 0 22%, transparent 22% 78%, var(--body) 78%) 0 0 / 0.7rem 100%,
       linear-gradient(to bottom, var(--body) 0 38%, transparent 38%) 0 0 / 100% var(--floor),
-      color-mix(in oklab, var(--glass) 70%, var(--body));
-    border-radius: 2px 2px 0 0;
-    animation: rise calc(var(--n) * 55ms) steps(var(--n), end) var(--d) both;
+      color-mix(in oklab, var(--glass) 68%, var(--body));
+    animation: rise calc(var(--n) * 40ms) steps(var(--n), end) var(--d) both;
   }
-  .tone-stone { --body: #cbc4b6; }
-  .tone-slate { --body: #9aa7b4; }
-  .tone-clay { --body: #c47a5a; }
-  .tone-sea { --body: #4f8796; }
-  :global([data-theme='night']) .tone-stone { --body: #2a3446; }
-  :global([data-theme='night']) .tone-slate { --body: #222c3d; }
-  :global([data-theme='night']) .tone-clay { --body: #4a2f2a; }
-  :global([data-theme='night']) .tone-sea { --body: #1f3a44; }
+  .tone-slate { --body: var(--slate); }
   :global([data-theme='night']) .tower {
     background:
       linear-gradient(to right, var(--body) 0 22%, transparent 22% 78%, var(--body) 78%) 0 0 / 0.7rem 100%,
       linear-gradient(to bottom, var(--body) 0 38%, transparent 38%) 0 0 / 100% var(--floor),
-      color-mix(in oklab, var(--glass) 58%, var(--body));
+      color-mix(in oklab, var(--glass) 55%, var(--body));
   }
-
-  /* The rise: the clip opens one floor at a time, so windows never squash. */
+  /* The rise: the clip opens one floor at a time, so windows never squash. It runs once. */
   @keyframes rise {
     from { clip-path: inset(100% 0 0 0); }
     to { clip-path: inset(-100vh -50vw 0 -50vw); }
   }
 
-  /* Unfinished floors: braced scaffolding above the built part. */
   .scaffold {
     position: absolute;
     left: 6%;
     right: 6%;
     bottom: 100%;
     height: calc(var(--s) * var(--floor));
-    border: 1.5px dashed color-mix(in oklab, currentColor 45%, transparent);
+    border: 1.5px dashed var(--accent);
     border-bottom: 0;
-    background: repeating-linear-gradient(135deg, transparent 0 calc(var(--floor) - 1px), color-mix(in oklab, currentColor 22%, transparent) calc(var(--floor) - 1px) var(--floor));
-    color: #5b6675;
+    background: repeating-linear-gradient(135deg, transparent 0 calc(var(--floor) - 1px), color-mix(in oklab, var(--accent) 35%, transparent) calc(var(--floor) - 1px) var(--floor));
   }
-  :global([data-theme='night']) .scaffold { color: #8794a8; }
-
   .crane {
     position: absolute;
     left: 30%;
     bottom: 0;
     width: clamp(9rem, 17vw, 15rem);
     overflow: visible;
-    color: #3c4654;
-    animation: fade 600ms ease-out 1200ms both;
+    color: var(--crane);
   }
-  :global([data-theme='night']) .crane { color: #9fb0c6; }
-  .counterweight { fill: currentColor; opacity: 0.85; }
-  .jib {
-    transform-origin: 47px 18px;
-    transform-box: view-box;
-    animation: sway 7s ease-in-out 2.6s infinite;
-  }
-  @keyframes sway {
-    0%, 100% { transform: rotate(0deg); }
-    50% { transform: rotate(-1.4deg); }
-  }
-
-  .tag rect {
-    fill: #f2b544;
-    transition: fill 160ms ease-out;
-  }
-  .tag text {
-    font: 600 11px/1 ui-sans-serif, system-ui, sans-serif;
-    fill: #2b2210;
-    letter-spacing: 0.02em;
-  }
+  .counterweight { fill: currentColor; }
+  .tag rect { fill: var(--accent); }
+  .tag text { font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; fill: #fff; }
+  :global([data-theme='night']) .tag text { fill: #1b1405; }
   .hook { cursor: pointer; }
-  .hook:hover .tag rect { fill: #ffc85c; }
-  .hook .tag {
-    transform-origin: 178px 104px;
-    transform-box: view-box;
-    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .hook:hover .tag { transform: rotate(-6deg); }
+  .hook:hover .tag rect { filter: brightness(1.12); }
+  @media (max-width: 40rem) { .tag { display: none; } }
 
-  /* A slow construction beacon: one soft pulse, then it rests. */
-  .beacon {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 999px;
-    background: #e8962e;
-    box-shadow: 0 0 0 0 rgb(232 150 46 / 0.55);
-    animation: beacon 2.4s ease-out 1.6s 2;
+  .foot {
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    max-width: none;
+    padding-block: 0.75rem;
+    background: var(--foot);
+    font-size: 0.8125rem;
+    color: var(--soft);
   }
-  @keyframes beacon {
-    to { box-shadow: 0 0 0 0.55rem rgb(232 150 46 / 0); }
-  }
-
-  /* Text entrance: one wave. The lead travels furthest; support follows with less. */
-  .enter { animation: lift 640ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .eyebrow { animation-name: fade; animation-duration: 420ms; }
-  .lead { --rise: 14px; }
-  .support { --rise: 10px; animation-delay: 90ms; }
-  .support-late { --rise: 6px; animation-delay: 170ms; }
-  @keyframes lift {
-    from { opacity: 0; transform: translateY(var(--rise, 8px)); }
-  }
-  @keyframes fade {
-    from { opacity: 0; }
-  }
-
+  .links { display: flex; gap: 1.25rem; }
+  .ver { margin-inline-start: 0.5rem; font-size: inherit; font-variant-numeric: tabular-nums; }
   .quiet {
-    text-decoration: none;
+    display: inline-block;
+    padding: 0.375rem 0;
     border-radius: 4px;
-    transition: color 160ms ease-out;
-  }
-  .quiet:hover {
-    color: var(--color-slate-900);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
+    transition: color 150ms ease-out;
   }
-  :global([data-theme='night']) .quiet:hover { color: white; }
-  .quiet:focus-visible {
-    outline: 2px solid var(--color-sky-700);
-    outline-offset: 3px;
+  .quiet:hover { color: var(--ink); }
+  .quiet:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* Text enters once, as one wave. */
+  .enter { animation: lift 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  .lede { animation-delay: 60ms; }
+  .where { animation-delay: 120ms; }
+  @keyframes lift {
+    from { opacity: 0; transform: translateY(8px); }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .tower, .crane, .jib, .beacon, .enter, .orb { animation: none; }
-    .hook .tag { transition: none; }
+    .tower, .enter { animation: none; }
   }
 </style>
