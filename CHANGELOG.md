@@ -4,6 +4,23 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ## [Unreleased]
 
+## [0.0.4] - 2026-12-18
+
+Security hardening from the 2026-12-18 review (pull request 30). The app now sends a Content-Security-Policy and security headers, and every import path has size limits.
+
+### Added
+- Content-Security-Policy and security headers: the build writes `build/_headers` with hashes of the real inline scripts. It sets `frame-ancestors 'none'`, `form-action 'none'`, `nosniff`, a referrer policy, and a permissions policy. The `connect-src` list holds only the telemetry hosts given at build time.
+- Dependency audit workflow (`.github/workflows/audit.yml`): weekly and on `main`. On a pull request it reports and does not block.
+- Security documents: a threat model and a best-practices report in `docs/security/`.
+
+### Changed
+- Import limits are the same for every source: 10 MB of data, 100,000 rows, 500 columns, and 10,000 characters in one cell. A file that someone sends is refused with a clear message. A project that the app saved itself always reopens.
+- XLSX import stops reading a sheet at the row limit. A workbook that claims a huge range reads only its real cells.
+- GitHub Actions are pinned to commit SHAs. `@types/node` is pinned to 24.
+
+### Fixed
+- `pnpm lint` no longer reads old `.wrangler` build output.
+
 ## [0.0.3] - 2026-12-18
 
 Since v0.0.1: the app now has the full import wizard, 3D explorer, table view, and timeline replay. It saves on the device and in `.formcity` files. It has day and night themes, archetypes, a command palette, and a landing page. You share a city by sending its file.
