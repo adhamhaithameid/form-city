@@ -1,11 +1,9 @@
 import { MAX_CELL_CHARS, type QuestionKind, type RawTable, type SourceKind } from '@form-city/core';
-import { KINDS, type Project } from '../wizard/wizard';
+import { KINDS, MAX_COLUMNS, MAX_ROWS, type Project } from '../wizard/wizard';
 
 export const FILE_FORMAT = 'formcity';
 export const FILE_VERSION = 1;
 const SOURCES: SourceKind[] = ['csv', 'xlsx', 'paste', 'sheet'];
-const MAX_ROWS = 100_000;
-const MAX_COLUMNS = 500;
 
 /** What we keep: the raw table and the user's choices. Aggregates and the city are recomputed, so they never go stale. */
 export interface SavedProject {
@@ -43,7 +41,6 @@ export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | 
   if (!t || !isStrings(t.header) || t.header.length === 0 || t.header.length > MAX_COLUMNS) return bad('The file has no valid header row.');
   const width = t.header.length;
   if (!Array.isArray(t.rows) || t.rows.length > MAX_ROWS || !t.rows.every((r) => isStrings(r) && r.length === width)) return bad('The responses in the file are not valid.');
-  if (t.header.some((c) => c.length > MAX_CELL_CHARS) || t.rows.some((r) => (r as string[]).some((c) => c.length > MAX_CELL_CHARS))) return bad('A cell in the file is too long.');
   if (typeof v.name !== 'string' || v.name === '' || v.name.length > 200) return bad('The file has no valid name.');
   if (!SOURCES.includes(v.source as SourceKind)) return bad('The file has an unknown source.');
   const sectionSize = v.sectionSize;
@@ -59,9 +56,14 @@ export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | 
   return { ok: true, saved: { name: v.name, source: v.source as SourceKind, table: { header: t.header, rows: t.rows as string[][] }, overrides, sectionSize, seed } };
 }
 
+const tooLong = (cells: string[]) => cells.some((c) => c.length > MAX_CELL_CHARS);
+
+/** Open a file someone sent. The cell cap lives here, not in parseSaved: a project this app stored itself must always reopen. */
 export function fromFile(text: string) {
   try {
-    return parseSaved(JSON.parse(text));
+    const opened = parseSaved(JSON.parse(text));
+    if (opened.ok && (tooLong(opened.saved.table.header) || opened.saved.table.rows.some(tooLong))) return { ok: false as const, error: 'A cell in the file is too long (over 10000 characters).' };
+    return opened;
   } catch {
     return { ok: false as const, error: 'This is not a Form City file.' };
   }

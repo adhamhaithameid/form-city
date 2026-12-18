@@ -1,9 +1,14 @@
-import { MAX_CELL_CHARS, aggregate, buildDataset, parseTable } from '@form-city/core';
+import { MAX_CELL_CHARS, ParseError, aggregate, buildDataset, parseTable } from '@form-city/core';
 import type { Aggregates, Dataset, QuestionKind, RawTable, SnapshotCityConfig, SourceKind } from '@form-city/core';
 import { generateCity, type CitySpec } from '@form-city/city';
 
-/** Browser limit from PLAN 7.4: 10,000 rows are about 1 MB, so 10 MB leaves room. */
+/** Browser limit from PLAN 7.4: 10,000 rows are about 1 MB, so 10 MB leaves room. A file counts bytes, text counts characters. */
 export const MAX_BYTES = 10 * 1024 * 1024;
+/** Table limits for every source. A saved project is checked against the same numbers, so what imports also reopens. */
+export const MAX_ROWS = 100_000;
+export const MAX_COLUMNS = 500;
+export const TOO_LARGE = 'This file is larger than 10 MB. Export fewer columns or rows.';
+const TOO_MANY = `This table has too many rows or columns (over ${MAX_ROWS.toLocaleString('en-US')} rows or ${MAX_COLUMNS} columns). Split it into smaller files.`;
 export const KINDS: QuestionKind[] = ['single', 'multi', 'scale', 'number', 'text', 'date'];
 
 export type LoadResult = { ok: true; table: RawTable } | { ok: false; error: string };
@@ -11,7 +16,7 @@ export type XlsxResult = { ok: true; table: RawTable; sheets: string[]; sheet: s
 
 /** A coarse reason code for a failed import. Sent as telemetry in place of the message. */
 export function importReason(message: string): 'too_large' | 'one_column' | 'no_rows' | 'no_header' | 'unreadable' | 'empty_input' | 'other' {
-  if (message.startsWith('This file is larger')) return 'too_large';
+  if (message.startsWith('This file is larger') || message.startsWith('This table has too many')) return 'too_large';
   if (message.startsWith('Found only one column')) return 'one_column';
   if (message.startsWith('Found a header row but') || message.startsWith('This sheet is empty') || message.startsWith('This workbook has no sheets')) return 'no_rows';
   if (message.startsWith('No header row')) return 'no_header';
@@ -22,6 +27,7 @@ export function importReason(message: string): 'too_large' | 'one_column' | 'no_
 
 /** Shared checks for every source: at least two columns and at least one response. */
 function checkTable(table: RawTable): LoadResult {
+  if (table.header.length > MAX_COLUMNS || table.rows.length > MAX_ROWS) return { ok: false, error: TOO_MANY };
   if (table.header.length < 2) return { ok: false, error: 'Found only one column. Check that the first row holds the question titles.' };
   if (table.rows.length === 0) return { ok: false, error: 'Found a header row but no responses.' };
   return { ok: true, table };
@@ -29,13 +35,11 @@ function checkTable(table: RawTable): LoadResult {
 
 /** Parse text from a file or from pasted cells. Never throws: the wizard shows the error. */
 export function loadText(text: string): LoadResult {
-  if (text.length > MAX_BYTES) return { ok: false, error: 'This file is larger than 10 MB. Export fewer columns or rows.' };
+  if (text.length > MAX_BYTES) return { ok: false, error: TOO_LARGE };
   try {
     return checkTable(parseTable(text));
   } catch (e) {
-    // parseTable messages are written for people: show an unclosed-quote or over-long cell as it is.
-    const quote = e instanceof Error && /quote|too long/i.test(e.message);
-    return { ok: false, error: quote ? e.message : 'No header row found. The first row must hold the question titles.' };
+    return { ok: false, error: e instanceof ParseError ? e.message : 'No header row found. The first row must hold the question titles.' };
   }
 }
 

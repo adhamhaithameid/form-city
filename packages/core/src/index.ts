@@ -3,7 +3,7 @@ export { buildTimeline, createReplay, onFullScale, parseTimestamp } from './time
 export type { Replay, Timeline } from './timeline';
 export { buildDataset } from './dataset';
 export type { BuildOptions } from './dataset';
-export { MAX_CELL_CHARS, parseTable } from './parse';
+export { MAX_CELL_CHARS, ParseError, parseTable } from './parse';
 export { SCHEMA_VERSION } from './types';
 export type {
   Aggregates,

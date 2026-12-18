@@ -19,6 +19,11 @@ describe('.formcity file', () => {
     expect(Object.keys(good()).sort()).toEqual(['format', 'name', 'overrides', 'sectionSize', 'seed', 'source', 'table', 'version']);
   });
 
+  test('a stored project with a long cell still reopens (only a received file is capped)', () => {
+    const stored = { ...good(), overrides: {}, table: { header: ['a', 'b'], rows: [['x'.repeat(MAX_CELL_CHARS + 1), 'y']] } };
+    expect(parseSaved(stored).ok).toBe(true);
+  });
+
   test('the stored record is the same shape as the file', () => {
     expect(parseSaved(toRecord(savedOf(project))).ok).toBe(true);
   });
@@ -41,8 +46,8 @@ describe('untrusted input is rejected with a readable error', () => {
     ['header not strings', () => mutate((o) => (o.table = { header: [1, 2], rows: [] }))],
     ['row width differs from header', () => mutate((o) => (o.table = { header: ['a', 'b'], rows: [['1']] }))],
     ['row cell not a string', () => mutate((o) => (o.table = { header: ['a'], rows: [[5]] }))],
-    ['cell too long', () => mutate((o) => (o.table = { header: ['a'], rows: [['x'.repeat(MAX_CELL_CHARS + 1)]] }))],
-    ['header cell too long', () => mutate((o) => (o.table = { header: ['x'.repeat(MAX_CELL_CHARS + 1)], rows: [['a']] }))],
+    ['cell too long (file)', () => fromFile(JSON.stringify({ ...good(), table: { header: ['a'], rows: [['x'.repeat(MAX_CELL_CHARS + 1)]] } }))],
+    ['header cell too long (file)', () => fromFile(JSON.stringify({ ...good(), table: { header: ['x'.repeat(MAX_CELL_CHARS + 1)], rows: [['a']] } }))],
     ['too many rows', () => mutate((o) => (o.table = { header: ['a'], rows: Array.from({ length: 100_001 }, () => ['x']) }))],
     ['empty name', () => mutate((o) => (o.name = ''))],
     ['unknown source', () => mutate((o) => (o.source = 'ftp'))],

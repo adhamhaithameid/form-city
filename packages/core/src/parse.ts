@@ -5,6 +5,9 @@ const DELIMITERS = ['\t', ',', ';'] as const;
 /** A cell longer than this is not survey data: it breaks tooltips, tables, and the detail sheet. */
 export const MAX_CELL_CHARS = 10_000;
 
+/** A parse failure whose message is written for people: show it as it is. */
+export class ParseError extends Error {}
+
 /** Count each delimiter in the first record, outside quotes. The most frequent wins; a tie goes to tab, comma, semicolon. */
 function sniffDelimiter(text: string): string {
   const counts = new Map<string, number>(DELIMITERS.map((d) => [d, 0]));
@@ -31,7 +34,7 @@ export function parseTable(input: string, opts: { delimiter?: string } = {}): Ra
   let quoted = false;
 
   const endCell = () => {
-    if (cell.length > MAX_CELL_CHARS) throw new Error('A cell is too long (over 10000 characters). Shorten it or split the file.');
+    if (cell.length > MAX_CELL_CHARS) throw new ParseError('A cell is too long (over 10000 characters). Shorten it or split the file.');
     row.push(cell);
     cell = '';
   };
@@ -55,7 +58,7 @@ export function parseTable(input: string, opts: { delimiter?: string } = {}): Ra
     else if (ch === '\n') endRow();
     else cell += ch;
   }
-  if (quoted) throw new Error('A quote (") is not closed. Check the end of the file for a missing closing quote.');
+  if (quoted) throw new ParseError('A quote (") is not closed. Check the end of the file for a missing closing quote.');
   if (cell !== '' || row.length > 0) endRow();
 
   const [header, ...rows] = records;
