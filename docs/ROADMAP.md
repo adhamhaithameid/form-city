@@ -12,11 +12,11 @@ Done on `main`:
 - M2 city engine: `generateCity`, 3D scene, explorer, import wizard, IndexedDB persistence, `.formcity` files, and table view.
 - M3 archetypes (ADR-0005), day and night theme, and camera mode interface.
 - XLSX import (the old PR #14 merged long ago).
+- Security hardening shipped as v0.0.4 on 2026-12-18 (PR #30): a CSP with generated hashes, input caps, CI action pins, an audit workflow, and the threat model in `docs/security/`. It is deployed to `form-city.pages.dev`.
 - v0.0.3 shipped on 2026-12-18: share by file, landing page, command palette, font lab, monitoring, RTL support, changelog page. The owner numbers releases in the `0.0.x` line; the planned `v0.1.0` to `v0.4.0` tags did not happen, and their release tickets carry a note.
 
 In progress:
 
-- Security hardening: PR #30 (CSP with generated hashes, input caps, CI action pins, lint fix, audit job) plus the threat model and best-practices report in `docs/security/`.
 - Sharing stays manual: the owner decided on 2026-12-18 to download a `.formcity` file and send it. The M5 share engine stays parked on `production` (CLAUDE.md). The old `feat/m5-*` branches predate that decision.
 
 Deferred:
