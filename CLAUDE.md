@@ -11,7 +11,7 @@
 
 ## Current state
 
-- Version 0.0.4 (tag `v0.0.4`). The owner sets version numbers. Run `bd ready` for the task list.
+- Version 0.0.5 (tag `v0.0.5`). The owner sets version numbers. Run `bd ready` for the task list.
 - Done: M0 foundations, M1 data core, M2 city engine and UI, M3 archetypes (phase A), day and night, camera mode interface, timeline replay, command palette, font lab, What's new page.
 - Sharing is manual: the owner downloads a `.formcity` file and sends it (owner decision, 2026-12-18). Do not build server sharing on `main`.
 - The Cloudflare share engine (Worker, D1, link previews) is parked on branch `production`. History and return steps: `docs/history/cloudflare-sharing.md`.

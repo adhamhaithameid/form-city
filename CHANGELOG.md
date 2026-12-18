@@ -4,6 +4,17 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-12-18
+
+Maintenance release. One dependency patch and tooling changes. The app behaves as in 0.0.4.
+
+### Changed
+- `@threlte/extras` is 9.23.2. The release fixes `TransformControls`, which the app does not use yet.
+- typescript-eslint is 8.76.0.
+- pnpm now refuses to run on a Node version below 24 (`engineStrict`). Run `nvm use 24` first.
+- The browser tests wait up to 30 seconds for hydration and 15 seconds for the palette. This removes two flaky failures under load. `E2E_PORT` moves the test server to another port.
+- The roadmap status block describes the state on 2026-12-18.
+
 ## [0.0.4] - 2026-12-18
 
 Security hardening from the 2026-12-18 review (pull request 30). The app now sends a Content-Security-Policy and security headers, and every import path has size limits.
