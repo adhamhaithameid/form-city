@@ -4,4 +4,3 @@ packages:
   - fixtures
 allowBuilds:
   esbuild: true
-  workerd: true

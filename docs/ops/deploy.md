@@ -1,3 +1,5 @@
+> Parked on 2026-12-18. The share engine lives on the `production` branch. See docs/history/cloudflare-sharing.md.
+
 # Deploy
 
 Form City has two parts on Cloudflare:

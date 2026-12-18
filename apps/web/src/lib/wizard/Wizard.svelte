@@ -8,11 +8,12 @@
   import { fromFile } from '../storage/saved';
   import Icon from '../ui/Icon.svelte';
 
-  let { onclose, onbuilt }: { onclose: () => void; onbuilt: (p: Project) => void } = $props();
+  let { onclose, onbuilt, initialFile = null, initialMode = 'file' }: { onclose: () => void; onbuilt: (p: Project) => void; initialFile?: File | null; initialMode?: 'file' | 'saved' } = $props();
 
   let dialog: HTMLDialogElement;
   let step = $state<1 | 2 | 3>(1);
-  let mode = $state<'file' | 'paste' | 'saved'>('file');
+  // svelte-ignore state_referenced_locally
+  let mode = $state<'file' | 'paste' | 'saved'>(initialMode);
   let pasted = $state('');
   let file = $state<File | null>(null);
   let error = $state('');
@@ -35,6 +36,12 @@
   let seq = 0;
   onMount(() => {
     dialog.showModal();
+    // A file dropped on the page: read it now. A bad file shows the same error as a chosen file.
+    if (initialFile) {
+      file = initialFile;
+      mode = /\.(formcity|json)$/i.test(initialFile.name) ? 'saved' : 'file';
+      next();
+    }
     return () => pipeline.terminate();
   });
 
@@ -70,6 +77,7 @@
       const opened = fromFile(text);
       if (!opened.ok) {
         error = opened.error;
+        busy = false;
         return;
       }
       ({ name, source, sectionSize, seed } = opened.saved);

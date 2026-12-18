@@ -48,24 +48,3 @@ jobs:
         with:
           name: playwright-traces
           path: apps/web/test-results/
-
-  e2e-live:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: check
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      # allowBuilds in pnpm-workspace.yaml lets esbuild and workerd run their install scripts.
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @form-city/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @form-city/web test:e2e:live
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-live-traces
-          path: apps/web/test-results/

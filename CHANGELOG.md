@@ -4,16 +4,21 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ## [Unreleased]
 
-### Added
-- Under-construction home page (`/`): a skyline that rises floor by floor, a sun by day and a moon by night, and a short build log. A quiet footer link and the crane hook open the early demo at `/app`. No WebGL on the home page.
+## [0.0.3] - 2026-12-18
 
-- The 3D view fails safe: with no WebGL, the landing page, app, and share page show a text note instead of an error page. Table view still works. The app and share page carry `noindex`. `static/_redirects` sends `/c/*` to the share page shell.
+Since v0.0.1: the app now has the full import wizard, 3D explorer, table view, and timeline replay. It saves on the device and in `.formcity` files. It has day and night themes, archetypes, a command palette, and a landing page. You share a city by sending its file.
+
+### Added
+- Share by file: the Share button opens a dialog with three steps and a warning. Download the `.formcity` file, send it by email or chat, and the other person opens it with Open file. Tests cover the dialog, the file, and opening it in a fresh browser.
+- Open file button and drag and drop: drop a `.formcity`, CSV, or XLSX file anywhere on `/app`. A text hint shows while you drag. A bad file shows the same error as the import wizard.
+- Under-construction home page (`/`): a skyline that rises floor by floor, a sun by day and a moon by night, and a short build log. A quiet footer link and the crane hook open the early demo at `/app`. No WebGL on the home page.
+- The 3D view fails safe: with no WebGL, the landing page and app show a text note instead of an error page. Table view still works. The app carries `noindex`.
 - Landing page at `/`: one sentence, a sample city, three steps, and the privacy promise. The button opens the app. The sample city is drawn once and draws no frames when idle. Page has title, description, Open Graph tags, and a canonical link. E2E tests cover render, button, tags, old-link redirect, and idle frames with reduced motion.
-- Command palette (`Ctrl+K` or `Cmd+K`) on the app and the share page. It searches districts, questions, and answers, and runs actions: import, save file, publish, table view, theme. Enter selects through the explorer, so the URL fragment and camera follow. Ranking is a pure function with unit tests.
+- Command palette (`Ctrl+K` or `Cmd+K`) on the app. It searches districts, questions, and answers, and runs actions: import, open file, save file, share, table view, theme. Enter selects through the explorer, so the URL fragment and camera follow. Ranking is a pure function with unit tests.
 - Right-to-left support: all labels from user data use `dir="auto"`, counts stay left-to-right, and the font stack ends with Arabic system fonts. No font download. E2E test with the Arabic fixture.
 - Monitoring (`apps/web/src/lib/telemetry/`, `docs/ops/monitoring.md`). Errors go to Sentry and four product events go to PostHog. It is fully off unless `PUBLIC_SENTRY_DSN` or `PUBLIC_POSTHOG_KEY` is set at build time, and it honors Do Not Track. A scrubber removes the URL fragment, the query, share ids, error messages, and all other text. It has no new dependency: two small `fetch` senders replace the vendor SDKs.
-- Worker: Workers Logs is on with the automatic request log off, so no log line holds a share id. Tests cover the log fields and the setting.
-- Top words for text questions (`apps/web`): the detail sheet and the table view list the most common words with count and share. They show only on the owner's device. A shared city shows a note that top words are not shared.
+- Worker logs: moved to the `production` branch with the Cloudflare share engine.
+- Top words for text questions (`apps/web`): the detail sheet and the table view list the most common words with count and share. They show only on the owner's device.
 - M6 spec `docs/specs/ai-themes.md` and AI threat model `docs/security/threat-model-ai.md`. No code yet.
 - Owner notes, prototype session notes, and a business overview in `docs/`.
 - `AGENTS.md` that points all agents to `CLAUDE.md`.
@@ -37,8 +42,12 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ### Changed
 
-- The app moved from `/` to `/app`. Old links such as `/#district-2/question-5` redirect to `/app#district-2/question-5`. Shared pages still live at `/c/{id}`.
+- The app moved from `/` to `/app`. Old links such as `/#district-2/question-5` redirect to `/app#district-2/question-5`.
 - `docs/PLAN.md`: `Q3` is decided. The repository is public from the start.
+
+### Removed
+
+- Publish by link, the Worker, D1, the shared page at `/c/{id}`, the live end-to-end test, and the `e2e-live` CI job. They live on the `production` branch.
 
 ## [0.0.1] — 2026-12-11
 

@@ -1,6 +1,7 @@
 {
   "name": "form-city",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "packageManager": "pnpm@12.15.0",
   "engines": {

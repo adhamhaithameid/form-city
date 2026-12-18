@@ -539,10 +539,10 @@ Answer each item. Then this plan moves to Draft 2.
 | Q2 | How many focused hours per week can you give Form City? | 8 h |
 | Q3 | Repo visibility: private until v0.4, then public? | **Decided 2026-12-11:** public from the start |
 | Q4 | Do vehicles carry data, or are they decoration only? | Decoration |
-| Q5 | At night, do lit windows show share of answers? | Yes |
+| Q5 | At night, do lit windows show share of answers? | **Decided 2026-12-18:** yes |
 | Q6 | Is the game a separate product mode, or features inside the explorer? | Features inside the explorer |
 | Q7 | App name and domain: "Form City" or another name? | Form City |
-| Q8 | Arabic UI at launch, or English first? | English UI, Arabic data support from milestone 1 |
+| Q8 | Arabic UI at launch, or English first? | **Decided 2026-12-18:** English UI first. Arabic UI comes in a later release. Arabic data support stays. |
 | Q9 | AI provider for milestone 6? | One provider, BYO key first |
 | Q10 | Low-poly art style: flat colors (like v0.0.1) or textured? | Flat colors with soft shadows |
 

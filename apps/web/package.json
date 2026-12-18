@@ -1,6 +1,6 @@
 {
   "name": "@form-city/web",
-  "version": "0.0.1",
+  "version": "0.0.3",
   "private": true,
   "type": "module",
   "imports": {
@@ -15,7 +15,6 @@
     "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "test:e2e": "playwright test",
     "test": "vitest run",
-    "test:e2e:live": "playwright test -c playwright.live.config.ts",
     "test:e2e:visual:update": "../../scripts/visual-update.sh"
   },
   "devDependencies": {

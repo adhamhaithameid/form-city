@@ -1,3 +1,5 @@
+> Parked on 2026-12-18. The share engine lives on the `production` branch. See docs/history/cloudflare-sharing.md.
+
 # ADR-0006: Direct snapshot upload
 
 | Field | Value |
