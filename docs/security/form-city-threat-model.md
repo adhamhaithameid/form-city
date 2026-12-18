@@ -2,6 +2,8 @@
 
 Repo-grounded threat model for `adhamhaithameid/form-city`, branch `main` at commit 880f1f3, plus the parked share engine on branch `production`. Written 2026-12-18. Evidence anchors name repo paths and symbols. Every claim below was checked against the source on the day of writing.
 
+> **Status after PR #30.** The text below describes `main` at 880f1f3. Two rows are now fixed: TM-001 (a CSP and security headers ship from `build/_headers`) and TM-002 (every file mode checks size before reading; paste, cell length, and table size are capped). Line numbers in the evidence anchors refer to the old commit.
+
 ## Scope and assumptions
 
 In scope:

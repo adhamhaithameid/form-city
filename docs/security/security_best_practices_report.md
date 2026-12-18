@@ -2,6 +2,16 @@
 
 Full security scan of 2026-12-18, branch `main` at 880f1f3, with the parked share engine on branch `production`. Languages and frameworks: TypeScript, SvelteKit 5 (static), Three.js/Threlte, a Cloudflare Worker (parked), pnpm workspaces, GitHub Actions. Guidance applied: the JavaScript/TypeScript frontend and web-server security specs, the hardening checklist, and the repo's own rules in CLAUDE.md. Companion document: [form-city-threat-model.md](form-city-threat-model.md).
 
+> **Status after PR #30.** This report describes `main` at 880f1f3, before the fixes. Evidence lines and paths below are from that commit.
+>
+> | Finding | Status |
+> |---|---|
+> | SBP-1 CSP | Fixed. `apps/web/scripts/make-headers.mjs` writes `build/_headers` after every build. Not yet checked on the deployed host. |
+> | SBP-2 Off-registry dependency | Open. Needs an owner decision. |
+> | SBP-3 File-size cap | Fixed on every open path. Paste, cell length, XLSX rows, and table size are also capped. |
+> | SBP-4 Action tags | Fixed. Actions are pinned to commit SHAs. |
+> | SBP-5 Shared file carries raw table | Open by design. |
+
 ## Executive summary
 
 No critical or high findings. The codebase handles untrusted input better than most production apps: every external surface validates and rebuilds input field by field, telemetry is allowlist-scrubbed and off by default, no secrets exist in the tree or the 114-commit history, and `pnpm audit` reports no known vulnerabilities. The findings below are one missing defense-in-depth control (CSP), one inconsistent input cap, two supply-chain hygiene items, and one designed privacy behavior worth a second thought.
