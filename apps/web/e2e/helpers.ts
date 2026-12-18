@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /** Open a page and wait until it has hydrated, so the first click has a handler. */
 export async function open(page: Page, path = '/app') {
@@ -39,4 +39,20 @@ export async function skipWithoutWebGL(page: Page) {
     return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
   });
   test.skip(!ok, 'This browser has no WebGL here (headless Firefox on Linux CI). The text fallback is tested in landing.test.ts.');
+}
+
+/**
+ * Focus an optional trigger, press Ctrl+K / Cmd+K, and wait for the combobox.
+ * The open runs on a main thread that can still be busy with first-render work
+ * after the hydration flag lands, so the implicit 5 s wait of fill() flaked
+ * once under full-suite load (fc-k52). Twelve cycles at 10x CPU throttle
+ * showed no lost keydown and no close-event race, so the wait budget is the
+ * whole fix.
+ */
+export async function openPalette(page: Page, trigger?: Locator) {
+  if (trigger) await trigger.focus();
+  await page.keyboard.press('ControlOrMeta+k');
+  const input = page.getByRole('combobox');
+  await expect(input).toBeVisible({ timeout: 15000 });
+  return input;
 }
