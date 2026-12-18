@@ -1,4 +1,4 @@
-import { aggregate, buildDataset, parseTable } from '@form-city/core';
+import { MAX_CELL_CHARS, aggregate, buildDataset, parseTable } from '@form-city/core';
 import type { Aggregates, Dataset, QuestionKind, RawTable, SnapshotCityConfig, SourceKind } from '@form-city/core';
 import { generateCity, type CitySpec } from '@form-city/city';
 
@@ -33,8 +33,8 @@ export function loadText(text: string): LoadResult {
   try {
     return checkTable(parseTable(text));
   } catch (e) {
-    // parseTable messages are written for people: show an unclosed-quote error as it is.
-    const quote = e instanceof Error && /quote/i.test(e.message);
+    // parseTable messages are written for people: show an unclosed-quote or over-long cell as it is.
+    const quote = e instanceof Error && /quote|too long/i.test(e.message);
     return { ok: false, error: quote ? e.message : 'No header row found. The first row must hold the question titles.' };
   }
 }
@@ -44,6 +44,8 @@ export function gridToTable(grid: string[][]): LoadResult {
   const [header, ...rows] = grid.filter((r) => r.some((c) => c.trim() !== ''));
   if (!header) return { ok: false, error: 'This sheet is empty. Choose another sheet.' };
   const width = header.length;
+  if (grid.some((r) => r.some((c) => c.length > MAX_CELL_CHARS)))
+    return { ok: false, error: 'A cell is too long (over 10000 characters). Shorten it or split the file.' };
   return checkTable({
     header: header.map((h) => h.trim()),
     rows: rows.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''))

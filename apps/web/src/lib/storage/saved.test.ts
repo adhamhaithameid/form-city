@@ -1,4 +1,4 @@
-import { parseTable } from '@form-city/core';
+import { MAX_CELL_CHARS, parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
 import { analyze } from '../wizard/wizard';
 import { FILE_VERSION, fromFile, parseSaved, savedOf, toFile, toRecord } from './saved';
@@ -41,6 +41,7 @@ describe('untrusted input is rejected with a readable error', () => {
     ['header not strings', () => mutate((o) => (o.table = { header: [1, 2], rows: [] }))],
     ['row width differs from header', () => mutate((o) => (o.table = { header: ['a', 'b'], rows: [['1']] }))],
     ['row cell not a string', () => mutate((o) => (o.table = { header: ['a'], rows: [[5]] }))],
+    ['cell too long', () => mutate((o) => (o.table = { header: ['a'], rows: [['x'.repeat(MAX_CELL_CHARS + 1)]] }))],
     ['too many rows', () => mutate((o) => (o.table = { header: ['a'], rows: Array.from({ length: 100_001 }, () => ['x']) }))],
     ['empty name', () => mutate((o) => (o.name = ''))],
     ['unknown source', () => mutate((o) => (o.source = 'ftp'))],
