@@ -4,8 +4,9 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const BUILD = new URL('../build', import.meta.url).pathname;
+const BUILD = fileURLToPath(new URL('../build', import.meta.url));
 
 const htmlFiles = [];
 const walk = (dir) => {
@@ -18,15 +19,27 @@ const walk = (dir) => {
 walk(BUILD);
 
 const hashes = new Set();
+let inlineScripts = 0;
+let hashedScripts = 0;
 for (const file of htmlFiles) {
   const html = readFileSync(file, 'utf8');
   // An inline script: no src attribute, and not an inert data block.
-  for (const m of html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)) {
-    if (/type\s*=\s*["']application\/json["']/.test(m[1] ?? '')) continue;
+  for (const m of html.matchAll(/<script(?![^>]*\ssrc=)([^>]*)>([\s\S]*?)<\/script>/g)) {
+    if (/type\s*=\s*["']application\/json["']/i.test(m[1] ?? '')) continue;
     hashes.add(`'sha256-${createHash('sha256').update(m[2]).digest('base64')}'`);
+    hashedScripts++;
+  }
+  // Independent count: every non-external, non-JSON script tag must have been hashed.
+  // A mismatch means the hashing regex missed one, and that script would be blocked at runtime.
+  for (const m of html.matchAll(/<script(?![^>]*\ssrc=)([^>]*)>/gi)) {
+    if (/type\s*=\s*["']application\/json["']/i.test(m[1] ?? '')) continue;
+    inlineScripts++;
   }
 }
 if (hashes.size === 0) throw new Error('make-headers: no inline scripts found; the CSP would be wrong.');
+if (inlineScripts !== hashedScripts) {
+  throw new Error(`make-headers: ${inlineScripts - hashedScripts} inline script(s) were not hashed; the CSP would block them.`);
+}
 
 const scriptSrc = ['\'self\'', ...hashes].join(' ');
 const csp = [
@@ -40,6 +53,8 @@ const csp = [
   `connect-src 'self' https://*.posthog.com https://*.sentry.io https://*.ingest.sentry.io`,
   `worker-src 'self'`,
   `frame-ancestors 'none'`,
+  // form-action does not fall back to default-src, so it needs its own rule.
+  `form-action 'none'`,
   `base-uri 'none'`,
   `object-src 'none'`
 ].join('; ');
@@ -50,6 +65,7 @@ const out = [
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: strict-origin-when-cross-origin',
   '  X-Frame-Options: DENY',
+  '  Permissions-Policy: camera=(), microphone=(), geolocation=()',
   ''
 ].join('\n');
 writeFileSync(join(BUILD, '_headers'), out);

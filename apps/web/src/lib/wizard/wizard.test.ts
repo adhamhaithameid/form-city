@@ -1,6 +1,8 @@
 import { parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
+import { utils, write } from 'xlsx';
 import { MAX_BYTES, analyze, gridToTable, importReason, loadText } from './wizard';
+import { loadXlsx } from './xlsx';
 
 const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3';
 
@@ -82,5 +84,25 @@ describe('importReason', () => {
     expect(importReason('Paste your cells first.')).toBe('empty_input');
     expect(importReason('Choose a CSV or Excel file first.')).toBe('empty_input');
     expect(importReason('Something with أحمد in it')).toBe('other');
+  });
+});
+
+describe('loadXlsx range guard', () => {
+  test('a workbook claiming an oversized range is refused before the sheet is read', () => {
+    const book = utils.book_new();
+    const ws = utils.aoa_to_sheet([['a', 'b'], ['1', '2']]);
+    ws['!ref'] = 'A1:A500001';
+    utils.book_append_sheet(book, ws, 'Huge');
+    const buffer = write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+    const r = loadXlsx(buffer);
+    expect(!r.ok && r.error).toContain('too large');
+  });
+
+  test('a normal workbook still loads', () => {
+    const book = utils.book_new();
+    utils.book_append_sheet(book, utils.aoa_to_sheet([['Name', 'Rating'], ['Ada', '5']]), 'Data');
+    const buffer = write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+    const r = loadXlsx(buffer);
+    expect(r.ok && r.table.rows.length).toBe(1);
   });
 });

@@ -56,6 +56,30 @@ test('bad input shows a readable error and keeps the dialog open', async ({ page
   await expect(wizard.getByTestId('wizard-error')).toContainText('only one column');
 });
 
+test('a paste over the size limit is rejected before the worker reads it', async ({ page }) => {
+  await open(page, '/app');
+  await page.getByTestId('import').click();
+  const wizard = page.getByTestId('wizard');
+  await wizard.getByLabel('Paste cells').check();
+  // MAX_BYTES is 10 MiB (10485760); one more character must trip the paste limit, not the cell limit.
+  await wizard.getByTestId('paste').fill('x'.repeat(10_485_761));
+  await wizard.getByTestId('next').click();
+  await expect(wizard.getByTestId('wizard-error')).toContainText('too large');
+  await expect(wizard).toBeVisible();
+});
+
+test('a CSV over the size limit is refused without reading it', async ({ page }) => {
+  await open(page, '/app');
+  await page.getByTestId('import').click();
+  const wizard = page.getByTestId('wizard');
+  await wizard.getByTestId('file').setInputFiles({
+    name: 'big.csv', mimeType: 'text/csv', buffer: Buffer.alloc(10_485_761, 0x61),
+  });
+  await wizard.getByTestId('next').click();
+  await expect(wizard.getByTestId('wizard-error')).toContainText('larger than 10 MB');
+  await expect(wizard).toBeVisible();
+});
+
 test('cancel, Escape, and the sample button', async ({ page }) => {
   await open(page, '/app');
   await page.getByTestId('import').click();

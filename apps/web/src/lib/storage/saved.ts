@@ -43,7 +43,7 @@ export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | 
   if (!t || !isStrings(t.header) || t.header.length === 0 || t.header.length > MAX_COLUMNS) return bad('The file has no valid header row.');
   const width = t.header.length;
   if (!Array.isArray(t.rows) || t.rows.length > MAX_ROWS || !t.rows.every((r) => isStrings(r) && r.length === width)) return bad('The responses in the file are not valid.');
-  if (t.rows.some((r) => (r as string[]).some((c) => c.length > MAX_CELL_CHARS))) return bad('A cell in the file is too long.');
+  if (t.header.some((c) => c.length > MAX_CELL_CHARS) || t.rows.some((r) => (r as string[]).some((c) => c.length > MAX_CELL_CHARS))) return bad('A cell in the file is too long.');
   if (typeof v.name !== 'string' || v.name === '' || v.name.length > 200) return bad('The file has no valid name.');
   if (!SOURCES.includes(v.source as SourceKind)) return bad('The file has an unknown source.');
   const sectionSize = v.sectionSize;

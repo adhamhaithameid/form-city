@@ -67,11 +67,16 @@
     sheets = [];
     xlsxBytes = null;
     if (mode === 'file' && file && /\.xlsx$/i.test(file.name)) return nextXlsx(file);
-    if (file && file.size > MAX_BYTES) {
+    // Paste never reads the file: a stale picked file must not block this mode.
+    if (mode !== 'paste' && file && file.size > MAX_BYTES) {
       error = 'This file is larger than 10 MB. Export fewer columns or rows.';
       return;
     }
     const text = mode === 'paste' ? pasted : ((await file?.text()) ?? '');
+    if (text.length > MAX_BYTES) {
+      error = 'This data is too large (over 10 million characters). Split it into smaller files.';
+      return;
+    }
     if (!text.trim()) {
       error = mode === 'paste' ? 'Paste your cells first.' : mode === 'saved' ? 'Choose a Form City file first.' : 'Choose a CSV or Excel file first.';
       return;
