@@ -3,7 +3,11 @@ import { expect, test, type Page } from '@playwright/test';
 /** Open a page and wait until it has hydrated, so the first click has a handler. */
 export async function open(page: Page, path = '/app') {
   await page.goto(path);
-  await expect(page.locator('main[data-hydrated="true"]')).toBeAttached();
+  // Hydration is a one-time cold start: the browser fetches and parses the whole
+  // bundle (Three.js included) while the first batch of workers fights for CPU on
+  // a small runner, so it can pass 5 s under full-suite load (fc-tbe). The
+  // preview server serves static files, so no dev-server warm-up applies.
+  await expect(page.locator('main[data-hydrated="true"]')).toBeAttached({ timeout: 30000 });
 }
 
 /** Wait until the city has stopped drawing frames: the opening and any camera flight are over. */

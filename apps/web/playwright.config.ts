@@ -8,9 +8,10 @@ export default defineConfig({
   testDir: 'e2e',
   // Keep the baseline names as they were before there were projects (only Chromium has baselines).
   snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}-{platform}{ext}',
-  webServer: { command: 'pnpm build && pnpm preview --port 4173', port: 4173, reuseExistingServer: false },
+  // E2E_PORT moves the server when another app already holds 4173.
+  webServer: { command: `pnpm build && pnpm preview --port ${process.env.E2E_PORT ?? 4173}`, port: Number(process.env.E2E_PORT ?? 4173), reuseExistingServer: false },
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: `http://localhost:${process.env.E2E_PORT ?? 4173}`,
     trace: 'retain-on-failure'
   },
   projects: [
