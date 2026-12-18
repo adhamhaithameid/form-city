@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './helpers';
+import { open, skipWithoutWebGL } from './helpers';
 
 const frames = async (page: Page) => Number(await page.getByTestId('city-summary').getAttribute('data-frames'));
 
@@ -45,6 +45,8 @@ test('after a camera flight the page goes idle again', async ({ page }) => {
 
 // Going idle must not freeze stale pixels: a selection still changes what is drawn.
 test('a selection still repaints the towers, then the page goes idle', async ({ page }) => {
+  await page.goto('/');
+  await skipWithoutWebGL(page);
   await open(page);
   const settle = async () => {
     let last = -1;

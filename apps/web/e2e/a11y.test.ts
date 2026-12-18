@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { open, waitForIdleCity } from './helpers';
+import { open, waitForIdleCity, skipWithoutWebGL } from './helpers';
 
 /** Run axe with the WCAG 2.x A and AA rules. Only serious and critical findings fail the test. */
 async function seriousViolations(page: Page) {
@@ -25,6 +25,8 @@ test('a11y: the landing page has no serious or critical axe violations', async (
 });
 
 test('a11y: the explorer, its table view and the import wizard have no serious or critical axe violations', async ({ page }) => {
+  await page.goto('/');
+  await skipWithoutWebGL(page);
   await open(page, '/app');
   await waitForIdleCity(page);
   expect(await seriousViolations(page), 'explorer').toEqual([]);
