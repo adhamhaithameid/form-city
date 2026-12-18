@@ -4,3 +4,5 @@ packages:
   - fixtures
 allowBuilds:
   esbuild: true
+# .nvmrc and engines.node both say 24. Make pnpm refuse other versions.
+engineStrict: true

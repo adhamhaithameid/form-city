@@ -20,3 +20,8 @@ graphify-out/
 floorplan/
 CLAUDE.local.md
 .claude/settings.local.json
+
+# Local audit artifacts and agent session output
+docs/session-logs/
+.claude/worktrees/
+ownership-map-out/
