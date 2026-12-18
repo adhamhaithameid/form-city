@@ -5,6 +5,7 @@
   let { items, onrun, onclose }: { items: PaletteItem[]; onrun: (item: PaletteItem) => void; onclose: () => void } = $props();
 
   let dialog: HTMLDialogElement;
+  let done = false; // run() already told the parent. The late close event must not close a palette that Ctrl+K opened since.
   let query = $state('');
   let active = $state(0);
   const results = $derived(rank(items, query));
@@ -27,6 +28,7 @@
   }
 
   function run(item: PaletteItem) {
+    done = true;
     onrun(item);
     onclose(); // at once: the close event comes later, and a fast Ctrl+K would be ignored in between
     dialog.close(); // focus goes back to the element that had it before the palette
@@ -37,7 +39,7 @@
   }
 </script>
 
-<dialog bind:this={dialog} {onclose} aria-label="Command palette" class="fc-dialog fc-instant mx-auto mt-[10dvh] w-[min(36rem,calc(100vw-2rem))]" data-testid="palette">
+<dialog bind:this={dialog} onclose={() => !done && onclose()} aria-label="Command palette" class="fc-dialog fc-instant mx-auto mt-[10dvh] w-[min(36rem,calc(100vw-2rem))]" data-testid="palette">
   <input
     type="text"
     role="combobox"

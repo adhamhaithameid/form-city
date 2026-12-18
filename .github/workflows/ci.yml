@@ -31,8 +31,13 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    name: e2e (${{ matrix.browser }})
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -41,12 +46,12 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @form-city/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @form-city/web test:e2e
+      - run: pnpm --filter @form-city/web exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm --filter @form-city/web test:e2e --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.browser }}
           path: apps/web/test-results/
 
   e2e-live:
