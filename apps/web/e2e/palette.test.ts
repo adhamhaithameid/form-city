@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { open, openPalette } from './helpers';
+import { open, openPalette, REACT_BUDGET_MS } from './helpers';
 
 const fixture = (name: string) => fileURLToPath(new URL(`../../../fixtures/${name}`, import.meta.url));
 
@@ -14,7 +14,7 @@ test('open the palette with the keyboard, search, press Enter: the selection and
   await expect(first).toHaveAttribute('aria-selected', 'true');
   await expect(input).toHaveAttribute('aria-activedescendant', (await first.getAttribute('id')) ?? '');
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('palette')).toBeHidden({ timeout: 15000 });
+  await expect(page.getByTestId('palette')).toBeHidden({ timeout: REACT_BUDGET_MS });
   await expect(page.getByTestId('breadcrumbs').locator('li')).toHaveCount(3);
   await expect(page.getByTestId('sheet')).toContainText('How often do you visit the cafe?');
   await expect(page).toHaveURL(/#district-\d+\/question-\d+$/);
@@ -30,7 +30,7 @@ test('arrow keys move the choice, Esc closes and focus returns', async ({ page }
   await page.keyboard.press('ArrowUp');
   await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('palette')).toBeHidden({ timeout: 15000 });
+  await expect(page.getByTestId('palette')).toBeHidden({ timeout: REACT_BUDGET_MS });
   await expect(trigger).toBeFocused();
   await expect(page.getByTestId('breadcrumbs').locator('li')).toHaveCount(1); // Esc did not also go up a level
 });

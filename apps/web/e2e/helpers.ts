@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+/**
+ * Waiting budget for app reactions under load: opens and closes that run on a
+ * main thread which may still be busy with first-render work (fc-k52, fc-tbe).
+ */
+export const REACT_BUDGET_MS = 15000;
+
 /** Open a page and wait until it has hydrated, so the first click has a handler. */
 export async function open(page: Page, path = '/app') {
   await page.goto(path);
@@ -53,6 +59,6 @@ export async function openPalette(page: Page, trigger?: Locator) {
   if (trigger) await trigger.focus();
   await page.keyboard.press('ControlOrMeta+k');
   const input = page.getByRole('combobox');
-  await expect(input).toBeVisible({ timeout: 15000 });
+  await expect(input).toBeVisible({ timeout: REACT_BUDGET_MS });
   return input;
 }
