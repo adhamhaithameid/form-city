@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { open, skipWithoutWebGL } from './helpers';
 
-test('the home page says it is under construction, with one h1 and no links', async ({ page }) => {
+test('the home page says it is opening soon, with one h1 and no links', async ({ page }) => {
   await open(page, '/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  await expect(page.getByTestId('status')).toContainText(/under construction/i);
+  await expect(page.getByTestId('status')).toContainText(/opening soon/i);
   await expect(page.getByRole('link')).toHaveCount(0);
   await expect(page.getByTestId('build-log')).toHaveCount(0);
 });
@@ -22,36 +22,30 @@ test('the home page has SEO tags', async ({ page }) => {
 test.describe('the night city', () => {
   test.use({ reducedMotion: 'reduce', viewport: { width: 1280, height: 720 } });
 
-  test('draws once, and windows near the pointer light up', async ({ page }) => {
+  test('the window under the pointer lights up, and the moon turns the city to day', async ({ page }) => {
     await page.goto('/');
     await skipWithoutWebGL(page);
     await open(page, '/');
     const scene = page.getByTestId('scene');
     await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
-    const clip = { x: 520, y: 380, width: 240, height: 200 };
-    const light = async () => {
-      const png = await page.screenshot({ clip });
-      return page.evaluate(async (b64) => {
-        const img = new Image();
-        img.src = 'data:image/png;base64,' + b64;
-        await img.decode();
-        const c = document.createElement('canvas');
-        c.width = img.width;
-        c.height = img.height;
-        const g = c.getContext('2d')!;
-        g.drawImage(img, 0, 0);
-        const d = g.getImageData(0, 0, c.width, c.height).data;
-        let lit = 0;
-        for (let i = 0; i < d.length; i += 4) if (d[i] > 150 && d[i + 1] > 110) lit++; // warm and bright: a window
-        return lit;
-      }, png.toString('base64'));
-    };
-    await page.mouse.move(5, 5);
-    await page.waitForTimeout(500);
-    const before = await light();
-    expect(before).toBeGreaterThan(0); // a few windows are on at rest
-    await page.mouse.move(640, 480, { steps: 4 });
-    await expect.poll(light, { timeout: 15000 }).toBeGreaterThan(before * 1.3);
+    // Sweep the pointer across the city until it rests on a wall.
+    await expect
+      .poll(async () => {
+        for (const [x, y] of [[700, 450], [900, 420], [500, 480], [800, 520], [1000, 380], [600, 400]]) {
+          await page.mouse.move(x, y, { steps: 2 });
+          await page.waitForTimeout(150);
+          if ((await scene.getAttribute('data-hover')) === 'true') return true;
+        }
+        return false;
+      }, { timeout: 20000 })
+      .toBe(true);
+
+    await expect(scene).toHaveAttribute('data-mode', 'night');
+    const moon = (await scene.getAttribute('data-moon'))!.split(',').map(Number);
+    await page.mouse.click(moon[0], moon[1]);
+    await expect(scene).toHaveAttribute('data-mode', 'day');
+    await page.keyboard.press('m');
+    await expect(scene).toHaveAttribute('data-mode', 'night');
   });
 
   test('with reduced motion the headline is still and the scene draws no further frames', async ({ page }) => {
@@ -64,7 +58,7 @@ test.describe('the night city', () => {
     const a = await frames();
     await page.waitForTimeout(800);
     expect(await frames()).toBe(a);
-    const moving = await page.locator('h1, .sub, .dot').evaluateAll((els) => els.filter((e) => getComputedStyle(e).animationName !== 'none').length);
+    const moving = await page.locator('h1, .sub').evaluateAll((els) => els.filter((e) => getComputedStyle(e).animationName !== 'none').length);
     expect(moving).toBe(0);
   });
 });

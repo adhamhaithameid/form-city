@@ -5,7 +5,13 @@ All important changes to this project are in this file. Versions follow `0.MILES
 ## [Unreleased]
 
 ### Changed
-- The home page is a 3D night city. The skyline rises when the page opens. A crane works on one tower. Windows light up near the pointer. The moon has craters and seas, and the sky has stars. The page has a headline and a status mark, and no other text or links.
+- The home page is a 3D city at night. The camera flies in while the towers rise. Streets have asphalt, lane marks, crossings, tiled sidewalks and street lamps. Cars drive with head and tail lights, and people walk on the sidewalks.
+- Buildings have three facade styles, shops and doors on the ground floor, parapets, set-back crowns, rooftop plant and antennas. Some windows have blinds or curtains.
+- A tower crane lifts glass panels from a stack and sets them on a tower. After four panels, the tower grows by one floor.
+- The window under the pointer lights up: one or two windows at a time.
+- Click the moon, or press M, and it becomes the sun: the city turns to day. Click the sun to return to night.
+- Visitors can travel the city: drag to turn, right-drag or arrow keys to move, scroll to zoom, W A S D to walk, Q and E to turn.
+- The home page shows the headline and one line with the Form City mark. The top bar and the status tag are removed.
 - With reduced motion, the home page draws one still frame and redraws only when the pointer moves.
 - The home page loads the 3D scene after the page is readable. A browser without WebGL shows the sky and the headline.
 - Inter is the font for the whole site. It is self-hosted and loads only the subsets a page uses. Arabic text uses the system Arabic fonts.
