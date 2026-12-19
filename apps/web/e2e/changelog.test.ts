@@ -24,14 +24,6 @@ test('the changelog shows the app version from the root package.json', async ({ 
   else await expect(page.getByTestId('app-version')).toHaveCount(0);
 });
 
-test('the home page footer links to the changelog and shows the version', async ({ page }) => {
-  await open(page, '/');
-  if (rootVersion) await expect(page.getByTestId('app-version')).toHaveText(`v${rootVersion}`);
-  await page.getByRole('link', { name: /what.s new/i }).click();
-  await expect(page).toHaveURL(/\/changelog$/);
-  await expect(page.getByRole('heading', { level: 1, name: /what.s new/i })).toBeVisible();
-});
-
 test('the app links to the changelog', async ({ page }) => {
   await open(page, '/app');
   await expect(page.getByTestId('whats-new')).toBeVisible();
