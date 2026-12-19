@@ -176,7 +176,7 @@ export function makeCrane(site: Site, buildings: InstancedMesh) {
 
   const setHeight = (h: number) => {
     height = h;
-    buildings.setMatrixAt(site.index, m.makeScale(site.w, h, site.d).setPosition(site.x, 0, site.z));
+    buildings.setMatrixAt(0, m.makeScale(site.w, h, site.d).setPosition(site.x, 0, site.z));
     buildings.instanceMatrix.needsUpdate = true;
     frame.position.y = h;
   };

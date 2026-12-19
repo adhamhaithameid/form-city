@@ -1,12 +1,13 @@
 /**
- * The home page scene: a living city at night, drawn with Three.js and no framework.
+ * The home page scene: a living city that never ends, drawn with Three.js and no framework.
  * It is decoration. It reads no user data and makes no network request.
  *
- * - The city rises as the camera flies in. Then the visitor can travel: drag to turn, right-drag or
- *   arrow keys to move, scroll to zoom, W A S D to walk, Q and E to turn.
- * - The window under the pointer lights up (one or two at a time).
- * - Click the moon (or press M) and it becomes the sun: the city turns to day. Click the sun for night.
- * - A crane builds a tower, cars drive, people walk, lamps glow.
+ * - The city is made around the camera, block by block, from block coordinates. It has no edge: travel
+ *   in any direction and new streets, buildings, parks, cars and people appear ahead.
+ * - The camera flies in while the towers rise. Then the visitor can travel: drag to turn, scroll to zoom,
+ *   W A S D to walk, Q and E to turn, or fly down to street level.
+ * - The window under the pointer lights up. Other windows open and close on their own.
+ * - Click the moon (or press M) and it becomes the sun: the city turns to day, with birds and heavy traffic.
  *
  * Colours are display colours: the renderer outputs them unchanged, so the art direction is what shows.
  */
@@ -16,6 +17,7 @@ import {
   HemisphereLight,
   LinearSRGBColorSpace,
   PerspectiveCamera,
+  Points,
   Raycaster,
   Scene,
   Vector2,
@@ -25,10 +27,11 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mulberry32 } from '@form-city/city';
-import { makeUniforms, rgb } from './common';
-import { makeBuildings, makePlant, planCity } from './city';
-import { makeGround, makeLamps, makeLights, makePeople, makeTraffic, type LightSpec } from './street';
+import { PITCH, makeUniforms, rgb, roadCentre } from './common';
+import { MAX_PARTS, makeBuildings, makeDecor, planWindow, sitePart, windowCell } from './city';
+import { makeGround, makeLamps, makeLights, makePeople, makeSignals, makeTraffic, type LightSpec } from './street';
 import { makeCrane } from './crane';
+import { makeBirds } from './birds';
 import { makeMoon, makeStars } from './sky';
 
 export type SceneOptions = {
@@ -44,14 +47,18 @@ export type SceneOptions = {
   onReady?: () => void;
 };
 
-export type SceneHandle = { dispose: () => void; toggleDay: () => void };
+export type SceneHandle = { dispose: () => void; toggleDay: () => void; goStreet: () => void };
 
-const NIGHT_FOG = new Vector3(0.1, 0.17, 0.31); // matches the sky at the horizon, so the ground's far edge disappears
+const NIGHT_FOG = new Vector3(0.1, 0.17, 0.31); // matches the sky at the horizon, so the far edge disappears
 const DAY_FOG = new Vector3(0.74, 0.82, 0.9);
 const INTRO = 6.5;
 const MOON_DIST = 800;
 const MOON_R = MOON_DIST * Math.tan((2.8 * Math.PI) / 180);
+const LAMP_R = 7; // blocks
+const MAX_CARS = 240;
+const MAX_PEOPLE = 560;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): SceneHandle {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -63,59 +70,93 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const scene = new Scene();
   const fog = new Fog(rgb(NIGHT_FOG.x, NIGHT_FOG.y, NIGHT_FOG.z), 90, 330);
   scene.fog = fog;
-  const camera = new PerspectiveCamera(40, 1, 0.3, 2400);
+  const camera = new PerspectiveCamera(40, 1, 0.3, 2800);
 
-  // Light for the plain materials: the crane, cars, people, lamps and roof plant.
+  // Light for the plain materials: the crane, cars, people, trees, lamps and roof plant.
   const hemi = new HemisphereLight(rgb(0.3, 0.38, 0.6), rgb(0.06, 0.05, 0.04), 1.6);
   const sun = new DirectionalLight(rgb(0.55, 0.66, 0.92), 1.1);
   scene.add(hemi, sun, sun.target);
 
-  // ── The city ──
-  const plan = planCity();
-  const buildings = makeBuildings(u, plan.parts);
-  const plant = makePlant(plan.plant);
-  plant.box.visible = plant.tank.visible = !motion;
-  scene.add(buildings, plant.box, plant.tank, makeGround(u));
-
+  // ── The world: everything that is rebuilt around the camera ──
+  const hero = { pos: new Vector3(-6, 42, 132), target: new Vector3(20, 22, -70) };
+  const intro = { pos: new Vector3(-70, 210, 190), target: new Vector3(30, 0, -110) };
+  const buildings = makeBuildings(u, MAX_PARTS);
+  const decor = makeDecor();
+  decor.meshes.forEach((m) => (m.visible = !motion));
   const lamps = makeLamps();
-  scene.add(...lamps.meshes);
-  const rand = mulberry32(0x5eed);
-  const traffic = makeTraffic(rand, motion ? 90 : 60);
-  scene.add(...traffic.meshes);
-  const people = makePeople(rand, 220);
-  scene.add(...people.meshes);
-  const crane = plan.site ? makeCrane(plan.site, buildings) : null;
-  if (crane) scene.add(crane.group);
+  const ground = makeGround(u);
+  scene.add(buildings.mesh, ...decor.meshes, ...lamps.meshes, ground);
 
-  // All small lights in one buffer: lamps, tower beacons, crane beacons and work lights, then cars.
+  const siteBuild = sitePart();
+  const siteMesh = makeBuildings(u, 1);
+  siteMesh.fill([siteBuild.part]);
+  scene.add(siteMesh.mesh);
+  const crane = makeCrane(siteBuild.site, siteMesh.mesh);
+  scene.add(crane.group);
+
+  const rand = mulberry32(0x5eed);
+  const traffic = makeTraffic(rand, MAX_CARS);
+  const people = makePeople(rand, MAX_PEOPLE);
+  const signals = makeSignals(u);
+  const birds = makeBirds(mulberry32(0xb12d5), u);
+  scene.add(...traffic.meshes, ...people.meshes, signals.points, birds.mesh);
+
+  // Moving lights: the crane's four, then four per car. They are made once.
   const red: [number, number, number] = [1, 0.22, 0.16];
-  const specs: LightSpec[] = [
-    ...lamps.lights,
-    ...plan.beacons.map((b, i) => ({ ...b, color: red, size: 0.9, blink: true, phase: i * 1.7, nightOnly: false })),
+  const dynamic: LightSpec[] = [
     { x: 0, y: 0, z: 0, color: red, size: 0.9, blink: true, phase: 0.4, nightOnly: false },
     { x: 0, y: 0, z: 0, color: red, size: 0.8, blink: true, phase: 2.1, nightOnly: false },
     { x: 0, y: 0, z: 0, color: [1, 0.86, 0.6], size: 1.3 },
-    { x: 0, y: 0, z: 0, color: [1, 0.86, 0.6], size: 1.3 }
+    { x: 0, y: 0, z: 0, color: [1, 0.86, 0.6], size: 1.3 },
+    ...traffic.lights
   ];
-  const craneFirst = specs.length - 4;
-  const carFirst = specs.length;
-  specs.push(...traffic.lights);
-  const lights = makeLights(u, specs);
-  scene.add(lights.points);
+  const carFirst = 4;
+  const movingLights = makeLights(u, dynamic);
+  scene.add(movingLights.points);
+
+  // Fixed lights (lamps, tower beacons) belong to the window and are made again when it moves.
+  let fixedLights: Points | null = null;
 
   const stars = makeStars(mulberry32(0x57a25), Math.min(5200, Math.round((innerWidth * innerHeight) / 300) + 2200), u);
   const { moon, sunDir } = makeMoon(MOON_R, u);
   scene.add(stars, moon);
 
-  // ── Camera: hero view, fly-in, and travel ──
-  const hero = { pos: new Vector3(-6, 42, 132), target: new Vector3(20, 22, -70) };
-  const intro = { pos: new Vector3(-70, 210, 190), target: new Vector3(30, 0, -110) };
+  // ── Streaming: the window of blocks follows the camera ──
+  let cell = { ci: 99999, cj: 99999 };
+  let rising = !!motion;
+  let introDone = !motion;
+  const focus = new Vector3();
+  const updateFocus = (t = 0.45) => {
+    // Where the visitor is looking, not only where the camera stands.
+    focus.copy(camera.position).lerp(controls.target, t);
+  };
+  const rebuild = (ci: number, cj: number) => {
+    cell = { ci, cj };
+    const w = planWindow(ci, cj, rising, { x: 10, z: -60 }, { x: hero.pos.x, z: hero.pos.z });
+    buildings.fill(w.parts);
+    decor.fill(w);
+    const specs: LightSpec[] = [
+      ...lamps.fill(ci, cj, LAMP_R),
+      ...w.beacons.map((b, i) => ({ ...b, color: red, size: 0.9, blink: true, phase: i * 1.7, nightOnly: false }))
+    ];
+    if (fixedLights) {
+      scene.remove(fixedLights);
+      fixedLights.geometry.dispose();
+      (fixedLights.material as { dispose(): void }).dispose();
+    }
+    fixedLights = makeLights(u, specs).points;
+    scene.add(fixedLights);
+    canvas.dataset.cell = `${ci},${cj}`;
+    canvas.dataset.parts = String(buildings.mesh.count);
+  };
+
+  // ── Camera: hero view, fly-in, travel ──
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = !!motion;
   controls.dampingFactor = 0.07;
-  controls.minDistance = 6;
+  controls.minDistance = 4;
   controls.maxDistance = 340;
-  controls.maxPolarAngle = 1.48;
+  controls.maxPolarAngle = 1.5;
   controls.rotateSpeed = 0.5;
   controls.zoomSpeed = 0.8;
   controls.screenSpacePanning = false;
@@ -170,19 +211,21 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   let pointerDirty = false;
   let dragging = false;
   let down = { x: 0, y: 0, t: 0 };
-  let introDone = !motion;
   let travelled = false;
   const keys = new Set<string>();
   const hits = u.uHits.value;
   const hitTarget = [0, 0, 0];
+  let tween: { t: number; dur: number; fp: Vector3; ft: Vector3; tp: Vector3; tt: Vector3 } | null = null;
 
+  const showDecor = () => decor.meshes.forEach((m) => (m.visible = true));
   const skipIntro = () => {
     if (introDone) return;
     introDone = true;
+    rising = false;
     controls.enabled = true;
     u.uTime.value = Math.max(u.uTime.value, 60); // the city stands at once
     u.uStars.value = 1;
-    plant.box.visible = plant.tank.visible = true;
+    showDecor();
   };
   const travel = () => {
     if (!travelled) {
@@ -200,6 +243,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     pointerDirty = true;
     if (dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
       skipIntro(); // a drag takes the camera; a plain click lets the fly-in finish
+      tween = null;
       travel();
     }
     wake();
@@ -225,6 +269,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   };
   const onWheel = () => {
     skipIntro();
+    tween = null;
     travel();
   };
   const onKey = (e: KeyboardEvent) => {
@@ -240,6 +285,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     }
     if (['w', 'a', 's', 'd', 'q', 'e', '+', '=', '-', '_', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
       skipIntro();
+      tween = null;
       travel();
       keys.add(k);
       wake();
@@ -253,6 +299,25 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   addEventListener('keydown', onKey);
   addEventListener('keyup', onKey);
   controls.addEventListener('change', wake);
+
+  /** Fly down to a sidewalk and look along the avenue: people, cars and shop fronts at eye height. */
+  function goStreet() {
+    skipIntro();
+    travel();
+    const a = Math.round(controls.target.x / PITCH - 0.5);
+    const x = roadCentre(a) + 4.2;
+    const z = controls.target.z + 38;
+    tween = {
+      t: 0,
+      dur: motion ? 3.8 : 0.01,
+      fp: camera.position.clone(),
+      ft: controls.target.clone(),
+      tp: new Vector3(x, 1.7, z),
+      tt: new Vector3(x - 0.5, 2.6, z - 70)
+    };
+    controls.enabled = false;
+    wake();
+  }
 
   // ── Day and night ──
   let dayTarget = 0;
@@ -268,8 +333,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     u.uDay.value = d;
     const f = u.uFogColor.value.copy(NIGHT_FOG).lerp(DAY_FOG, d);
     fog.color.setRGB(f.x, f.y, f.z, LinearSRGBColorSpace);
-    u.uFogNear.value = fog.near = 90 + 150 * d;
-    u.uFogFar.value = fog.far = 330 + 620 * d;
+    u.uFogNear.value = fog.near = 90 + 120 * d;
+    u.uFogFar.value = fog.far = 330 + 330 * d;
     hemi.color.setRGB(0.3 + 0.5 * d, 0.38 + 0.5 * d, 0.6 + 0.4 * d, LinearSRGBColorSpace);
     hemi.groundColor.setRGB(0.06 + 0.3 * d, 0.05 + 0.26 * d, 0.04 + 0.2 * d, LinearSRGBColorSpace);
     hemi.intensity = 1.6 + 0.8 * d;
@@ -287,14 +352,14 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   let slow = 0;
   let ready = false;
   let alive = true;
+  let sim = 0; // seconds of simulated time, for signals and walkers
   const tmp = new Vector3();
   const fwd = new Vector3();
+  const pickables = [buildings.mesh, siteMesh.mesh];
 
   if (!motion) {
     u.uTime.value = 99;
-    traffic.update(0, lights.position, carFirst);
-    people.update(0, 0);
-    crane?.update(31); // mid-lift: the panel in the air
+    crane.update(31); // mid-lift: a panel in the air
   }
 
   const frame = (now: number) => {
@@ -320,15 +385,28 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
         controls.target.lerpVectors(intro.target, hero.target, k);
         camera.position.y += Math.sin(k * Math.PI) * 18; // a gentle arc, not a straight line
         u.uStars.value = Math.min(1, run / 3);
-        if (run > 3.2) plant.box.visible = plant.tank.visible = true;
+        if (run > 3.2) showDecor();
         if (run >= INTRO) {
           introDone = true;
+          rising = false;
           controls.enabled = true;
         }
       } else u.uTime.value += dt;
-      traffic.update(dt, lights.position, carFirst);
-      people.update(dt, u.uTime.value);
-      crane?.update(dt);
+      sim += dt;
+      busy = true;
+    }
+
+    // Guided flight to street level.
+    if (tween) {
+      tween.t += dt;
+      const k = easeInOut(Math.min(1, tween.t / tween.dur));
+      camera.position.lerpVectors(tween.fp, tween.tp, k);
+      controls.target.lerpVectors(tween.ft, tween.tt, k);
+      camera.position.y += Math.sin(k * Math.PI) * 14;
+      if (tween.t >= tween.dur) {
+        tween = null;
+        controls.enabled = true;
+      }
       busy = true;
     }
 
@@ -359,12 +437,17 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       busy = true;
     }
     controls.update(dt);
-    // Stay over the city and above the ground.
-    const t = controls.target;
-    t.set(Math.max(-230, Math.min(230, t.x)), Math.max(0, Math.min(60, t.y)), Math.max(-420, Math.min(110, t.z)));
+    // The city has no edge. Only keep the camera above the ground.
+    controls.target.y = Math.max(0, Math.min(80, controls.target.y));
     if (camera.position.y < 1.2) camera.position.y = 1.2;
-    camera.lookAt(t);
+    camera.lookAt(controls.target);
     camera.updateMatrixWorld();
+
+    // Stream: when the visitor has travelled far enough, make the blocks around the new place.
+    updateFocus();
+    const want = introDone || !motion ? windowCell(focus.x, focus.z) : windowCell(hero.pos.x, hero.pos.z);
+    if (want.ci !== cell.ci || want.cj !== cell.cj) rebuild(want.ci, want.cj);
+    ground.position.set(camera.position.x, 0, camera.position.z);
 
     // Day and night ease into each other.
     const d = u.uDay.value;
@@ -372,12 +455,25 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       applyDay(motion ? d + (dayTarget - d) * Math.min(1, dt * 2.6) : dayTarget);
       busy = true;
     }
+    const day = u.uDay.value;
+
+    // Life: cars, people, signals, birds. More traffic by day.
+    if (motion) {
+      traffic.update(dt, focus.x, focus.z, sim, Math.round(mix(70, MAX_CARS, day)), movingLights.position, carFirst, introDone);
+      people.update(dt, focus.x, focus.z, sim, Math.round(mix(300, MAX_PEOPLE, day)));
+      signals.update(focus.x, focus.z, sim);
+      birds.update(dt, u.uTime.value, controls.target.x, controls.target.z, day);
+    } else if (frames === 0) {
+      traffic.update(0, focus.x, focus.z, sim, 70, movingLights.position, carFirst, false);
+      people.update(0, focus.x, focus.z, 0, 300);
+      signals.update(focus.x, focus.z, 0);
+    }
 
     // The window under the pointer.
     if (pointerDirty && pointerSeen && !dragging && introDone) {
       pointerDirty = false;
       ray.setFromCamera(ndc, camera);
-      const hit = ray.intersectObject(buildings, false)[0];
+      const hit = ray.intersectObjects(pickables, false)[0];
       const overMoon = ray.intersectObject(moon, false).length > 0;
       canvas.style.cursor = overMoon ? 'pointer' : '';
       if (hit && hit.face && Math.abs(hit.face.normal.y) < 0.5) {
@@ -418,13 +514,14 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     canvas.dataset.moon = shown ? `${Math.round(mx)},${Math.round(my)}` : '';
 
     // Crane lights follow the jib; the work lights follow the open floor.
-    if (crane) {
-      const p = lights.position;
-      p.setXYZ(craneFirst, crane.beacons[0].x, crane.beacons[0].y, crane.beacons[0].z);
-      p.setXYZ(craneFirst + 1, crane.beacons[1].x, crane.beacons[1].y, crane.beacons[1].z);
+    if (motion || frames === 0) {
+      crane.update(motion ? dt : 0);
+      const p = movingLights.position;
+      p.setXYZ(0, crane.beacons[0].x, crane.beacons[0].y, crane.beacons[0].z);
+      p.setXYZ(1, crane.beacons[1].x, crane.beacons[1].y, crane.beacons[1].z);
       const w = crane.workLights();
-      p.setXYZ(craneFirst + 2, w[0].x, w[0].y, w[0].z);
-      p.setXYZ(craneFirst + 3, w[1].x, w[1].y, w[1].z);
+      p.setXYZ(2, w[0].x, w[0].y, w[0].z);
+      p.setXYZ(3, w[1].x, w[1].y, w[1].z);
       p.needsUpdate = true;
     }
 
@@ -458,6 +555,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
 
   return {
     toggleDay,
+    goStreet,
     dispose() {
       alive = false;
       cancelAnimationFrame(raf);
@@ -485,4 +583,3 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     }
   };
 }
-

@@ -6,6 +6,10 @@ test('the home page says it is opening soon, with one h1 and no links', async ({
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByTestId('status')).toContainText(/opening soon/i);
   await expect(page.getByRole('link')).toHaveCount(0);
+  await expect(page.getByRole('button')).toHaveCount(0); // no buttons while the page loads
+  // The line above the headline comes first.
+  const order = await page.locator('main').evaluate((m) => [...m.children].map((e) => e.tagName));
+  expect(order).toEqual(['P', 'H1']);
   await expect(page.getByTestId('build-log')).toHaveCount(0);
 });
 
@@ -46,6 +50,22 @@ test.describe('the night city', () => {
     await expect(scene).toHaveAttribute('data-mode', 'day');
     await page.keyboard.press('m');
     await expect(scene).toHaveAttribute('data-mode', 'night');
+  });
+
+  test('one button, "Move around", appears eight seconds after the city has loaded', async ({ page }) => {
+    await page.goto('/');
+    await skipWithoutWebGL(page);
+    await open(page, '/');
+    const scene = page.getByTestId('scene');
+    await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+    await expect(page.getByRole('button')).toHaveCount(0);
+    await page.waitForTimeout(6000);
+    await expect(page.getByRole('button')).toHaveCount(0);
+    const button = page.getByRole('button', { name: 'Move around' });
+    await expect(button).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button')).toHaveCount(1);
+    await button.click();
+    await expect(page.getByRole('button')).toHaveCount(0); // the visitor is moving, so the button goes
   });
 
   test('with reduced motion the headline is still and the scene draws no further frames', async ({ page }) => {

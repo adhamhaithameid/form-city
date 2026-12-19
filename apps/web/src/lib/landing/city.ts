@@ -6,6 +6,7 @@
 import {
   BoxGeometry,
   CylinderGeometry,
+  IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
@@ -13,7 +14,7 @@ import {
   ShaderMaterial
 } from 'three';
 import { mulberry32 } from '@form-city/city';
-import { BLOCKS, FLOOR, GLSL_COMMON, GROUND_FLOOR, PITCH, rgb, type Uniforms } from './common';
+import { FLOOR, GLSL_COMMON, GROUND_FLOOR, PITCH, SITE_BLOCK, STEP, WINDOW, density, h2, isPark, rgb, type Uniforms } from './common';
 
 const VERT = /* glsl */ `
   attribute float aSeed;
@@ -169,7 +170,11 @@ const FRAG = /* glsl */ `
     if (vKind > 1.5) col += vec3(0.08, 0.07, 0.06) * step(abs(f.y - e.y + 0.04), 0.035) * step(e.x - 0.06, f.x) * step(f.x, 1.0 - e.x + 0.06) * (1.0 - far);
 
     // Which windows are on. At night about one in nine. Near the pointer, the one or two closest.
-    float rest = step(0.89 + day * 0.1, r) * (0.82 + 0.18 * sin(uTime * (0.3 + r2) * uMotion + r3 * 40.0));
+    // Each window opens and closes on its own clock: a new state every 6 to 40 seconds, with a short fade.
+    float cyc = uTime * uMotion / (6.0 + 34.0 * r2) + r3 * 53.0;
+    float fr = smoothstep(0.93, 1.0, fract(cyc));
+    float pOn = 0.16 * (1.0 - day * 0.85);
+    float rest = mix(step(hash(vec2(r * 91.7, floor(cyc))), pOn), step(hash(vec2(r * 91.7, floor(cyc) + 1.0)), pOn), fr);
     vec2 off = (0.5 - f) * cs;
     vec3 centre = vWorld + (vFace > 0.5 ? vec3(0.0, off.y, off.x) : vec3(off.x, off.y, 0.0));
     float hover = 0.0;
@@ -197,11 +202,10 @@ export type Part = {
   x: number; z: number; w: number; d: number; h: number; y: number;
   delay: number; dur: number; kind: number; base: boolean; seed: number; tint: [number, number, number];
 };
+type Plant = { x: number; z: number; y: number; s: number; tank: boolean };
+type Tree = { x: number; z: number; s: number; tone: number };
 
-export type Site = { index: number; x: number; z: number; w: number; d: number; h: number; block: { x: number; z: number } };
-
-/** The site block, where the crane works: one tower that grows a floor at a time. */
-const SITE_BLOCK = { i: 1, j: 1 };
+export type Site = { x: number; z: number; w: number; d: number; h: number; block: { x: number; z: number } };
 
 const TINTS: [number, number, number][] = [
   [0.55, 0.58, 0.64], // concrete
@@ -211,123 +215,190 @@ const TINTS: [number, number, number][] = [
   [0.7, 0.68, 0.62], // limestone
   [0.36, 0.4, 0.46] // dark steel
 ];
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
-export function planCity() {
-  const rand = mulberry32(0xf0c17);
-  const between = (a: number, b: number) => a + (b - a) * rand();
-  const parts: Part[] = [];
-  const plant: { x: number; z: number; y: number; s: number; tank: boolean; delay: number }[] = [];
-  const beacons: { x: number; y: number; z: number }[] = [];
-  let site: Site | null = null;
-  const downtown = { x: 40, z: -170 };
+/** The tower under construction. It is its own mesh, so the crane can grow it. */
+export function sitePart(): { part: Part; site: Site } {
+  const bx = SITE_BLOCK.i * PITCH;
+  const bz = SITE_BLOCK.j * PITCH;
+  const x = bx - 3, z = bz + 2, w = 11, d = 11, h = GROUND_FLOOR + 10 * FLOOR;
+  return {
+    part: { x, z, w, d, h, y: 0, delay: 0.6, dur: 1.5, kind: 0, base: true, seed: 7, tint: TINTS[3] },
+    site: { x, z, w, d, h, block: { x: bx, z: bz } }
+  };
+}
+
+export type Window3 = { parts: Part[]; plant: Plant[]; trees: Tree[]; parks: { x: number; z: number }[]; beacons: { x: number; y: number; z: number }[] };
+
+/**
+ * The buildings of every block within WINDOW blocks of block (ci, cj). Each block is made from its own
+ * coordinates, so a block looks the same every time it comes back, and the city has no edge.
+ * `rise` gives the intro delays; otherwise buildings are already standing.
+ */
+export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: number; z: number }, cam: { x: number; z: number }): Window3 {
+  const out: Window3 = { parts: [], plant: [], trees: [], parks: [], beacons: [] };
   const inner = PITCH - 2 * 4.6 - 1.2; // a block, minus sidewalks and a margin
-
-  for (let j = BLOCKS.j[1]; j >= BLOCKS.j[0]; j--) {
-    for (let i = BLOCKS.i[0]; i <= BLOCKS.i[1]; i++) {
+  for (let j = cj - WINDOW; j <= cj + WINDOW; j++) {
+    for (let i = ci - WINDOW; i <= ci + WINDOW; i++) {
+      if (i === SITE_BLOCK.i && j === SITE_BLOCK.j) continue;
       const bx = i * PITCH;
       const bz = j * PITCH;
-      const dd = Math.hypot(bx - downtown.x, (bz - downtown.z) * 0.8);
-      const tall = 0.12 + 0.88 * Math.exp(-(dd * dd) / (2 * 105 * 105));
-      const near = Math.min(1, Math.max(0, (bz + 60) / 100)); // blocks near the camera stay low
-      const isSite = i === SITE_BLOCK.i && j === SITE_BLOCK.j;
-      if (!isSite && rand() < 0.06) continue; // an open square now and then
-      // Split the block into lots: one tower, two slabs, or four.
-      const split = isSite ? 1 : tall > 0.6 && rand() < 0.5 ? 1 : rand() < 0.45 ? 2 : 4;
+      const rand = mulberry32((Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x9e3779b9) >>> 0);
+      const between = (a: number, b: number) => a + (b - a) * rand();
+      if (isPark(i, j)) {
+        out.parks.push({ x: bx, z: bz });
+        const n = 14 + Math.floor(rand() * 16);
+        for (let t = 0; t < n; t++) out.trees.push({ x: bx + between(-1, 1) * (inner / 2 - 0.8), z: bz + between(-1, 1) * (inner / 2 - 0.8), s: between(0.7, 1.5), tone: rand() });
+        continue;
+      }
+      const dens = density(i, j);
+      const tall = smooth(0.34, 0.78, dens);
+      // The camera's first view stays low, so it looks over the roofs and not into a wall.
+      const clear = Math.hypot(bx - cam.x, bz - cam.z);
+      const open = clear < 150 ? 0.28 + 0.72 * smooth(30, 150, clear) : 1;
+      const split = tall > 0.6 && rand() < 0.5 ? 1 : rand() < 0.45 ? 2 : 4;
       const lots: { x: number; z: number; w: number; d: number }[] = [];
       if (split === 1) lots.push({ x: bx, z: bz, w: inner, d: inner });
       else if (split === 2) {
         const alongX = rand() < 0.5;
-        for (const s of [-1, 1]) lots.push(alongX ? { x: bx + (s * inner) / 4, z: bz, w: inner / 2, d: inner } : { x: bx, z: bz + (s * inner) / 4, w: inner, d: inner / 2 });
+        for (const sgn of [-1, 1]) lots.push(alongX ? { x: bx + (sgn * inner) / 4, z: bz, w: inner / 2, d: inner } : { x: bx, z: bz + (sgn * inner) / 4, w: inner, d: inner / 2 });
       } else for (const sx of [-1, 1]) for (const sz of [-1, 1]) lots.push({ x: bx + (sx * inner) / 4, z: bz + (sz * inner) / 4, w: inner / 2, d: inner / 2 });
 
       for (const lot of lots) {
         const m = 0.6;
         let w = lot.w - m * 2 - (split === 1 ? between(0, 6) : between(0, 2));
         let d = lot.d - m * 2 - (split === 1 ? between(0, 6) : between(0, 2));
-        let x = lot.x;
-        let z = lot.z;
-        let h = (6 + between(0, 16) + tall * between(10, 50)) * (1 - near * 0.72);
-        if (rand() < 0.07) h *= 1.4;
+        const x = lot.x, z = lot.z;
+        let h = (6 + between(0, 16) + tall * between(8, 42)) * open;
+        if (rand() < 0.06 * (0.4 + tall)) h *= 1.4;
         h = Math.max(3, GROUND_FLOOR + Math.round((h - GROUND_FLOOR) / FLOOR) * FLOOR);
-        if (isSite) {
-          w = 11;
-          d = 11;
-          x = bx - 3;
-          z = bz + 2;
-          h = GROUND_FLOOR + 10 * FLOOR;
-        }
         const kind = h > 40 ? (rand() < 0.75 ? 0 : 2) : h > 18 ? Math.floor(rand() * 3) : rand() < 0.6 ? 1 : 2;
         const tint = kind === 0 ? TINTS[rand() < 0.5 ? 3 : 5] : TINTS[Math.floor(rand() * TINTS.length)];
-        const dist = Math.hypot(x - 10, z + 60);
-        const delay = 0.25 + dist / 160 + rand() * 0.25;
+        const delay = rise ? 0.25 + Math.hypot(x - hero.x, z - hero.z) / 160 + rand() * 0.25 : -100;
         const dur = 0.9 + h / 60;
-        if (isSite) site = { index: parts.length, x, z, w, d, h, block: { x: bx, z: bz } };
-        parts.push({ x, z, w, d, h, y: 0, delay, dur, kind, base: true, seed: rand() * 100, tint });
-        if (isSite) continue;
+        out.parts.push({ x, z, w, d, h, y: 0, delay, dur, kind, base: true, seed: rand() * 100, tint });
 
-        // Crowns: a set-back top on towers, then rooftop plant and the odd antenna.
         let top = h;
         if (h > 26 && rand() < 0.65) {
           const ch = Math.round((h * between(0.08, 0.18)) / FLOOR) * FLOOR + FLOOR;
-          parts.push({ x, z, w: w * 0.7, d: d * 0.7, h: ch, y: h, delay: delay + dur * 0.85, dur: 0.5, kind, base: false, seed: rand() * 100, tint });
+          out.parts.push({ x, z, w: w * 0.7, d: d * 0.7, h: ch, y: h, delay: delay + dur * 0.85, dur: 0.5, kind, base: false, seed: rand() * 100, tint });
           top = h + ch;
           w *= 0.7;
           d *= 0.7;
         }
         const units = 1 + Math.floor(rand() * 3);
-        for (let u = 0; u < units; u++) {
-          plant.push({ x: x + between(-0.3, 0.3) * w, z: z + between(-0.3, 0.3) * d, y: top, s: between(0.7, 1.5), tank: kind !== 0 && rand() < 0.35, delay: delay + dur + 0.2 });
-        }
+        for (let u = 0; u < units; u++) out.plant.push({ x: x + between(-0.3, 0.3) * w, z: z + between(-0.3, 0.3) * d, y: top, s: between(0.7, 1.5), tank: kind !== 0 && rand() < 0.35 });
         if (top > 50 && rand() < 0.55) {
           const ah = between(3, 9);
-          parts.push({ x, z, w: 0.3, d: 0.3, h: ah, y: top, delay: delay + dur + 0.3, dur: 0.5, kind: 3, base: false, seed: 0, tint: [0.4, 0.42, 0.46] });
-          beacons.push({ x, y: top + ah + 0.2, z });
-        } else if (top > 34 && rand() < 0.5) beacons.push({ x: x + w * 0.45, y: top + 0.4, z: z + d * 0.45 });
+          out.parts.push({ x, z, w: 0.3, d: 0.3, h: ah, y: top, delay: delay + dur + 0.3, dur: 0.5, kind: 3, base: false, seed: 0, tint: [0.4, 0.42, 0.46] });
+          out.beacons.push({ x, y: top + ah + 0.2, z });
+        } else if (top > 34 && rand() < 0.5) out.beacons.push({ x: x + w * 0.45, y: top + 0.4, z: z + d * 0.45 });
       }
     }
   }
-  return { parts, plant, beacons, site: site as Site | null };
+  return out;
 }
 
-export function makeBuildings(uniforms: Uniforms, parts: Part[]) {
+export const MAX_PARTS = 22000;
+export const MAX_PLANT = 9000;
+export const MAX_TREES = 9000;
+export const MAX_PARKS = 700;
+
+/** One mesh for every building of the window. `fill` rewrites it when the window moves. */
+export function makeBuildings(uniforms: Uniforms, capacity: number) {
   const geo = new BoxGeometry(1, 1, 1);
   geo.translate(0, 0.5, 0);
-  const n = parts.length;
-  const mesh = new InstancedMesh(geo, new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms }), n);
-  const attr = (k: number) => new Float32Array(n * k);
-  const seed = attr(1), delay = attr(1), dur = attr(1), kind = attr(1), base = attr(1), tint = attr(3);
-  const m = new Matrix4();
-  parts.forEach((p, i) => {
-    m.makeScale(p.w, p.h, p.d).setPosition(p.x, p.y, p.z);
-    mesh.setMatrixAt(i, m);
-    seed[i] = p.seed;
-    delay[i] = p.delay;
-    dur[i] = p.dur;
-    kind[i] = p.kind;
-    base[i] = p.base ? 1 : 0;
-    tint.set(p.tint, i * 3);
-  });
-  geo.setAttribute('aSeed', new InstancedBufferAttribute(seed, 1));
-  geo.setAttribute('aDelay', new InstancedBufferAttribute(delay, 1));
-  geo.setAttribute('aDur', new InstancedBufferAttribute(dur, 1));
-  geo.setAttribute('aKind', new InstancedBufferAttribute(kind, 1));
-  geo.setAttribute('aBase', new InstancedBufferAttribute(base, 1));
-  geo.setAttribute('aTint', new InstancedBufferAttribute(tint, 3));
+  const mesh = new InstancedMesh(geo, new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms }), capacity);
+  const A = {
+    seed: new InstancedBufferAttribute(new Float32Array(capacity), 1),
+    delay: new InstancedBufferAttribute(new Float32Array(capacity), 1),
+    dur: new InstancedBufferAttribute(new Float32Array(capacity), 1),
+    kind: new InstancedBufferAttribute(new Float32Array(capacity), 1),
+    base: new InstancedBufferAttribute(new Float32Array(capacity), 1),
+    tint: new InstancedBufferAttribute(new Float32Array(capacity * 3), 3)
+  };
+  geo.setAttribute('aSeed', A.seed);
+  geo.setAttribute('aDelay', A.delay);
+  geo.setAttribute('aDur', A.dur);
+  geo.setAttribute('aKind', A.kind);
+  geo.setAttribute('aBase', A.base);
+  geo.setAttribute('aTint', A.tint);
   mesh.frustumCulled = false;
-  mesh.computeBoundingSphere();
-  return mesh;
+  const m = new Matrix4();
+  mesh.count = 0;
+  return {
+    mesh,
+    fill(parts: Part[]) {
+      const n = Math.min(parts.length, capacity);
+      for (let i = 0; i < n; i++) {
+        const p = parts[i];
+        mesh.setMatrixAt(i, m.makeScale(p.w, p.h, p.d).setPosition(p.x, p.y, p.z));
+        (A.seed.array as Float32Array)[i] = p.seed;
+        (A.delay.array as Float32Array)[i] = p.delay;
+        (A.dur.array as Float32Array)[i] = p.dur;
+        (A.kind.array as Float32Array)[i] = p.kind;
+        (A.base.array as Float32Array)[i] = p.base ? 1 : 0;
+        (A.tint.array as Float32Array).set(p.tint, i * 3);
+      }
+      mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = true;
+      for (const a of Object.values(A)) a.needsUpdate = true;
+    }
+  };
 }
 
-/** Rooftop plant: air units and water tanks. They appear when their building is up. */
-export function makePlant(plant: ReturnType<typeof planCity>['plant']) {
-  const boxes = plant.filter((p) => !p.tank);
-  const tanks = plant.filter((p) => p.tank);
-  const box = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.55, 0.57, 0.6) }), boxes.length);
-  const tank = new InstancedMesh(new CylinderGeometry(0.7, 0.7, 1.4, 12).translate(0, 1.4, 0), new MeshLambertMaterial({ color: rgb(0.45, 0.36, 0.28) }), tanks.length);
+/** Rooftop plant (air units, water tanks) and the park ground and trees. They share the window with the buildings. */
+export function makeDecor() {
+  const box = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.55, 0.57, 0.6) }), MAX_PLANT);
+  const tank = new InstancedMesh(new CylinderGeometry(0.7, 0.7, 1.4, 12).translate(0, 1.4, 0), new MeshLambertMaterial({ color: rgb(0.45, 0.36, 0.28) }), MAX_PLANT / 3);
+  const grass = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.3, 0.5, 0.24) }), MAX_PARKS);
+  const trunk = new InstancedMesh(new CylinderGeometry(0.07, 0.1, 1, 5).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.3, 0.22, 0.16) }), MAX_TREES);
+  const crown = new InstancedMesh(new IcosahedronGeometry(0.8, 1).translate(0, 0, 0), new MeshLambertMaterial(), MAX_TREES);
+  for (const m of [box, tank, grass, trunk, crown]) {
+    m.frustumCulled = false;
+    m.count = 0;
+  }
   const m = new Matrix4();
-  boxes.forEach((p, i) => box.setMatrixAt(i, m.makeScale(p.s * 1.6, p.s * 0.8, p.s).setPosition(p.x, p.y, p.z)));
-  tanks.forEach((p, i) => tank.setMatrixAt(i, m.makeScale(p.s, p.s, p.s).setPosition(p.x, p.y, p.z)));
-  for (const mesh of [box, tank]) mesh.frustumCulled = false;
-  const latest = Math.max(0, ...plant.map((p) => p.delay));
-  return { box, tank, appearAt: latest };
+  const inner = PITCH - 2 * 4.6;
+  return {
+    meshes: [box, tank, grass, trunk, crown],
+    plantMeshes: [box, tank],
+    fill(w: Window3) {
+      let nb = 0, nt = 0;
+      for (const p of w.plant) {
+        if (p.tank) {
+          if (nt < MAX_PLANT / 3) tank.setMatrixAt(nt++, m.makeScale(p.s, p.s, p.s).setPosition(p.x, p.y, p.z));
+        } else if (nb < MAX_PLANT) box.setMatrixAt(nb++, m.makeScale(p.s * 1.6, p.s * 0.8, p.s).setPosition(p.x, p.y, p.z));
+      }
+      box.count = nb;
+      tank.count = nt;
+      let ng = 0;
+      for (const p of w.parks) if (ng < MAX_PARKS) grass.setMatrixAt(ng++, m.makeScale(inner, 0.08, inner).setPosition(p.x, 0.02, p.z));
+      grass.count = ng;
+      let n = 0;
+      for (const t of w.trees) {
+        if (n >= MAX_TREES) break;
+        const h = 1.1 + t.s * 0.8;
+        trunk.setMatrixAt(n, m.makeScale(t.s, h, t.s).setPosition(t.x, 0.05, t.z));
+        crown.setMatrixAt(n, m.makeScale(t.s * 1.3, t.s * 1.2, t.s * 1.3).setPosition(t.x, 0.05 + h + 0.4 * t.s, t.z));
+        crown.setColorAt(n, rgb(0.14 + 0.16 * t.tone, 0.3 + 0.22 * t.tone, 0.1 + 0.08 * t.tone));
+        n++;
+      }
+      trunk.count = n;
+      crown.count = n;
+      for (const k of [box, tank, grass, trunk, crown]) {
+        k.instanceMatrix.needsUpdate = true;
+        if (k.instanceColor) k.instanceColor.needsUpdate = true;
+      }
+    }
+  };
 }
+
+export const windowCell = (x: number, z: number) => ({
+  ci: Math.round(x / PITCH / STEP) * STEP,
+  cj: Math.round(z / PITCH / STEP) * STEP
+});
+export { h2 };

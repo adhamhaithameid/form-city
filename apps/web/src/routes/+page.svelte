@@ -11,32 +11,44 @@
   let ready = $state(false);
   let day = $state(false);
   let travelled = $state(false);
+  let hint = $state(false);
+  let go: (() => void) | undefined;
 
   // The 3D city loads after the page is readable. No WebGL, or a failed load: the sky and the text stay.
   onMount(() => {
     let stop = () => {};
     let gone = false;
+    let hintTimer: ReturnType<typeof setTimeout> | undefined;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     import('../lib/landing/scene')
       .then(({ startScene }) => {
         if (gone || !canvas) return;
         const handle = startScene(canvas, {
           reducedMotion: reduced,
-          onReady: () => (ready = true),
+          onReady: () => {
+            ready = true;
+            // One quiet button, eight seconds after the city has loaded.
+            hintTimer = setTimeout(() => (hint = true), 8000);
+          },
           onMode: (d) => (day = d),
           onTravel: () => (travelled = true),
           onMoon: (x, y, r, shown) => {
             if (!halo) return;
             halo.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+            // The lens flare of the sun runs from the sun through the middle of the screen.
+            halo.style.setProperty('--dx', `${((innerWidth / 2 - x) * 0.5).toFixed(1)}px`);
+            halo.style.setProperty('--dy', `${((innerHeight / 2 - y) * 0.5).toFixed(1)}px`);
             halo.style.setProperty('--r', `${r.toFixed(1)}px`);
             halo.style.visibility = shown ? 'visible' : 'hidden';
           }
         });
         stop = handle.dispose;
+        go = handle.goStreet;
       })
       .catch(() => {});
     return () => {
       gone = true;
+      clearTimeout(hintTimer);
       stop();
     };
   });
@@ -59,12 +71,11 @@
 <div class="site" class:ready class:day class:travelled>
   <div class="sky night-sky" aria-hidden="true"></div>
   <div class="sky day-sky" aria-hidden="true"></div>
-  <div class="halo" bind:this={halo}></div>
+  <div class="halo" bind:this={halo}><i class="streak"></i><i class="ghost g1"></i><i class="ghost g2"></i><i class="ghost g3"></i></div>
   <canvas class="scene" bind:this={canvas} aria-hidden="true" data-testid="scene"></canvas>
   <div class="veil" aria-hidden="true"></div>
 
   <main id="main" tabindex="-1" class="hero" data-hydrated="true">
-    <h1>Something big is being built.</h1>
     <p class="sub" data-testid="status">
       <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="currentColor">
         <rect x="1" y="9" width="5" height="10" rx="0.6" />
@@ -73,11 +84,12 @@
       </svg>
       Form City is opening soon.
     </p>
+    <h1>Something big is being built.</h1>
   </main>
 
-  <p class="hint" aria-hidden="true">
-    <span>Drag to look around</span><span>Scroll to zoom</span><span>W A S D to move</span><span>Click the moon</span>
-  </p>
+  {#if hint && !travelled}
+    <button type="button" class="hint" onclick={() => go?.()}>Move around</button>
+  {/if}
 </div>
 
 <style>
@@ -155,6 +167,27 @@
   }
   .day .halo::before { opacity: 0; }
   .day .halo::after { opacity: 1; }
+
+  /* The sun, as a lens sees it: a long soft streak, and ghosts of the glare along the way to the middle of the screen. */
+  .halo .streak, .halo .ghost {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 1400ms ease;
+    pointer-events: none;
+  }
+  .halo .streak {
+    left: calc(var(--r, 40px) * -16);
+    top: calc(var(--r, 40px) * -0.45);
+    width: calc(var(--r, 40px) * 32);
+    height: calc(var(--r, 40px) * 0.9);
+    background: radial-gradient(closest-side, rgb(255 244 215 / 0.55), transparent);
+  }
+  .halo .ghost { background: radial-gradient(closest-side, rgb(255 230 180 / 0.16), rgb(255 200 140 / 0.06) 70%, transparent); }
+  .halo .g1 { width: calc(var(--r, 40px) * 2.4); height: calc(var(--r, 40px) * 2.4); left: calc(var(--dx, 0px) * 0.6 - var(--r, 40px) * 1.2); top: calc(var(--dy, 0px) * 0.6 - var(--r, 40px) * 1.2); }
+  .halo .g2 { width: calc(var(--r, 40px) * 1.1); height: calc(var(--r, 40px) * 1.1); left: calc(var(--dx, 0px) * 1.2 - var(--r, 40px) * 0.55); top: calc(var(--dy, 0px) * 1.2 - var(--r, 40px) * 0.55); }
+  .halo .g3 { width: calc(var(--r, 40px) * 3.2); height: calc(var(--r, 40px) * 3.2); left: calc(var(--dx, 0px) * 1.8 - var(--r, 40px) * 1.6); top: calc(var(--dy, 0px) * 1.8 - var(--r, 40px) * 1.6); }
+  .day .halo .streak, .day .halo .ghost { opacity: 1; }
   .ready .halo { opacity: 1; }
 
   .scene {
@@ -179,7 +212,7 @@
   .day .veil { background: linear-gradient(160deg, rgb(235 242 250 / 0.7) 0%, rgb(235 242 250 / 0.3) 32%, transparent 55%); }
 
   /* Text never blocks the scene: drags pass through it. */
-  .hero, .hint { position: relative; z-index: 2; pointer-events: none; }
+  .hero { position: relative; z-index: 2; pointer-events: none; }
 
   .hero {
     padding: clamp(3rem, 12vh, 8rem) 1.5rem 0;
@@ -187,7 +220,7 @@
     transition: opacity 900ms ease, transform 900ms cubic-bezier(0.23, 1, 0.32, 1);
   }
   @media (min-width: 40rem) { .hero { padding-inline: 3.5rem; } }
-  .travelled .hero { opacity: 0.55; }
+  .travelled .hero { opacity: 0.35; }
 
   h1 {
     margin: 0;
@@ -203,7 +236,7 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: lift 1100ms cubic-bezier(0.23, 1, 0.32, 1) 900ms both;
+    animation: lift 1100ms cubic-bezier(0.23, 1, 0.32, 1) 1150ms both;
   }
   .day h1 { background-image: linear-gradient(180deg, #0b1424 30%, #33496b 100%); }
 
@@ -211,12 +244,12 @@
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    margin: 1.375rem 0 0;
+    margin: 0 0 1.25rem;
     font-size: clamp(1rem, 1.6vw, 1.25rem);
     font-weight: 500;
     letter-spacing: -0.005em;
     color: var(--soft);
-    animation: lift 1100ms cubic-bezier(0.23, 1, 0.32, 1) 1150ms both;
+    animation: lift 1100ms cubic-bezier(0.23, 1, 0.32, 1) 900ms both;
   }
   .sub svg {
     flex: none;
@@ -226,43 +259,40 @@
     filter: drop-shadow(0 0 0.5rem color-mix(in oklab, var(--amber) 55%, transparent));
   }
 
+  /* One quiet button, eight seconds after load. It flies the camera down to street level. */
   .hint {
     position: absolute;
+    z-index: 3;
     left: 50%;
-    bottom: 1.5rem;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.375rem;
-    width: max-content;
-    max-width: calc(100% - 2rem);
-    margin: 0;
+    bottom: 1.75rem;
     transform: translateX(-50%);
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.01em;
-    color: var(--soft);
-    opacity: 0;
-    transition: opacity 600ms ease;
-  }
-  .hint span {
-    padding: 0.375rem 0.7rem;
-    border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+    padding: 0.65rem 1.25rem;
+    border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent);
     border-radius: 999px;
-    background: color-mix(in oklab, var(--ink) 6%, transparent);
-    backdrop-filter: blur(8px);
+    background: rgb(10 16 30 / 0.7);
+    backdrop-filter: blur(10px);
+    color: #eef3fb;
+    font: 500 0.875rem/1 var(--fc-font-system);
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    animation: rise 700ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    transition: background 150ms ease-out, border-color 150ms ease-out;
   }
-  .ready .hint { opacity: 1; transition-delay: 2600ms; }
-  .ready.travelled .hint { opacity: 0; transition-delay: 0ms; }
-  @media (pointer: coarse) { .hint span:nth-child(3) { display: none; } }
+  .day .hint { background: rgb(255 255 255 / 0.72); color: #0d1726; border-color: rgb(13 23 38 / 0.25); }
+  .hint:hover { background: rgb(30 44 72 / 0.85); }
+  .day .hint:hover { background: rgb(255 255 255 / 0.92); }
+  .hint:active { transform: translateX(-50%) scale(0.97); }
+  .hint:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  }
 
   @keyframes lift {
     from { opacity: 0; transform: translateY(18px); filter: blur(8px); }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    h1, .sub { animation: none; }
+    h1, .sub, .hint { animation: none; }
     .scene, .halo, .sky, .veil, .hint, .hero { transition: none; }
-    .ready .hint { transition-delay: 0ms; }
   }
 </style>

@@ -13,8 +13,30 @@ export const WALK = 4.6;
 /** Ground floor height on a main building body: shops and lobbies. */
 export const GROUND_FLOOR = 1.9;
 
-/** City extent in blocks. Block (i, j) has its centre at (i * PITCH, j * PITCH). */
-export const BLOCKS = { i: [-7, 7], j: [-12, 2] } as const;
+/** The city has no edge. Blocks are made around the camera: this many blocks each way, rebuilt every STEP blocks of travel. */
+export const WINDOW = 22;
+export const STEP = 4;
+/** Block (i, j) has its centre at (i * PITCH, j * PITCH). The crane site is block (1, 1). */
+export const SITE_BLOCK = { i: 1, j: 1 };
+
+/** A repeatable number in [0, 1) from two block coordinates and a salt. The same block always gets the same city. */
+export function h2(i: number, j: number, salt = 0) {
+  let h = (Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(salt | 0, 2246822519)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x: number, y: number, salt: number) {
+  const i = Math.floor(x), j = Math.floor(y);
+  const fx = x - i, fy = y - j;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = h2(i, j, salt), b = h2(i + 1, j, salt), c = h2(i, j + 1, salt), d = h2(i + 1, j + 1, salt);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+/** How built-up a block is, 0 to 1: districts of towers, low rise, and open parks. Smooth, so it reads as terrain. */
+export function density(i: number, j: number) {
+  return vnoise(i / 8.5, j / 8.5, 11) * 0.7 + vnoise(i / 3.2, j / 3.2, 23) * 0.3;
+}
+export const isPark = (i: number, j: number) => density(i, j) < 0.3 || (h2(i, j, 5) < 0.05 && density(i, j) < 0.6);
 
 /** A colour written in display space: the renderer outputs it unchanged. */
 export const rgb = (r: number, g: number, b: number) => new Color().setRGB(r, g, b, LinearSRGBColorSpace);

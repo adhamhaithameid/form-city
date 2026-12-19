@@ -18,9 +18,10 @@ import {
   PlaneGeometry,
   Points,
   ShaderMaterial,
-  SphereGeometry
+  SphereGeometry,
+  Vector3
 } from 'three';
-import { BLOCKS, GLSL_COMMON, PITCH, ROAD, WALK, rgb, roadCentre, type Uniforms } from './common';
+import { GLSL_COMMON, PITCH, ROAD, WALK, h2, rgb, roadCentre, type Uniforms } from './common';
 
 const LAMP_GAP = 14;
 const LAMP_OFF = 4.0; // lamp head, from the road centre line
@@ -113,9 +114,8 @@ const GROUND_FRAG = /* glsl */ `
 `;
 
 export function makeGround(uniforms: Uniforms) {
-  const g = new Mesh(new PlaneGeometry(1600, 1600), new ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, uniforms }));
+  const g = new Mesh(new PlaneGeometry(2800, 2800), new ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, uniforms }));
   g.rotation.x = -Math.PI / 2;
-  g.position.set(0, 0, -150);
   g.frustumCulled = false;
   return g;
 }
@@ -176,112 +176,211 @@ export function makeLights(uniforms: Uniforms, specs: LightSpec[]) {
   const g = new BufferGeometry();
   const position = new BufferAttribute(pos, 3);
   g.setAttribute('position', position);
-  g.setAttribute('aColor', new BufferAttribute(color, 3));
+  const colorAttr = new BufferAttribute(color, 3);
+  g.setAttribute('aColor', colorAttr);
   g.setAttribute('aSize', new BufferAttribute(size, 1));
   g.setAttribute('aBlink', new BufferAttribute(blink, 1));
   g.setAttribute('aPhase', new BufferAttribute(phase, 1));
   g.setAttribute('aNight', new BufferAttribute(night, 1));
   const pts = new Points(g, new ShaderMaterial({ vertexShader: LIGHT_VERT, fragmentShader: LIGHT_FRAG, uniforms, transparent: true, depthWrite: false, blending: AdditiveBlending }));
   pts.frustumCulled = false;
-  return { points: pts, position };
+  return { points: pts, position, color: colorAttr };
 }
 
-// ── Street lamps ────────────────────────────────────────────────────────────────────────────────
+// ── Street lamps: rebuilt around the camera with the buildings ─────────────────────────────────
 
-const near = (x: number, z: number) => Math.abs(x) < 170 && z > -330 && z < 90;
+const MAX_LAMPS = 3600;
 
 export function makeLamps() {
-  const spots: { x: number; z: number; ax: number; az: number }[] = [];
-  for (let i = BLOCKS.i[0] - 1; i <= BLOCKS.i[1]; i++) {
-    const c = roadCentre(i);
-    for (let z = -336; z < 90; z += LAMP_GAP) {
-      const zz = z + LAMP_GAP / 2;
-      if (Math.abs((((zz % PITCH) + PITCH) % PITCH) - PITCH / 2) < WALK + 0.5) continue; // not inside a crossing
-      for (const s of [-1, 1]) if (near(c, zz)) spots.push({ x: c + s * (LAMP_OFF + 0.5), z: zz, ax: -s, az: 0 });
-    }
-  }
-  for (let j = BLOCKS.j[0] - 1; j <= BLOCKS.j[1]; j++) {
-    const c = roadCentre(j);
-    for (let x = -168; x < 168; x += LAMP_GAP) {
-      const xx = x + LAMP_GAP / 2;
-      if (Math.abs((((xx % PITCH) + PITCH) % PITCH) - PITCH / 2) < WALK + 0.5) continue;
-      for (const s of [-1, 1]) if (near(xx, c)) spots.push({ x: xx, z: c + s * (LAMP_OFF + 0.5), ax: 0, az: -s });
-    }
-  }
   const metal = new MeshLambertMaterial({ color: rgb(0.22, 0.24, 0.27) });
-  const pole = new InstancedMesh(new CylinderGeometry(0.05, 0.07, 3.4, 6).translate(0, 1.7, 0), metal, spots.length);
-  const arm = new InstancedMesh(new BoxGeometry(0.7, 0.06, 0.06).translate(0.35, 0, 0), metal, spots.length);
-  const head = new InstancedMesh(new BoxGeometry(0.42, 0.1, 0.2), new MeshLambertMaterial({ color: rgb(0.3, 0.3, 0.3), emissive: rgb(1, 0.82, 0.55), emissiveIntensity: 0.9 }), spots.length);
+  const pole = new InstancedMesh(new CylinderGeometry(0.05, 0.07, 3.4, 6).translate(0, 1.7, 0), metal, MAX_LAMPS);
+  const arm = new InstancedMesh(new BoxGeometry(0.7, 0.06, 0.06).translate(0.35, 0, 0), metal, MAX_LAMPS);
+  const headMat = new MeshLambertMaterial({ color: rgb(0.3, 0.3, 0.3), emissive: rgb(1, 0.82, 0.55), emissiveIntensity: 0.9 });
+  const head = new InstancedMesh(new BoxGeometry(0.42, 0.1, 0.2), headMat, MAX_LAMPS);
+  const meshes = [pole, arm, head];
+  for (const m of meshes) {
+    m.frustumCulled = false;
+    m.count = 0;
+  }
   const o = new Object3D();
-  const lights: LightSpec[] = [];
-  spots.forEach((s, i) => {
-    const yaw = Math.atan2(-s.az, s.ax);
-    o.position.set(s.x, 0, s.z);
-    o.rotation.set(0, 0, 0);
-    o.updateMatrix();
-    pole.setMatrixAt(i, o.matrix);
-    o.position.set(s.x, 3.35, s.z);
-    o.rotation.set(0, yaw, 0);
-    o.updateMatrix();
-    arm.setMatrixAt(i, o.matrix);
-    const hx = s.x + s.ax * 0.62;
-    const hz = s.z + s.az * 0.62;
-    o.position.set(hx, 3.3, hz);
-    o.updateMatrix();
-    head.setMatrixAt(i, o.matrix);
-    lights.push({ x: hx, y: 3.2, z: hz, color: [1, 0.8, 0.55], size: 0.55 });
-  });
-  for (const m of [pole, arm, head]) m.frustumCulled = false;
-  return { meshes: [pole, arm, head], lights, headMaterial: head.material as MeshLambertMaterial };
+  return {
+    meshes,
+    headMaterial: headMat,
+    /** Lamps along every road within `R` blocks of block (ci, cj). Returns their light points. */
+    fill(ci: number, cj: number, R: number): LightSpec[] {
+      const spots: { x: number; z: number; ax: number; az: number }[] = [];
+      const x0 = (ci - R) * PITCH, x1 = (ci + R) * PITCH, z0 = (cj - R) * PITCH, z1 = (cj + R) * PITCH;
+      const gap = (v: number) => Math.abs((((v % PITCH) + PITCH) % PITCH) - PITCH / 2) < WALK + 0.5; // inside a crossing
+      for (let i = ci - R - 1; i <= ci + R; i++) {
+        const c = roadCentre(i);
+        for (let z = Math.floor(z0 / LAMP_GAP) * LAMP_GAP; z < z1; z += LAMP_GAP) {
+          const zz = z + LAMP_GAP / 2;
+          if (gap(zz)) continue;
+          for (const sgn of [-1, 1]) spots.push({ x: c + sgn * (LAMP_OFF + 0.5), z: zz, ax: -sgn, az: 0 });
+        }
+      }
+      for (let j = cj - R - 1; j <= cj + R; j++) {
+        const c = roadCentre(j);
+        for (let x = Math.floor(x0 / LAMP_GAP) * LAMP_GAP; x < x1; x += LAMP_GAP) {
+          const xx = x + LAMP_GAP / 2;
+          if (gap(xx)) continue;
+          for (const sgn of [-1, 1]) spots.push({ x: xx, z: c + sgn * (LAMP_OFF + 0.5), ax: 0, az: -sgn });
+        }
+      }
+      const lights: LightSpec[] = [];
+      const n = Math.min(spots.length, MAX_LAMPS);
+      for (let i = 0; i < n; i++) {
+        const sp = spots[i];
+        const yaw = Math.atan2(-sp.az, sp.ax);
+        o.position.set(sp.x, 0, sp.z);
+        o.rotation.set(0, 0, 0);
+        o.updateMatrix();
+        pole.setMatrixAt(i, o.matrix);
+        o.position.set(sp.x, 3.35, sp.z);
+        o.rotation.set(0, yaw, 0);
+        o.updateMatrix();
+        arm.setMatrixAt(i, o.matrix);
+        const hx = sp.x + sp.ax * 0.62;
+        const hz = sp.z + sp.az * 0.62;
+        o.position.set(hx, 3.3, hz);
+        o.updateMatrix();
+        head.setMatrixAt(i, o.matrix);
+        lights.push({ x: hx, y: 3.2, z: hz, color: [1, 0.8, 0.55], size: 0.55 });
+      }
+      for (const m of meshes) {
+        m.count = n;
+        m.instanceMatrix.needsUpdate = true;
+      }
+      return lights;
+    }
+  };
 }
 
-// ── Traffic ─────────────────────────────────────────────────────────────────────────────────────
+// ── Traffic signals ─────────────────────────────────────────────────────────────────────────────
 
-type Car = { lane: number; along: boolean; dir: number; s: number; speed: number; min: number; max: number };
+const CYCLE = 24;
+/** 0 green, 1 yellow, 2 red, for traffic on the avenue (along z) and on the street (along x) at crossing (a, n). */
+export function signal(a: number, n: number, time: number) {
+  const t = (time + h2(a, n, 9) * CYCLE) % CYCLE;
+  const avenue = t < 10 ? 0 : t < 12 ? 1 : 2;
+  const street = t < 12 ? 2 : t < 22 ? 0 : 1;
+  return { avenue, street };
+}
+const SIGNAL_COLORS: [number, number, number][] = [[0.25, 1, 0.45], [1, 0.8, 0.2], [1, 0.2, 0.15]];
+const SIG_R = 4;
+const SIG_COUNT = (2 * SIG_R + 1) ** 2 * 2;
+
+export function makeSignals(uniforms: Uniforms) {
+  const specs: LightSpec[] = Array.from({ length: SIG_COUNT }, () => ({ x: 0, y: -999, z: 0, color: [1, 0.2, 0.15] as [number, number, number], size: 0.5, nightOnly: false }));
+  const lights = makeLights(uniforms, specs);
+  return {
+    points: lights.points,
+    update(fx: number, fz: number, time: number) {
+      const ci = Math.round(fx / PITCH - 0.5), cj = Math.round(fz / PITCH - 0.5);
+      let k = 0;
+      for (let a = ci - SIG_R; a <= ci + SIG_R; a++) {
+        for (let n = cj - SIG_R; n <= cj + SIG_R; n++) {
+          const cx = roadCentre(a), cz = roadCentre(n);
+          const sg = signal(a, n, time);
+          lights.position.setXYZ(k, cx + 3.7, 3.4, cz - 3.7);
+          lights.color.setXYZ(k++, ...SIGNAL_COLORS[sg.avenue]);
+          lights.position.setXYZ(k, cx - 3.7, 3.4, cz + 3.7);
+          lights.color.setXYZ(k++, ...SIGNAL_COLORS[sg.street]);
+        }
+      }
+      lights.position.needsUpdate = true;
+      lights.color.needsUpdate = true;
+    }
+  };
+}
+
+// ── Traffic: cars in lanes, with a gap to keep and red lights to stop at ─────────────────────────
+
+type Car = { along: boolean; road: number; dir: number; s: number; v: number; vmax: number; live: boolean };
 const CAR_COLORS: [number, number, number][] = [
   [0.75, 0.75, 0.76], [0.1, 0.1, 0.11], [0.55, 0.06, 0.06], [0.08, 0.16, 0.36], [0.85, 0.85, 0.83], [0.32, 0.34, 0.36], [0.75, 0.55, 0.1], [0.12, 0.3, 0.2]
 ];
+const CAR_R = 270; // how far from the camera cars live
+const CAR_LEN = 2.1;
 
-export function makeTraffic(rand: () => number, count: number) {
-  const cars: Car[] = [];
-  for (let k = 0; k < count; k++) {
-    const along = rand() < 0.62; // along z (avenues) or along x (streets)
-    const dir = rand() < 0.5 ? 1 : -1;
-    if (along) {
-      const i = Math.floor(-4 + rand() * 8);
-      cars.push({ lane: roadCentre(i) + dir * 1.6 * -1, along, dir, s: 0, speed: 5 + rand() * 5, min: -320, max: 80 });
-    } else {
-      const j = Math.floor(-10 + rand() * 12);
-      cars.push({ lane: roadCentre(j) + dir * 1.6, along, dir, s: 0, speed: 5 + rand() * 5, min: -170, max: 170 });
-    }
-    const c = cars[k];
-    c.speed = 5.5 + ((Math.abs(c.lane) * 0.37) % 1) * 4; // one speed per lane, so cars never drive through each other
-    c.s = c.min + rand() * (c.max - c.min);
-  }
-  const body = new InstancedMesh(new BoxGeometry(0.76, 0.34, 1.8).translate(0, 0.32, 0), new MeshLambertMaterial(), count);
-  const cabin = new InstancedMesh(new BoxGeometry(0.66, 0.26, 0.95).translate(0, 0.62, -0.1), new MeshLambertMaterial({ color: rgb(0.07, 0.09, 0.12) }), count);
-  const wheels = new InstancedMesh(new BoxGeometry(0.8, 0.22, 1.3).translate(0, 0.13, 0), new MeshLambertMaterial({ color: rgb(0.03, 0.03, 0.035) }), count);
-  for (let k = 0; k < count; k++) body.setColorAt(k, rgb(...CAR_COLORS[Math.floor(rand() * CAR_COLORS.length)]));
-  for (const m of [body, cabin, wheels]) m.frustumCulled = false;
+export function makeTraffic(rand: () => number, max: number) {
+  const cars: Car[] = Array.from({ length: max }, () => ({ along: rand() < 0.6, road: 0, dir: rand() < 0.5 ? 1 : -1, s: 0, v: 0, vmax: 5.5 + rand() * 4, live: false }));
+  const body = new InstancedMesh(new BoxGeometry(0.76, 0.34, 1.8).translate(0, 0.32, 0), new MeshLambertMaterial(), max);
+  const cabin = new InstancedMesh(new BoxGeometry(0.66, 0.26, 0.95).translate(0, 0.62, -0.1), new MeshLambertMaterial({ color: rgb(0.07, 0.09, 0.12) }), max);
+  const wheels = new InstancedMesh(new BoxGeometry(0.8, 0.22, 1.3).translate(0, 0.13, 0), new MeshLambertMaterial({ color: rgb(0.03, 0.03, 0.035) }), max);
+  for (let k = 0; k < max; k++) body.setColorAt(k, rgb(...CAR_COLORS[Math.floor(rand() * CAR_COLORS.length)]));
+  const meshes = [wheels, body, cabin];
+  for (const m of meshes) m.frustumCulled = false;
 
   const lights: LightSpec[] = [];
-  for (let k = 0; k < count; k++) {
-    for (let q = 0; q < 2; q++) lights.push({ x: 0, y: 0, z: 0, color: [1, 0.95, 0.82], size: 0.22, nightOnly: true });
-    for (let q = 0; q < 2; q++) lights.push({ x: 0, y: 0, z: 0, color: [1, 0.12, 0.08], size: 0.16, nightOnly: false });
+  for (let k = 0; k < max; k++) {
+    for (let q = 0; q < 2; q++) lights.push({ x: 0, y: -999, z: 0, color: [1, 0.95, 0.82], size: 0.22, nightOnly: true });
+    for (let q = 0; q < 2; q++) lights.push({ x: 0, y: -999, z: 0, color: [1, 0.12, 0.08], size: 0.16, nightOnly: false });
   }
 
+  const laneX = (c: Car) => roadCentre(c.road) - c.dir * 1.6;
+  const laneZ = (c: Car) => roadCentre(c.road) + c.dir * 1.6;
+  const respawn = (c: Car, fx: number, fz: number, anywhere: boolean) => {
+    c.along = rand() < 0.6;
+    c.dir = rand() < 0.5 ? 1 : -1;
+    const f = c.along ? fx : fz;
+    const g = c.along ? fz : fx;
+    c.road = Math.floor(f / PITCH - 0.5) + Math.floor(rand() * 15) - 7;
+    c.s = anywhere ? g + (rand() * 2 - 1) * CAR_R : g - c.dir * CAR_R + rand() * 30;
+    c.v = c.vmax * 0.8;
+  };
   const o = new Object3D();
+  const lanes = new Map<string, Car[]>();
   return {
-    meshes: [wheels, body, cabin],
+    meshes,
     lights,
     /** Move the cars and their lights. `first` is the index of their first light in the light buffer. */
-    update(dt: number, pos: BufferAttribute, first: number) {
-      cars.forEach((c, k) => {
-        c.s += c.dir * c.speed * dt;
-        if (c.s > c.max) c.s = c.min;
-        if (c.s < c.min) c.s = c.max;
-        const x = c.along ? c.lane : c.s;
-        const z = c.along ? c.s : c.lane;
+    update(dt: number, fx: number, fz: number, time: number, active: number, pos: BufferAttribute, first: number, started: boolean) {
+      body.count = cabin.count = wheels.count = active;
+      lanes.clear();
+      for (let k = 0; k < active; k++) {
+        const c = cars[k];
+        const f = c.along ? fx : fz;
+        const g = c.along ? fz : fx;
+        const off = Math.abs(roadCentre(c.road) - f) > 8 * PITCH || Math.abs(c.s - g) > CAR_R + 20;
+        if (!c.live || off) {
+          respawn(c, fx, fz, !c.live);
+          c.live = true;
+        }
+        const key = (c.along ? 'a' : 's') + c.road + (c.dir > 0 ? '+' : '-');
+        let l = lanes.get(key);
+        if (!l) lanes.set(key, (l = []));
+        l.push(c);
+      }
+      for (const l of lanes.values()) {
+        const dir = l[0].dir;
+        l.sort((a, b) => (a.s - b.s) * dir); // the last one leads
+        for (let q = 0; q < l.length; q++) {
+          const c = l[q];
+          let gap = 99;
+          if (q + 1 < l.length) gap = (l[q + 1].s - c.s) * dir - CAR_LEN;
+          // The next crossing ahead, and whether its light is red for this lane.
+          const n = dir > 0 ? Math.floor(c.s / PITCH - 0.5) + 1 : Math.ceil(c.s / PITCH - 0.5) - 1;
+          const stop = Math.abs(roadCentre(n) - c.s) - ROAD - 1.4;
+          if (stop > -0.3 && stop < 16) {
+            const sg = signal(c.along ? c.road : n, c.along ? n : c.road, time);
+            const state = c.along ? sg.avenue : sg.street;
+            if (state === 2 || (state === 1 && stop > 5)) gap = Math.min(gap, stop);
+          }
+          const vt = c.vmax * Math.min(1, Math.max(0, (gap - 1.2) / 9));
+          c.v += Math.max(-9 * dt, Math.min(3 * dt, vt - c.v));
+          if (started) c.s += dir * c.v * dt;
+        }
+      }
+      for (let k = 0; k < max; k++) {
+        const b = first + k * 4;
+        if (k >= active) {
+          for (let q = 0; q < 4; q++) pos.setXYZ(b + q, 0, -999, 0);
+          continue;
+        }
+        const c = cars[k];
+        const x = c.along ? laneX(c) : c.s;
+        const z = c.along ? c.s : laneZ(c);
         const yaw = c.along ? (c.dir > 0 ? 0 : Math.PI) : c.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
         o.position.set(x, 0, z);
         o.rotation.set(0, yaw, 0);
@@ -289,75 +388,93 @@ export function makeTraffic(rand: () => number, count: number) {
         body.setMatrixAt(k, o.matrix);
         cabin.setMatrixAt(k, o.matrix);
         wheels.setMatrixAt(k, o.matrix);
-        const fx = Math.sin(yaw);
-        const fz = Math.cos(yaw);
-        const rx = fz;
-        const rz = -fx;
-        const b = first + k * 4;
+        const fx2 = Math.sin(yaw), fz2 = Math.cos(yaw);
+        const rx = fz2, rz = -fx2;
         for (let q = 0; q < 2; q++) {
           const side = q ? 0.27 : -0.27;
-          pos.setXYZ(b + q, x + fx * 0.92 + rx * side, 0.36, z + fz * 0.92 + rz * side);
-          pos.setXYZ(b + 2 + q, x - fx * 0.92 + rx * side, 0.4, z - fz * 0.92 + rz * side);
+          pos.setXYZ(b + q, x + fx2 * 0.92 + rx * side, 0.36, z + fz2 * 0.92 + rz * side);
+          pos.setXYZ(b + 2 + q, x - fx2 * 0.92 + rx * side, 0.4, z - fz2 * 0.92 + rz * side);
         }
-      });
-      body.instanceMatrix.needsUpdate = true;
-      cabin.instanceMatrix.needsUpdate = true;
-      wheels.instanceMatrix.needsUpdate = true;
+      }
+      for (const m of meshes) m.instanceMatrix.needsUpdate = true;
       pos.needsUpdate = true;
     }
   };
 }
 
-// ── People ──────────────────────────────────────────────────────────────────────────────────────
+// ── People: they walk the sidewalks, with swinging legs and arms ─────────────────────────────────
 
 const CLOTHES: [number, number, number][] = [
-  [0.15, 0.18, 0.28], [0.5, 0.12, 0.12], [0.2, 0.2, 0.2], [0.7, 0.62, 0.48], [0.12, 0.3, 0.32], [0.55, 0.5, 0.45], [0.35, 0.22, 0.4], [0.8, 0.8, 0.78]
+  [0.15, 0.18, 0.28], [0.5, 0.12, 0.12], [0.2, 0.2, 0.2], [0.7, 0.62, 0.48], [0.12, 0.3, 0.32], [0.55, 0.5, 0.45], [0.35, 0.22, 0.4], [0.8, 0.8, 0.78], [0.85, 0.55, 0.15]
 ];
+const TROUSERS: [number, number, number][] = [[0.12, 0.15, 0.25], [0.1, 0.1, 0.11], [0.3, 0.25, 0.2], [0.35, 0.36, 0.4]];
 const SKIN: [number, number, number][] = [[0.93, 0.76, 0.62], [0.78, 0.57, 0.42], [0.55, 0.38, 0.26], [0.36, 0.25, 0.18]];
+const PEOPLE_R = 150;
+const SCALE_V = new Vector3(1.25, 1.25, 1.25); // a person is 0.68 units tall in the world; a little more reads from far away
 
-export function makePeople(rand: () => number, count: number) {
-  type Walker = { along: boolean; line: number; s: number; dir: number; speed: number; phase: number; min: number; max: number };
-  const walkers: Walker[] = [];
-  for (let k = 0; k < count; k++) {
-    const along = rand() < 0.6;
-    const side = rand() < 0.5 ? -1 : 1;
-    const off = side * (3.6 + rand() * 0.8);
-    const dir = rand() < 0.5 ? 1 : -1;
-    if (along) {
-      const i = Math.floor(-3 + rand() * 6);
-      walkers.push({ along, line: roadCentre(i) + off, s: -150 + rand() * 210, dir, speed: 0.45 + rand() * 0.25, phase: rand() * 6, min: -150, max: 60 });
-    } else {
-      const j = Math.floor(-5 + rand() * 7);
-      walkers.push({ along, line: roadCentre(j) + off, s: -100 + rand() * 200, dir, speed: 0.45 + rand() * 0.25, phase: rand() * 6, min: -100, max: 100 });
-    }
-  }
-  const body = new InstancedMesh(new CapsuleGeometry(0.1, 0.32, 2, 6).translate(0, 0.27, 0), new MeshLambertMaterial(), count);
-  const head = new InstancedMesh(new SphereGeometry(0.085, 8, 6).translate(0, 0.62, 0), new MeshLambertMaterial(), count);
-  for (let k = 0; k < count; k++) {
-    body.setColorAt(k, rgb(...CLOTHES[Math.floor(rand() * CLOTHES.length)]));
+export function makePeople(rand: () => number, max: number) {
+  type Walker = { along: boolean; road: number; side: number; s: number; dir: number; speed: number; phase: number; live: boolean };
+  const walkers: Walker[] = Array.from({ length: max }, () => ({ along: rand() < 0.6, road: 0, side: rand() < 0.5 ? -1 : 1, s: 0, dir: rand() < 0.5 ? 1 : -1, speed: 0.5 + rand() * 0.35, phase: rand() * 6.3, live: false }));
+  const mat = () => new MeshLambertMaterial();
+  const torso = new InstancedMesh(new CapsuleGeometry(0.085, 0.2, 2, 6).translate(0, 0.43, 0), mat(), max);
+  const head = new InstancedMesh(new SphereGeometry(0.075, 8, 6).translate(0, 0.66, 0), mat(), max);
+  const leg = new InstancedMesh(new BoxGeometry(0.07, 0.3, 0.08).translate(0, -0.15, 0), mat(), max * 2);
+  const arm = new InstancedMesh(new BoxGeometry(0.05, 0.24, 0.06).translate(0, -0.12, 0), mat(), max * 2);
+  for (let k = 0; k < max; k++) {
+    torso.setColorAt(k, rgb(...CLOTHES[Math.floor(rand() * CLOTHES.length)]));
     head.setColorAt(k, rgb(...SKIN[Math.floor(rand() * SKIN.length)]));
+    const tr = rgb(...TROUSERS[Math.floor(rand() * TROUSERS.length)]);
+    const sk = rgb(...SKIN[Math.floor(rand() * SKIN.length)]);
+    leg.setColorAt(k * 2, tr);
+    leg.setColorAt(k * 2 + 1, tr);
+    arm.setColorAt(k * 2, sk);
+    arm.setColorAt(k * 2 + 1, sk);
   }
-  body.frustumCulled = false;
-  head.frustumCulled = false;
-  const m = new Matrix4();
+  const meshes = [torso, head, leg, arm];
+  for (const m of meshes) m.frustumCulled = false;
+  const base = new Matrix4(), part = new Matrix4(), tmp = new Matrix4(), rot = new Matrix4();
   return {
-    meshes: [body, head],
-    update(dt: number, time: number) {
-      walkers.forEach((w, k) => {
+    meshes,
+    update(dt: number, fx: number, fz: number, time: number, active: number) {
+      torso.count = head.count = active;
+      leg.count = arm.count = active * 2;
+      for (let k = 0; k < active; k++) {
+        const w = walkers[k];
+        const f = w.along ? fx : fz;
+        const g = w.along ? fz : fx;
+        if (!w.live || Math.abs(roadCentre(w.road) - f) > 5 * PITCH || Math.abs(w.s - g) > PEOPLE_R + 15) {
+          w.along = rand() < 0.6;
+          w.dir = rand() < 0.5 ? 1 : -1;
+          w.side = rand() < 0.5 ? -1 : 1;
+          const ff = w.along ? fx : fz;
+          const gg = w.along ? fz : fx;
+          w.road = Math.floor(ff / PITCH - 0.5) + Math.floor(rand() * 9) - 4;
+          w.s = w.live ? gg - w.dir * PEOPLE_R + rand() * 20 : gg + (rand() * 2 - 1) ** 3 * PEOPLE_R; // at first, most are near the camera
+          w.live = true;
+        }
         w.s += w.dir * w.speed * dt;
-        if (w.s > w.max) w.s = w.min;
-        if (w.s < w.min) w.s = w.max;
-        const step = time * w.speed * 9 + w.phase;
-        const bob = Math.abs(Math.sin(step)) * 0.03;
-        const sway = Math.sin(step) * 0.04;
-        const x = w.along ? w.line + sway * 0.3 : w.s;
-        const z = w.along ? w.s : w.line + sway * 0.3;
-        m.makeRotationZ(sway * 0.25).setPosition(x, bob, z);
-        body.setMatrixAt(k, m);
-        head.setMatrixAt(k, m);
-      });
-      body.instanceMatrix.needsUpdate = true;
-      head.instanceMatrix.needsUpdate = true;
+        const step = time * w.speed * 7 + w.phase;
+        const swing = Math.sin(step) * 0.7;
+        const bob = Math.abs(Math.cos(step)) * 0.02;
+        const off = w.side * (3.9 + ((w.phase * 7.3) % 1) * 0.4);
+        const x = w.along ? roadCentre(w.road) + off : w.s;
+        const z = w.along ? w.s : roadCentre(w.road) + off;
+        const yaw = w.along ? (w.dir > 0 ? 0 : Math.PI) : w.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        base.makeRotationY(yaw).scale(SCALE_V).setPosition(x, bob, z);
+        torso.setMatrixAt(k, base);
+        head.setMatrixAt(k, base);
+        for (let q = 0; q < 2; q++) {
+          const sgn = q ? 1 : -1;
+          part.makeTranslation(sgn * 0.045, 0.3, 0).multiply(rot.makeRotationX(swing * sgn));
+          leg.setMatrixAt(k * 2 + q, tmp.multiplyMatrices(base, part));
+          part.makeTranslation(sgn * 0.12, 0.5, 0).multiply(rot.makeRotationX(-swing * sgn * 0.9));
+          arm.setMatrixAt(k * 2 + q, tmp.multiplyMatrices(base, part));
+        }
+      }
+      for (const m of meshes) {
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      }
     }
   };
 }

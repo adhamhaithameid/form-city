@@ -75,11 +75,14 @@ export function makeStars(rand: () => number, count: number, uniforms: Uniforms 
 }
 
 const MOON_VERT = /* glsl */ `
+  uniform vec3 uSun;
   varying vec3 vP;
   varying vec3 vW;
   varying vec3 vV;
+  varying vec3 vL;
   void main() {
     vP = position;
+    vL = normalize(transpose(mat3(modelMatrix)) * uSun); // the light, in the moon's own frame
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vW = normalize(mat3(modelMatrix) * position);
     vV = normalize(cameraPosition - wp.xyz);
@@ -93,6 +96,7 @@ const MOON_FRAG = /* glsl */ `
   varying vec3 vP;
   varying vec3 vW;
   varying vec3 vV;
+  varying vec3 vL;
 
   float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   vec3 h33(vec3 p) { return vec3(h31(p), h31(p + 17.3), h31(p + 41.7)); }
@@ -103,46 +107,114 @@ const MOON_FRAG = /* glsl */ `
   }
   float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 6; i++) { s += a * vnoise3(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
 
-  // Craters at one scale: x = bowl (darkens), y = bright rim.
-  vec2 craters(vec3 p, float scale, float seed) {
+  // A point on the near side, from selenographic longitude and latitude in degrees.
+  // East is to the right as we see it from the northern hemisphere.
+  vec3 sel(float lon, float lat) {
+    float lo = radians(lon), la = radians(lat);
+    return vec3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo));
+  }
+  float ang(vec3 p, vec3 c) { return acos(clamp(dot(p, c), -1.0, 1.0)); }
+
+  // One dark plain: its centre (selenographic degrees), angular radius in radians, and how ragged its edge is.
+  float mare(vec3 p, float lon, float lat, float r, float k) {
+    float d = ang(p, sel(lon, lat)) + (fbm(p * 5.0 + k) - 0.5) * 0.3 * r * 4.0 + (fbm(p * 14.0 + k) - 0.5) * 0.04;
+    return 1.0 - d / r;
+  }
+  // The dark plains, at their real places and sizes. Edges are ragged, and the small ones merge into the large.
+  float maria(vec3 p) {
+    float m = mare(p, -16.0, 33.0, 0.36, 1.0);   // Imbrium
+    m = max(m, mare(p, 18.0, 28.0, 0.21, 2.0));  // Serenitatis
+    m = max(m, mare(p, 31.0, 8.5, 0.25, 3.0));   // Tranquillitatis
+    m = max(m, mare(p, 51.0, -4.0, 0.21, 4.0));  // Fecunditatis
+    m = max(m, mare(p, 59.0, 17.0, 0.115, 5.0)); // Crisium
+    m = max(m, mare(p, 34.0, -15.0, 0.11, 6.0)); // Nectaris
+    m = max(m, mare(p, -17.0, -21.0, 0.19, 7.0));// Nubium
+    m = max(m, mare(p, -39.0, -24.0, 0.1, 8.0)); // Humorum
+    m = max(m, mare(p, 3.0, 13.0, 0.1, 9.0));    // Vaporum
+    m = max(m, mare(p, -3.0, 62.0, 0.14, 10.0)); // Frigoris
+    m = max(m, mare(p, -58.0, 12.0, 0.5, 11.0)); // Procellarum
+    m = max(m, mare(p, -52.0, 28.0, 0.3, 12.0));
+    return m;
+  }
+
+  // Craters at one scale: x = bowl, y = rim.
+  vec2 craters(vec3 p, float scale, float seed, float density) {
     vec3 q = p * scale + seed;
     vec3 c = floor(q);
     float bowl = 0.0, rim = 0.0;
     for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
       vec3 cell = c + vec3(float(x), float(y), float(z));
-      if (h31(cell + 9.7) < 0.35) continue; // not every cell has a crater
-      float r = 0.18 + 0.30 * h31(cell + 5.1);
+      if (h31(cell + 9.7) > density) continue;
+      float r = 0.12 + 0.34 * pow(h31(cell + 5.1), 2.0);
       float d = length(q - (cell + h33(cell))) / r;
-      bowl = max(bowl, (1.0 - smoothstep(0.0, 0.95, d)) * (0.55 + 0.45 * h31(cell + 2.2)));
-      rim = max(rim, smoothstep(0.78, 0.98, d) * (1.0 - smoothstep(0.98, 1.3, d)));
+      float depth = 0.45 + 0.55 * h31(cell + 2.2);
+      bowl = max(bowl, (1.0 - smoothstep(0.0, 0.92, d)) * depth);
+      rim = max(rim, smoothstep(0.74, 0.97, d) * (1.0 - smoothstep(0.97, 1.35, d)));
     }
     return vec2(bowl, rim);
+  }
+
+  // A young bright crater with rays, at a named place. Returns the extra brightness.
+  float young(vec3 p, vec3 c, float size, float rays) {
+    float d = ang(p, c);
+    float core = (1.0 - smoothstep(size * 0.7, size, d)) * 0.5;
+    vec3 e1 = normalize(cross(c, vec3(0.0, 1.0, 0.0)));
+    vec3 e2 = cross(c, e1);
+    float a = atan(dot(p, e2), dot(p, e1));
+    float ray = pow(max(cos(a * 7.0 + fbm(p * 9.0) * 5.0), 0.0), 5.0) * exp(-d * 5.0) * smoothstep(size, size * 2.0, d);
+    return core + ray * rays;
+  }
+
+  float height(vec3 p) {
+    vec2 a = craters(p, 3.0, 1.0, 0.3);
+    vec2 b = craters(p, 9.0, 4.0, 0.4);
+    return fbm(p * 13.0) * 0.5 - a.x * 0.6 + a.y * 0.3 - b.x * 0.3 + b.y * 0.2;
   }
 
   void main() {
     vec3 p = normalize(vP);
     float facing = max(dot(normalize(vW), vV), 0.0);
-    // The sun: a white-hot disc, darker and warmer at the edge.
-    vec3 sun = mix(vec3(1.0, 0.72, 0.38), vec3(1.25, 1.18, 1.02), pow(facing, 0.45));
-    if (uDay > 0.995) { gl_FragColor = vec4(sun, 1.0); return; }
 
-    float sea = smoothstep(0.50, 0.60, fbm(p * 1.9 + 3.0)) * (0.55 + 0.45 * smoothstep(-0.6, 0.5, p.x + 0.2 * p.y));
-    float albedo = mix(0.80, 0.40, sea);
-    vec2 c1 = craters(p, 3.4, 1.0);
-    vec2 c2 = craters(p, 7.8, 4.0);
-    vec2 c3 = craters(p, 17.0, 9.0);
-    albedo -= (c1.x * 0.20 + c2.x * 0.16 + c3.x * 0.10) * (1.0 - sea * 0.55);
-    albedo += (c1.y * 0.14 + c2.y * 0.12 + c3.y * 0.07) * (1.0 - sea * 0.4);
-    albedo += (fbm(p * 38.0) - 0.5) * 0.11;
-    albedo *= 0.94 + 0.12 * fbm(p * 5.0 + 20.0);
+    // The sun, as a camera sees it: a white disc, a little darker and warmer at the very edge.
+    vec3 sun = mix(vec3(1.0, 0.84, 0.58), vec3(1.5, 1.45, 1.35), smoothstep(0.0, 0.35, facing));
+    float toSun = smoothstep(0.25, 0.7, uDay); // the moon is gone before the sun is whole
+    if (toSun > 0.995) { gl_FragColor = vec4(sun, 1.0); return; }
 
-    float ndl = dot(normalize(vW), normalize(uSun));
-    // The moon is rough: it stays bright almost to the terminator, then falls off fast.
-    float lit = smoothstep(-0.06, 0.20, ndl) * (0.78 + 0.22 * max(ndl, 0.0));
-    vec3 moon = vec3(1.0, 0.985, 0.94) * albedo * (0.02 + 0.98 * lit) * 1.12;
-    moon += vec3(0.30, 0.42, 0.62) * albedo * 0.045 * (1.0 - lit); // earthshine
-    moon *= mix(0.72, 1.0, pow(facing, 0.28));
-    gl_FragColor = vec4(mix(moon, sun, uDay), 1.0);
+    // Albedo. Highlands are bright and pitted; the seas are darker, bluer, and smoother.
+        float sea = smoothstep(0.0, 0.1, maria(p)) * (0.8 + 0.2 * fbm(p * 20.0));
+    float albedo = mix(0.74, 0.44, sea);
+    albedo *= 0.85 + 0.3 * fbm(p * 3.0 + 40.0); // broad mottling
+    vec2 c1 = craters(p, 3.0, 1.0, 0.3);
+    vec2 c2 = craters(p, 9.0, 4.0, 0.4);
+    vec2 c3 = craters(p, 24.0, 9.0, 0.5);
+    vec2 c4 = craters(p, 64.0, 17.0, 0.5);
+    vec2 c5 = craters(p, 150.0, 23.0, 0.5);
+    float bowl = c1.x * 0.04 + c2.x * 0.05 + c3.x * 0.06 + c4.x * 0.06 + c5.x * 0.05;
+    float rim = c1.y * 0.05 + c2.y * 0.06 + c3.y * 0.07 + c4.y * 0.06 + c5.y * 0.04;
+    albedo = albedo * (1.0 - bowl * (1.0 - sea * 0.4)) + rim * (1.0 - sea * 0.5);
+    albedo += young(p, sel(-11.0, -43.0), 0.03, 0.34);   // Tycho and its rays
+    albedo += young(p, sel(-20.0, 9.7), 0.022, 0.1);     // Copernicus
+    albedo += young(p, sel(-38.0, 8.1), 0.014, 0.06);    // Kepler
+    albedo += young(p, sel(-47.4, 23.7), 0.012, 0.05);   // Aristarchus
+    albedo -= (1.0 - smoothstep(0.0, 0.045, ang(p, sel(-9.0, 51.6)))) * 0.2; // Plato, a dark floor
+    albedo += (fbm(p * 90.0) - 0.5) * 0.1;               // grain
+    albedo = clamp(albedo, 0.04, 1.0);
+
+    // Relief, so craters near the terminator catch the light and cast a hint of shadow.
+    float e = 0.012;
+    vec3 t1 = normalize(cross(p, vec3(0.0, 1.0, 0.01)));
+    vec3 t2 = cross(p, t1);
+    float h0 = height(p);
+    vec3 grad = (t1 * (height(normalize(p + t1 * e)) - h0) + t2 * (height(normalize(p + t2 * e)) - h0)) / e;
+    vec3 N = normalize(p - grad * 0.05);
+
+    float ndl = dot(N, vL);
+    // Rough dust: it stays bright almost to the terminator, then falls off fast. Full-moon surge is not needed here.
+    float lit = smoothstep(-0.02, 0.16, ndl) * (0.7 + 0.3 * pow(max(ndl, 0.0), 0.6));
+    vec3 moon = vec3(1.0, 0.975, 0.93) * albedo * lit * 1.35;
+    moon += vec3(0.22, 0.32, 0.5) * albedo * 0.07 * (1.0 - lit); // earthshine
+    moon *= mix(0.8, 1.0, pow(facing, 0.2)); // faint limb darkening
+    gl_FragColor = vec4(mix(moon, sun, toSun), 1.0);
   }
 `;
 

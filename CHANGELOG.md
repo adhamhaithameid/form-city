@@ -8,9 +8,16 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - The home page is a 3D city at night. The camera flies in while the towers rise. Streets have asphalt, lane marks, crossings, tiled sidewalks and street lamps. Cars drive with head and tail lights, and people walk on the sidewalks.
 - Buildings have three facade styles, shops and doors on the ground floor, parapets, set-back crowns, rooftop plant and antennas. Some windows have blinds or curtains.
 - A tower crane lifts glass panels from a stack and sets them on a tower. After four panels, the tower grows by one floor.
+- The city has no edge. Blocks are made around the camera from their coordinates, so travel in any direction shows new streets, buildings, parks, cars and people. The ground, lamps and traffic follow the camera.
+- Windows open and close by themselves, each on its own clock, with a short fade.
 - The window under the pointer lights up: one or two windows at a time.
+- By day there are birds in the sky and about three times as many cars. Cars keep a gap, queue at red lights and move off on green. Traffic signals show at the crossings near the camera.
+- People walk the sidewalks with swinging arms and legs.
+- The moon follows the real near side: the seas and the bright crater Tycho with its rays are at their real places. The sun is a white disc with a long lens streak and flare ghosts.
+- One button, "Move around", appears eight seconds after the city has loaded. It flies the camera down to street level. No other buttons show on the home page.
+- The line "Form City is opening soon." is above the headline.
 - Click the moon, or press M, and it becomes the sun: the city turns to day. Click the sun to return to night.
-- Visitors can travel the city: drag to turn, right-drag or arrow keys to move, scroll to zoom, W A S D to walk, Q and E to turn.
+- Visitors can travel the city: drag to turn, right-drag or arrow keys to move, scroll to zoom, W A S D to walk, Q and E to turn. The key hints at the bottom are gone.
 - The home page shows the headline and one line with the Form City mark. The top bar and the status tag are removed.
 - With reduced motion, the home page draws one still frame and redraws only when the pointer moves.
 - The home page loads the 3D scene after the page is readable. A browser without WebGL shows the sky and the headline.
