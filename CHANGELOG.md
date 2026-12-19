@@ -11,7 +11,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - The city has no edge. Blocks are made around the camera from their coordinates, so travel in any direction shows new streets, buildings, parks, cars and people. The ground, lamps and traffic follow the camera.
 - Windows open and close by themselves, each on its own clock, with a short fade.
 - The window under the pointer lights up: one or two windows at a time.
-- By day there are birds in the sky and about three times as many cars. Cars keep a gap, queue at red lights and move off on green. Traffic signals show at the crossings near the camera.
+- By day there are birds in the sky and about seven times as many cars, thickest near the camera. The birds are gulls and dark birds with a body, head, beak, tail and long swept wings that beat and glide. Cars keep a gap, queue at red lights and move off on green. Traffic signals show at the crossings near the camera.
 - People walk the sidewalks with swinging arms and legs.
 - About one block in twenty is a building site, along the whole city. Each has a low building going up, a tower crane that turns and swings a load, an excavator that digs, a dump truck that tips its bed, a soil pile and traffic cones. Cranes show a blinking red light at night.
 - Trees line the sidewalks of every road, with round and pine shapes, and a few turn orange. Parks have more trees.

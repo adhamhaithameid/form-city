@@ -300,7 +300,8 @@ type Car = { along: boolean; road: number; dir: number; s: number; v: number; vm
 const CAR_COLORS: [number, number, number][] = [
   [0.75, 0.75, 0.76], [0.1, 0.1, 0.11], [0.55, 0.06, 0.06], [0.08, 0.16, 0.36], [0.85, 0.85, 0.83], [0.32, 0.34, 0.36], [0.75, 0.55, 0.1], [0.12, 0.3, 0.2]
 ];
-const CAR_R = 270; // how far from the camera cars live
+const CAR_R = 200; // how far from the camera cars live
+const CAR_ROADS = 3; // blocks either side of the camera that carry cars: traffic is thick where you look
 const CAR_LEN = 2.1;
 
 export function makeTraffic(rand: () => number, max: number) {
@@ -325,8 +326,8 @@ export function makeTraffic(rand: () => number, max: number) {
     c.dir = rand() < 0.5 ? 1 : -1;
     const f = c.along ? fx : fz;
     const g = c.along ? fz : fx;
-    c.road = Math.floor(f / PITCH - 0.5) + Math.floor(rand() * 15) - 7;
-    c.s = anywhere ? g + (rand() * 2 - 1) * CAR_R : g - c.dir * CAR_R + rand() * 30;
+    c.road = Math.floor(f / PITCH - 0.5) + Math.floor(rand() * (2 * CAR_ROADS + 1)) - CAR_ROADS;
+    c.s = anywhere ? g + (rand() * 2 - 1) * CAR_R : g - c.dir * CAR_R + rand() * 40;
     c.v = c.vmax * 0.8;
   };
   const o = new Object3D();
@@ -342,7 +343,7 @@ export function makeTraffic(rand: () => number, max: number) {
         const c = cars[k];
         const f = c.along ? fx : fz;
         const g = c.along ? fz : fx;
-        const off = Math.abs(roadCentre(c.road) - f) > 8 * PITCH || Math.abs(c.s - g) > CAR_R + 20;
+        const off = Math.abs(roadCentre(c.road) - f) > (CAR_ROADS + 2) * PITCH || Math.abs(c.s - g) > CAR_R + 20;
         if (!c.live || off) {
           respawn(c, fx, fz, !c.live);
           c.live = true;

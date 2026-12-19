@@ -56,7 +56,7 @@ const INTRO = 6.5;
 const MOON_DIST = 800;
 const MOON_R = MOON_DIST * Math.tan((2.8 * Math.PI) / 180);
 const LAMP_R = 7; // blocks
-const MAX_CARS = 240;
+const MAX_CARS = 800;
 const MAX_PEOPLE = 560;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -476,12 +476,12 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
 
     // Life: cars, people, signals, birds. More traffic by day.
     if (motion) {
-      traffic.update(dt, focus.x, focus.z, sim, Math.round(mix(70, MAX_CARS, day)), movingLights.position, carFirst, introDone);
+      traffic.update(dt, focus.x, focus.z, sim, Math.round(mix(110, MAX_CARS, day)), movingLights.position, carFirst, introDone);
       people.update(dt, focus.x, focus.z, sim, Math.round(mix(300, MAX_PEOPLE, day)));
       signals.update(focus.x, focus.z, sim);
       birds.update(dt, u.uTime.value, controls.target.x, controls.target.z, day);
     } else if (frames === 0) {
-      traffic.update(0, focus.x, focus.z, sim, 70, movingLights.position, carFirst, false);
+      traffic.update(0, focus.x, focus.z, sim, 110, movingLights.position, carFirst, false);
       people.update(0, focus.x, focus.z, 0, 300);
       signals.update(focus.x, focus.z, 0);
     }
