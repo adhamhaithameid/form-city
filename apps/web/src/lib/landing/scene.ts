@@ -333,8 +333,6 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     u.uDay.value = d;
     const f = u.uFogColor.value.copy(NIGHT_FOG).lerp(DAY_FOG, d);
     fog.color.setRGB(f.x, f.y, f.z, LinearSRGBColorSpace);
-    u.uFogNear.value = fog.near = 90 + 120 * d;
-    u.uFogFar.value = fog.far = 330 + 330 * d;
     hemi.color.setRGB(0.3 + 0.5 * d, 0.38 + 0.5 * d, 0.6 + 0.4 * d, LinearSRGBColorSpace);
     hemi.groundColor.setRGB(0.06 + 0.3 * d, 0.05 + 0.26 * d, 0.04 + 0.2 * d, LinearSRGBColorSpace);
     hemi.intensity = 1.6 + 0.8 * d;
@@ -343,6 +341,15 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     lamps.headMaterial.emissiveIntensity = 0.9 * (1 - d);
   };
   applyDay(0);
+
+  // Haze is measured from the camera, so it must grow when the camera backs away. Zoomed out, the city stays clear.
+  // It is capped so the haze always ends inside the blocks that exist.
+  const setFog = () => {
+    const d = u.uDay.value;
+    const back = camera.position.distanceTo(controls.target);
+    u.uFogNear.value = fog.near = 90 + 120 * d + back * 1.1;
+    u.uFogFar.value = fog.far = Math.min(330 + 330 * d + back * 1.3, 640 + 60 * d);
+  };
 
   // ── The loop ──
   let raf = 0;
@@ -456,6 +463,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       busy = true;
     }
     const day = u.uDay.value;
+    setFog();
 
     // Life: cars, people, signals, birds. More traffic by day.
     if (motion) {
