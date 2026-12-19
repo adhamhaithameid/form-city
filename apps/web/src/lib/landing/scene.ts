@@ -32,6 +32,7 @@ import { MAX_PARTS, makeBuildings, makeDecor, planWindow, sitePart, windowCell }
 import { makeGround, makeLamps, makeLights, makePeople, makeSignals, makeTraffic, type LightSpec } from './street';
 import { makeCrane } from './crane';
 import { makeBirds } from './birds';
+import { makeMachines } from './machines';
 import { makeMoon, makeStars } from './sky';
 
 export type SceneOptions = {
@@ -84,8 +85,9 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const decor = makeDecor();
   decor.meshes.forEach((m) => (m.visible = !motion));
   const lamps = makeLamps();
+  const machines = makeMachines();
   const ground = makeGround(u);
-  scene.add(buildings.mesh, ...decor.meshes, ...lamps.meshes, ground);
+  scene.add(buildings.mesh, ...decor.meshes, ...machines.meshes, ...lamps.meshes, ground);
 
   const siteBuild = sitePart();
   const siteMesh = makeBuildings(u, 1);
@@ -121,6 +123,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const { moon, sunDir } = makeMoon(MOON_R, u);
   scene.add(stars, moon);
 
+  let sim = 0; // seconds of simulated time: signals, walkers and machines
+
   // ── Streaming: the window of blocks follows the camera ──
   let cell = { ci: 99999, cj: 99999 };
   let rising = !!motion;
@@ -135,8 +139,11 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     const w = planWindow(ci, cj, rising, { x: 10, z: -60 }, { x: hero.pos.x, z: hero.pos.z });
     buildings.fill(w.parts);
     decor.fill(w);
+    machines.fill(w.sites);
+    machines.update(sim);
     const specs: LightSpec[] = [
       ...lamps.fill(ci, cj, LAMP_R),
+      ...machines.craneTops().map((b, i) => ({ ...b, color: red, size: 0.9, blink: true, phase: i * 2.3, nightOnly: false })),
       ...w.beacons.map((b, i) => ({ ...b, color: red, size: 0.9, blink: true, phase: i * 1.7, nightOnly: false }))
     ];
     if (fixedLights) {
@@ -148,6 +155,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     scene.add(fixedLights);
     canvas.dataset.cell = `${ci},${cj}`;
     canvas.dataset.parts = String(buildings.mesh.count);
+    canvas.dataset.sites = String(w.sites.length);
+    canvas.dataset.trees = String(w.trees.length);
   };
 
   // ── Camera: hero view, fly-in, travel ──
@@ -359,7 +368,6 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   let slow = 0;
   let ready = false;
   let alive = true;
-  let sim = 0; // seconds of simulated time, for signals and walkers
   const tmp = new Vector3();
   const fwd = new Vector3();
   const pickables = [buildings.mesh, siteMesh.mesh];
@@ -400,6 +408,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
         }
       } else u.uTime.value += dt;
       sim += dt;
+      machines.update(sim);
       busy = true;
     }
 

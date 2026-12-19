@@ -37,6 +37,15 @@ describe('the city has no edge', () => {
     expect(Math.min(...xs)).toBeLessThan(-(WINDOW - 2) * PITCH);
   });
 
+  it('has building sites with machines, and a tree on most sidewalks', () => {
+    const w = planWindow(0, 0, false, hero, cam);
+    expect(w.sites.length).toBeGreaterThan(40);
+    expect(w.sites.length).toBeLessThan(250);
+    const near = (x: number, z: number) => w.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 6);
+    expect(near(0.5 * PITCH, 3 * PITCH)).toBe(true);
+    expect(w.trees.length).toBeGreaterThan(3000);
+  });
+
   it('has parks as well as towers', () => {
     const w = planWindow(0, 0, false, hero, cam);
     expect(w.parks.length).toBeGreaterThan(20);

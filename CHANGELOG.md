@@ -13,6 +13,8 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - The window under the pointer lights up: one or two windows at a time.
 - By day there are birds in the sky and about three times as many cars. Cars keep a gap, queue at red lights and move off on green. Traffic signals show at the crossings near the camera.
 - People walk the sidewalks with swinging arms and legs.
+- About one block in twenty is a building site, along the whole city. Each has a low building going up, a tower crane that turns and swings a load, an excavator that digs, a dump truck that tips its bed, a soil pile and traffic cones. Cranes show a blinking red light at night.
+- Trees line the sidewalks of every road, with round and pine shapes, and a few turn orange. Parks have more trees.
 - The moon follows the real near side: the seas and the bright crater Tycho with its rays are at their real places. The sun is a white disc with a long lens streak and flare ghosts.
 - One button, "Move around", appears eight seconds after the city has loaded. It flies the camera down to street level. No other buttons show on the home page.
 - The line "Form City is opening soon." is above the headline.

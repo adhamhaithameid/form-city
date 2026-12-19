@@ -6,6 +6,7 @@
 import {
   BoxGeometry,
   CylinderGeometry,
+  ConeGeometry,
   IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -14,7 +15,7 @@ import {
   ShaderMaterial
 } from 'three';
 import { mulberry32 } from '@form-city/city';
-import { FLOOR, GLSL_COMMON, GROUND_FLOOR, PITCH, SITE_BLOCK, STEP, WINDOW, density, h2, isPark, rgb, type Uniforms } from './common';
+import { FLOOR, GLSL_COMMON, GROUND_FLOOR, PITCH, SITE_BLOCK, STEP, WALK, WINDOW, density, h2, isPark, rgb, roadCentre, type Uniforms } from './common';
 
 const VERT = /* glsl */ `
   attribute float aSeed;
@@ -203,7 +204,8 @@ export type Part = {
   delay: number; dur: number; kind: number; base: boolean; seed: number; tint: [number, number, number];
 };
 type Plant = { x: number; z: number; y: number; s: number; tank: boolean };
-type Tree = { x: number; z: number; s: number; tone: number };
+type Tree = { x: number; z: number; s: number; tone: number; kind: number };
+export type SiteSpot = { x: number; z: number; rot: number; seed: number };
 
 export type Site = { x: number; z: number; w: number; d: number; h: number; block: { x: number; z: number } };
 
@@ -231,7 +233,11 @@ export function sitePart(): { part: Part; site: Site } {
   };
 }
 
-export type Window3 = { parts: Part[]; plant: Plant[]; trees: Tree[]; parks: { x: number; z: number }[]; beacons: { x: number; y: number; z: number }[] };
+export type Window3 = { parts: Part[]; plant: Plant[]; trees: Tree[]; parks: { x: number; z: number }[]; beacons: { x: number; y: number; z: number }[]; sites: SiteSpot[] };
+
+/** Street trees are made this many blocks around the window's centre. */
+const TREE_R = 10;
+const TREE_GAP = 9;
 
 /**
  * The buildings of every block within WINDOW blocks of block (ci, cj). Each block is made from its own
@@ -239,7 +245,7 @@ export type Window3 = { parts: Part[]; plant: Plant[]; trees: Tree[]; parks: { x
  * `rise` gives the intro delays; otherwise buildings are already standing.
  */
 export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: number; z: number }, cam: { x: number; z: number }): Window3 {
-  const out: Window3 = { parts: [], plant: [], trees: [], parks: [], beacons: [] };
+  const out: Window3 = { parts: [], plant: [], trees: [], parks: [], beacons: [], sites: [] };
   const inner = PITCH - 2 * 4.6 - 1.2; // a block, minus sidewalks and a margin
   for (let j = cj - WINDOW; j <= cj + WINDOW; j++) {
     for (let i = ci - WINDOW; i <= ci + WINDOW; i++) {
@@ -251,7 +257,7 @@ export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: num
       if (isPark(i, j)) {
         out.parks.push({ x: bx, z: bz });
         const n = 14 + Math.floor(rand() * 16);
-        for (let t = 0; t < n; t++) out.trees.push({ x: bx + between(-1, 1) * (inner / 2 - 0.8), z: bz + between(-1, 1) * (inner / 2 - 0.8), s: between(0.7, 1.5), tone: rand() });
+        for (let t = 0; t < n; t++) out.trees.push({ x: bx + between(-1, 1) * (inner / 2 - 0.8), z: bz + between(-1, 1) * (inner / 2 - 0.8), s: between(0.7, 1.5), tone: rand(), kind: rand() < 0.65 ? 0 : 1 });
         continue;
       }
       const dens = density(i, j);
@@ -259,9 +265,17 @@ export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: num
       // The camera's first view stays low, so it looks over the roofs and not into a wall.
       const clear = Math.hypot(bx - cam.x, bz - cam.z);
       const open = clear < 150 ? 0.28 + 0.72 * smooth(30, 150, clear) : 1;
-      const split = tall > 0.6 && rand() < 0.5 ? 1 : rand() < 0.45 ? 2 : 4;
+      // About one block in twenty is a building site: half the block is a low building going up, half is machines.
+      const building = h2(i, j, 31) < 0.05 && clear > 60;
+      const rot = Math.floor(h2(i, j, 32) * 4);
+      const split = building ? 1 : tall > 0.6 && rand() < 0.5 ? 1 : rand() < 0.45 ? 2 : 4;
       const lots: { x: number; z: number; w: number; d: number }[] = [];
-      if (split === 1) lots.push({ x: bx, z: bz, w: inner, d: inner });
+      if (building) {
+        const [lx, lz] = [[-1, 0], [0, -1], [1, 0], [0, 1]][rot];
+        const half = rot % 2 ? { w: inner, d: inner / 2 } : { w: inner / 2, d: inner };
+        lots.push({ x: bx + (lx * inner) / 4, z: bz + (lz * inner) / 4, ...half });
+        out.sites.push({ x: bx, z: bz, rot, seed: h2(i, j, 33) });
+      } else if (split === 1) lots.push({ x: bx, z: bz, w: inner, d: inner });
       else if (split === 2) {
         const alongX = rand() < 0.5;
         for (const sgn of [-1, 1]) lots.push(alongX ? { x: bx + (sgn * inner) / 4, z: bz, w: inner / 2, d: inner } : { x: bx, z: bz + (sgn * inner) / 4, w: inner, d: inner / 2 });
@@ -272,7 +286,12 @@ export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: num
         let w = lot.w - m * 2 - (split === 1 ? between(0, 6) : between(0, 2));
         let d = lot.d - m * 2 - (split === 1 ? between(0, 6) : between(0, 2));
         const x = lot.x, z = lot.z;
+        if (building) {
+          w = lot.w - 4;
+          d = lot.d - 4;
+        }
         let h = (6 + between(0, 16) + tall * between(8, 42)) * open;
+        if (building) h = 8 + between(0, 14);
         if (rand() < 0.06 * (0.4 + tall)) h *= 1.4;
         h = Math.max(3, GROUND_FLOOR + Math.round((h - GROUND_FLOOR) / FLOOR) * FLOOR);
         const kind = h > 40 ? (rand() < 0.75 ? 0 : 2) : h > 18 ? Math.floor(rand() * 3) : rand() < 0.6 ? 1 : 2;
@@ -299,12 +318,32 @@ export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: num
       }
     }
   }
+  // Street trees: a row on each sidewalk of every road near the centre. Each is placed from its road and index only.
+  const lo = (c: number) => (c - TREE_R) * PITCH, hi = (c: number) => (c + TREE_R) * PITCH;
+  const crossing = (v: number) => Math.abs((((v % PITCH) + PITCH) % PITCH) - PITCH / 2) < WALK + 1.4;
+  for (const along of [true, false]) {
+    const [r0, r1, c0, c1] = along ? [ci - TREE_R - 1, ci + TREE_R, lo(cj), hi(cj)] : [cj - TREE_R - 1, cj + TREE_R, lo(ci), hi(ci)];
+    for (let road = r0; road <= r1; road++) {
+      for (let k = Math.floor(c0 / TREE_GAP); k * TREE_GAP < c1; k++) {
+        for (const side of [-1, 1]) {
+          const salt = (along ? 40 : 50) + (side > 0 ? 1 : 0);
+          if (h2(road, k, salt) < 0.14) continue; // a gap now and then
+          const v = k * TREE_GAP + (h2(road, k, salt + 2) - 0.5) * 1.6 + (side > 0 ? 4.5 : 0);
+          if (crossing(v)) continue;
+          const off = side * (3.95 + h2(road, k, salt + 4) * 0.2);
+          const x = along ? roadCentre(road) + off : v;
+          const z = along ? v : roadCentre(road) + off;
+          out.trees.push({ x, z, s: 0.8 + h2(road, k, salt + 6) * 0.7, tone: h2(road, k, salt + 8), kind: h2(road, k, salt + 10) < 0.72 ? 0 : 1 });
+        }
+      }
+    }
+  }
   return out;
 }
 
 export const MAX_PARTS = 22000;
 export const MAX_PLANT = 9000;
-export const MAX_TREES = 9000;
+export const MAX_TREES = 14000;
 export const MAX_PARKS = 700;
 
 /** One mesh for every building of the window. `fill` rewrites it when the window moves. */
@@ -357,14 +396,15 @@ export function makeDecor() {
   const grass = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.3, 0.5, 0.24) }), MAX_PARKS);
   const trunk = new InstancedMesh(new CylinderGeometry(0.07, 0.1, 1, 5).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.3, 0.22, 0.16) }), MAX_TREES);
   const crown = new InstancedMesh(new IcosahedronGeometry(0.8, 1).translate(0, 0, 0), new MeshLambertMaterial(), MAX_TREES);
-  for (const m of [box, tank, grass, trunk, crown]) {
+  const pine = new InstancedMesh(new ConeGeometry(0.75, 2.2, 8).translate(0, 1.1, 0), new MeshLambertMaterial(), MAX_TREES / 2);
+  for (const m of [box, tank, grass, trunk, crown, pine]) {
     m.frustumCulled = false;
     m.count = 0;
   }
   const m = new Matrix4();
   const inner = PITCH - 2 * 4.6;
   return {
-    meshes: [box, tank, grass, trunk, crown],
+    meshes: [box, tank, grass, trunk, crown, pine],
     plantMeshes: [box, tank],
     fill(w: Window3) {
       let nb = 0, nt = 0;
@@ -378,18 +418,27 @@ export function makeDecor() {
       let ng = 0;
       for (const p of w.parks) if (ng < MAX_PARKS) grass.setMatrixAt(ng++, m.makeScale(inner, 0.08, inner).setPosition(p.x, 0.02, p.z));
       grass.count = ng;
-      let n = 0;
+      let n = 0, nc = 0, np = 0;
       for (const t of w.trees) {
         if (n >= MAX_TREES) break;
-        const h = 1.1 + t.s * 0.8;
-        trunk.setMatrixAt(n, m.makeScale(t.s, h, t.s).setPosition(t.x, 0.05, t.z));
-        crown.setMatrixAt(n, m.makeScale(t.s * 1.3, t.s * 1.2, t.s * 1.3).setPosition(t.x, 0.05 + h + 0.4 * t.s, t.z));
-        crown.setColorAt(n, rgb(0.14 + 0.16 * t.tone, 0.3 + 0.22 * t.tone, 0.1 + 0.08 * t.tone));
-        n++;
+        // Most are green; a few turn yellow or orange.
+        const autumn = t.tone > 0.9;
+        const col = autumn ? rgb(0.62 + 0.25 * t.tone, 0.42 + 0.1 * t.tone, 0.08) : rgb(0.14 + 0.16 * t.tone, 0.3 + 0.22 * t.tone, 0.1 + 0.08 * t.tone);
+        if (t.kind === 0) {
+          const h = 1.1 + t.s * 0.8;
+          trunk.setMatrixAt(n++, m.makeScale(t.s, h, t.s).setPosition(t.x, 0.05, t.z));
+          crown.setMatrixAt(nc, m.makeScale(t.s * 1.3, t.s * 1.2, t.s * 1.3).setPosition(t.x, 0.05 + h + 0.4 * t.s, t.z));
+          crown.setColorAt(nc++, col);
+        } else if (np < MAX_TREES / 2) {
+          trunk.setMatrixAt(n++, m.makeScale(t.s, 0.7 * t.s, t.s).setPosition(t.x, 0.05, t.z));
+          pine.setMatrixAt(np, m.makeScale(t.s * 0.95, t.s * 1.5, t.s * 0.95).setPosition(t.x, 0.05 + 0.5 * t.s, t.z));
+          pine.setColorAt(np++, autumn ? rgb(0.1, 0.28, 0.14) : rgb(0.06 + 0.08 * t.tone, 0.2 + 0.14 * t.tone, 0.1 + 0.06 * t.tone));
+        }
       }
       trunk.count = n;
-      crown.count = n;
-      for (const k of [box, tank, grass, trunk, crown]) {
+      crown.count = nc;
+      pine.count = np;
+      for (const k of [box, tank, grass, trunk, crown, pine]) {
         k.instanceMatrix.needsUpdate = true;
         if (k.instanceColor) k.instanceColor.needsUpdate = true;
       }
