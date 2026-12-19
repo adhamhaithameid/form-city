@@ -4,6 +4,16 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ## [Unreleased]
 
+### Changed
+- The home page is a 3D night city. The skyline rises when the page opens. A crane works on one tower. Windows light up near the pointer. The moon has craters and seas, and the sky has stars. The page has a headline and a status mark, and no other text or links.
+- With reduced motion, the home page draws one still frame and redraws only when the pointer moves.
+- The home page loads the 3D scene after the page is readable. A browser without WebGL shows the sky and the headline.
+- Inter is the font for the whole site. It is self-hosted and loads only the subsets a page uses. Arabic text uses the system Arabic fonts.
+
+### Removed
+- The font lab (the Fonts button) and the 15 other fonts. Their `@fontsource` packages and `scripts/gen-font-css.mjs` are gone.
+- The home page footer with its links and the version number, the long description, and the "Where it stands" list.
+
 ## [0.0.5] - 2026-12-18
 
 Maintenance release. One dependency patch and tooling changes. The app behaves as in 0.0.4.
