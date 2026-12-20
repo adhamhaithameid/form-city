@@ -8,20 +8,16 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
-  CapsuleGeometry,
   CylinderGeometry,
   InstancedMesh,
-  Matrix4,
   Mesh,
   MeshLambertMaterial,
   Object3D,
   PlaneGeometry,
   Points,
-  ShaderMaterial,
-  SphereGeometry,
-  Vector3
+  ShaderMaterial
 } from 'three';
-import { GLSL_COMMON, PITCH, ROAD, WALK, h2, rgb, roadCentre, type Uniforms } from './common';
+import { GLSL_COMMON, LAKE, PITCH, ROAD, WALK, WATER_IN, WATER_OUT, BRIDGE_EVERY, h2, isBridge, isLandAt, rgb, roadCentre, roadExists, type Uniforms } from './common';
 
 const LAMP_GAP = 14;
 const LAMP_OFF = 4.0; // lamp head, from the road centre line
@@ -50,6 +46,15 @@ const GROUND_FRAG = /* glsl */ `
   void main() {
     vec2 p = vWorld.xz;
     float P = ${PITCH.toFixed(1)};
+    // The rivers and the reservoir are not ground: the water below shows through. Bridges stay.
+    float ax = abs(p.x);
+    float sn = floor(p.y / P);
+    bool onBridge = mod(sn, ${BRIDGE_EVERY.toFixed(1)}) < 0.5 && abs(p.y - (sn + 0.5) * P) < ${WALK.toFixed(1)};
+    if (ax > ${WATER_IN.toFixed(1)} && ax < ${WATER_OUT.toFixed(1)} && !onBridge) discard;
+    vec2 lc = vec2(${((LAKE.x0 + LAKE.x1) / 2).toFixed(1)}, ${((LAKE.z0 + LAKE.z1) / 2).toFixed(1)});
+    vec2 lh = vec2(${((LAKE.x1 - LAKE.x0) / 2).toFixed(1)}, ${((LAKE.z1 - LAKE.z0) / 2).toFixed(1)});
+    float lake = length((p - lc) / lh) + (vnoise(p * 0.12) - 0.5) * 0.35;
+    if (lake < 1.0) discard;
     // Distance across each road: du for roads along z (avenues), dv for roads along x (streets).
     float u = mod(p.x, P) - P * 0.5;
     float v = mod(p.y, P) - P * 0.5;
@@ -97,6 +102,14 @@ const GROUND_FRAG = /* glsl */ `
       col = mix(vec3(0.06, 0.065, 0.08), vec3(0.46, 0.45, 0.43), day) * (0.88 + 0.1 * hash(floor(t))) * (0.85 + 0.15 * joint);
     }
 
+    // A stone quay along the water, and grass around the reservoir.
+    float quay = min(abs(ax - ${WATER_IN.toFixed(1)}), abs(ax - ${WATER_OUT.toFixed(1)}));
+    if (!onBridge) col *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.9, quay)) * step(${WATER_IN.toFixed(1)} - 1.2, ax) * step(ax, ${WATER_OUT.toFixed(1)} + 1.2);
+    if (p.x > ${(LAKE.x0 - 14).toFixed(1)} && p.x < ${(LAKE.x1 + 14).toFixed(1)} && p.y > ${(LAKE.z0 - 14).toFixed(1)} && p.y < ${(LAKE.z1 + 14).toFixed(1)} && du >= ${WALK.toFixed(1)} && dv >= ${WALK.toFixed(1)}) {
+      vec3 grass = mix(vec3(0.04, 0.07, 0.04), vec3(0.28, 0.46, 0.2), day) * (0.8 + 0.4 * vnoise(p * 1.7));
+      col = mix(grass, col, smoothstep(0.9, 1.15, lake));
+    }
+
     // Lamp light on the ground at night: pools along both sides of every road.
     float along = abs(mod(p.y, ${LAMP_GAP.toFixed(1)}) - ${(LAMP_GAP / 2).toFixed(1)});
     float across = abs(du - ${LAMP_OFF.toFixed(1)});
@@ -118,6 +131,103 @@ export function makeGround(uniforms: Uniforms) {
   g.rotation.x = -Math.PI / 2;
   g.frustumCulled = false;
   return g;
+}
+
+// ── Water: the rivers and the reservoir ──────────────────────────────────────────────────────────
+
+const WATER_FRAG = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform float uMotion;
+  uniform float uDay;
+  uniform vec3 uFogColor;
+  uniform vec3 uSkyTop;
+  uniform vec3 uLightDir;
+  uniform float uFogNear;
+  uniform float uFogFar;
+  varying vec3 vWorld;
+  ${GLSL_COMMON}
+  void main() {
+    vec2 p = vWorld.xz;
+    float t = uTime * uMotion;
+    // Two scales of ripple make the surface lean this way and that.
+    vec2 g1 = vec2(vnoise(p * 0.09 + vec2(t * 0.35, 0.0)), vnoise(p * 0.09 + vec2(5.2, t * 0.3)));
+    vec2 g2 = vec2(vnoise(p * 0.33 - vec2(t * 0.6, 0.0)), vnoise(p * 0.33 + vec2(3.1, -t * 0.5)));
+    vec2 slope = (g1 - 0.5) * 0.5 + (g2 - 0.5) * 0.3;
+    vec3 N = normalize(vec3(slope.x, 1.0, slope.y));
+    vec3 V = normalize(cameraPosition - vWorld);
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+    vec3 deep = mix(vec3(0.008, 0.025, 0.05), vec3(0.05, 0.18, 0.27), uDay);
+    vec3 sky = mix(uFogColor, uSkyTop, 0.3);
+    vec3 col = mix(deep, sky, 0.1 + 0.9 * fres);
+    // The glitter of the sun, or the moon, on the ripples.
+    vec3 R = reflect(-V, N);
+    float glint = pow(max(dot(R, normalize(uLightDir)), 0.0), mix(160.0, 240.0, uDay));
+    col += mix(vec3(0.55, 0.66, 1.0) * 0.8, vec3(1.0, 0.95, 0.8) * 2.2, uDay) * glint;
+    // At night the lights of both banks lie on the water in long warm streaks.
+    float streak = pow(vnoise(vec2(p.x * 0.35, p.y * 1.6 + t * 0.5)), 3.0);
+    col += vec3(1.0, 0.7, 0.4) * streak * 0.2 * (1.0 - uDay) * (1.0 - fres);
+    col = fogged(col, vWorld, uFogColor, uFogNear, uFogFar);
+    col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+/** One sheet of water under the whole city. The ground cuts it away wherever there is land. */
+export function makeWater(uniforms: Uniforms) {
+  const w = new Mesh(new PlaneGeometry(2800, 2800), new ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: WATER_FRAG, uniforms }));
+  w.rotation.x = -Math.PI / 2;
+  w.frustumCulled = false;
+  w.renderOrder = -1;
+  return w;
+}
+
+// ── Bridges: piers, and parapets along the deck ─────────────────────────────────────────────────
+
+const MAX_BRIDGE = 2400;
+
+export function makeBridges() {
+  const stone = new MeshLambertMaterial({ color: rgb(0.45, 0.45, 0.46) });
+  const steel = new MeshLambertMaterial({ color: rgb(0.28, 0.3, 0.34) });
+  const pier = new InstancedMesh(new BoxGeometry(3.6, 4.4, 5.6).translate(0, -2.1, 0), stone, MAX_BRIDGE);
+  const rail = new InstancedMesh(new BoxGeometry(1, 0.7, 0.18).translate(0.5, 0.35, 0), steel, MAX_BRIDGE);
+  const meshes = [pier, rail];
+  for (const m of meshes) {
+    m.frustumCulled = false;
+    m.count = 0;
+  }
+  const o = new Object3D();
+  return {
+    meshes,
+    fill(cj: number, R: number) {
+      let np = 0, nr = 0;
+      for (let j = cj - R; j <= cj + R; j++) {
+        if (!isBridge(j)) continue;
+        const z = roadCentre(j);
+        for (const side of [-1, 1]) {
+          for (let x = WATER_IN; x < WATER_OUT; x += 8) {
+            const xx = side * x;
+            if (np < MAX_BRIDGE && Math.round((x - WATER_IN) / 8) % 4 === 0) {
+              o.position.set(xx, 0, z);
+              o.updateMatrix();
+              pier.setMatrixAt(np++, o.matrix);
+            }
+            for (const edge of [-1, 1]) {
+              if (nr >= MAX_BRIDGE) break;
+              o.position.set(side > 0 ? x : -x - 8, 0, z + edge * (WALK - 0.2));
+              o.scale.set(8, 1, 1);
+              o.updateMatrix();
+              rail.setMatrixAt(nr++, o.matrix);
+              o.scale.set(1, 1, 1);
+            }
+          }
+        }
+      }
+      pier.count = np;
+      rail.count = nr;
+      for (const m of meshes) m.instanceMatrix.needsUpdate = true;
+    }
+  };
 }
 
 // ── Light points: lamp heads, head and tail lights, beacons. Soft discs that keep a size in the world. ──
@@ -215,7 +325,7 @@ export function makeLamps() {
         const c = roadCentre(i);
         for (let z = Math.floor(z0 / LAMP_GAP) * LAMP_GAP; z < z1; z += LAMP_GAP) {
           const zz = z + LAMP_GAP / 2;
-          if (gap(zz)) continue;
+          if (gap(zz) || !roadExists(i)) continue;
           for (const sgn of [-1, 1]) spots.push({ x: c + sgn * (LAMP_OFF + 0.5), z: zz, ax: -sgn, az: 0 });
         }
       }
@@ -223,7 +333,7 @@ export function makeLamps() {
         const c = roadCentre(j);
         for (let x = Math.floor(x0 / LAMP_GAP) * LAMP_GAP; x < x1; x += LAMP_GAP) {
           const xx = x + LAMP_GAP / 2;
-          if (gap(xx)) continue;
+          if (gap(xx) || !isLandAt(xx, c)) continue;
           for (const sgn of [-1, 1]) spots.push({ x: xx, z: c + sgn * (LAMP_OFF + 0.5), ax: 0, az: -sgn });
         }
       }
@@ -282,6 +392,11 @@ export function makeSignals(uniforms: Uniforms) {
         for (let n = cj - SIG_R; n <= cj + SIG_R; n++) {
           const cx = roadCentre(a), cz = roadCentre(n);
           const sg = signal(a, n, time);
+          if (!roadExists(a)) {
+            lights.position.setXYZ(k++, 0, -999, 0);
+            lights.position.setXYZ(k++, 0, -999, 0);
+            continue;
+          }
           lights.position.setXYZ(k, cx + 3.7, 3.4, cz - 3.7);
           lights.color.setXYZ(k++, ...SIGNAL_COLORS[sg.avenue]);
           lights.position.setXYZ(k, cx - 3.7, 3.4, cz + 3.7);
@@ -290,192 +405,6 @@ export function makeSignals(uniforms: Uniforms) {
       }
       lights.position.needsUpdate = true;
       lights.color.needsUpdate = true;
-    }
-  };
-}
-
-// ── Traffic: cars in lanes, with a gap to keep and red lights to stop at ─────────────────────────
-
-type Car = { along: boolean; road: number; dir: number; s: number; v: number; vmax: number; live: boolean };
-const CAR_COLORS: [number, number, number][] = [
-  [0.75, 0.75, 0.76], [0.1, 0.1, 0.11], [0.55, 0.06, 0.06], [0.08, 0.16, 0.36], [0.85, 0.85, 0.83], [0.32, 0.34, 0.36], [0.75, 0.55, 0.1], [0.12, 0.3, 0.2]
-];
-const CAR_R = 200; // how far from the camera cars live
-const CAR_ROADS = 3; // blocks either side of the camera that carry cars: traffic is thick where you look
-const CAR_LEN = 2.1;
-
-export function makeTraffic(rand: () => number, max: number) {
-  const cars: Car[] = Array.from({ length: max }, () => ({ along: rand() < 0.6, road: 0, dir: rand() < 0.5 ? 1 : -1, s: 0, v: 0, vmax: 5.5 + rand() * 4, live: false }));
-  const body = new InstancedMesh(new BoxGeometry(0.76, 0.34, 1.8).translate(0, 0.32, 0), new MeshLambertMaterial(), max);
-  const cabin = new InstancedMesh(new BoxGeometry(0.66, 0.26, 0.95).translate(0, 0.62, -0.1), new MeshLambertMaterial({ color: rgb(0.07, 0.09, 0.12) }), max);
-  const wheels = new InstancedMesh(new BoxGeometry(0.8, 0.22, 1.3).translate(0, 0.13, 0), new MeshLambertMaterial({ color: rgb(0.03, 0.03, 0.035) }), max);
-  for (let k = 0; k < max; k++) body.setColorAt(k, rgb(...CAR_COLORS[Math.floor(rand() * CAR_COLORS.length)]));
-  const meshes = [wheels, body, cabin];
-  for (const m of meshes) m.frustumCulled = false;
-
-  const lights: LightSpec[] = [];
-  for (let k = 0; k < max; k++) {
-    for (let q = 0; q < 2; q++) lights.push({ x: 0, y: -999, z: 0, color: [1, 0.95, 0.82], size: 0.22, nightOnly: true });
-    for (let q = 0; q < 2; q++) lights.push({ x: 0, y: -999, z: 0, color: [1, 0.12, 0.08], size: 0.16, nightOnly: false });
-  }
-
-  const laneX = (c: Car) => roadCentre(c.road) - c.dir * 1.6;
-  const laneZ = (c: Car) => roadCentre(c.road) + c.dir * 1.6;
-  const respawn = (c: Car, fx: number, fz: number, anywhere: boolean) => {
-    c.along = rand() < 0.6;
-    c.dir = rand() < 0.5 ? 1 : -1;
-    const f = c.along ? fx : fz;
-    const g = c.along ? fz : fx;
-    c.road = Math.floor(f / PITCH - 0.5) + Math.floor(rand() * (2 * CAR_ROADS + 1)) - CAR_ROADS;
-    c.s = anywhere ? g + (rand() * 2 - 1) * CAR_R : g - c.dir * CAR_R + rand() * 40;
-    c.v = c.vmax * 0.8;
-  };
-  const o = new Object3D();
-  const lanes = new Map<string, Car[]>();
-  return {
-    meshes,
-    lights,
-    /** Move the cars and their lights. `first` is the index of their first light in the light buffer. */
-    update(dt: number, fx: number, fz: number, time: number, active: number, pos: BufferAttribute, first: number, started: boolean) {
-      body.count = cabin.count = wheels.count = active;
-      lanes.clear();
-      for (let k = 0; k < active; k++) {
-        const c = cars[k];
-        const f = c.along ? fx : fz;
-        const g = c.along ? fz : fx;
-        const off = Math.abs(roadCentre(c.road) - f) > (CAR_ROADS + 2) * PITCH || Math.abs(c.s - g) > CAR_R + 20;
-        if (!c.live || off) {
-          respawn(c, fx, fz, !c.live);
-          c.live = true;
-        }
-        const key = (c.along ? 'a' : 's') + c.road + (c.dir > 0 ? '+' : '-');
-        let l = lanes.get(key);
-        if (!l) lanes.set(key, (l = []));
-        l.push(c);
-      }
-      for (const l of lanes.values()) {
-        const dir = l[0].dir;
-        l.sort((a, b) => (a.s - b.s) * dir); // the last one leads
-        for (let q = 0; q < l.length; q++) {
-          const c = l[q];
-          let gap = 99;
-          if (q + 1 < l.length) gap = (l[q + 1].s - c.s) * dir - CAR_LEN;
-          // The next crossing ahead, and whether its light is red for this lane.
-          const n = dir > 0 ? Math.floor(c.s / PITCH - 0.5) + 1 : Math.ceil(c.s / PITCH - 0.5) - 1;
-          const stop = Math.abs(roadCentre(n) - c.s) - ROAD - 1.4;
-          if (stop > -0.3 && stop < 16) {
-            const sg = signal(c.along ? c.road : n, c.along ? n : c.road, time);
-            const state = c.along ? sg.avenue : sg.street;
-            if (state === 2 || (state === 1 && stop > 5)) gap = Math.min(gap, stop);
-          }
-          const vt = c.vmax * Math.min(1, Math.max(0, (gap - 1.2) / 9));
-          c.v += Math.max(-9 * dt, Math.min(3 * dt, vt - c.v));
-          if (started) c.s += dir * c.v * dt;
-        }
-      }
-      for (let k = 0; k < max; k++) {
-        const b = first + k * 4;
-        if (k >= active) {
-          for (let q = 0; q < 4; q++) pos.setXYZ(b + q, 0, -999, 0);
-          continue;
-        }
-        const c = cars[k];
-        const x = c.along ? laneX(c) : c.s;
-        const z = c.along ? c.s : laneZ(c);
-        const yaw = c.along ? (c.dir > 0 ? 0 : Math.PI) : c.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        o.position.set(x, 0, z);
-        o.rotation.set(0, yaw, 0);
-        o.updateMatrix();
-        body.setMatrixAt(k, o.matrix);
-        cabin.setMatrixAt(k, o.matrix);
-        wheels.setMatrixAt(k, o.matrix);
-        const fx2 = Math.sin(yaw), fz2 = Math.cos(yaw);
-        const rx = fz2, rz = -fx2;
-        for (let q = 0; q < 2; q++) {
-          const side = q ? 0.27 : -0.27;
-          pos.setXYZ(b + q, x + fx2 * 0.92 + rx * side, 0.36, z + fz2 * 0.92 + rz * side);
-          pos.setXYZ(b + 2 + q, x - fx2 * 0.92 + rx * side, 0.4, z - fz2 * 0.92 + rz * side);
-        }
-      }
-      for (const m of meshes) m.instanceMatrix.needsUpdate = true;
-      pos.needsUpdate = true;
-    }
-  };
-}
-
-// ── People: they walk the sidewalks, with swinging legs and arms ─────────────────────────────────
-
-const CLOTHES: [number, number, number][] = [
-  [0.15, 0.18, 0.28], [0.5, 0.12, 0.12], [0.2, 0.2, 0.2], [0.7, 0.62, 0.48], [0.12, 0.3, 0.32], [0.55, 0.5, 0.45], [0.35, 0.22, 0.4], [0.8, 0.8, 0.78], [0.85, 0.55, 0.15]
-];
-const TROUSERS: [number, number, number][] = [[0.12, 0.15, 0.25], [0.1, 0.1, 0.11], [0.3, 0.25, 0.2], [0.35, 0.36, 0.4]];
-const SKIN: [number, number, number][] = [[0.93, 0.76, 0.62], [0.78, 0.57, 0.42], [0.55, 0.38, 0.26], [0.36, 0.25, 0.18]];
-const PEOPLE_R = 150;
-const SCALE_V = new Vector3(1.25, 1.25, 1.25); // a person is 0.68 units tall in the world; a little more reads from far away
-
-export function makePeople(rand: () => number, max: number) {
-  type Walker = { along: boolean; road: number; side: number; s: number; dir: number; speed: number; phase: number; live: boolean };
-  const walkers: Walker[] = Array.from({ length: max }, () => ({ along: rand() < 0.6, road: 0, side: rand() < 0.5 ? -1 : 1, s: 0, dir: rand() < 0.5 ? 1 : -1, speed: 0.5 + rand() * 0.35, phase: rand() * 6.3, live: false }));
-  const mat = () => new MeshLambertMaterial();
-  const torso = new InstancedMesh(new CapsuleGeometry(0.085, 0.2, 2, 6).translate(0, 0.43, 0), mat(), max);
-  const head = new InstancedMesh(new SphereGeometry(0.075, 8, 6).translate(0, 0.66, 0), mat(), max);
-  const leg = new InstancedMesh(new BoxGeometry(0.07, 0.3, 0.08).translate(0, -0.15, 0), mat(), max * 2);
-  const arm = new InstancedMesh(new BoxGeometry(0.05, 0.24, 0.06).translate(0, -0.12, 0), mat(), max * 2);
-  for (let k = 0; k < max; k++) {
-    torso.setColorAt(k, rgb(...CLOTHES[Math.floor(rand() * CLOTHES.length)]));
-    head.setColorAt(k, rgb(...SKIN[Math.floor(rand() * SKIN.length)]));
-    const tr = rgb(...TROUSERS[Math.floor(rand() * TROUSERS.length)]);
-    const sk = rgb(...SKIN[Math.floor(rand() * SKIN.length)]);
-    leg.setColorAt(k * 2, tr);
-    leg.setColorAt(k * 2 + 1, tr);
-    arm.setColorAt(k * 2, sk);
-    arm.setColorAt(k * 2 + 1, sk);
-  }
-  const meshes = [torso, head, leg, arm];
-  for (const m of meshes) m.frustumCulled = false;
-  const base = new Matrix4(), part = new Matrix4(), tmp = new Matrix4(), rot = new Matrix4();
-  return {
-    meshes,
-    update(dt: number, fx: number, fz: number, time: number, active: number) {
-      torso.count = head.count = active;
-      leg.count = arm.count = active * 2;
-      for (let k = 0; k < active; k++) {
-        const w = walkers[k];
-        const f = w.along ? fx : fz;
-        const g = w.along ? fz : fx;
-        if (!w.live || Math.abs(roadCentre(w.road) - f) > 5 * PITCH || Math.abs(w.s - g) > PEOPLE_R + 15) {
-          w.along = rand() < 0.6;
-          w.dir = rand() < 0.5 ? 1 : -1;
-          w.side = rand() < 0.5 ? -1 : 1;
-          const ff = w.along ? fx : fz;
-          const gg = w.along ? fz : fx;
-          w.road = Math.floor(ff / PITCH - 0.5) + Math.floor(rand() * 9) - 4;
-          w.s = w.live ? gg - w.dir * PEOPLE_R + rand() * 20 : gg + (rand() * 2 - 1) ** 3 * PEOPLE_R; // at first, most are near the camera
-          w.live = true;
-        }
-        w.s += w.dir * w.speed * dt;
-        const step = time * w.speed * 7 + w.phase;
-        const swing = Math.sin(step) * 0.7;
-        const bob = Math.abs(Math.cos(step)) * 0.02;
-        const off = w.side * (3.9 + ((w.phase * 7.3) % 1) * 0.4);
-        const x = w.along ? roadCentre(w.road) + off : w.s;
-        const z = w.along ? w.s : roadCentre(w.road) + off;
-        const yaw = w.along ? (w.dir > 0 ? 0 : Math.PI) : w.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        base.makeRotationY(yaw).scale(SCALE_V).setPosition(x, bob, z);
-        torso.setMatrixAt(k, base);
-        head.setMatrixAt(k, base);
-        for (let q = 0; q < 2; q++) {
-          const sgn = q ? 1 : -1;
-          part.makeTranslation(sgn * 0.045, 0.3, 0).multiply(rot.makeRotationX(swing * sgn));
-          leg.setMatrixAt(k * 2 + q, tmp.multiplyMatrices(base, part));
-          part.makeTranslation(sgn * 0.12, 0.5, 0).multiply(rot.makeRotationX(-swing * sgn * 0.9));
-          arm.setMatrixAt(k * 2 + q, tmp.multiplyMatrices(base, part));
-        }
-      }
-      for (const m of meshes) {
-        m.instanceMatrix.needsUpdate = true;
-        if (m.instanceColor) m.instanceColor.needsUpdate = true;
-      }
     }
   };
 }

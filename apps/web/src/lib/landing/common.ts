@@ -14,7 +14,7 @@ export const WALK = 4.6;
 export const GROUND_FLOOR = 1.9;
 
 /** The city has no edge. Blocks are made around the camera: this many blocks each way, rebuilt every STEP blocks of travel. */
-export const WINDOW = 22;
+export const WINDOW = 28;
 export const STEP = 4;
 /** Block (i, j) has its centre at (i * PITCH, j * PITCH). The crane site is block (1, 1). */
 export const SITE_BLOCK = { i: 1, j: 1 };
@@ -32,11 +32,55 @@ function vnoise(x: number, y: number, salt: number) {
   const a = h2(i, j, salt), b = h2(i + 1, j, salt), c = h2(i, j + 1, salt), d = h2(i + 1, j + 1, salt);
   return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
-/** How built-up a block is, 0 to 1: districts of towers, low rise, and open parks. Smooth, so it reads as terrain. */
-export function density(i: number, j: number) {
-  return vnoise(i / 8.5, j / 8.5, 11) * 0.7 + vnoise(i / 3.2, j / 3.2, 23) * 0.3;
+/**
+ * The map. It follows Manhattan: a long island between two rivers (blocks i = -11 to 11, running north along -z),
+ * Midtown's towers with the Empire State and Chrysler buildings, Central Park with its reservoir north of them,
+ * the Financial District with One World Trade far to the south, and lower boroughs across each river.
+ * The island runs on forever to the north and south, so the city still has no edge.
+ * Rivers are crossed by a bridge on every fifth street.
+ */
+export const BANK_I = 11; // the last land block on the island, east and west
+export const RIVER_BLOCKS = [12, 17] as const; // water blocks, east side; the west side mirrors them
+export const BRIDGE_EVERY = 5;
+/** Where the water begins and ends, in world x, measured from the middle of the island. */
+export const WATER_IN = (BANK_I + 0.5) * PITCH + WALK;
+export const WATER_OUT = (RIVER_BLOCKS[1] + 0.5) * PITCH - WALK;
+export const isWaterBlock = (i: number) => Math.abs(i) >= RIVER_BLOCKS[0] && Math.abs(i) <= RIVER_BLOCKS[1];
+/** Does the avenue with this index exist? The ones in the rivers do not. */
+export const roadExists = (i: number) => !isWaterRoad(i);
+const isWaterRoad = (i: number) => {
+  const x = Math.abs((i + 0.5) * PITCH);
+  return x > (BANK_I + 0.6) * PITCH && x < (RIVER_BLOCKS[1] + 0.4) * PITCH;
+};
+export const isBridge = (j: number) => ((j % BRIDGE_EVERY) + BRIDGE_EVERY) % BRIDGE_EVERY === 0;
+/** Is this ground, and not river? Bridges are ground. */
+export function isLandAt(x: number, z: number) {
+  const ax = Math.abs(x);
+  if (ax <= WATER_IN || ax >= WATER_OUT) return true;
+  const j = Math.round(z / PITCH - 0.5);
+  return isBridge(j) && Math.abs(z - (j + 0.5) * PITCH) < WALK;
 }
-export const isPark = (i: number, j: number) => density(i, j) < 0.3 || (h2(i, j, 5) < 0.05 && density(i, j) < 0.6);
+/** The reservoir in Central Park. */
+export const LAKE = { x0: -74, x1: 10, z0: -554, z1: -502 };
+export const isLake = (i: number, j: number) => i >= -2 && i <= 0 && j >= -17 && j <= -16;
+export const isCentralPark = (i: number, j: number) => i >= -3 && i <= 1 && j >= -22 && j <= -10;
+
+const gauss = (x: number, c: number, s: number) => Math.exp(-((x - c) * (x - c)) / (2 * s * s));
+/** How built-up a block is, 0 to 1: Midtown and the Financial District are dense; the boroughs and the far north are low. */
+export function density(i: number, j: number) {
+  const base = vnoise(i / 8.5, j / 8.5, 11) * 0.5 + vnoise(i / 3.2, j / 3.2, 23) * 0.5; // about 0.5 +- 0.15
+  const island = Math.abs(i + 0.5) <= BANK_I + 0.5;
+  const midtown = gauss(i, 0.5, 6) * gauss(j, -4, 5.5);
+  const fidi = gauss(i, 0.5, 4) * gauss(j, 27, 4);
+  const north = j < -24 ? 0.7 : 1; // uptown is lower
+  const boroughs = island ? 1 : 0.62;
+  return Math.max(0, Math.min(1, (base * 0.82 * north * boroughs + midtown * 0.75 + fidi * 0.7) * (island ? 1 : 0.9)));
+}
+export const isPark = (i: number, j: number) => {
+  if (isLake(i, j)) return false;
+  if (isCentralPark(i, j)) return true;
+  return density(i, j) < 0.2 || (h2(i, j, 5) < 0.04 && density(i, j) < 0.55);
+};
 
 /** A colour written in display space: the renderer outputs it unchanged. */
 export const rgb = (r: number, g: number, b: number) => new Color().setRGB(r, g, b, LinearSRGBColorSpace);
@@ -54,6 +98,7 @@ export function makeUniforms(motion: number) {
     uDay: { value: 0 }, // 0 night, 1 day; animates between
     uDpr: { value: 1 },
     uFogColor: { value: new Vector3(0.1, 0.17, 0.31) },
+    uSkyTop: { value: new Vector3(0.015, 0.03, 0.07) }, // the sky overhead; the fog is the sky at the horizon
     uFogNear: { value: 90 },
     uFogFar: { value: 330 },
     uLightDir: { value: new Vector3(0.4, 0.5, -0.75).normalize() }, // towards the moon or the sun

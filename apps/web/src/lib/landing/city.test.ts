@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PITCH, WINDOW, h2, isPark } from './common';
-import { planWindow } from './city';
+import { PITCH, WATER_IN, WATER_OUT, WINDOW, h2, isBridge, isLandAt, isPark, isWaterBlock, roadExists } from './common';
+import { Raycaster, Vector3 } from 'three';
+import { makeBuildings, planWindow, type Part } from './city';
+import { makeUniforms } from './common';
 import { signal } from './street';
 
 const hero = { x: 10, z: -60 };
@@ -39,8 +41,8 @@ describe('the city has no edge', () => {
 
   it('has building sites with machines, and a tree on most sidewalks', () => {
     const w = planWindow(0, 0, false, hero, cam);
-    expect(w.sites.length).toBeGreaterThan(40);
-    expect(w.sites.length).toBeLessThan(250);
+    expect(w.sites.length).toBeGreaterThan(10);
+    expect(w.sites.length).toBeLessThan(120); // a site every few blocks, not every block
     const near = (x: number, z: number) => w.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 6);
     expect(near(0.5 * PITCH, 3 * PITCH)).toBe(true);
     expect(w.trees.length).toBeGreaterThan(3000);
@@ -51,6 +53,48 @@ describe('the city has no edge', () => {
     expect(w.parks.length).toBeGreaterThan(20);
     expect(w.trees.length).toBeGreaterThan(200);
     expect(isPark(0, 0)).toBeTypeOf('boolean');
+  });
+});
+
+describe('the map', () => {
+  it('has two rivers, with no building and no avenue in them', () => {
+    const w = planWindow(0, 0, false, hero, cam);
+    const inWater = w.parts.filter((p) => Math.abs(p.x) > WATER_IN + 2 && Math.abs(p.x) < WATER_OUT - 2);
+    expect(inWater.length).toBe(0);
+    expect(isWaterBlock(14)).toBe(true);
+    expect(isWaterBlock(-14)).toBe(true);
+    expect(isWaterBlock(0)).toBe(false);
+    expect(roadExists(14)).toBe(false);
+    expect(roadExists(0)).toBe(true);
+    expect(roadExists(20)).toBe(true); // the far shore has avenues again
+  });
+
+  it('crosses the rivers on a bridge every fifth street, and only there', () => {
+    const mid = (WATER_IN + WATER_OUT) / 2;
+    expect(isLandAt(mid, 0.5 * PITCH)).toBe(true); // street 0 is a bridge
+    expect(isBridge(0)).toBe(true);
+    expect(isLandAt(mid, 1.5 * PITCH)).toBe(false);
+    expect(isLandAt(0, 123)).toBe(true);
+  });
+
+  it('puts the Empire State Building in Midtown, taller than anything near it', () => {
+    const w = planWindow(0, -4, false, hero, cam);
+    const tallest = w.parts.filter((p) => p.y + p.h > 150);
+    expect(tallest.length).toBeGreaterThan(2);
+    const esb = w.parts.find((p) => p.x === PITCH && p.z === -6 * PITCH && p.y + p.h > 170);
+    expect(esb).toBeTruthy();
+  });
+
+  it('keeps Central Park green, with a reservoir', () => {
+    expect(isPark(-1, -14)).toBe(true);
+    expect(isPark(-1, -16)).toBe(false); // the reservoir is water, not lawn
+  });
+
+  it('leaves a building site bare: no lights on the building going up', () => {
+    const w = planWindow(0, 0, false, hero, cam);
+    const unfinished = w.parts.filter((p) => p.unfinished);
+    expect(unfinished.length).toBeGreaterThan(0);
+    expect(unfinished.length).toBeLessThanOrEqual(w.sites.length + 1);
   });
 });
 
@@ -73,5 +117,24 @@ describe('traffic signals', () => {
       seen.add(s.avenue);
     }
     expect([...seen].sort()).toEqual([0, 1, 2]);
+  });
+});
+
+describe('pointer hits after the window moves', () => {
+  const part = (x: number): Part => ({ x, z: 0, w: 10, d: 10, h: 20, y: 0, delay: -100, dur: 1, kind: 0, base: true, seed: 1, tint: [0.5, 0.5, 0.5] });
+  const hit = (mesh: ReturnType<typeof makeBuildings>['mesh'], x: number) => {
+    const ray = new Raycaster(new Vector3(x, 8, 60), new Vector3(0, 0, -1));
+    return ray.intersectObject(mesh, false).length;
+  };
+
+  it('still finds a building far from where the first window was', () => {
+    // The windows light up under the pointer through a raycast. A raycast tests a bounding sphere first,
+    // and that sphere must follow the instances, or the pointer stops hitting anything once the city has streamed.
+    const b = makeBuildings(makeUniforms(1), 8);
+    b.fill([part(0)]);
+    expect(hit(b.mesh, 0)).toBeGreaterThan(0);
+    b.fill([part(5000)]);
+    expect(hit(b.mesh, 5000)).toBeGreaterThan(0);
+    expect(hit(b.mesh, 0)).toBe(0);
   });
 });

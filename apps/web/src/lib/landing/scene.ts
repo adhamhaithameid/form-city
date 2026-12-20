@@ -2,10 +2,12 @@
  * The home page scene: a living city that never ends, drawn with Three.js and no framework.
  * It is decoration. It reads no user data and makes no network request.
  *
- * - The city is made around the camera, block by block, from block coordinates. It has no edge: travel
- *   in any direction and new streets, buildings, parks, cars and people appear ahead.
- * - The camera flies in while the towers rise. Then the visitor can travel: drag to turn, scroll to zoom,
- *   W A S D to walk, Q and E to turn, or fly down to street level.
+ * - The map follows Manhattan: an island between two rivers with bridges, Midtown's towers and landmarks,
+ *   Central Park and its reservoir, and lower boroughs across the water. It runs on forever north and south.
+ *   Blocks are made around the camera from their coordinates, so there is no edge.
+ * - The camera flies in while the towers rise. Then the visitor can travel: drag to turn, scroll to zoom
+ *   toward the pointer, double-click to fly to a place, W A S D to move (Shift to go faster, Space and C for
+ *   up and down, Q and E to turn), or "Move around" to walk the streets at eye height.
  * - The window under the pointer lights up. Other windows open and close on their own.
  * - Click the moon (or press M) and it becomes the sun: the city turns to day, with birds and heavy traffic.
  *
@@ -27,13 +29,14 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mulberry32 } from '@form-city/city';
-import { PITCH, makeUniforms, rgb, roadCentre } from './common';
+import { PITCH, makeUniforms, rgb, roadCentre, roadExists } from './common';
 import { MAX_PARTS, makeBuildings, makeDecor, planWindow, sitePart, windowCell } from './city';
-import { makeGround, makeLamps, makeLights, makePeople, makeSignals, makeTraffic, type LightSpec } from './street';
+import { makeBridges, makeGround, makeLamps, makeLights, makeSignals, makeWater, type LightSpec } from './street';
+import { makePeople, makeTraffic } from './life';
 import { makeCrane } from './crane';
 import { makeBirds } from './birds';
 import { makeMachines } from './machines';
-import { makeMoon, makeStars } from './sky';
+import { makeMoon, makeSkyDome, makeStars } from './sky';
 
 export type SceneOptions = {
   /** No fly-in, no traffic, no twinkle: one still frame, redrawn only on input. */
@@ -44,22 +47,30 @@ export type SceneOptions = {
   onMode?: (day: boolean) => void;
   /** The visitor moved the camera for the first time. */
   onTravel?: () => void;
+  /** The visitor started or stopped walking the streets. */
+  onWalk?: (walking: boolean) => void;
   /** Called once, after the first frame is on screen. */
   onReady?: () => void;
 };
 
-export type SceneHandle = { dispose: () => void; toggleDay: () => void; goStreet: () => void };
+export type SceneHandle = { dispose: () => void; toggleDay: () => void; toggleWalk: () => void };
 
-const NIGHT_FOG = new Vector3(0.1, 0.17, 0.31); // matches the sky at the horizon, so the far edge disappears
+const NIGHT_FOG = new Vector3(0.1, 0.17, 0.31); // the sky at the horizon: the sky dome and the haze share it
 const DAY_FOG = new Vector3(0.74, 0.82, 0.9);
+const NIGHT_TOP = new Vector3(0.012, 0.025, 0.06);
+const DAY_TOP = new Vector3(0.2, 0.42, 0.78);
 const INTRO = 6.5;
 const MOON_DIST = 800;
 const MOON_R = MOON_DIST * Math.tan((2.8 * Math.PI) / 180);
 const LAMP_R = 7; // blocks
+const BRIDGE_R = 20;
 const MAX_CARS = 800;
 const MAX_PEOPLE = 560;
+const EYE = 1.65; // metres over 2.5 would be units; this is already in units
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+type Tween = { t: number; dur: number; fp: Vector3; ft: Vector3; tp: Vector3; tt: Vector3; arc: number; then?: () => void };
 
 export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): SceneHandle {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -71,7 +82,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const scene = new Scene();
   const fog = new Fog(rgb(NIGHT_FOG.x, NIGHT_FOG.y, NIGHT_FOG.z), 90, 330);
   scene.fog = fog;
-  const camera = new PerspectiveCamera(40, 1, 0.3, 2800);
+  const camera = new PerspectiveCamera(40, 1, 0.2, 3000);
 
   // Light for the plain materials: the crane, cars, people, trees, lamps and roof plant.
   const hemi = new HemisphereLight(rgb(0.3, 0.38, 0.6), rgb(0.06, 0.05, 0.04), 1.6);
@@ -81,13 +92,17 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   // ── The world: everything that is rebuilt around the camera ──
   const hero = { pos: new Vector3(-6, 42, 132), target: new Vector3(20, 22, -70) };
   const intro = { pos: new Vector3(-70, 210, 190), target: new Vector3(30, 0, -110) };
+  const dome = makeSkyDome(u);
   const buildings = makeBuildings(u, MAX_PARTS);
   const decor = makeDecor();
   decor.meshes.forEach((m) => (m.visible = !motion));
   const lamps = makeLamps();
   const machines = makeMachines();
+  const bridges = makeBridges();
   const ground = makeGround(u);
-  scene.add(buildings.mesh, ...decor.meshes, ...machines.meshes, ...lamps.meshes, ground);
+  const water = makeWater(u);
+  water.position.y = -1.1;
+  scene.add(dome, water, buildings.mesh, ...decor.meshes, ...machines.meshes, ...lamps.meshes, ...bridges.meshes, ground);
 
   const siteBuild = sitePart();
   const siteMesh = makeBuildings(u, 1);
@@ -141,6 +156,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     decor.fill(w);
     machines.fill(w.sites);
     machines.update(sim);
+    bridges.fill(cj, BRIDGE_R);
+    people.setParks(w.parks);
     const specs: LightSpec[] = [
       ...lamps.fill(ci, cj, LAMP_R),
       ...machines.craneTops().map((b, i) => ({ ...b, color: red, size: 0.9, blink: true, phase: i * 2.3, nightOnly: false })),
@@ -159,15 +176,16 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     canvas.dataset.trees = String(w.trees.length);
   };
 
-  // ── Camera: hero view, fly-in, travel ──
+  // ── Camera: hero view, fly-in, orbit, fly-to, and walking ──
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = !!motion;
-  controls.dampingFactor = 0.07;
+  controls.dampingFactor = 0.075;
   controls.minDistance = 4;
   controls.maxDistance = 340;
   controls.maxPolarAngle = 1.5;
-  controls.rotateSpeed = 0.5;
-  controls.zoomSpeed = 0.8;
+  controls.rotateSpeed = 0.55;
+  controls.zoomSpeed = 0.9;
+  controls.zoomToCursor = true; // scrolling goes toward what the pointer is on
   controls.screenSpacePanning = false;
   controls.keyPanSpeed = 20;
   controls.listenToKeyEvents(window);
@@ -182,6 +200,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   let height = 1;
   let dpr = 1;
   let portrait = 0;
+  let baseFov = 40;
 
   // The moon keeps one direction in the world: upper right of the hero view.
   const placeMoon = () => {
@@ -202,7 +221,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     renderer.setSize(width, height, false);
     const aspect = width / height;
     portrait = Math.max(0, 1.2 - aspect);
-    camera.fov = 40 + 22 * Math.min(portrait, 0.9);
+    baseFov = 40 + 22 * Math.min(portrait, 0.9);
+    camera.fov = baseFov;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     u.uDpr.value = dpr;
@@ -224,7 +244,14 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const keys = new Set<string>();
   const hits = u.uHits.value;
   const hitTarget = [0, 0, 0];
-  let tween: { t: number; dur: number; fp: Vector3; ft: Vector3; tp: Vector3; tt: Vector3 } | null = null;
+  let tween: Tween | null = null;
+  // Walking: yaw and pitch of the head, and the speed carried between frames.
+  let walking = false;
+  let yaw = 0;
+  let pitch = 0;
+  const vel = new Vector3();
+  let bob = 0;
+  let fovKick = 0;
 
   const showDecor = () => decor.meshes.forEach((m) => (m.visible = true));
   const skipIntro = () => {
@@ -242,18 +269,30 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       opts.onTravel?.();
     }
   };
-  const setNdc = (e: PointerEvent) => {
+  const setNdc = (e: PointerEvent | MouseEvent) => {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  };
+  const lookFrom = (dir: Vector3) => {
+    yaw = Math.atan2(-dir.x, -dir.z);
+    pitch = Math.asin(Math.max(-1, Math.min(1, dir.y)));
   };
   const onMove = (e: PointerEvent) => {
     setNdc(e);
     pointerSeen = true;
     pointerDirty = true;
-    if (dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
-      skipIntro(); // a drag takes the camera; a plain click lets the fly-in finish
-      tween = null;
-      travel();
+    if (dragging) {
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      if (Math.hypot(dx, dy) > 6) {
+        skipIntro(); // a drag takes the camera; a plain click lets the fly-in finish
+        tween = null;
+        if (!walking) travel();
+      }
+      if (walking && !tween) {
+        // Looking round with the mouse: drag to turn the head.
+        yaw -= e.movementX * 0.0035;
+        pitch = Math.max(-1.2, Math.min(1.2, pitch - e.movementY * 0.0035));
+      }
     }
     wake();
   };
@@ -271,6 +310,23 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     ray.setFromCamera(ndc, camera);
     if (ray.intersectObject(moon, false).length) toggleDay();
   };
+  /** Double-click: fly to the place under the pointer. */
+  const onDouble = (e: MouseEvent) => {
+    if (!introDone || walking) return;
+    setNdc(e);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(pickables, false)[0];
+    let point: Vector3 | null = hit ? hit.point.clone() : null;
+    if (!point && ray.ray.direction.y < -0.01) point = ray.ray.origin.clone().addScaledVector(ray.ray.direction, -ray.ray.origin.y / ray.ray.direction.y);
+    if (!point) return;
+    skipIntro();
+    travel();
+    const toCam = camera.position.clone().sub(controls.target);
+    const dist = Math.max(20, Math.min(toCam.length() * 0.55, 70));
+    const tp = point.clone().add(toCam.normalize().multiplyScalar(dist));
+    tp.y = Math.max(tp.y, point.y + dist * 0.35, 6);
+    flyTo(tp, point, motion ? 1.7 : 0.01, 6);
+  };
   const onLeave = () => {
     pointerSeen = false;
     hitTarget.fill(0);
@@ -279,23 +335,29 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const onWheel = () => {
     skipIntro();
     tween = null;
-    travel();
+    if (!walking) travel();
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (e.type === 'keyup') {
       keys.delete(k);
+      if (k === 'shift') keys.delete('shift');
       return;
     }
     if (k === 'm') {
       toggleDay();
       return;
     }
-    if (['w', 'a', 's', 'd', 'q', 'e', '+', '=', '-', '_', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+    if (k === 'escape' && walking) {
+      toggleWalk();
+      return;
+    }
+    if (['w', 'a', 's', 'd', 'q', 'e', ' ', 'c', 'shift', '+', '=', '-', '_', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+      if (k === ' ') e.preventDefault();
       skipIntro();
       tween = null;
-      travel();
+      if (!walking) travel();
       keys.add(k);
       wake();
     }
@@ -305,27 +367,46 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   addEventListener('pointerup', onUp);
   canvas.addEventListener('pointerleave', onLeave);
   canvas.addEventListener('wheel', onWheel, { passive: true });
+  canvas.addEventListener('dblclick', onDouble);
   addEventListener('keydown', onKey);
   addEventListener('keyup', onKey);
   controls.addEventListener('change', wake);
 
-  /** Fly down to a sidewalk and look along the avenue: people, cars and shop fronts at eye height. */
-  function goStreet() {
-    skipIntro();
-    travel();
-    const a = Math.round(controls.target.x / PITCH - 0.5);
-    const x = roadCentre(a) + 4.2;
-    const z = controls.target.z + 38;
-    tween = {
-      t: 0,
-      dur: motion ? 3.8 : 0.01,
-      fp: camera.position.clone(),
-      ft: controls.target.clone(),
-      tp: new Vector3(x, 1.7, z),
-      tt: new Vector3(x - 0.5, 2.6, z - 70)
-    };
+  function flyTo(tp: Vector3, tt: Vector3, dur: number, arc = 10, then?: () => void) {
+    tween = { t: 0, dur, fp: camera.position.clone(), ft: controls.target.clone(), tp, tt, arc, then };
     controls.enabled = false;
     wake();
+  }
+
+  /** Walk the streets at eye height, or fly back up. The camera flies there and back; nobody is teleported. */
+  function toggleWalk() {
+    skipIntro();
+    if (walking) {
+      // Up and out: a high view over the same place.
+      const dir = new Vector3(Math.sin(yaw) * -1, 0, -Math.cos(yaw)).normalize();
+      const back = camera.position.clone().addScaledVector(dir, -46);
+      back.y = 64;
+      const tt = camera.position.clone().addScaledVector(dir, 40);
+      tt.y = 8;
+      walking = false;
+      opts.onWalk?.(false);
+      flyTo(back, tt, motion ? 2.6 : 0.01, 12, () => {
+        controls.enabled = true;
+      });
+      return;
+    }
+    const a = Math.round(controls.target.x / PITCH - 0.5);
+    const road = roadExists(a) ? a : 0;
+    const x = roadCentre(road) + 4.2;
+    const z = controls.target.z + 38;
+    const tp = new Vector3(x, EYE, z);
+    const tt = new Vector3(x - 0.4, 2.4, z - 70);
+    walking = true;
+    opts.onWalk?.(true);
+    lookFrom(tt.clone().sub(tp).normalize());
+    flyTo(tp, tt, motion ? 3.8 : 0.01, 14, () => {
+      controls.enabled = false;
+    });
   }
 
   // ── Day and night ──
@@ -342,6 +423,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     u.uDay.value = d;
     const f = u.uFogColor.value.copy(NIGHT_FOG).lerp(DAY_FOG, d);
     fog.color.setRGB(f.x, f.y, f.z, LinearSRGBColorSpace);
+    u.uSkyTop.value.copy(NIGHT_TOP).lerp(DAY_TOP, d);
     hemi.color.setRGB(0.3 + 0.5 * d, 0.38 + 0.5 * d, 0.6 + 0.4 * d, LinearSRGBColorSpace);
     hemi.groundColor.setRGB(0.06 + 0.3 * d, 0.05 + 0.26 * d, 0.04 + 0.2 * d, LinearSRGBColorSpace);
     hemi.intensity = 1.6 + 0.8 * d;
@@ -351,13 +433,14 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   };
   applyDay(0);
 
-  // Haze is measured from the camera, so it must grow when the camera backs away. Zoomed out, the city stays clear.
-  // It is capped so the haze always ends inside the blocks that exist.
+  // Haze is measured from the camera, so it grows when the camera backs away. It stops inside the blocks that exist,
+  // so the far end of the city is always haze and never an edge. At street level it is closer, which is what the air does.
   const setFog = () => {
     const d = u.uDay.value;
     const back = camera.position.distanceTo(controls.target);
-    u.uFogNear.value = fog.near = 90 + 120 * d + back * 1.1;
-    u.uFogFar.value = fog.far = Math.min(330 + 330 * d + back * 1.3, 640 + 60 * d);
+    const low = Math.min(1, camera.position.y / 30); // near the ground the air is thicker
+    u.uFogNear.value = fog.near = (60 + 90 * d) * (0.5 + 0.5 * low) + back * 1.0;
+    u.uFogFar.value = fog.far = Math.min((300 + 260 * d) * (0.65 + 0.35 * low) + back * 1.3, 600);
   };
 
   // ── The loop ──
@@ -412,58 +495,107 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       busy = true;
     }
 
-    // Guided flight to street level.
+    // A flight: eased, with an arc, so the camera swoops and does not slide.
     if (tween) {
       tween.t += dt;
       const k = easeInOut(Math.min(1, tween.t / tween.dur));
       camera.position.lerpVectors(tween.fp, tween.tp, k);
       controls.target.lerpVectors(tween.ft, tween.tt, k);
-      camera.position.y += Math.sin(k * Math.PI) * 14;
+      camera.position.y += Math.sin(k * Math.PI) * tween.arc;
       if (tween.t >= tween.dur) {
+        const done = tween.then;
         tween = null;
-        controls.enabled = true;
+        done?.();
+        if (walking) {
+          tmp.copy(controls.target).sub(camera.position).normalize();
+          lookFrom(tmp);
+        }
       }
       busy = true;
     }
 
-    // Keys: walk and turn. Speed grows with the distance to the target, so far views move faster.
-    if (keys.size) {
-      const dist = camera.position.distanceTo(controls.target);
-      const v = Math.max(10, dist * 0.7) * dt;
-      fwd.copy(controls.target).sub(camera.position).setY(0).normalize();
-      const side = tmp.set(-fwd.z, 0, fwd.x);
-      const move = new Vector3();
-      if (keys.has('w')) move.add(fwd);
-      if (keys.has('s')) move.sub(fwd);
-      if (keys.has('d')) move.add(side);
-      if (keys.has('a')) move.sub(side);
-      if (move.lengthSq()) {
-        move.normalize().multiplyScalar(v);
-        camera.position.add(move);
-        controls.target.add(move);
+    // Keys. Orbit view: fly the camera and its target together, with speed that builds and fades.
+    // Walking: move along the ground in the direction of the head, with a step.
+    const shift = keys.has('shift');
+    if (!tween) {
+      if (walking) {
+        fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const side = tmp.set(-fwd.z, 0, fwd.x);
+        const want = new Vector3();
+        if (keys.has('w') || keys.has('arrowup')) want.add(fwd);
+        if (keys.has('s') || keys.has('arrowdown')) want.sub(fwd);
+        if (keys.has('d') || keys.has('arrowright')) want.add(side);
+        if (keys.has('a') || keys.has('arrowleft')) want.sub(side);
+        if (want.lengthSq()) want.normalize().multiplyScalar(shift ? 13 : 5.2);
+        vel.lerp(want, 1 - Math.exp(-dt * 7));
+        camera.position.addScaledVector(vel, dt);
+        const turn = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
+        yaw -= turn * 1.6 * dt;
+        bob += vel.length() * dt * 1.9;
+        const sway = Math.min(1, vel.length() / 5);
+        camera.position.y = EYE + Math.abs(Math.sin(bob)) * 0.06 * sway;
+        const cp = Math.cos(pitch);
+        controls.target.set(camera.position.x - Math.sin(yaw) * cp * 12, camera.position.y + Math.sin(pitch) * 12, camera.position.z - Math.cos(yaw) * cp * 12);
+        if (vel.lengthSq() > 0.01 || keys.size) busy = true;
+      } else if (introDone) {
+        const dist = camera.position.distanceTo(controls.target);
+        const top = Math.max(12, dist * 0.8) * (shift ? 2.6 : 1);
+        fwd.copy(controls.target).sub(camera.position).setY(0);
+        if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+        fwd.normalize();
+        const side = tmp.set(-fwd.z, 0, fwd.x);
+        const want = new Vector3();
+        if (keys.has('w')) want.add(fwd); // the arrow keys pan the orbit controls themselves
+        if (keys.has('s')) want.sub(fwd);
+        if (keys.has('d')) want.add(side);
+        if (keys.has('a')) want.sub(side);
+        if (keys.has(' ')) want.y += 0.8;
+        if (keys.has('c')) want.y -= 0.8;
+        if (want.lengthSq()) want.normalize().multiplyScalar(top);
+        vel.lerp(want, 1 - Math.exp(-dt * (want.lengthSq() ? 3.2 : 4.5))); // builds up, and glides to a stop
+        if (vel.lengthSq() > 0.0004) {
+          camera.position.addScaledVector(vel, dt);
+          controls.target.addScaledVector(vel, dt);
+          busy = true;
+        }
+        const turn = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
+        if (turn) {
+          const off = camera.position.clone().sub(controls.target);
+          off.applyAxisAngle(new Vector3(0, 1, 0), -turn * 1.1 * dt);
+          camera.position.copy(controls.target).add(off);
+          busy = true;
+        }
+        if (keys.has('+') || keys.has('=')) controls.dollyIn(1 + dt * 1.5);
+        if (keys.has('-') || keys.has('_')) controls.dollyOut(1 + dt * 1.5);
+        if (keys.has('+') || keys.has('=') || keys.has('-') || keys.has('_')) busy = true;
       }
-      const turn = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
-      if (turn) {
-        const off = camera.position.clone().sub(controls.target);
-        off.applyAxisAngle(new Vector3(0, 1, 0), -turn * 1.1 * dt);
-        camera.position.copy(controls.target).add(off);
-      }
-      if (keys.has('+') || keys.has('=')) controls.dollyIn(1 + dt * 1.5);
-      if (keys.has('-') || keys.has('_')) controls.dollyOut(1 + dt * 1.5);
-      busy = true;
     }
-    controls.update(dt);
-    // The city has no edge. Only keep the camera above the ground.
-    controls.target.y = Math.max(0, Math.min(80, controls.target.y));
+    // Going fast widens the lens a little: speed that can be felt.
+    const speedFov = Math.min(1, vel.length() / 40) * 7 * (walking ? 0.4 : 1);
+    fovKick += (speedFov - fovKick) * (1 - Math.exp(-dt * 6));
+    if (Math.abs(camera.fov - (baseFov + fovKick)) > 0.02) {
+      camera.fov = baseFov + fovKick;
+      camera.updateProjectionMatrix();
+    }
+
+    if (controls.enabled) controls.update(dt);
+    // The city has no edge. Keep the camera above the ground, and the target on it.
+    controls.target.y = Math.max(0, Math.min(90, controls.target.y));
     if (camera.position.y < 1.2) camera.position.y = 1.2;
+    // A very slow breath in the overview, so the picture is never quite dead.
+    const breath = motion && introDone && !walking && !tween && !keys.size ? Math.sin(u.uTime.value * 0.35) * 0.18 : 0;
+    camera.position.y += breath;
     camera.lookAt(controls.target);
     camera.updateMatrixWorld();
+    camera.position.y -= breath;
 
     // Stream: when the visitor has travelled far enough, make the blocks around the new place.
-    updateFocus();
+    updateFocus(walking ? 0.2 : 0.45);
     const want = introDone || !motion ? windowCell(focus.x, focus.z) : windowCell(hero.pos.x, hero.pos.z);
     if (want.ci !== cell.ci || want.cj !== cell.cj) rebuild(want.ci, want.cj);
     ground.position.set(camera.position.x, 0, camera.position.z);
+    water.position.set(camera.position.x, -1.1, camera.position.z);
+    dome.position.copy(camera.position);
 
     // Day and night ease into each other.
     const d = u.uDay.value;
@@ -487,7 +619,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     }
 
     // The window under the pointer.
-    if (pointerDirty && pointerSeen && !dragging && introDone) {
+    if (pointerDirty && pointerSeen && !dragging && introDone && !walking) {
       pointerDirty = false;
       ray.setFromCamera(ndc, camera);
       const hit = ray.intersectObjects(pickables, false)[0];
@@ -545,6 +677,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     renderer.render(scene, camera);
     frames++;
     canvas.dataset.frames = String(frames);
+    canvas.dataset.walk = walking ? 'true' : 'false';
     if (!ready) {
       ready = true;
       canvas.dataset.ready = 'true';
@@ -572,7 +705,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
 
   return {
     toggleDay,
-    goStreet,
+    toggleWalk,
     dispose() {
       alive = false;
       cancelAnimationFrame(raf);
@@ -583,6 +716,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointerleave', onLeave);
       canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('dblclick', onDouble);
       removeEventListener('keydown', onKey);
       removeEventListener('keyup', onKey);
       const seen = new Set<unknown>();

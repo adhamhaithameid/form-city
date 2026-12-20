@@ -75,13 +75,6 @@ function birdGeometry() {
   finish(new SphereGeometry(1, 10, 7).scale(0.16, 0.15, 0.52), white, crow);
   finish(new SphereGeometry(1, 8, 6).scale(0.1, 0.1, 0.11).translate(0, 0.05, -0.52), white, crow);
   finish(new ConeGeometry(0.028, 0.16, 6).rotateX(-Math.PI / 2).translate(0, 0.04, -0.7), [0.95, 0.72, 0.18], crow);
-  // Tail: a short fan.
-  const tail = new BufferGeometry();
-  tail.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0.4, -0.16, 0, 0.82, 0.16, 0, 0.82, 0, 0.01, 0.4]), 3));
-  tail.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
-  tail.setIndex([0, 1, 2, 0, 2, 1]);
-  finish(tail, [0.9, 0.9, 0.9], crow);
-
   // Wings: strips along the span. The chord narrows toward the tip, and the tip is swept back and black.
   const N = 7;
   for (const side of [-1, 1]) {
@@ -109,6 +102,42 @@ function birdGeometry() {
     g.setAttribute('aDark', new BufferAttribute(new Float32Array(dark), 3));
     g.setAttribute('aSpan', new BufferAttribute(new Float32Array(span), 1));
     g.setIndex(idx);
+    parts.push(g);
+  }
+
+  // Primary feathers: four black "fingers" fanned out behind the tip of each wing, so the wing ends in feathers, not in a point.
+  for (const side of [-1, 1]) {
+    const t0 = 0.7;
+    const x0 = side * (0.1 + t0 * 1.65);
+    const lead0 = -0.16 + t0 * t0 * 0.5;
+    const chord0 = 0.52 * (1 - 0.74 * Math.pow(t0, 1.3)) + 0.04;
+    for (let f = 0; f < 4; f++) {
+      const spread = f / 3;
+      const tipX = side * (1.9 + 0.05 * (1 - spread));
+      const tipZ = lead0 + chord0 * (0.2 + spread * 0.85) + 0.18 + spread * 0.2;
+      const pos = [x0, 0.06, lead0 + chord0 * (0.15 + spread * 0.7), x0, 0.06, lead0 + chord0 * (0.3 + spread * 0.7), tipX, 0.1, tipZ];
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+      g.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+      g.setAttribute('aColor', new BufferAttribute(new Float32Array([...ink, ...ink, ...ink]), 3));
+      g.setAttribute('aDark', new BufferAttribute(new Float32Array([...crow, ...crow, ...crow]), 3));
+      g.setAttribute('aSpan', new BufferAttribute(new Float32Array([t0, t0, 1.02]), 1));
+      g.setIndex([0, 1, 2]);
+      parts.push(g);
+    }
+  }
+  // Tail feathers: five narrow blades fanned out behind the body.
+  for (let f = -2; f <= 2; f++) {
+    const a = f * 0.13;
+    const pos = [-0.025, 0.0, 0.42, 0.025, 0.0, 0.42, Math.sin(a) * 0.5, 0.0, 0.42 + Math.cos(a) * 0.5];
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+    const c = f % 2 ? [0.82, 0.83, 0.85] : [0.95, 0.95, 0.94];
+    g.setAttribute('aColor', new BufferAttribute(new Float32Array([...c, ...c, ...c]), 3));
+    g.setAttribute('aDark', new BufferAttribute(new Float32Array([...crow, ...crow, ...crow]), 3));
+    g.setAttribute('aSpan', new BufferAttribute(new Float32Array(3), 1));
+    g.setIndex([0, 1, 2]);
     parts.push(g);
   }
   return mergeGeometries(parts)!;

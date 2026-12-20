@@ -65,7 +65,9 @@ test.describe('the night city', () => {
     await expect(button).toBeVisible({ timeout: 10000 });
     await expect(page.getByRole('button')).toHaveCount(1);
     await button.click();
-    await expect(page.getByRole('button')).toHaveCount(0); // the visitor is moving, so the button goes
+    // The visitor walks the street now, and the one button turns into the way back up.
+    await expect(page.getByRole('button', { name: 'Fly up' })).toBeVisible();
+    await expect(page.getByRole('button')).toHaveCount(1);
   });
 
   test('with reduced motion the headline is still and the scene draws no further frames', async ({ page }) => {

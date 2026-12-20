@@ -2,7 +2,7 @@
  * The sky: stars that twinkle and dim near the horizon, and a moon with seas and craters made from
  * 3D noise on a sphere (no seam, no image file). In day mode the moon becomes the sun.
  */
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Mesh, Points, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Mesh, Points, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import type { Uniforms } from './common';
 
 const STAR_VERT = /* glsl */ `
@@ -23,7 +23,7 @@ const STAR_VERT = /* glsl */ `
     gl_Position = projectionMatrix * mv;
     float tw = 0.75 + 0.25 * sin(uTime * (0.8 + aPhase * 0.5) * uMotion + aPhase * 30.0);
     float horizon = smoothstep(0.02, 0.22, normalize(position).y); // thick air at the horizon dims a star
-    vA = aBright * tw * horizon * (1.0 - uDay) * uStars;
+    vA = aBright * tw * horizon * pow(1.0 - uDay, 3.0) * uStars;
     vBig = step(2.4, aSize);
     vTint = aTint;
     gl_PointSize = aSize * uDpr * (vBig > 0.5 ? 4.0 : 1.0);
@@ -228,4 +228,41 @@ export function makeMoon(radius: number, uniforms: Uniforms) {
   moon.frustumCulled = false;
   moon.renderOrder = -1;
   return { moon, sunDir: mat.uniforms.uSun.value as Vector3 };
+}
+
+// ── The sky itself: a dome whose horizon is the fog colour, so the far end of the city dissolves into it ──
+
+const DOME_VERT = /* glsl */ `
+  varying vec3 vDir;
+  void main() {
+    vDir = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const DOME_FRAG = /* glsl */ `
+  precision highp float;
+  uniform vec3 uFogColor;
+  uniform vec3 uSkyTop;
+  uniform vec3 uLightDir;
+  uniform float uDay;
+  varying vec3 vDir;
+  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  void main() {
+    vec3 d = normalize(vDir);
+    float h = max(d.y, 0.0);
+    // Overhead is the zenith colour; toward the horizon the sky turns into the haze the city is fogged with.
+    vec3 col = mix(uFogColor, uSkyTop, pow(h, 0.42));
+    // The glow of the city at night, and of the sun by day, low in the sky.
+    float toLight = max(dot(d, normalize(uLightDir)), 0.0);
+    col += mix(vec3(0.5, 0.32, 0.16) * 0.1 * pow(1.0 - h, 6.0), vec3(1.0, 0.85, 0.6) * 0.5 * pow(toLight, 6.0) + vec3(1.0, 0.9, 0.7) * 0.25 * pow(toLight, 40.0), uDay);
+    col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+export function makeSkyDome(uniforms: Uniforms) {
+  const dome = new Mesh(new SphereGeometry(1800, 32, 16), new ShaderMaterial({ vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms, side: BackSide, depthWrite: false, depthTest: false }));
+  dome.frustumCulled = false;
+  dome.renderOrder = -3;
+  return dome;
 }

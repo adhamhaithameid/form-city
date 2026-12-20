@@ -124,7 +124,7 @@ export function makeMachines() {
   const cones = mk(new ConeGeometry(0.16, 0.5, 8).translate(0, 0.25, 0), cone, MAX_SITES * 8);
   const meshes = [mast, head, load, cable, exBase, exTurret, exBoom, exStick, exBucket, tkBase, tkCab, tkBed, pile, cones];
 
-  type Placed = { x: number; z: number; rot: number; seed: number; cx: number; cz: number; ex: number; ez: number; tx: number; tz: number };
+  type Placed = { x: number; z: number; rot: number; seed: number; cx: number; cz: number; ex: number; ez: number; tx: number; tz: number; hasEx: boolean; hasTk: boolean };
   let placed: Placed[] = [];
   const rotate = (rot: number, dx: number, dz: number): [number, number] => {
     // A quarter turn about the block centre, rot times.
@@ -152,10 +152,14 @@ export function makeMachines() {
         const [cx, cz] = put(9.5, -9);
         const [ex, ez] = put(7, 7);
         const [tx, tz] = put(10.5, 0);
-        return { ...s, cx, cz, ex, ez, tx, tz };
+        // Every site has a crane. Most have a digger or a truck, and only a few have both.
+        return { ...s, cx, cz, ex, ez, tx, tz, hasEx: s.seed < 0.62, hasTk: s.seed > 0.4 };
       });
       const n = placed.length;
-      for (const k of [mast, head, load, cable, exBase, exTurret, exBoom, exStick, exBucket, tkBase, tkCab, tkBed, pile]) k.count = n;
+      for (const k of [mast, head, load, cable, pile]) k.count = n;
+      const nEx = placed.filter((p) => p.hasEx).length, nTk = placed.filter((p) => p.hasTk).length;
+      for (const k of [exBase, exTurret, exBoom, exStick, exBucket]) k.count = nEx;
+      for (const k of [tkBase, tkCab, tkBed]) k.count = nTk;
       cones.count = Math.min(n * 8, MAX_SITES * 8);
       let c = 0;
       placed.forEach((p, i) => {
@@ -177,6 +181,7 @@ export function makeMachines() {
     },
     /** Move the machines. `time` is in seconds. */
     update(time: number) {
+      let ie = 0, it = 0;
       placed.forEach((p, i) => {
         const ph = p.seed * 40;
         const yaw = p.seed * 6.283;
@@ -192,34 +197,40 @@ export function makeMachines() {
         place(cable, i, m.makeScale(1, drop, 1).setPosition(lx, MAST_H + 0.9, lz));
         place(load, i, r.makeRotationY(turn + Math.sin(time * 0.6 + ph) * 0.1).setPosition(lx, MAST_H + 0.9 - drop - 0.35, lz));
 
-        // Excavator: swing, then dig and lift.
-        const swing = p.seed * 6.283 * 0.5 + Math.sin(time * 0.45 + ph) * 0.9;
-        const ey = -(p.rot * Math.PI) / 2 + 0.4;
-        base.makeRotationY(ey).setPosition(p.ex, 0, p.ez);
-        place(exBase, i, base);
-        t.multiplyMatrices(base, r.makeRotationY(swing));
-        place(exTurret, i, t);
-        const dig = Math.sin(time * 0.9 + ph);
-        // Boom pivots at the front of the turret; stick at the end of the boom; bucket at the end of the stick.
-        const boomPitch = -0.55 - 0.25 * dig;
-        const stickPitch = 0.9 + 0.5 * Math.sin(time * 0.9 + ph + 1.2);
-        const bucketPitch = 0.6 * Math.sin(time * 0.9 + ph + 2.4);
-        bp.multiplyMatrices(t, q.makeTranslation(0, 1.0, 0.9).multiply(r.makeRotationX(boomPitch)));
-        place(exBoom, i, bp);
-        sp.multiplyMatrices(bp, q.makeTranslation(0, 0, 2.6).multiply(r.makeRotationX(stickPitch)));
-        place(exStick, i, sp);
-        bk.multiplyMatrices(sp, q.makeTranslation(0, 0, 1.9).multiply(r.makeRotationX(bucketPitch)));
-        place(exBucket, i, bk);
+        if (p.hasEx) {
+          // Excavator: swing, then dig and lift.
+          const swing = p.seed * 6.283 * 0.5 + Math.sin(time * 0.45 + ph) * 0.9;
+          const ey = -(p.rot * Math.PI) / 2 + 0.4;
+          base.makeRotationY(ey).setPosition(p.ex, 0, p.ez);
+          place(exBase, ie, base);
+          t.multiplyMatrices(base, r.makeRotationY(swing));
+          place(exTurret, ie, t);
+          const dig = Math.sin(time * 0.9 + ph);
+          // Boom pivots at the front of the turret; stick at the end of the boom; bucket at the end of the stick.
+          const boomPitch = -0.55 - 0.25 * dig;
+          const stickPitch = 0.9 + 0.5 * Math.sin(time * 0.9 + ph + 1.2);
+          const bucketPitch = 0.6 * Math.sin(time * 0.9 + ph + 2.4);
+          bp.multiplyMatrices(t, q.makeTranslation(0, 1.0, 0.9).multiply(r.makeRotationX(boomPitch)));
+          place(exBoom, ie, bp);
+          sp.multiplyMatrices(bp, q.makeTranslation(0, 0, 2.6).multiply(r.makeRotationX(stickPitch)));
+          place(exStick, ie, sp);
+          bk.multiplyMatrices(sp, q.makeTranslation(0, 0, 1.9).multiply(r.makeRotationX(bucketPitch)));
+          place(exBucket, ie, bk);
+          ie++;
+        }
 
-        // Truck: parked, with the bed tipping now and then.
-        const ty = -(p.rot * Math.PI) / 2 + Math.PI / 2;
-        base.makeRotationY(ty).setPosition(p.tx, 0, p.tz);
-        place(tkBase, i, base);
-        place(tkCab, i, base);
-        const tip = Math.max(0, Math.sin(time * 0.18 + ph)) ** 2 * 0.75;
-        // The bed turns about its rear edge, so the front rises.
-        t.multiplyMatrices(base, q.makeTranslation(0, 0.85, -2.4).multiply(r.makeRotationX(-tip)).multiply(m.makeTranslation(0, -0.85, 2.4)));
-        place(tkBed, i, t);
+        if (p.hasTk) {
+          // Truck: parked, with the bed tipping now and then.
+          const ty = -(p.rot * Math.PI) / 2 + Math.PI / 2;
+          base.makeRotationY(ty).setPosition(p.tx, 0, p.tz);
+          place(tkBase, it, base);
+          place(tkCab, it, base);
+          const tip = Math.max(0, Math.sin(time * 0.18 + ph)) ** 2 * 0.75;
+          // The bed turns about its rear edge, so the front rises.
+          t.multiplyMatrices(base, q.makeTranslation(0, 0.85, -2.4).multiply(r.makeRotationX(-tip)).multiply(m.makeTranslation(0, -0.85, 2.4)));
+          place(tkBed, it, t);
+          it++;
+        }
       });
       for (const k of [head, load, cable, exBase, exTurret, exBoom, exStick, exBucket, tkBase, tkCab, tkBed]) k.instanceMatrix.needsUpdate = true;
     }

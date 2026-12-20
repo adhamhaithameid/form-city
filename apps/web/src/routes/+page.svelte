@@ -12,6 +12,7 @@
   let day = $state(false);
   let travelled = $state(false);
   let hint = $state(false);
+  let walking = $state(false);
   let go: (() => void) | undefined;
 
   // The 3D city loads after the page is readable. No WebGL, or a failed load: the sky and the text stay.
@@ -32,6 +33,7 @@
           },
           onMode: (d) => (day = d),
           onTravel: () => (travelled = true),
+          onWalk: (w) => (walking = w),
           onMoon: (x, y, r, shown) => {
             if (!halo) return;
             halo.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
@@ -43,7 +45,7 @@
           }
         });
         stop = handle.dispose;
-        go = handle.goStreet;
+        go = handle.toggleWalk;
       })
       .catch(() => {});
     return () => {
@@ -87,8 +89,8 @@
     <h1>Something big is being built.</h1>
   </main>
 
-  {#if hint && !travelled}
-    <button type="button" class="hint" onclick={() => go?.()}>Move around</button>
+  {#if hint && (walking || !travelled)}
+    <button type="button" class="hint" onclick={() => go?.()}>{walking ? 'Fly up' : 'Move around'}</button>
   {/if}
 </div>
 
@@ -134,6 +136,8 @@
 
   /* Light spills into the air around the moon, or the sun. The scene moves this. */
   .halo {
+    z-index: 1;
+    mix-blend-mode: screen; /* light on top of the picture, not behind it */
     position: absolute;
     left: 0;
     top: 0;
@@ -215,7 +219,7 @@
   .hero { position: relative; z-index: 2; pointer-events: none; }
 
   .hero {
-    padding: clamp(3rem, 12vh, 8rem) 1.5rem 0;
+    padding: clamp(1.25rem, 4.5vh, 2.75rem) 1.5rem 0;
     outline: none;
     transition: opacity 900ms ease, transform 900ms cubic-bezier(0.23, 1, 0.32, 1);
   }
@@ -259,7 +263,7 @@
     filter: drop-shadow(0 0 0.5rem color-mix(in oklab, var(--amber) 55%, transparent));
   }
 
-  /* One quiet button, eight seconds after load. It flies the camera down to street level. */
+  /* One quiet button, eight seconds after load. It flies the camera down to the street to walk, and back up. */
   .hint {
     position: absolute;
     z-index: 3;
