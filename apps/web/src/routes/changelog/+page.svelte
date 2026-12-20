@@ -64,7 +64,7 @@
     text-underline-offset: 3px;
   }
   .back:focus-visible { outline: 2px solid var(--fc-focus); outline-offset: 3px; border-radius: 4px; }
-  h1 { margin: 0; font-family: var(--fc-font-heading, inherit); font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 600; line-height: 1.15; }
+  h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 600; line-height: 1.15; }
   .ver { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--fc-muted); }
   .release { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--fc-border); }
   .latest {
@@ -75,7 +75,7 @@
     border-radius: var(--fc-radius-panel);
   }
   .tag { margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fc-link); }
-  h2 { margin: 0; font-family: var(--fc-font-heading, inherit); font-size: 1.375rem; font-weight: 600; line-height: 1.25; }
+  h2 { margin: 0; font-size: 1.375rem; font-weight: 600; line-height: 1.25; }
   .date { font-size: 0.9375rem; font-weight: 400; color: var(--fc-muted); }
   h3 { margin: 1.25rem 0 0.25rem; font-size: 0.9375rem; font-weight: 600; }
   ul { margin: 0.25rem 0 0; padding-inline-start: 1.25rem; list-style: disc; }

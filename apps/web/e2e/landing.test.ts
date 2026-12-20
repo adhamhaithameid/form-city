@@ -1,14 +1,16 @@
 import { expect, test } from '@playwright/test';
-import { open } from './helpers';
+import { open, skipWithoutWebGL } from './helpers';
 
-test('the home page says it is under construction, with one h1 and a skip link', async ({ page }) => {
+test('the home page says it is opening soon, with one h1 and no links', async ({ page }) => {
   await open(page, '/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  await expect(page.getByTestId('status')).toContainText(/under construction/i);
-  await expect(page.getByTestId('build-log').getByRole('listitem')).toHaveCount(3);
-  await expect(page.locator('canvas')).toHaveCount(0); // no WebGL on the home page
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+  await expect(page.getByTestId('status')).toContainText(/opening soon/i);
+  await expect(page.getByRole('link')).toHaveCount(0);
+  await expect(page.getByRole('button')).toHaveCount(0); // no buttons while the page loads
+  // The line above the headline comes first.
+  const order = await page.locator('main').evaluate((m) => [...m.children].map((e) => e.tagName));
+  expect(order).toEqual(['P', 'H1']);
+  await expect(page.getByTestId('build-log')).toHaveCount(0);
 });
 
 test('the home page has SEO tags', async ({ page }) => {
@@ -21,32 +23,84 @@ test('the home page has SEO tags', async ({ page }) => {
   expect(await meta('link[rel="canonical"]', 'href')).toBe('https://form-city.adhamhaithameid.is-a.dev/');
 });
 
-test('the demo link is quiet but reachable by keyboard, and opens the app', async ({ page }) => {
-  await open(page, '/');
-  const demo = page.getByRole('link', { name: /try the early demo/i });
-  await expect(demo).toHaveCount(1); // the only link a screen reader hears; the crane hook is a mouse shortcut
-  const size = await demo.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-  expect(size).toBeLessThanOrEqual(14); // small on purpose
-  await demo.focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByTestId('import')).toBeVisible();
-});
+test.describe('the night city', () => {
+  test.use({ reducedMotion: 'reduce', viewport: { width: 1280, height: 720 } });
 
-test('the crane hook also opens the app, but stays out of the tab order', async ({ page }) => {
-  await open(page, '/');
-  const hook = page.getByTestId('crane-hook');
-  await expect(hook).toHaveAttribute('tabindex', '-1');
-  await expect(hook).toHaveAttribute('aria-hidden', 'true');
-  await hook.click();
-  await expect(page).toHaveURL(/\/app$/);
-});
+  test('the window under the pointer lights up, and the moon turns the city to day', async ({ page }) => {
+    await page.goto('/');
+    await skipWithoutWebGL(page);
+    await open(page, '/');
+    const scene = page.getByTestId('scene');
+    await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+    // Sweep the pointer across the city until it rests on a wall.
+    await expect
+      .poll(async () => {
+        for (const [x, y] of [[700, 450], [900, 420], [500, 480], [800, 520], [1000, 380], [600, 400]]) {
+          await page.mouse.move(x, y, { steps: 2 });
+          await page.waitForTimeout(150);
+          if ((await scene.getAttribute('data-hover')) === 'true') return true;
+        }
+        return false;
+      }, { timeout: 20000 })
+      .toBe(true);
 
-test('with reduced motion the skyline does not move', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await open(page, '/');
-  const moving = await page.locator('[data-testid="skyline"] *').evaluateAll((els) => els.filter((e) => getComputedStyle(e).animationName !== 'none').length);
-  expect(moving).toBe(0);
+    await expect(scene).toHaveAttribute('data-mode', 'night');
+    const moon = (await scene.getAttribute('data-moon'))!.split(',').map(Number);
+    await page.mouse.click(moon[0], moon[1]);
+    await expect(scene).toHaveAttribute('data-mode', 'day');
+    await page.keyboard.press('m');
+    await expect(scene).toHaveAttribute('data-mode', 'night');
+  });
+
+  test('one button, "Move around", appears eight seconds after the city has loaded', async ({ page }) => {
+    // A slow runner can stall the page for seconds, so wall-clock waits in the test drift.
+    // The page itself records when the city is ready and when the first button appears.
+    await page.addInitScript(() => {
+      const stamps: { ready?: number; button?: number } = {};
+      (window as unknown as { __stamps: typeof stamps }).__stamps = stamps;
+      new MutationObserver(() => {
+        if (stamps.ready === undefined && document.querySelector('[data-testid="scene"][data-ready="true"]')) {
+          stamps.ready = performance.now();
+        }
+        if (stamps.button === undefined && document.querySelector('button')) {
+          stamps.button = performance.now();
+        }
+      }).observe(document, { subtree: true, childList: true, attributes: true });
+    });
+    await page.goto('/');
+    await skipWithoutWebGL(page);
+    await open(page, '/');
+    const scene = page.getByTestId('scene');
+    await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+    const button = page.getByRole('button', { name: 'Move around' });
+    await expect(button).toBeVisible({ timeout: 20000 });
+    const stamps = await page.evaluate(
+      () => (window as unknown as { __stamps: { ready?: number; button?: number } }).__stamps
+    );
+    // No button shows at load. The first one comes about eight seconds after the city is ready.
+    expect(stamps.ready).toBeDefined();
+    expect(stamps.button).toBeDefined();
+    expect(stamps.button! - stamps.ready!).toBeGreaterThanOrEqual(7500);
+    await expect(page.getByRole('button')).toHaveCount(1);
+    await button.click();
+    // The visitor walks the street now, and the one button turns into the way back up.
+    await expect(page.getByRole('button', { name: 'Fly up' })).toBeVisible();
+    await expect(page.getByRole('button')).toHaveCount(1);
+  });
+
+  test('with reduced motion the headline is still and the scene draws no further frames', async ({ page }) => {
+    await page.goto('/');
+    await skipWithoutWebGL(page);
+    await open(page, '/');
+    await expect(page.getByTestId('scene')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+    const frames = () => page.getByTestId('scene').getAttribute('data-frames');
+    await page.waitForTimeout(1200);
+    const a = await frames();
+    await page.waitForTimeout(800);
+    expect(await frames()).toBe(a);
+    const moving = await page.locator('h1, .sub').evaluateAll((els) => els.filter((e) => getComputedStyle(e).animationName !== 'none').length);
+    expect(moving).toBe(0);
+  });
 });
 
 test('an old app link with a fragment moves to /app', async ({ page }) => {
@@ -67,6 +121,14 @@ test.describe('without WebGL', () => {
     });
   });
 
+  test('the home page still shows its headline, and the sky stays', async ({ page }) => {
+    await open(page, '/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByTestId('status')).toBeVisible();
+    await expect(page.getByTestId('scene')).not.toHaveAttribute('data-ready', 'true');
+    expect(await page.getByTestId('scene').evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
+  });
+
   test('the app still shows the toolbar and the table view', async ({ page }) => {
     await open(page, '/app');
     await expect(page.getByTestId('no-3d')).toBeVisible();
@@ -81,14 +143,14 @@ test('the app page is not indexed', async ({ page }) => {
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
 });
 
-test('the demo link shows a visible focus ring', async ({ page }) => {
-  await open(page, '/');
-  await page.keyboard.press('Tab'); // skip link
-  await page.keyboard.press('Tab');
-  const demo = page.getByRole('link', { name: /try the early demo/i });
-  // Tab until the demo link, so :focus-visible applies
-  for (let i = 0; i < 6 && !(await demo.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab');
-  await expect(demo).toBeFocused();
-  const style = await demo.evaluate((e) => getComputedStyle(e).outlineStyle);
-  expect(style).not.toBe('none');
+test('Inter is the one font, and there is no font picker', async ({ page }) => {
+  for (const path of ['/', '/app', '/changelog']) {
+    await open(page, path);
+    await expect(page.getByTestId('font-lab-toggle')).toHaveCount(0);
+    const family = await page.locator('body').evaluate((e) => getComputedStyle(e).fontFamily);
+    expect(family).toMatch(/^"?Inter Variable"?,/);
+  }
+  await open(page, '/changelog');
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('16px "Inter Variable"', 'Form City'))).toBe(true);
 });

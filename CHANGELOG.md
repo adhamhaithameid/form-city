@@ -4,6 +4,39 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ## [Unreleased]
 
+### Changed
+- The home page is a 3D city at night. The camera flies in while the towers rise. Streets have asphalt, lane marks, crossings, tiled sidewalks and street lamps. Cars drive with head and tail lights, and people walk on the sidewalks.
+- Buildings have three facade styles, shops and doors on the ground floor, parapets, set-back crowns, rooftop plant and antennas. Some windows have blinds or curtains.
+- A tower crane lifts glass panels from a stack and sets them on a tower. After four panels, the tower grows by one floor.
+- The city has no edge. Blocks are made around the camera from their coordinates, so travel in any direction shows new streets, buildings, parks, cars and people. The ground, lamps and traffic follow the camera.
+- The map follows Manhattan. The city is a long island between two rivers with a bridge on every fifth street. Midtown has dense towers, the Empire State Building and the Chrysler Building. One World Trade stands in the Financial District to the south. Central Park lies to the north, with a reservoir, paths, benches and ponds. Lower boroughs lie across each river. The island runs on forever to the north and south.
+- The far end of the city now dissolves into the sky. The sky is a dome whose horizon is the colour of the haze, so the city no longer ends in a flat rectangle.
+- Water has ripples, the glitter of the sun or moon, and streaks of city light at night.
+- Cars have a body, glass, wheels, lamps and bumpers, in three kinds: sedans, SUVs and buses. People have heads with hair, shirts, arms with hands, trousers and shoes. Dogs walk on leads beside some of them, and park paths have walkers too. Birds have longer wings with black tips.
+- Building sites are fewer, one in about fifty blocks. Each has a crane, and most have a digger or a truck. The building going up has no glass and no lights.
+- Camera: scroll zooms toward the pointer, double-click flies to a place, W A S D builds up speed and glides to a stop, Shift goes faster, Space and C go up and down. "Move around" flies down to walk the streets at eye height with a stepping bob, and the same button, "Fly up", flies back.
+- The pointer lights windows after the city has moved. Before this fix, it stopped working once the camera had travelled.
+- The headline sits closer to the top of the screen.
+- Windows open and close by themselves, each on its own clock, with a short fade.
+- The window under the pointer lights up: one or two windows at a time.
+- By day there are birds in the sky and about seven times as many cars, thickest near the camera. The birds are gulls and dark birds with a body, head, beak, tail and long swept wings that beat and glide. Cars keep a gap, queue at red lights and move off on green. Traffic signals show at the crossings near the camera.
+- People walk the sidewalks with swinging arms and legs.
+- About one block in twenty is a building site, along the whole city. Each has a low building going up, a tower crane that turns and swings a load, an excavator that digs, a dump truck that tips its bed, a soil pile and traffic cones. Cranes show a blinking red light at night.
+- Trees line the sidewalks of every road, with round and pine shapes, and a few turn orange. Parks have more trees.
+- The moon follows the real near side: the seas and the bright crater Tycho with its rays are at their real places. The sun is a white disc with a long lens streak and flare ghosts.
+- One button, "Move around", appears eight seconds after the city has loaded. No other buttons show on the home page.
+- The line "Form City is opening soon." is above the headline.
+- Click the moon, or press M, and it becomes the sun: the city turns to day. Click the sun to return to night.
+- Visitors can travel the city: drag to turn, right-drag or arrow keys to move, scroll to zoom, W A S D to walk, Q and E to turn. The key hints at the bottom are gone.
+- The home page shows the headline and one line with the Form City mark. The top bar and the status tag are removed.
+- With reduced motion, the home page draws one still frame and redraws only when the pointer moves.
+- The home page loads the 3D scene after the page is readable. A browser without WebGL shows the sky and the headline.
+- Inter is the font for the whole site. It is self-hosted and loads only the subsets a page uses. Arabic text uses the system Arabic fonts.
+
+### Removed
+- The font lab (the Fonts button) and the 15 other fonts. Their `@fontsource` packages and `scripts/gen-font-css.mjs` are gone.
+- The home page footer with its links and the version number, the long description, and the "Where it stands" list.
+
 ## [0.0.5] - 2026-12-18
 
 Maintenance release. One dependency patch and tooling changes. The app behaves as in 0.0.4.

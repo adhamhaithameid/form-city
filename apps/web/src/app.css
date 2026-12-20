@@ -1,3 +1,4 @@
+@import '@fontsource-variable/inter/wght.css';
 @import 'tailwindcss';
 
 /* Night is a data attribute, set from one setting (src/lib/theme). The sky uses the same setting. */
@@ -8,14 +9,14 @@ html[data-theme='night'] {
 }
 
 /*
- * Fonts. The default is the system stack, no download. The Arabic faces come after the Latin ones, so Arabic text never falls back to a tofu box.
- * The font lab (src/lib/fonts) can set --fc-font-ui and --fc-font-heading on <html>. When they are not set, the system stack applies.
+ * Fonts. Inter, self-hosted, for everything. The browser downloads only the subsets a page uses.
+ * Arabic is not in Inter, so Arabic text uses the system Arabic fonts that come after it in the stack.
  */
 :root {
-  --fc-font-system: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Arabic', 'Geeza Pro', 'Segoe UI Historic', Tahoma, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --fc-font-system: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Arabic', 'Geeza Pro', 'Segoe UI Historic', Tahoma, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
 }
 @theme {
-  --font-sans: var(--fc-font-ui, var(--fc-font-system));
+  --font-sans: var(--fc-font-system);
 }
 
 /*
@@ -108,12 +109,6 @@ html[data-theme='night'] {
   h2,
   h3 {
     text-wrap: balance;
-  }
-  /* Dialog titles use the heading font. Unset, they keep the interface font. A one-weight font never fakes a bold. */
-  dialog h2,
-  [role='dialog'] h2 {
-    font-family: var(--fc-font-heading, inherit);
-    font-synthesis-weight: none;
   }
 }
 

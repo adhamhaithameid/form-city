@@ -294,8 +294,8 @@ Default image: `apps/web/static/og-default.png`. A per-city image does not exist
 | Worker | `form-city-worker`. URL `https://form-city-worker.adhamhaithameid.workers.dev` | Never deployed, per session logs. | `docs/ops/deploy.md`, session logs. |
 | Rate limit namespaces | 1001 (create), 1002 (update) | In config. Account state not verified. | `wrangler.jsonc` |
 | Pages project | `form-city`. URL `https://form-city.pages.dev` | Live. Under-construction page. | `docs/ops/deploy.md`, session log 2026-12-18. |
-| Custom domain | `form-city.adhamhaithameid.is-a.dev` | Added to Pages. DNS pending on 2026-12-16. Current state not verified. | Session log 2026-12-16. |
-| is-a.dev register PR | 65988 | Open on 2026-12-16. Current state not verified. | Session log 2026-12-16. |
+| Custom domain | `form-city.adhamhaithameid.is-a.dev` | Added to Pages. Active on 2026-12-20: the CNAME resolves and HTTPS works. | Session log 2026-12-16. |
+| is-a.dev register PR | 65988 | Merged on 2026-12-19. | Session log 2026-12-16. |
 | R2 | None | Not enabled (error 10042). | Session log 2026-12-16. |
 | Worker `cqd-analytics` | Not ours. Do not touch. | Not in any source read. | Owner brief. |
 
