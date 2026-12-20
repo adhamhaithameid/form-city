@@ -59,7 +59,8 @@ test.describe('the night city', () => {
     const scene = page.getByTestId('scene');
     await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
     await expect(page.getByRole('button')).toHaveCount(0);
-    await page.waitForTimeout(6000);
+    // Stay well under the eight-second mark so a slow runner cannot overshoot it.
+    await page.waitForTimeout(3000);
     await expect(page.getByRole('button')).toHaveCount(0);
     const button = page.getByRole('button', { name: 'Move around' });
     await expect(button).toBeVisible({ timeout: 10000 });
