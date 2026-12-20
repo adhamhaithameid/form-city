@@ -61,11 +61,8 @@ const FRAG = /* glsl */ `
   precision highp float;
   uniform float uTime;
   uniform float uMotion;
-  uniform float uDay;
-  uniform vec3 uFogColor;
   uniform float uFogNear;
   uniform float uFogFar;
-  uniform vec3 uLightDir;
   uniform vec4 uHits[3];
   varying vec3 vWorld;
   varying vec3 vLocal;
@@ -354,7 +351,9 @@ export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: num
         h = Math.max(3, GROUND_FLOOR + Math.round((h - GROUND_FLOOR) / FLOOR) * FLOOR);
         const kind = h > 40 ? (rand() < 0.75 ? 0 : 2) : h > 18 ? Math.floor(rand() * 3) : rand() < 0.6 ? 1 : 2;
         const tint = building ? UNFINISHED : kind === 0 ? TINTS[rand() < 0.5 ? 3 : 5] : TINTS[Math.floor(rand() * TINTS.length)];
-        const delay = rise ? 0.25 + Math.hypot(x - hero.x, z - hero.z) / 160 + rand() * 0.25 : -100;
+        // Draw the number always. If only the intro drew it, the intro would deal a different city from the one that follows.
+        const stagger = rand() * 0.25;
+        const delay = rise ? 0.25 + Math.hypot(x - hero.x, z - hero.z) / 160 + stagger : -100;
         const dur = 0.9 + h / 60;
         out.parts.push({ x, z, w, d, h, y: 0, delay, dur, kind, base: true, seed: rand() * 100, tint, unfinished: building });
 
@@ -398,9 +397,15 @@ export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: num
       }
     }
   }
+  if (rise) {
+    // Every tower stands before the fly-in ends, so nothing is still growing when the camera arrives.
+    for (const p of out.parts) p.delay = Math.max(0.2, Math.min(p.delay, RISE_END - p.dur));
+  }
   return out;
 }
 
+/** The second by which every building of the intro has reached its full height. The fly-in lasts a little longer. */
+export const RISE_END = 5.8;
 export const MAX_PARTS = 22000;
 export const MAX_PLANT = 9000;
 export const MAX_TREES = 14000;

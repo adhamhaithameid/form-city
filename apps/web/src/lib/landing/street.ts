@@ -33,8 +33,6 @@ const GROUND_VERT = /* glsl */ `
 
 const GROUND_FRAG = /* glsl */ `
   precision highp float;
-  uniform float uDay;
-  uniform vec3 uFogColor;
   uniform float uFogNear;
   uniform float uFogFar;
   varying vec3 vWorld;
@@ -139,10 +137,6 @@ const WATER_FRAG = /* glsl */ `
   precision highp float;
   uniform float uTime;
   uniform float uMotion;
-  uniform float uDay;
-  uniform vec3 uFogColor;
-  uniform vec3 uSkyTop;
-  uniform vec3 uLightDir;
   uniform float uFogNear;
   uniform float uFogFar;
   varying vec3 vWorld;

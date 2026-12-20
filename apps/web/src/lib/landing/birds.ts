@@ -33,11 +33,8 @@ const VERT = /* glsl */ `
 `;
 const FRAG = /* glsl */ `
   precision highp float;
-  uniform float uDay;
-  uniform vec3 uFogColor;
   uniform float uFogNear;
   uniform float uFogFar;
-  uniform vec3 uLightDir;
   varying vec3 vWorld;
   varying vec3 vN;
   varying vec3 vColor;

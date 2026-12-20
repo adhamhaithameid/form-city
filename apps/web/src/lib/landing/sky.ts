@@ -3,7 +3,7 @@
  * 3D noise on a sphere (no seam, no image file). In day mode the moon becomes the sun.
  */
 import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Mesh, Points, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
-import type { Uniforms } from './common';
+import { GLSL_SKY, type Uniforms } from './common';
 
 const STAR_VERT = /* glsl */ `
   attribute float aSize;
@@ -241,20 +241,11 @@ const DOME_VERT = /* glsl */ `
 `;
 const DOME_FRAG = /* glsl */ `
   precision highp float;
-  uniform vec3 uFogColor;
-  uniform vec3 uSkyTop;
-  uniform vec3 uLightDir;
-  uniform float uDay;
+  ${GLSL_SKY}
   varying vec3 vDir;
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   void main() {
-    vec3 d = normalize(vDir);
-    float h = max(d.y, 0.0);
-    // Overhead is the zenith colour; toward the horizon the sky turns into the haze the city is fogged with.
-    vec3 col = mix(uFogColor, uSkyTop, pow(h, 0.42));
-    // The glow of the city at night, and of the sun by day, low in the sky.
-    float toLight = max(dot(d, normalize(uLightDir)), 0.0);
-    col += mix(vec3(0.5, 0.32, 0.16) * 0.1 * pow(1.0 - h, 6.0), vec3(1.0, 0.85, 0.6) * 0.5 * pow(toLight, 6.0) + vec3(1.0, 0.9, 0.7) * 0.25 * pow(toLight, 40.0), uDay);
+    vec3 col = skyColor(normalize(vDir));
     col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
     gl_FragColor = vec4(col, 1.0);
   }
