@@ -53,17 +53,34 @@ test.describe('the night city', () => {
   });
 
   test('one button, "Move around", appears eight seconds after the city has loaded', async ({ page }) => {
+    // A slow runner can stall the page for seconds, so wall-clock waits in the test drift.
+    // The page itself records when the city is ready and when the first button appears.
+    await page.addInitScript(() => {
+      const stamps: { ready?: number; button?: number } = {};
+      (window as unknown as { __stamps: typeof stamps }).__stamps = stamps;
+      new MutationObserver(() => {
+        if (stamps.ready === undefined && document.querySelector('[data-testid="scene"][data-ready="true"]')) {
+          stamps.ready = performance.now();
+        }
+        if (stamps.button === undefined && document.querySelector('button')) {
+          stamps.button = performance.now();
+        }
+      }).observe(document, { subtree: true, childList: true, attributes: true });
+    });
     await page.goto('/');
     await skipWithoutWebGL(page);
     await open(page, '/');
     const scene = page.getByTestId('scene');
     await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
-    await expect(page.getByRole('button')).toHaveCount(0);
-    // Stay well under the eight-second mark so a slow runner cannot overshoot it.
-    await page.waitForTimeout(3000);
-    await expect(page.getByRole('button')).toHaveCount(0);
     const button = page.getByRole('button', { name: 'Move around' });
-    await expect(button).toBeVisible({ timeout: 10000 });
+    await expect(button).toBeVisible({ timeout: 20000 });
+    const stamps = await page.evaluate(
+      () => (window as unknown as { __stamps: { ready?: number; button?: number } }).__stamps
+    );
+    // No button shows at load. The first one comes about eight seconds after the city is ready.
+    expect(stamps.ready).toBeDefined();
+    expect(stamps.button).toBeDefined();
+    expect(stamps.button! - stamps.ready!).toBeGreaterThanOrEqual(7500);
     await expect(page.getByRole('button')).toHaveCount(1);
     await button.click();
     // The visitor walks the street now, and the one button turns into the way back up.
