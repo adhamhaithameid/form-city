@@ -11,6 +11,8 @@ Form City has two parts on Cloudflare:
 
 The custom domain `form-city.adhamhaithameid.is-a.dev` is a CNAME to `form-city.pages.dev`. The record lives in the is-a.dev register repository (`domains/form-city.adhamhaithameid.json`). The Pages project lists the domain as a custom domain.
 
+Status on 2026-12-20: the is-a.dev pull request 65988 is merged. The domain is `active` in the Pages project, uses HTTPS, and serves the same build as `form-city.pages.dev`. The home page, `/app`, `/changelog`, `robots.txt` and the preview image all answer with status 200.
+
 ## Resources
 
 - D1 database `form-city`. Its id is in `apps/worker/wrangler.jsonc`.
@@ -32,7 +34,7 @@ Run these commands from `apps/web`:
 
 ```sh
 PUBLIC_API_URL=https://form-city-worker.adhamhaithameid.workers.dev pnpm build
-../worker/node_modules/.bin/wrangler pages deploy build --project-name form-city --branch main
+pnpm dlx wrangler pages deploy build --project-name form-city --branch main
 ```
 
 - Do not use `npx wrangler` in `apps/web`. That package has no Wrangler, so npx asks to install one.
