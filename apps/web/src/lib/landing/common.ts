@@ -106,8 +106,28 @@ export function makeUniforms(motion: number) {
   };
 }
 
-/** Shared GLSL: hash, fog, and the night-to-day mix. */
+/**
+ * The sky for one view direction: zenith overhead, haze at the horizon, the glow of the city at night and of the sun by day.
+ * The sky dome draws exactly this. The haze that fades the far city draws it too, so the two always meet without a seam,
+ * whatever shape the ground has. Below the horizon the sky keeps its horizon colour.
+ */
+export const GLSL_SKY = /* glsl */ `
+  uniform vec3 uFogColor;
+  uniform vec3 uSkyTop;
+  uniform vec3 uLightDir;
+  uniform float uDay;
+  vec3 skyColor(vec3 d) {
+    float h = max(d.y, 0.0);
+    vec3 col = mix(uFogColor, uSkyTop, pow(h, 0.42));
+    float toLight = max(dot(d, normalize(uLightDir)), 0.0);
+    col += mix(vec3(0.5, 0.32, 0.16) * 0.1 * pow(1.0 - h, 6.0), vec3(1.0, 0.85, 0.6) * 0.5 * pow(toLight, 6.0) + vec3(1.0, 0.9, 0.7) * 0.25 * pow(toLight, 40.0), uDay);
+    return col;
+  }
+`;
+
+/** Shared GLSL: the sky, hash, fog, and the night-to-day mix. */
 export const GLSL_COMMON = /* glsl */ `
+  ${GLSL_SKY}
   float hash(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
@@ -117,8 +137,11 @@ export const GLSL_COMMON = /* glsl */ `
     vec2 i = floor(x); vec2 f = fract(x); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
   }
+  // Far things fade into the sky that is behind them, so the world has no visible edge, only distance.
   vec3 fogged(vec3 col, vec3 world, vec3 fogColor, float near, float far) {
-    float haze = smoothstep(near, far, length(world - cameraPosition));
-    return mix(col, fogColor, haze);
+    vec3 ray = world - cameraPosition;
+    float dist = length(ray);
+    float haze = smoothstep(near, far, dist);
+    return mix(col, skyColor(ray / max(dist, 0.001)), haze);
   }
 `;

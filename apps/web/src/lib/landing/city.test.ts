@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PITCH, WATER_IN, WATER_OUT, WINDOW, h2, isBridge, isLandAt, isPark, isWaterBlock, roadExists } from './common';
 import { Raycaster, Vector3 } from 'three';
-import { makeBuildings, planWindow, type Part } from './city';
+import { RISE_END, makeBuildings, planWindow, type Part } from './city';
 import { makeUniforms } from './common';
 import { signal } from './street';
 
@@ -136,5 +136,22 @@ describe('pointer hits after the window moves', () => {
     b.fill([part(5000)]);
     expect(hit(b.mesh, 5000)).toBeGreaterThan(0);
     expect(hit(b.mesh, 0)).toBe(0);
+  });
+});
+
+describe('the fly-in and the city that follows are one city', () => {
+  const shape = (p: Part) => [p.x, p.z, p.y, p.w, p.d, p.h, p.kind, p.seed].map((v) => v.toFixed(3)).join(',');
+
+  it('deals the same buildings whether or not the towers rise', () => {
+    const rising = planWindow(0, 0, true, hero, cam);
+    const still = planWindow(0, 0, false, hero, cam);
+    expect(rising.parts.map(shape)).toEqual(still.parts.map(shape));
+    expect(rising.trees).toEqual(still.trees);
+    expect(rising.sites).toEqual(still.sites);
+  });
+
+  it('lets every tower reach full height before the fly-in ends', () => {
+    const late = planWindow(0, 0, true, hero, cam).parts.filter((p) => p.delay + p.dur > RISE_END + 1e-6);
+    expect(late).toHaveLength(0);
   });
 });

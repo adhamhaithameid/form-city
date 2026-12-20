@@ -22,6 +22,7 @@ import {
   Points,
   Raycaster,
   Scene,
+  ShaderChunk,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -73,6 +74,10 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 type Tween = { t: number; dur: number; fp: Vector3; ft: Vector3; tp: Vector3; tt: Vector3; arc: number; then?: () => void };
 
 export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): SceneHandle {
+  // The built-in fog measures depth along the view axis, our haze measures distance from the camera.
+  // Use distance for both, so a rooftop plant fades at the same place as the tower under it. The page gives this back on dispose.
+  const depthFog = ShaderChunk.fog_vertex;
+  ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth = length( mvPosition.xyz );\n#endif';
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = LinearSRGBColorSpace; // colours below are display colours
   renderer.setClearColor(0x000000, 0);
@@ -145,6 +150,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   let rising = !!motion;
   let introDone = !motion;
   const focus = new Vector3();
+  const heroFocus = hero.pos.clone().lerp(hero.target, 0.45); // where `focus` stands when the fly-in ends
   const updateFocus = (t = 0.45) => {
     // Where the visitor is looking, not only where the camera stands.
     focus.copy(camera.position).lerp(controls.target, t);
@@ -435,12 +441,28 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
 
   // Haze is measured from the camera, so it grows when the camera backs away. It stops inside the blocks that exist,
   // so the far end of the city is always haze and never an edge. At street level it is closer, which is what the air does.
+  const look = new Vector3();
   const setFog = () => {
     const d = u.uDay.value;
+    // The built-in fog is one flat colour. Make it the colour of the sky at the horizon where the camera looks, glow included,
+    // so far plants and trees fade into the same sky as the towers (see `skyColor` in common.ts).
+    camera.getWorldDirection(look);
+    look.y = 0;
+    if (look.lengthSq() > 1e-6) look.normalize();
+    const t = Math.max(look.dot(lightDir), 0);
+    const sunGlow = 0.5 * Math.pow(t, 6);
+    const sunCore = 0.25 * Math.pow(t, 40);
+    const base = u.uFogColor.value;
+    fog.color.setRGB(
+      base.x + mix(0.05, sunGlow + sunCore, d),
+      base.y + mix(0.032, sunGlow * 0.85 + sunCore * 0.9, d),
+      base.z + mix(0.016, sunGlow * 0.6 + sunCore * 0.7, d),
+      LinearSRGBColorSpace
+    );
     const back = camera.position.distanceTo(controls.target);
     const low = Math.min(1, camera.position.y / 30); // near the ground the air is thicker
     u.uFogNear.value = fog.near = (60 + 90 * d) * (0.5 + 0.5 * low) + back * 1.0;
-    u.uFogFar.value = fog.far = Math.min((300 + 260 * d) * (0.65 + 0.35 * low) + back * 1.3, 600);
+    u.uFogFar.value = fog.far = Math.min((300 + 260 * d) * (0.65 + 0.35 * low) + back * 1.3, 520);
   };
 
   // ── The loop ──
@@ -591,7 +613,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
 
     // Stream: when the visitor has travelled far enough, make the blocks around the new place.
     updateFocus(walking ? 0.2 : 0.45);
-    const want = introDone || !motion ? windowCell(focus.x, focus.z) : windowCell(hero.pos.x, hero.pos.z);
+    // The intro builds the same window the visitor keeps, so nothing is rebuilt when the fly-in ends.
+    const want = introDone || !motion ? windowCell(focus.x, focus.z) : windowCell(heroFocus.x, heroFocus.z);
     if (want.ci !== cell.ci || want.cj !== cell.cj) rebuild(want.ci, want.cj);
     ground.position.set(camera.position.x, 0, camera.position.z);
     water.position.set(camera.position.x, -1.1, camera.position.z);
@@ -708,6 +731,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     toggleWalk,
     dispose() {
       alive = false;
+      ShaderChunk.fog_vertex = depthFog;
       cancelAnimationFrame(raf);
       observer.disconnect();
       controls.dispose();
