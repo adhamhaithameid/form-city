@@ -24,7 +24,7 @@ import {
   UnsignedByteType,
   Vector2
 } from 'three';
-import { GLSL_COMMON, LAKE, PITCH, ROAD, WALK, WATER_IN, WATER_OUT, BRIDGE_EVERY, avenueClosed, blockKind, h2, isBridge, isLandAt, parkStyle, rgb, roadCentre, roadExists, streetClosed, type Uniforms } from './common';
+import { GLSL_COMMON, LAKE, PITCH, ROAD, WALK, WATER_IN, WATER_OUT, BRIDGE_EVERY, avenueClosed, blockKind, h2, isBridge, isLandAt, rgb, roadCentre, roadExists, streetClosed, type Uniforms } from './common';
 
 export const PARK_N = 64;
 const LAMP_GAP = 14;
@@ -54,14 +54,14 @@ const GROUND_FRAG = /* glsl */ `
 
   float soft(float d, float w, float a) { return 1.0 - smoothstep(w - a, w + a, abs(d)); }
 
-  // What the window map says about a block: x is 0 built, 1 park, 2 Central Park, 3 the reservoir. y is the park's layout.
-  vec2 blockAt(vec2 b) {
+  // What the window map says about a block: 0 built, 2 park, 3 the reservoir.
+  float blockAt(vec2 b) {
     vec2 t = (b - uParkOrg + 0.5) / ${PARK_N.toFixed(1)};
-    if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return vec2(0.0);
+    if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return 0.0;
     vec4 c = texture2D(uParks, t);
-    return floor(c.rg * 255.0 + 0.5);
+    return floor(c.r * 255.0 + 0.5);
   }
-  bool central(float i, float j) { return blockAt(vec2(i, j)).x > 1.5; }
+  bool central(float i, float j) { return blockAt(vec2(i, j)) > 1.5; }
 
   void main() {
     vec2 p = vWorld.xz;
@@ -93,6 +93,8 @@ const GROUND_FRAG = /* glsl */ `
     bool goneS = dv < ${(WALK + 0.6).toFixed(1)} && (du < ${ROAD.toFixed(1)} ? four : (central(bx, j0) && central(bx, j0 + 1.0)));
     if (goneA) { avenue = false; du = 99.0; }
     if (goneS) { street = false; dv = 99.0; }
+    // A bridge carries its street only: there are no avenues in a river, so no crossings on the deck.
+    if (ax > ${WATER_IN.toFixed(1)} && ax < ${WATER_OUT.toFixed(1)}) { avenue = false; du = 99.0; }
     float day = uDay;
     vec3 col;
 
@@ -127,15 +129,15 @@ const GROUND_FRAG = /* glsl */ `
       float curb = min(du, dv);
       col *= 1.0 + 0.35 * line(curb - ${ROAD.toFixed(1)} - 0.12, 0.1);
     } else {
-      vec2 blk = blockAt(vec2(bx, bz));
-      if (blk.x < 0.5) {
+      float blk = blockAt(vec2(bx, bz));
+      if (blk < 0.5) {
         // Inside a block: large pavers.
         vec2 t = p / 1.4;
         vec2 tf = abs(fract(t) - 0.5);
         float joint = 1.0 - smoothstep(0.46, 0.5, max(tf.x, tf.y));
         col = mix(vec3(0.06, 0.065, 0.08), vec3(0.46, 0.45, 0.43), day) * (0.88 + 0.1 * hash(floor(t))) * (0.85 + 0.15 * joint);
       } else {
-        // A park: lawn in patches, cut in stripes. Stone paths cross it; Central Park has a ring path round the reservoir.
+        // A park: lawn in patches, cut in stripes. Stone paths cross it, and a ring path goes round the reservoir.
         vec2 q = p - vec2(bx, bz) * P;
         float blotch = vnoise(p * 0.22) * 0.6 + vnoise(p * 1.9) * 0.4;
         vec3 lawnNight = vec3(0.035, 0.07, 0.04) * (0.8 + 0.5 * blotch);
@@ -144,10 +146,8 @@ const GROUND_FRAG = /* glsl */ `
         // The edge softness comes from the world position: q jumps between blocks, and its own derivative would draw a seam there.
         float aa = length(fwidth(p)) * 0.7;
         float pathK = 0.0;
-        float styleP = blk.x > 1.5 ? 0.0 : blk.y; // 0 cross paths, 1 a pond with a ring, 2 plain lawn
-        if (styleP < 1.5 && blk.x < 2.5) pathK = max(soft(q.x, 1.0, aa), soft(q.y, 1.0, aa));
-        if (blk.x > 1.5 && blk.x < 2.5) pathK = max(pathK, soft(length(q) - 3.6, 0.9, aa)); // a round plaza where the paths meet
-        if (styleP > 0.5 && styleP < 1.5) pathK = max(pathK, soft(length(q) - 6.6, 0.8, aa)); // the ring round a pond
+        // Paths cross at the middle of each block, with a round plaza where they meet.
+        if (blk < 2.5) pathK = max(max(soft(q.x, 1.0, aa), soft(q.y, 1.0, aa)), soft(length(q) - 3.6, 0.9, aa));
         float rim = line(lake - 1.34, 0.07); // the path round the reservoir
         pathK = max(pathK, rim * step(1.0, lake) * step(lake, 1.5));
         vec3 stone = mix(vec3(0.1, 0.095, 0.085), vec3(0.62, 0.58, 0.5), day) * (0.92 + 0.12 * hash(floor(p * 2.5)));
@@ -155,20 +155,13 @@ const GROUND_FRAG = /* glsl */ `
         // Light under the park lamps at night (PARK_LAMP: two on each arm of the cross).
         vec2 aq = abs(q);
         float lamp = min(length(aq - vec2(1.7, 8.0)), length(aq - vec2(8.0, 1.7)));
-        if (blk.x < 2.5) col += vec3(1.0, 0.8, 0.5) * exp(-lamp * lamp / 8.0) * 0.28 * (1.0 - day);
-        // The pond is a small basin of water, with a stone lip.
-        if (styleP > 0.5 && styleP < 1.5) {
-          float r = length(q);
-          vec3 pondW = mix(vec3(0.01, 0.03, 0.06), vec3(0.13, 0.33, 0.45), day) + vec3(0.02) * vnoise(p * 3.0 + uTime * 0.4);
-          col = mix(col, stone * 0.8, 1.0 - smoothstep(4.0, 4.3, r));
-          col = mix(col, pondW, 1.0 - smoothstep(3.6, 3.9, r));
-        }
+        if (blk < 2.5) col += vec3(1.0, 0.8, 0.5) * exp(-lamp * lamp / 8.0) * 0.28 * (1.0 - day);
         // The reservoir's shore: wet dark stone at the water line.
         col = mix(col, col * 0.45, (1.0 - smoothstep(1.0, 1.05, lake)) * step(1.0, lake));
       }
       // A low hedge along the edge of a block where its sidewalk is.
       float edge = min(du, dv) - ${WALK.toFixed(1)};
-      if (blk.x > 0.5 && edge < 0.55) {
+      if (blk > 0.5 && edge < 0.55) {
         vec3 hedge = mix(vec3(0.02, 0.05, 0.03), vec3(0.14, 0.3, 0.1), day) * (0.8 + 0.4 * vnoise(p * 4.0));
         col = mix(col, hedge, 1.0 - smoothstep(0.4, 0.55, edge));
       }
@@ -215,7 +208,6 @@ export function makeParkMap() {
         for (let i = 0; i < PARK_N; i++) {
           const k = (j * PARK_N + i) * 4;
           data[k] = blockKind(i0 + i, j0 + j);
-          data[k + 1] = parkStyle(i0 + i, j0 + j);
         }
       }
       org.value.set(i0, j0);
@@ -349,7 +341,7 @@ const MAX_BRIDGE = 2400;
 export function makeBridges() {
   const stone = new MeshLambertMaterial({ color: rgb(0.45, 0.45, 0.46) });
   const steel = new MeshLambertMaterial({ color: rgb(0.28, 0.3, 0.34) });
-  const pier = new InstancedMesh(new BoxGeometry(3.6, 4.4, 5.6).translate(0, -2.1, 0), stone, MAX_BRIDGE);
+  const pier = new InstancedMesh(new BoxGeometry(3.6, 4.4, 5.6).translate(0, -2.26, 0), stone, MAX_BRIDGE);
   const rail = new InstancedMesh(new BoxGeometry(1, 0.7, 0.18).translate(0.5, 0.35, 0), steel, MAX_BRIDGE);
   const meshes = [pier, rail];
   for (const m of meshes) {
@@ -465,7 +457,7 @@ export function parkLampSpots(ci: number, cj: number, R: number): [number, numbe
   for (let j = cj - R; j <= cj + R; j++) {
     for (let i = ci - R; i <= ci + R; i++) {
       const kind = blockKind(i, j);
-      if (kind !== 1 && kind !== 2) continue;
+      if (kind !== 2) continue;
       for (const [dx, dz] of PARK_LAMP) spots.push([i * PITCH + dx, j * PITCH + dz]);
     }
   }

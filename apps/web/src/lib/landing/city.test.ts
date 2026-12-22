@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PITCH, WATER_IN, WATER_OUT, WINDOW, h2, isBridge, isLandAt, isPark, isWaterBlock, roadExists } from './common';
+import { PITCH, WATER_IN, WATER_OUT, WINDOW, blockKind, h2, isBridge, isLandAt, isPark, parkRect, isWaterBlock, roadExists } from './common';
 import { Raycaster, Vector3 } from 'three';
 import { RISE_END, makeBuildings, planWindow, type Part } from './city';
 import { makeUniforms } from './common';
@@ -153,5 +153,32 @@ describe('the fly-in and the city that follows are one city', () => {
   it('lets every tower reach full height before the fly-in ends', () => {
     const late = planWindow(0, 0, true, hero, cam).parts.filter((p) => p.delay + p.dur > RISE_END + 1e-6);
     expect(late).toHaveLength(0);
+  });
+});
+
+describe('parks', () => {
+  it('cover a small part of the map, near the middle and far from it', () => {
+    for (const [ci, cj] of [[0, 0], [0, -80], [60, 0], [-60, 90], [200, -200]]) {
+      let parks = 0, all = 0;
+      for (let j = cj - 28; j <= cj + 28; j++) {
+        for (let i = ci - 28; i <= ci + 28; i++) {
+          all++;
+          if (blockKind(i, j)) parks++;
+        }
+      }
+      expect(parks / all, `around ${ci},${cj}`).toBeLessThan(0.12);
+    }
+  });
+
+  it('are whole rectangles of at least 3 by 3 blocks', () => {
+    for (let j = -100; j <= 100; j++) {
+      for (let i = -100; i <= 100; i++) {
+        const r = parkRect(i, j);
+        if (!r) continue;
+        expect(r.i1 - r.i0).toBeGreaterThanOrEqual(2);
+        expect(r.j1 - r.j0).toBeGreaterThanOrEqual(2);
+        for (let y = r.j0; y <= r.j1; y++) for (let x = r.i0; x <= r.i1; x++) expect(parkRect(x, y)).toEqual(r);
+      }
+    }
   });
 });

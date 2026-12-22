@@ -203,6 +203,7 @@ export function makeTraffic(rand: () => number, max: number) {
   const laneX = (c: Car) => roadCentre(c.road) - c.dir * 1.6;
   const laneZ = (c: Car) => roadCentre(c.road) + c.dir * 1.6;
   const respawn = (c: Car, fx: number, fz: number, anywhere: boolean) => {
+    c.v = c.vmax * 0.8;
     for (let tries = 0; tries < 6; tries++) {
       c.along = rand() < 0.6;
       c.dir = rand() < 0.5 ? 1 : -1;
@@ -212,11 +213,9 @@ export function makeTraffic(rand: () => number, max: number) {
       if (c.along && !roadExists(c.road)) continue; // the avenues that would be in the rivers do not exist
       c.s = anywhere ? g + (rand() * 2 - 1) * CAR_R : g - c.dir * CAR_R + rand() * 40;
       keepOnLand(c);
-      if (offRoad(c)) continue;
-      break;
+      if (!offRoad(c)) return;
     }
-    if (offRoad(c)) c.s = 1e6; // no free road found: the car is far away, and is placed again on the next frame
-    c.v = c.vmax * 0.8;
+    c.s = 1e6; // no road found (deep in a river or a park): the car is far away, and is placed again on the next frame
   };
   /** A street car must not drive into a river: off a bridge street it turns round at the bank. */
   const keepOnLand = (c: Car) => {

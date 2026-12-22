@@ -140,12 +140,15 @@ function birdGeometry() {
   return mergeGeometries(parts)!;
 }
 
-const FLOCKS = 7;
+const FLOCKS = 10;
 const PER = 16;
 /** When day comes, each flock starts this far to one side of the screen and flies in over ENTRY seconds, one flock after another. */
 const FAR = 520;
 const ENTRY = 11;
 const STAGGER = 0.6;
+/** The sky repeats every this many units, so there are birds wherever you go. A flock jumps only when it is half of it away, a few pixels big. */
+const SKY = 900;
+const wrap = (v: number, centre: number) => v - Math.round((v - centre) / SKY) * SKY;
 
 export function makeBirds(rand: () => number, uniforms: Uniforms) {
   const n = FLOCKS * PER;
@@ -163,14 +166,20 @@ export function makeBirds(rand: () => number, uniforms: Uniforms) {
   mesh.frustumCulled = false;
   mesh.visible = false;
 
-  const flocks = Array.from({ length: FLOCKS }, (_, f) => ({
-    r: 50 + rand() * 90, // the circle the flock flies
-    h: 45 + rand() * 85,
-    w: (0.07 + rand() * 0.08) * (f % 2 ? 1 : -1), // radians a second, and which way
-    a: rand() * 6.28,
-    dx: (rand() * 2 - 1) * 70,
-    dz: (rand() * 2 - 1) * 70
-  }));
+  // Each flock has its own path in the world: a circle that drifts its own way. The camera has no part in it.
+  const flocks = Array.from({ length: FLOCKS }, (_, f) => {
+    const heading = rand() * 6.28, drift = 2 + rand() * 4;
+    return {
+      r: 40 + rand() * 80, // the circle the flock flies
+      h: 45 + rand() * 85,
+      w: (0.07 + rand() * 0.08) * (f % 2 ? 1 : -1), // radians a second, and which way
+      a: rand() * 6.28,
+      x: (rand() * 2 - 1) * 220, // where the circle starts, round the first view
+      z: -80 + (rand() * 2 - 1) * 220,
+      vx: Math.cos(heading) * drift,
+      vz: Math.sin(heading) * drift
+    };
+  });
   const o = new Object3D();
   const look = new Vector3();
   const m = new Matrix4();
@@ -179,7 +188,7 @@ export function makeBirds(rand: () => number, uniforms: Uniforms) {
   let since = 0; // seconds since day came
   return {
     mesh,
-    /** Fly the flocks around (cx, cz), the ground point the camera looks at. `camera` says where off screen is. */
+    /** Fly the flocks along their paths. (cx, cz) is only used to pick the nearest copy of the sky. `camera` says where off screen is. */
     update(dt: number, time: number, cx: number, cz: number, day: number, camera: Camera) {
       const show = day > 0.02;
       const arriving = show && !mesh.visible; // day has just come
@@ -192,6 +201,9 @@ export function makeBirds(rand: () => number, uniforms: Uniforms) {
       for (let f = 0; f < FLOCKS; f++) {
         const fl = flocks[f];
         fl.a += fl.w * dt;
+        fl.x += fl.vx * dt;
+        fl.z += fl.vz * dt;
+        const hx = wrap(fl.x, cx), hz = wrap(fl.z, cz);
         const k = Math.min(1, Math.max(0, (since - f * STAGGER) / ENTRY));
         const left = (1 - k) * (1 - k) * FAR * (f % 2 ? 1 : -1); // eases in: fast far away, gentle on arrival
         for (let b = 0; b < PER; b++) {
@@ -200,12 +212,12 @@ export function makeBirds(rand: () => number, uniforms: Uniforms) {
           const slot = ((i * 2.399) % 6.28);
           const spread = 4 + (b % 5) * 2.6;
           const a = fl.a + (b - PER / 2) * 0.02;
-          const x = cx + fl.dx + Math.cos(a) * fl.r + Math.cos(slot) * spread + Math.sin(time * 0.3 + i) * 0.8 + right.x * left;
-          const z = cz + fl.dz + Math.sin(a) * fl.r + Math.sin(slot) * spread + right.z * left;
+          const x = hx + Math.cos(a) * fl.r + Math.cos(slot) * spread + Math.sin(time * 0.3 + i) * 0.8 + right.x * left;
+          const z = hz + Math.sin(a) * fl.r + Math.sin(slot) * spread + right.z * left;
           const y = fl.h + Math.sin(time * 0.5 + i * 1.7) * 2.5 + (b % 3) * 1.4;
           // On its circle a bird heads along the tangent, (-sin a, cos a) times the turn. On the way in it heads where it moves.
-          let dirx = -Math.sin(a) * Math.sign(fl.w);
-          let dirz = Math.cos(a) * Math.sign(fl.w);
+          let dirx = -Math.sin(a) * fl.w * fl.r + fl.vx;
+          let dirz = Math.cos(a) * fl.w * fl.r + fl.vz;
           if (k < 1) {
             const vx = arriving ? -right.x * Math.sign(left) : x - before[i * 2];
             const vz = arriving ? -right.z * Math.sign(left) : z - before[i * 2 + 1];

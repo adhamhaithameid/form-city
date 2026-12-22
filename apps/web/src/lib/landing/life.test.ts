@@ -9,7 +9,7 @@ describe('cars stay on roads', () => {
     const traffic = makeTraffic(mulberry32(1), 300);
     const lights = new BufferAttribute(new Float32Array(300 * 4 * 3), 3);
     // Look at the reservoir, at its north and south ends, and at the two rivers.
-    for (const [fx, fz] of [[-32, -528], [-32, -760], [-32, -300], [360, -528], [-400, -100]]) {
+    for (const [fx, fz] of [[-32, -528], [-32, -760], [-32, -300], [360, -528], [-400, -100], [14.5 * PITCH, 0], [-14.5 * PITCH, 80], [464, -528]]) {
       for (let f = 0; f < 600; f++) {
         traffic.update(0.1, fx, fz, f * 0.1, 300, lights, 0, true);
         if (f % 20 !== 19) continue;

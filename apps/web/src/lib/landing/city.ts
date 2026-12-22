@@ -13,7 +13,7 @@ import {
   ShaderMaterial
 } from 'three';
 import { mulberry32 } from '@form-city/city';
-import { FLOOR, GLSL_COMMON, GROUND_FLOOR, PITCH, SITE_BLOCK, STEP, WALK, WATER_IN, WATER_OUT, WINDOW, avenueClosed, blockKind, density, h2, isWaterBlock, lakeValue, parkStyle, rgb, roadCentre, roadExists, streetClosed, type Uniforms } from './common';
+import { FLOOR, GLSL_COMMON, GROUND_FLOOR, PITCH, SITE_BLOCK, STEP, WALK, WATER_IN, WATER_OUT, WINDOW, avenueClosed, blockKind, density, h2, isWaterBlock, lakeValue, rgb, roadCentre, roadExists, streetClosed, type Uniforms } from './common';
 import { broadleaf, pine } from './trees';
 
 const VERT = /* glsl */ `
@@ -271,7 +271,7 @@ export function sitePart(): { part: Part; site: Site } {
   };
 }
 
-export type Window3 = { parts: Part[]; plant: Plant[]; trees: Tree[]; parks: { x: number; z: number; central: boolean }[]; beacons: { x: number; y: number; z: number }[]; sites: SiteSpot[] };
+export type Window3 = { parts: Part[]; plant: Plant[]; trees: Tree[]; parks: { x: number; z: number }[]; beacons: { x: number; y: number; z: number }[]; sites: SiteSpot[] };
 
 /** Street trees are made this many blocks around the window's centre. */
 const TREE_R = 10;
@@ -342,23 +342,18 @@ export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: num
       const bz = j * PITCH;
       const rand = mulberry32((Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x9e3779b9) >>> 0);
       const between = (a: number, b: number) => a + (b - a) * rand();
-      if (kind > 0) {
-        const central = kind === 2;
-        out.parks.push({ x: bx, z: bz, central });
-        // A park block is lawn up to its sidewalks. Where Central Park runs on over a closed road, the trees run on too.
+      if (kind === 2) {
+        out.parks.push({ x: bx, z: bz });
+        // A park block is lawn up to its sidewalks. Where the park runs on over a closed road, the trees run on too.
         const reach = (n: boolean) => (n ? PITCH / 2 - 1.2 : inner / 2 - 0.8);
-        const west = reach(central && blockKind(i - 1, j) === 2), east = reach(central && blockKind(i + 1, j) === 2);
-        const north = reach(central && blockKind(i, j - 1) === 2), south = reach(central && blockKind(i, j + 1) === 2);
-        const room = (west + east) * (north + south);
-        const n = Math.round((central ? 34 + rand() * 14 : 14 + rand() * 16) * (room / (inner * inner)));
-        const style = central ? 0 : parkStyle(i, j);
+        const west = reach(blockKind(i - 1, j) === 2), east = reach(blockKind(i + 1, j) === 2);
+        const north = reach(blockKind(i, j - 1) === 2), south = reach(blockKind(i, j + 1) === 2);
+        const n = Math.round((34 + rand() * 14) * (((west + east) * (north + south)) / (inner * inner)));
         for (let t = 0; t < n; t++) {
           const x = bx + between(-west, east), z = bz + between(-north, south);
           const s = between(0.7, 1.5), tone = rand(), pick = rand();
-          const dx = Math.abs(x - bx), dz = Math.abs(z - bz);
-          if (style === 0 && (dx < 1.6 || dz < 1.6)) continue; // not on a path
-          if (style === 1 && Math.hypot(dx, dz) < 7.6) continue; // not in the pond or on its ring
-          if (central && lakeValue(x, z) < 1.7) continue; // not in the reservoir, and not on the path round it
+          if (Math.abs(x - bx) < 1.6 || Math.abs(z - bz) < 1.6) continue; // not on a path
+          if (lakeValue(x, z) < 1.7) continue; // not in the reservoir, and not on the path round it
           out.trees.push({ x, z, s, tone, kind: pick < 0.65 ? 0 : 1 });
         }
         continue;
@@ -542,8 +537,6 @@ export function makeDecor() {
       let nbench = 0;
       for (const p of w.parks) {
         if (nbench + 4 > MAX_PARKS * 4) break;
-        const style = p.central ? 0 : parkStyle(Math.round(p.x / PITCH), Math.round(p.z / PITCH));
-        if (style === 2) continue;
         for (const [dx, dz, r] of [[4, 2.2, 0], [-4, -2.2, 0], [2.2, -4, 1], [-2.2, 4, 1]]) {
           bench.setMatrixAt(nbench++, m.makeRotationY(r ? Math.PI / 2 : 0).setPosition(p.x + dx, 0.05, p.z + dz));
         }

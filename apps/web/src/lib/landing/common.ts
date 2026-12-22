@@ -83,32 +83,56 @@ export function density(i: number, j: number) {
   const boroughs = island ? 1 : 0.62;
   return Math.max(0, Math.min(1, (base * 0.82 * north * boroughs + midtown * 0.75 + fidi * 0.7) * (island ? 1 : 0.9)));
 }
-export const isPark = (i: number, j: number) => {
-  if (isLake(i, j)) return false;
-  if (isCentralPark(i, j)) return true;
-  return density(i, j) < 0.2 || (h2(i, j, 5) < 0.04 && density(i, j) < 0.55);
-};
+type Rect = { i0: number; i1: number; j0: number; j1: number };
+const CENTRAL: Rect = { i0: -3, i1: 1, j0: -22, j1: -10 };
+/** Away from the middle, a few cells of this many blocks each way hold one park. */
+const PARK_CELL = 10;
+const touches = (r: Rect, i: number, j: number, margin = 0) => i >= r.i0 - margin && i <= r.i1 + margin && j >= r.j0 - margin && j <= r.j1 + margin;
+/** The views and places a park must not take: the first view of the page, the crane's site, and One World Trade. */
+const KEEP: Rect[] = [{ i0: -5, i1: 5, j0: -9, j1: 5 }, { i0: 1, i1: 1, j0: 27, j1: 27 }];
+const meets = (a: Rect, b: Rect, margin: number) => a.i0 - margin <= b.i1 && a.i1 + margin >= b.i0 && a.j0 - margin <= b.j1 && a.j1 + margin >= b.j0;
 
-/** What a block is: 0 built, 1 a small park, 2 a block of Central Park, 3 the reservoir. The rivers are not blocks. */
+/**
+ * The park that block (i, j) belongs to, or null. A park is a whole rectangle, at least 3 blocks each way: never one
+ * block alone, and never a strip. Parks do not touch each other, so two park blocks side by side are the same park.
+ */
+export function parkRect(i: number, j: number): Rect | null {
+  if (touches(CENTRAL, i, j)) return CENTRAL;
+  const ci = Math.floor(i / PARK_CELL), cj = Math.floor(j / PARK_CELL);
+  if (h2(ci, cj, 5) > 0.3) return null;
+  const w = 3 + Math.floor(h2(ci, cj, 6) * 2), d = 3 + Math.floor(h2(ci, cj, 7) * 2);
+  const i0 = ci * PARK_CELL + 1 + Math.floor(h2(ci, cj, 8) * (PARK_CELL - 1 - w)); // one block clear of the cell's edges
+  const j0 = cj * PARK_CELL + 1 + Math.floor(h2(ci, cj, 9) * (PARK_CELL - 1 - d));
+  const r = { i0, i1: i0 + w - 1, j0, j1: j0 + d - 1 };
+  if (!touches(r, i, j)) return null;
+  // All of it is on land, clear of the river banks, or the whole park is not made.
+  const nearest = r.i0 <= 0 && r.i1 >= 0 ? 0 : Math.min(Math.abs(r.i0), Math.abs(r.i1));
+  const farthest = Math.max(Math.abs(r.i0), Math.abs(r.i1));
+  if (!(farthest < BANK_I || nearest > RIVER_BLOCKS[1] + 1)) return null;
+  if (meets(r, CENTRAL, 1) || KEEP.some((k) => meets(r, k, 0))) return null;
+  return r;
+}
+export const isPark = (i: number, j: number) => !isLake(i, j) && parkRect(i, j) !== null;
+
+/** What a block is: 0 built, 2 a block of a park, 3 the reservoir. The rivers are not blocks. */
 export function blockKind(i: number, j: number) {
   if (isWaterBlock(i)) return 0;
   if (isLake(i, j)) return 3;
-  if (isCentralPark(i, j)) return 2;
-  return isPark(i, j) ? 1 : 0;
+  return parkRect(i, j) ? 2 : 0;
 }
 /**
- * Central Park is one piece of lawn. The roads between its blocks are not there: no asphalt, no sidewalk, no lamps, no cars.
- * Avenue `a` (between blocks a and a + 1) is closed from the sidewalk of the park's north street to the sidewalk of its south street.
- * Street `n` is closed the same way from the west avenue to the east avenue. The roads that go round the park stay.
+ * A park is one piece of lawn. The roads between its blocks are not there: no asphalt, no sidewalk, no lamps, no cars.
+ * Avenue `a` (between blocks a and a + 1) is closed from the sidewalk of the park's north street to the sidewalk of its
+ * south street. Street `n` is closed the same way from the west avenue to the east avenue. The roads round a park stay.
  */
-const CENTRAL = { i0: -3, i1: 1, j0: -22, j1: -10 };
-export const avenueClosed = (a: number, z: number) =>
-  a >= CENTRAL.i0 && a < CENTRAL.i1 && z > (CENTRAL.j0 - 0.5) * PITCH + WALK && z < (CENTRAL.j1 + 0.5) * PITCH - WALK;
-export const streetClosed = (n: number, x: number) =>
-  n >= CENTRAL.j0 && n < CENTRAL.j1 && x > (CENTRAL.i0 - 0.5) * PITCH + WALK && x < (CENTRAL.i1 + 0.5) * PITCH - WALK;
-
-/** The layout of a small park: 0 paths in a cross, 1 a pond with a ring path, 2 plain lawn. */
-export const parkStyle = (i: number, j: number) => Math.floor(h2(i, j, 71) * 3);
+export function avenueClosed(a: number, z: number) {
+  const p = parkRect(a, Math.round(z / PITCH));
+  return p !== null && a < p.i1 && z > (p.j0 - 0.5) * PITCH + WALK && z < (p.j1 + 0.5) * PITCH - WALK;
+}
+export function streetClosed(n: number, x: number) {
+  const p = parkRect(Math.round(x / PITCH), n);
+  return p !== null && n < p.j1 && x > (p.i0 - 0.5) * PITCH + WALK && x < (p.i1 + 0.5) * PITCH - WALK;
+}
 
 /** A colour written in display space: the renderer outputs it unchanged. */
 export const rgb = (r: number, g: number, b: number) => new Color().setRGB(r, g, b, LinearSRGBColorSpace);

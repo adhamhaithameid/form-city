@@ -43,4 +43,21 @@ describe('birds when day comes', () => {
     birds.update(1 / 60, 40, 20, -70, 0.1, camera);
     expect(onScreen(birds, camera)).toBe(0);
   });
+
+  it('keep their own path when the view moves', () => {
+    const at = (cx: number, cz: number) => {
+      const birds = makeBirds(mulberry32(0xb12d5), makeUniforms(1));
+      for (let f = 0; f < 60 * 30; f++) birds.update(1 / 60, f / 60, 20, -70, 1, camera);
+      birds.update(1 / 60, 30, cx, cz, 1, camera);
+      const m = new Matrix4();
+      return Array.from({ length: birds.mesh.count }, (_, i) => {
+        birds.mesh.getMatrixAt(i, m);
+        return new Vector3().setFromMatrixPosition(m);
+      });
+    };
+    const here = at(20, -70), moved = at(80, -20);
+    // Nearly every bird is where it was: only a flock at the far edge of the repeating sky may jump.
+    const same = here.filter((p, i) => p.distanceTo(moved[i]) < 0.001).length;
+    expect(same).toBeGreaterThan(here.length * 0.8);
+  });
 });
