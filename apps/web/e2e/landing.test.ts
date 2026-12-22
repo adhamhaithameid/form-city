@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { open, skipWithoutWebGL } from './helpers';
 
-test('the home page says it is opening soon, with one h1 and no links', async ({ page }) => {
+test('the home page says it is opening soon, with one h1 and three site links', async ({ page }) => {
   await open(page, '/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByTestId('status')).toContainText(/opening soon/i);
-  await expect(page.getByRole('link')).toHaveCount(0);
+  const links = page.getByRole('navigation', { name: 'Site' }).getByRole('link');
+  await expect(links).toHaveText(['Open the app', "What's new", 'GitHub']);
+  expect(await links.evaluateAll((a) => a.map((x) => x.getAttribute('href')))).toEqual(['/app', '/changelog', 'https://github.com/adhamhaithameid/form-city']);
   await expect(page.getByRole('button')).toHaveCount(0); // no buttons while the page loads
   // The line above the headline comes first.
   const order = await page.locator('main').evaluate((m) => [...m.children].map((e) => e.tagName));
@@ -88,6 +90,25 @@ test.describe('the night city', () => {
     await expect(page.getByRole('button')).toHaveCount(1);
   });
 
+  test('Space on the focused "Move around" button presses it, and a cancelled touch frees the pointer', async ({ page }) => {
+    await page.goto('/');
+    await skipWithoutWebGL(page);
+    await open(page, '/');
+    await expect(page.getByTestId('scene')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+    const button = page.getByRole('button', { name: 'Move around' });
+    await expect(button).toBeVisible({ timeout: 20000 });
+    // A cancelled touch (a call, a system gesture) must not leave the page in drag mode.
+    await page.evaluate(() => {
+      const c = document.querySelector('canvas')!;
+      c.dispatchEvent(new PointerEvent('pointerdown', { clientX: 300, clientY: 300, pointerId: 7, bubbles: true }));
+      window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 7, bubbles: true }));
+    });
+    expect(await page.locator('canvas').evaluate((c) => c.style.cursor)).toBe('');
+    await button.focus();
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('button', { name: 'Fly up' })).toBeVisible();
+  });
+
   test('with reduced motion the headline is still and the scene draws no further frames', async ({ page }) => {
     await page.goto('/');
     await skipWithoutWebGL(page);
@@ -153,4 +174,33 @@ test('Inter is the one font, and there is no font picker', async ({ page }) => {
   await open(page, '/changelog');
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.fonts.check('16px "Inter Variable"', 'Form City'))).toBe(true);
+});
+
+test.describe('pinch', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('two fingers moving apart zoom the city on a phone', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Real multi-touch needs the DevTools protocol, which only Chromium has.');
+    await page.goto('/');
+    await skipWithoutWebGL(page);
+    await open(page, '/');
+    const scene = page.getByTestId('scene');
+    await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+    await page.waitForTimeout(7500); // the fly-in ends
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: string, pts: { x: number; y: number; id: number }[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p) => ({ x: p.x, y: p.y, id: p.id })) });
+    const before = await page.screenshot();
+    await touch('touchStart', [{ x: 160, y: 500, id: 1 }, { x: 230, y: 500, id: 2 }]);
+    for (let i = 1; i <= 10; i++) {
+      await touch('touchMove', [{ x: 160 - i * 8, y: 500, id: 1 }, { x: 230 + i * 8, y: 500, id: 2 }]);
+      await page.waitForTimeout(30);
+    }
+    await touch('touchEnd', []);
+    await page.waitForTimeout(600);
+    await expect(page.locator('.site')).toHaveClass(/travelled/);
+    expect(Buffer.compare(before, await page.screenshot())).not.toBe(0);
+    // The page itself did not zoom or scroll: the canvas takes the gesture.
+    expect(await page.evaluate(() => [visualViewport!.scale, scrollX, scrollY])).toEqual([1, 0, 0]);
+  });
 });

@@ -42,8 +42,8 @@ import { makeMoon, makeSkyDome, makeStars } from './sky';
 export type SceneOptions = {
   /** No fly-in, no traffic, no twinkle: one still frame, redrawn only on input. */
   reducedMotion: boolean;
-  /** The moon (or sun) on screen, in CSS pixels. `shown` is false when it is behind the camera. */
-  onMoon?: (x: number, y: number, r: number, shown: boolean) => void;
+  /** The moon (or sun) on screen, in CSS pixels. `shown` is false when it is behind the camera. `visible` runs from 0 (a tower covers it) to 1 (clear sky). */
+  onMoon?: (x: number, y: number, r: number, shown: boolean, visible: number) => void;
   /** Night or day changed. */
   onMode?: (day: boolean) => void;
   /** The visitor moved the camera for the first time. */
@@ -67,7 +67,9 @@ const LAMP_R = 7; // blocks
 const BRIDGE_R = 20;
 const MAX_CARS = 800;
 const MAX_PEOPLE = 560;
-const EYE = 1.65; // metres over 2.5 would be units; this is already in units
+const EYE = 1.65; // eye height, in scene units
+// The built-in fog chunk, kept before any scene patches it, so a second scene (hot reload) never takes the patched one as the original.
+const ORIGINAL_FOG_VERTEX = ShaderChunk.fog_vertex;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -76,7 +78,6 @@ type Tween = { t: number; dur: number; fp: Vector3; ft: Vector3; tp: Vector3; tt
 export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): SceneHandle {
   // The built-in fog measures depth along the view axis, our haze measures distance from the camera.
   // Use distance for both, so a rooftop plant fades at the same place as the tower under it. The page gives this back on dispose.
-  const depthFog = ShaderChunk.fog_vertex;
   ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth = length( mvPosition.xyz );\n#endif';
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = LinearSRGBColorSpace; // colours below are display colours
@@ -223,6 +224,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     width = Math.max(1, Math.round(r.width));
     height = Math.max(1, Math.round(r.height));
     dpr = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (width * height))));
+    dprMax = dpr;
+    dprLock = Infinity;
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     const aspect = width / height;
@@ -307,6 +310,10 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     down = { x: e.clientX, y: e.clientY, t: performance.now() };
     canvas.style.cursor = 'grabbing';
   };
+  const onCancel = () => {
+    dragging = false;
+    canvas.style.cursor = '';
+  };
   const onUp = (e: PointerEvent) => {
     dragging = false;
     canvas.style.cursor = '';
@@ -346,6 +353,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const onKey = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
+    // Space presses a focused button or link. Leave it to the page.
+    if (k === ' ' && (e.target as HTMLElement | null)?.closest?.('button, a, input, textarea, select')) return;
     if (e.type === 'keyup') {
       keys.delete(k);
       if (k === 'shift') keys.delete('shift');
@@ -371,6 +380,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
   addEventListener('pointerup', onUp);
+  addEventListener('pointercancel', onCancel);
+  canvas.addEventListener('webglcontextrestored', wake); // three.js rebuilds its state; the loop only has to start again
   canvas.addEventListener('pointerleave', onLeave);
   canvas.addEventListener('wheel', onWheel, { passive: true });
   canvas.addEventListener('dblclick', onDouble);
@@ -471,10 +482,20 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   let t0 = -1;
   let frames = 0;
   let slow = 0;
+  let fast = 0;
+  let dprMax = 1; // the most pixels this screen should draw
+  let dprLock = Infinity; // a step up that went slow is not tried again
+  let dprWait = 0;
+  let moonVis = -1; // share of the sun or moon that is in clear sky; -1 means not measured yet
+  let moonClear = 1;
   let ready = false;
   let alive = true;
   const tmp = new Vector3();
   const fwd = new Vector3();
+  const want = new Vector3(); // scratch vectors: nothing is allocated inside the frame loop
+  const off = new Vector3();
+  const UP = new Vector3(0, 1, 0);
+  const ndcMoon = new Vector2();
   const pickables = [buildings.mesh, siteMesh.mesh];
 
   if (!motion) {
@@ -543,7 +564,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       if (walking) {
         fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
         const side = tmp.set(-fwd.z, 0, fwd.x);
-        const want = new Vector3();
+        want.set(0, 0, 0);
         if (keys.has('w') || keys.has('arrowup')) want.add(fwd);
         if (keys.has('s') || keys.has('arrowdown')) want.sub(fwd);
         if (keys.has('d') || keys.has('arrowright')) want.add(side);
@@ -566,7 +587,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
         if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
         fwd.normalize();
         const side = tmp.set(-fwd.z, 0, fwd.x);
-        const want = new Vector3();
+        want.set(0, 0, 0);
         if (keys.has('w')) want.add(fwd); // the arrow keys pan the orbit controls themselves
         if (keys.has('s')) want.sub(fwd);
         if (keys.has('d')) want.add(side);
@@ -582,8 +603,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
         }
         const turn = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
         if (turn) {
-          const off = camera.position.clone().sub(controls.target);
-          off.applyAxisAngle(new Vector3(0, 1, 0), -turn * 1.1 * dt);
+          off.copy(camera.position).sub(controls.target);
+          off.applyAxisAngle(UP, -turn * 1.1 * dt);
           camera.position.copy(controls.target).add(off);
           busy = true;
         }
@@ -614,8 +635,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     // Stream: when the visitor has travelled far enough, make the blocks around the new place.
     updateFocus(walking ? 0.2 : 0.45);
     // The intro builds the same window the visitor keeps, so nothing is rebuilt when the fly-in ends.
-    const want = introDone || !motion ? windowCell(focus.x, focus.z) : windowCell(heroFocus.x, heroFocus.z);
-    if (want.ci !== cell.ci || want.cj !== cell.cj) rebuild(want.ci, want.cj);
+    const wc = introDone || !motion ? windowCell(focus.x, focus.z) : windowCell(heroFocus.x, heroFocus.z);
+    if (wc.ci !== cell.ci || wc.cj !== cell.cj) rebuild(wc.ci, wc.cj);
     ground.position.set(camera.position.x, 0, camera.position.z);
     water.position.set(camera.position.x, -1.1, camera.position.z);
     dome.position.copy(camera.position);
@@ -682,7 +703,23 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     const mx = (tmp.x * 0.5 + 0.5) * width;
     const my = (1 - (tmp.y * 0.5 + 0.5)) * height;
     const rpx = ((MOON_R / (MOON_DIST * Math.tan((camera.fov * Math.PI) / 360))) * height) / 2;
-    opts.onMoon?.(mx, my, rpx, shown);
+    // Is a tower in front of it? A few rays across the disc, now and then. The glow fades with the share that is clear.
+    if (shown && (frames % 6 === 0 || moonVis < 0)) {
+      const ox = (rpx * 0.9) / (width / 2);
+      const oy = (rpx * 0.9) / (height / 2);
+      let clear = 0;
+      ray.far = MOON_DIST;
+      for (const [sx, sy] of [[0, 0], [ox, 0], [-ox, 0], [0, oy], [0, -oy]]) {
+        ndcMoon.set(tmp.x + sx, tmp.y + sy);
+        ray.setFromCamera(ndcMoon, camera);
+        if (!ray.intersectObjects(pickables, false).length) clear++;
+      }
+      ray.far = Infinity;
+      moonClear = clear / 5;
+      if (moonVis < 0) moonVis = moonClear;
+    }
+    moonVis += (moonClear - moonVis) * (motion ? Math.min(1, dt * 8) : 1);
+    opts.onMoon?.(mx, my, rpx, shown, shown ? moonVis : 1);
     canvas.dataset.moon = shown ? `${Math.round(mx)},${Math.round(my)}` : '';
 
     // Crane lights follow the jib; the work lights follow the open floor.
@@ -707,19 +744,45 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       opts.onReady?.();
     }
 
-    // A slow machine draws fewer pixels.
-    if (motion && dt > 0.034) slow++;
-    else slow = Math.max(0, slow - 1);
-    if (slow > 50 && dpr > 1) {
-      slow = 0;
-      dpr = Math.max(1, dpr * 0.75);
-      renderer.setPixelRatio(dpr);
-      renderer.setSize(width, height, false);
-      u.uDpr.value = dpr;
+    // Resolution follows the machine: fewer pixels when frames are slow, more again when there is room.
+    // A step up that goes slow is not tried a second time.
+    if (motion && introDone) {
+      if (dt > 0.034) {
+        slow++;
+        fast = 0;
+      } else {
+        slow = Math.max(0, slow - 1);
+        fast = dt < 0.02 ? fast + 1 : 0;
+      }
+      if (dprWait > 0) dprWait -= dt;
+      let next = dpr;
+      if (slow > 40 && dpr > 0.75) {
+        if (dprWait > 0) dprLock = Math.min(dprLock, dpr); // slow right after a step up
+        next = Math.max(0.75, dpr * 0.8);
+        slow = 0;
+      } else if (fast > 240 && dpr < Math.min(dprMax, dprLock)) {
+        next = Math.min(dprMax, dprLock, dpr / 0.8);
+        fast = 0;
+        dprWait = 4;
+      }
+      if (next !== dpr) {
+        dpr = next;
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(width, height, false);
+        u.uDpr.value = dpr;
+      }
     }
 
     if (busy || pointerDirty) raf = requestAnimationFrame(frame);
+    else last = 0; // the loop sleeps; the first frame after a sleep must not look like one long slow frame
   };
+
+  const onVisible = () => {
+    last = 0;
+    slow = 0;
+    fast = 0;
+  };
+  document.addEventListener('visibilitychange', onVisible);
 
   function wake() {
     if (!raf && alive) raf = requestAnimationFrame(frame);
@@ -731,13 +794,16 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     toggleWalk,
     dispose() {
       alive = false;
-      ShaderChunk.fog_vertex = depthFog;
+      ShaderChunk.fog_vertex = ORIGINAL_FOG_VERTEX;
       cancelAnimationFrame(raf);
       observer.disconnect();
       controls.dispose();
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerdown', onDown);
       removeEventListener('pointerup', onUp);
+      removeEventListener('pointercancel', onCancel);
+      canvas.removeEventListener('webglcontextrestored', wake);
+      document.removeEventListener('visibilitychange', onVisible);
       canvas.removeEventListener('pointerleave', onLeave);
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('dblclick', onDouble);

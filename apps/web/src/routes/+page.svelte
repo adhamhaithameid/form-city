@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { resolve } from '$app/paths';
 
   const url = 'https://form-city.adhamhaithameid.is-a.dev/';
   const title = 'Form City: under construction';
@@ -8,6 +9,7 @@
 
   let canvas = $state<HTMLCanvasElement>();
   let halo = $state<HTMLDivElement>();
+  let ring = $state<HTMLDivElement>();
   let ready = $state(false);
   let day = $state(false);
   let travelled = $state(false);
@@ -34,14 +36,21 @@
           onMode: (d) => (day = d),
           onTravel: () => (travelled = true),
           onWalk: (w) => (walking = w),
-          onMoon: (x, y, r, shown) => {
+          onMoon: (x, y, r, shown, visible) => {
             if (!halo) return;
             halo.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
             // The lens flare of the sun runs from the sun through the middle of the screen.
             halo.style.setProperty('--dx', `${((innerWidth / 2 - x) * 0.5).toFixed(1)}px`);
             halo.style.setProperty('--dy', `${((innerHeight / 2 - y) * 0.5).toFixed(1)}px`);
             halo.style.setProperty('--r', `${r.toFixed(1)}px`);
+            halo.style.setProperty('--v', visible.toFixed(2)); // a tower in front dims the glow
             halo.style.visibility = shown ? 'visible' : 'hidden';
+            if (ring) {
+              ring.style.transform = halo.style.transform;
+              ring.style.setProperty('--r', `${r.toFixed(1)}px`);
+              ring.style.setProperty('--v', visible.toFixed(2));
+              ring.style.visibility = shown ? 'visible' : 'hidden';
+            }
           }
         });
         stop = handle.dispose;
@@ -74,6 +83,7 @@
   <div class="sky night-sky" aria-hidden="true"></div>
   <div class="sky day-sky" aria-hidden="true"></div>
   <div class="halo" bind:this={halo}><i class="streak"></i><i class="ghost g1"></i><i class="ghost g2"></i><i class="ghost g3"></i></div>
+  <div class="ring" bind:this={ring} aria-hidden="true"></div>
   <canvas class="scene" bind:this={canvas} aria-hidden="true" data-testid="scene"></canvas>
   <div class="veil" aria-hidden="true"></div>
 
@@ -88,6 +98,12 @@
     </p>
     <h1>Something big is being built.</h1>
   </main>
+
+  <nav class="links" aria-label="Site">
+    <a href={resolve('/app')}>Open the app</a>
+    <a href={resolve('/changelog')}>What's new</a>
+    <a href="https://github.com/adhamhaithameid/form-city" rel="noopener">GitHub</a>
+  </nav>
 
   {#if hint && (walking || !travelled)}
     <button type="button" class="hint" onclick={() => go?.()}>{walking ? 'Fly up' : 'Move around'}</button>
@@ -145,7 +161,7 @@
     height: 0;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 1400ms ease-out;
+    transition: opacity 400ms ease-out;
   }
   .halo::before,
   .halo::after {
@@ -192,7 +208,33 @@
   .halo .g2 { width: calc(var(--r, 40px) * 1.1); height: calc(var(--r, 40px) * 1.1); left: calc(var(--dx, 0px) * 1.2 - var(--r, 40px) * 0.55); top: calc(var(--dy, 0px) * 1.2 - var(--r, 40px) * 0.55); }
   .halo .g3 { width: calc(var(--r, 40px) * 3.2); height: calc(var(--r, 40px) * 3.2); left: calc(var(--dx, 0px) * 1.8 - var(--r, 40px) * 1.6); top: calc(var(--dy, 0px) * 1.8 - var(--r, 40px) * 1.6); }
   .day .halo .streak, .day .halo .ghost { opacity: 1; }
-  .ready .halo { opacity: 1; }
+  .ready .halo { opacity: var(--v, 1); }
+
+  /* In daylight the sun is white on a pale sky. A thin ring keeps it readable. It sits outside the halo, which blends with screen and would wash it out. */
+  .ring {
+    z-index: 1;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1400ms ease;
+  }
+  .ring::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--r, 40px) * -1.22);
+    top: calc(var(--r, 40px) * -1.22);
+    width: calc(var(--r, 40px) * 2.44);
+    height: calc(var(--r, 40px) * 2.44);
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 2px solid rgb(255 176 64 / 0.95);
+    box-shadow: 0 0 calc(var(--r, 40px) * 0.4) rgb(255 190 90 / 0.6), inset 0 0 calc(var(--r, 40px) * 0.3) rgb(255 190 90 / 0.35);
+  }
+  .day.ready .ring { opacity: var(--v, 1); transition-duration: 400ms; }
 
   .scene {
     position: absolute;
@@ -263,12 +305,41 @@
     filter: drop-shadow(0 0 0.5rem color-mix(in oklab, var(--amber) 55%, transparent));
   }
 
+  /* Three small links, so the page leads somewhere. They stay readable over the lit city and over the day sky. */
+  .links {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: 0.75rem;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 0.125rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: rgb(10 16 30 / 0.62);
+    backdrop-filter: blur(10px);
+    font: 500 0.8125rem/1 var(--fc-font-system);
+    transition: opacity 600ms ease, background 1200ms ease;
+  }
+  .day .links { background: rgb(255 255 255 / 0.7); }
+  .links a {
+    padding: 0.75rem 0.75rem; /* a tap target of about 44px */
+    color: #eef3fb;
+    text-decoration: none;
+    opacity: 0.85;
+    transition: opacity 150ms ease-out;
+  }
+  .day .links a { color: #0d1726; }
+  .links a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 0.25em; }
+  .links a:focus-visible { opacity: 1; outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
+  .travelled .links { opacity: 0.7; }
+
   /* One quiet button, eight seconds after load. It flies the camera down to the street to walk, and back up. */
   .hint {
     position: absolute;
     z-index: 3;
     left: 50%;
-    bottom: 1.75rem;
+    bottom: 4.25rem;
     transform: translateX(-50%);
     padding: 0.65rem 1.25rem;
     border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent);
@@ -295,8 +366,14 @@
     from { opacity: 0; transform: translateY(18px); filter: blur(8px); }
   }
 
+  /* Windows high contrast removes backgrounds, so text painted by a clipped gradient would vanish. */
+  @media (forced-colors: active) {
+    h1 { background: none; color: CanvasText; }
+    .halo, .veil { display: none; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     h1, .sub, .hint { animation: none; }
-    .scene, .halo, .sky, .veil, .hint, .hero { transition: none; }
+    .scene, .halo, .ring, .sky, .veil, .hint, .hero, .links, .links a { transition: none; }
   }
 </style>
