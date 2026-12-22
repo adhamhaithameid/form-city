@@ -82,16 +82,8 @@
   <div class="veil" aria-hidden="true"></div>
 
   <main id="main" tabindex="-1" class="hero" data-hydrated="true">
-    <p class="sub" data-testid="status">
-      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="currentColor">
-        <rect x="1" y="9" width="5" height="10" rx="0.6" />
-        <rect x="7.5" y="2" width="5" height="17" rx="0.6" />
-        <rect x="14" y="6" width="5" height="13" rx="0.6" />
-      </svg>
-      Form City is opening soon.
-    </p>
     <h1>
-      Something b<span class="swap tower"><span class="ch">i</span><svg viewBox="0 0 30 100" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M14 0h2v14h-2zM9 14h12v8H9zM6 22h18v14H6zM2 36h26v64H2zM9.5 26h3.5v6H9.5zM17 26h3.5v6H17zM6.5 42h4v7h-4zM13 42h4v7h-4zM19.5 42h4v7h-4zM6.5 56h4v7h-4zM13 56h4v7h-4zM6.5 70h4v7h-4zM19.5 70h4v7h-4zM13 84h4v7h-4zM6.5 84h4v7h-4zM19.5 84h4v7h-4z" /><path class="lit" d="M13 56h4v7h-4zM19.5 56h4v7h-4zM13 70h4v7h-4z" /></svg></span>g is being built<span class="swap mark"><span class="ch">.</span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></span>
+      Something <span class="nb">b<span class="swap tower"><span class="ch">i</span><svg viewBox="0 0 30 100" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M14 0h2v14h-2zM9 14h12v8H9zM6 22h18v14H6zM2 36h26v64H2zM9.5 26h3.5v6H9.5zM17 26h3.5v6H17zM6.5 42h4v7h-4zM13 42h4v7h-4zM19.5 42h4v7h-4zM6.5 56h4v7h-4zM13 56h4v7h-4zM6.5 70h4v7h-4zM19.5 70h4v7h-4zM13 84h4v7h-4zM6.5 84h4v7h-4zM19.5 84h4v7h-4z" /><path class="lit" d="M13 56h4v7h-4zM19.5 56h4v7h-4zM13 70h4v7h-4z" /></svg></span>g</span> is being <span class="nb">built<span class="swap mark"><span class="ch">.</span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></span></span>
     </h1>
   </main>
 
@@ -272,6 +264,7 @@
 
   /* Two letters are drawn: the i in "big" is a tower, the full stop is the GitHub mark. The real letters stay in the text for readers. */
   /* The box has no height, so the drawing sits on the baseline and does not push the line down. */
+  .nb { white-space: nowrap; } /* a line must not break inside "big" or between "built" and the mark */
   .swap {
     --glyph: #f3f7fd;
     position: relative;
@@ -283,8 +276,9 @@
   .tower { width: 0.33em; margin-inline: 0.01em; }
   .tower svg { width: 0.3em; height: 0.99em; }
   .tower .lit { fill: var(--amber); }
-  .mark { --glyph: #a7bbdd; width: 0.5em; margin-left: 0.2em; }
-  .mark svg { width: 0.46em; height: 0.46em; }
+  /* The mark is as big as the full stop it replaces, and sits where that dot sat. */
+  .mark { --glyph: #a7bbdd; width: 0.28em; }
+  .mark svg { left: 0.055em; width: 0.17em; height: 0.17em; }
   .day .tower { --glyph: #0e1a2e; }
   .day .mark { --glyph: #2c4064; }
   .ch {
@@ -294,25 +288,7 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .sub {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    margin: 0 0 1.25rem;
-    font-size: clamp(1rem, 1.6vw, 1.25rem);
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--soft);
-    animation: lift 1100ms cubic-bezier(0.23, 1, 0.32, 1) 900ms both;
-  }
-  .sub svg {
-    flex: none;
-    width: 1.15em;
-    height: 1.15em;
-    color: var(--amber);
-    filter: drop-shadow(0 0 0.5rem color-mix(in oklab, var(--amber) 55%, transparent));
+    font-size: 0; /* the headline gradient is clipped to the text, and it paints a clipped letter anyway */
   }
 
   /* One quiet button, eight seconds after load. It flies the camera down to the street to walk, and back up. */
@@ -358,7 +334,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    h1, .sub, .hint { animation: none; }
+    h1, .hint { animation: none; }
     .scene, .halo, .sky, .veil, .hint, .hero { transition: none; }
   }
 </style>

@@ -44,6 +44,10 @@ export const TEXT = 'Form City is opening soon';
 
 /** Sizes in scene units. A tower floor is 1.22. */
 export const BANNER = { length: 38, height: 7, cols: 56, rows: 8, rope: 11 };
+/** The plane bobs by BOB_A at BOB_W rad/s. The cloth follows that motion late, the more so toward its free end. */
+export const BOB_A = 0.7;
+export const BOB_W = 0.9;
+const LAG = 2.2; // seconds of delay at the free end
 const SCALE = 1.7; // the plane is drawn small, then scaled, so the proportions of the model are easy to read
 const HOOK = new Vector3(-2.9 * SCALE, 0.1 * SCALE, 0);
 /** Plane nose to banner tail. Used to start and end the pass off screen. */
@@ -55,12 +59,14 @@ export const TOTAL = 4 * SCALE + BANNER.rope + BANNER.length;
  * The pole end does not ripple. The ripple grows toward the free end.
  */
 export function clothPoint(s: number, v: number, t: number, out: [number, number, number] = [0, 0, 0]) {
-  const grow = 0.07 * Math.sqrt(s) + Math.pow(s, 1.4); // 0 at the pole
+  const late = BOB_A * (Math.sin(BOB_W * (t - LAG * s)) - Math.sin(BOB_W * t)); // the plane has bobbed already, the cloth has not yet
+  const gustK = 1 + 0.25 * Math.sin(0.55 * t - 2.1 * s); // the ripple swells and calms as air gusts pass down the cloth
+  const grow = (0.07 * Math.sqrt(s) + Math.pow(s, 1.4)) * gustK; // 0 at the pole
   const phase = (2 * Math.PI * s * BANNER.length) / 15 - 3.2 * t + 0.7 * v;
   const sag = 3.1 * s * s; // the free end hangs lower
   const taper = 1 - 0.1 * s; // the cloth is a little narrower toward the end
   out[0] = -s * BANNER.length + 0.7 * grow * Math.sin(phase + 0.6); // the cloth pulls in a little as it ripples
-  out[1] = (v * BANNER.height * taper) / 2 - sag + 1.45 * grow * Math.sin(phase) + 0.35 * grow * Math.sin(2 * phase + 1.3);
+  out[1] = (v * BANNER.height * taper) / 2 - sag + late + 1.45 * grow * Math.sin(phase) + 0.35 * grow * Math.sin(2 * phase + 1.3);
   out[2] = 1.7 * grow * Math.sin(phase + 1.1) + 0.45 * grow * Math.sin(2 * phase + 0.4);
   return out;
 }
@@ -334,7 +340,7 @@ export function makePlane() {
   function place(clock: number) {
     const k = Math.min(1, state.t / DURATION);
     group.position.lerpVectors(start, end, k);
-    group.position.y += Math.sin(clock * 0.9) * 0.7;
+    group.position.y += Math.sin(clock * BOB_W) * BOB_A;
     side.crossVectors(dir, up).normalize();
     basis.makeBasis(dir, up, side);
     group.quaternion.setFromRotationMatrix(basis);

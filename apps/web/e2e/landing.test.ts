@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { open, skipWithoutWebGL } from './helpers';
 
-test('the home page says it is opening soon, with one h1 and one hidden demo link', async ({ page }) => {
+test('the home page has one h1 and one hidden demo link', async ({ page }) => {
   await open(page, '/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  await expect(page.getByTestId('status')).toContainText(/opening soon/i);
   // No visible links. One link for the keyboard (the plane in the sky is the link for a pointer).
   const links = page.getByRole('link');
   await expect(links).toHaveCount(1);
@@ -15,9 +14,9 @@ test('the home page says it is opening soon, with one h1 and one hidden demo lin
   await expect(page.locator('h1 svg')).toHaveCount(2);
   expect(await page.locator('h1 svg').evaluateAll((a) => a.every((x) => x.getAttribute('aria-hidden') === 'true'))).toBe(true);
   await expect(page.getByRole('button')).toHaveCount(0); // no buttons while the page loads
-  // The line above the headline comes first.
+  // The headline is the only thing in the page text. "Opening soon" lives on the plane's banner.
   const order = await page.locator('main').evaluate((m) => [...m.children].map((e) => e.tagName));
-  expect(order).toEqual(['P', 'H1']);
+  expect(order).toEqual(['H1']);
   await expect(page.getByTestId('build-log')).toHaveCount(0);
 });
 
@@ -151,7 +150,6 @@ test.describe('without WebGL', () => {
   test('the home page still shows its headline, and the sky stays', async ({ page }) => {
     await open(page, '/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByTestId('status')).toBeVisible();
     await expect(page.getByTestId('scene')).not.toHaveAttribute('data-ready', 'true');
     expect(await page.getByTestId('scene').evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
   });
