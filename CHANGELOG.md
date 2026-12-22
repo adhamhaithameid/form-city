@@ -6,13 +6,14 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ### Changed
 - The home page is a 3D city at night. The camera flies in while the towers rise. Streets have asphalt, lane marks, crossings, tiled sidewalks and street lamps. Cars drive with head and tail lights, and people walk on the sidewalks.
-- Buildings have three facade styles, shops and doors on the ground floor, parapets, set-back crowns, rooftop plant and antennas. Some windows have blinds or curtains.
+- Buildings have three facade styles, shops and doors on the ground floor, parapets, set-back crowns, rooftop plant and antennas. Windows show blinds, curtains, plants, screens, people, air conditioners and flower boxes.
 - A tower crane lifts glass panels from a stack and sets them on a tower. After four panels, the tower grows by one floor.
 - The city has no edge. Blocks are made around the camera from their coordinates, so travel in any direction shows new streets, buildings, parks, cars and people. The ground, lamps and traffic follow the camera.
-- The map follows Manhattan. The city is a long island between two rivers with a bridge on every fifth street. Midtown has dense towers, the Empire State Building and the Chrysler Building. One World Trade stands in the Financial District to the south. Central Park lies to the north, with a reservoir, paths, benches and ponds. Lower boroughs lie across each river. The island runs on forever to the north and south.
-- The far end of the city now dissolves into the sky. The sky is a dome whose horizon is the colour of the haze, so the city no longer ends in a flat rectangle.
-- Water has ripples, the glitter of the sun or moon, and streaks of city light at night.
-- Cars have a body, glass, wheels, lamps and bumpers, in three kinds: sedans, SUVs and buses. People have heads with hair, shirts, arms with hands, trousers and shoes. Dogs walk on leads beside some of them, and park paths have walkers too. Birds have longer wings with black tips.
+- The map follows Manhattan. The city is a long island between two rivers with a bridge on every fifth street. Midtown has dense towers, the Empire State Building and the Chrysler Building. One World Trade stands in the Financial District to the south. Central Park lies to the north, with a reservoir. Lower boroughs lie across each river. The island runs on forever to the north and south.
+- Each park is one lawn of at least three by three blocks, with no roads inside. Parks have paths, lamp posts, benches and new tree models.
+- The air is clear, so the horizon shows from above, and the camera zooms out far enough to see it. Only the last blocks fade into the sky.
+- The rivers and the reservoir have moving swells, foam at the shore, and stone banks. The rivers flow.
+- Cars have a body, glass, mirrors, door lines, wheels, lamps and bumpers, in three kinds: sedans, SUVs and buses. People have faces, hair, shoulders, arms with hands, trousers and shoes, and some carry a bag or wear a cap. Dogs walk on leads beside some of them. Birds fly in from off the screen when day comes, and each flock flies its own path.
 - Building sites are fewer, one in about fifty blocks. Each has a crane, and most have a digger or a truck. The building going up has no glass and no lights.
 - Camera: scroll zooms toward the pointer, double-click flies to a place, W A S D builds up speed and glides to a stop, Shift goes faster, Space and C go up and down. "Move around" flies down to walk the streets at eye height with a stepping bob, and the same button, "Fly up", flies back.
 - The pointer lights windows after the city has moved. Before this fix, it stopped working once the camera had travelled.
@@ -23,12 +24,13 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - People walk the sidewalks with swinging arms and legs.
 - About one block in twenty is a building site, along the whole city. Each has a low building going up, a tower crane that turns and swings a load, an excavator that digs, a dump truck that tips its bed, a soil pile and traffic cones. Cranes show a blinking red light at night.
 - Trees line the sidewalks of every road, with round and pine shapes, and a few turn orange. Parks have more trees.
-- The moon follows the real near side: the seas and the bright crater Tycho with its rays are at their real places. The sun is a white disc with a long lens streak and flare ghosts.
+- The moon follows the real near side: the seas and the bright crater Tycho with its rays are at their real places. By day the sun is a soft glare.
 - One button, "Move around", appears eight seconds after the city has loaded. No other buttons show on the home page.
-- The line "Form City is opening soon." is above the headline.
+- A plane tows a banner that reads "Form City is opening soon". A click on the plane or the banner opens the demo.
+- The "i" in "big" is a tower. The full stop of the headline is the GitHub mark, which links to the repository.
 - Click the moon, or press M, and it becomes the sun: the city turns to day. Click the sun to return to night.
 - Visitors can travel the city: drag to turn, right-drag or arrow keys to move, scroll to zoom, W A S D to walk, Q and E to turn. The key hints at the bottom are gone.
-- The home page shows the headline and one line with the Form City mark. The top bar and the status tag are removed.
+- The home page shows the headline. The top bar and the status tag are removed.
 - With reduced motion, the home page draws one still frame and redraws only when the pointer moves.
 - The home page loads the 3D scene after the page is readable. A browser without WebGL shows the sky and the headline.
 - Inter is the font for the whole site. It is self-hosted and loads only the subsets a page uses. Arabic text uses the system Arabic fonts.
