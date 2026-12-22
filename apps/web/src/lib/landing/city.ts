@@ -6,8 +6,6 @@
 import {
   BoxGeometry,
   CylinderGeometry,
-  ConeGeometry,
-  IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
@@ -15,7 +13,8 @@ import {
   ShaderMaterial
 } from 'three';
 import { mulberry32 } from '@form-city/city';
-import { FLOOR, GLSL_COMMON, GROUND_FLOOR, PITCH, SITE_BLOCK, STEP, WALK, WATER_IN, WATER_OUT, WINDOW, density, h2, isCentralPark, isLake, isPark, isWaterBlock, rgb, roadCentre, roadExists, type Uniforms } from './common';
+import { FLOOR, GLSL_COMMON, GROUND_FLOOR, PITCH, SITE_BLOCK, STEP, WALK, WATER_IN, WATER_OUT, WINDOW, avenueClosed, blockKind, density, h2, isWaterBlock, lakeValue, parkStyle, rgb, roadCentre, roadExists, streetClosed, type Uniforms } from './common';
+import { broadleaf, pine } from './trees';
 
 const VERT = /* glsl */ `
   attribute float aSeed;
@@ -76,16 +75,34 @@ const FRAG = /* glsl */ `
   flat varying float vBase;
   ${GLSL_COMMON}
 
-  // A lit room seen through glass: warm or cool light, brighter at the ceiling, sometimes blinds or curtains.
+  // A lit room seen through glass: warm or cool light, brighter at the ceiling, and one of a dozen things to see in it.
   vec3 room(vec2 f, float r2, float r3) {
     vec3 warm = vec3(1.0, 0.76, 0.42);
     vec3 cool = vec3(0.8, 0.9, 1.0);
     vec3 amber = vec3(1.0, 0.58, 0.26);
     vec3 c = r2 < 0.6 ? warm : (r2 < 0.85 ? cool : amber);
     c *= 0.75 + 0.45 * f.y; // ceiling light
-    if (r3 < 0.22) c *= 0.72 + 0.28 * step(0.45, fract(f.y * 9.0)); // blinds
-    else if (r3 < 0.42) c *= mix(0.35, 1.0, smoothstep(0.18, 0.32, f.x) * smoothstep(0.82, 0.68, f.x)); // curtains
-    else if (r3 > 0.93) c *= 1.0 - 0.6 * step(abs(f.x - 0.6), 0.08) * step(f.y, 0.62); // someone at the window
+    float t = uTime * uMotion;
+    if (r3 < 0.12) c *= 0.72 + 0.28 * step(0.45, fract(f.y * 9.0)); // venetian blinds
+    else if (r3 < 0.22) c *= mix(0.35, 1.0, smoothstep(0.18, 0.32, f.x) * smoothstep(0.82, 0.68, f.x)); // curtains drawn back
+    else if (r3 < 0.30) c = mix(c, vec3(0.55, 0.3, 0.22) * (0.8 + r2 * 0.5), step(0.35 + 0.35 * fract(r2 * 7.0), f.y)); // a roller blind, part way down
+    else if (r3 < 0.38) c = mix(c, vec3(0.08, 0.2, 0.08), 1.0 - step(0.17, length((f - vec2(0.3, 0.3)) * vec2(1.0, 0.8)) - 0.04 * sin(f.x * 40.0))); // a plant on the sill
+    else if (r3 < 0.45) { // a television in a dim room: the picture changes now and then
+      float on = hash(vec2(floor(t * 2.5 + r2 * 40.0), r2));
+      c = mix(vec3(0.07, 0.08, 0.14), vec3(0.3, 0.45, 0.95) * (0.5 + 0.8 * on), 1.0 - smoothstep(0.15, 0.75, distance(f, vec2(0.55, 0.3))));
+    } else if (r3 < 0.52) { // shelves of books
+      float shelf = step(0.82, fract(f.y * 3.2));
+      float book = hash(vec2(floor(f.x * 14.0), floor(f.y * 3.2) + r2 * 9.0));
+      c *= f.x < 0.45 ? 1.0 : mix(0.3 + 0.6 * book, 0.18, shelf);
+    } else if (r3 < 0.60) { // someone crossing the room
+      float x = 0.5 + 0.32 * sin(t * (0.12 + r2 * 0.15) + r2 * 30.0);
+      float body = max(step(abs(f.x - x), 0.09) * step(f.y, 0.5), 1.0 - step(0.075, length(f - vec2(x, 0.57))));
+      c *= 1.0 - 0.65 * body;
+    } else if (r3 < 0.68) c *= 0.55 + 0.75 * step(0.8, f.y) * step(0.25, fract(f.x * 2.0)) + 0.2 * step(f.y, 0.35); // office ceiling tubes and desks
+    else if (r3 < 0.75) c = vec3(1.0, 0.7, 0.35) * (0.25 + 1.2 * exp(-9.0 * dot(f - vec2(0.72, 0.38), f - vec2(0.72, 0.38)))); // one desk lamp
+    else if (r3 < 0.80) c = mix(vec3(0.9, 0.3, 0.6), vec3(0.45, 0.35, 0.95), r2) * (0.6 + 0.5 * f.y); // coloured mood light
+    else if (r3 < 0.87) c *= 1.0 - 0.6 * max(step(abs(f.x - 0.5), 0.03), step(abs(f.y - 0.55), 0.03)); // a cross of glazing bars
+    else if (r3 > 0.94) c *= 1.0 - 0.6 * step(abs(f.x - 0.6), 0.08) * step(f.y, 0.62); // someone at the window
     return c;
   }
 
@@ -185,8 +202,29 @@ const FRAG = /* glsl */ `
     vec3 glassDay = mix(vec3(0.2, 0.27, 0.36), vec3(0.62, 0.74, 0.86), f.y * 0.7 + r * 0.3) * (vKind < 0.5 ? 1.0 : 0.6);
     vec3 pane = unf ? mix(vec3(0.015, 0.015, 0.02), vec3(0.06, 0.06, 0.065), f.y) : mix(glassNight, glassDay, day); // an open window, a dark room
     vec3 light = room(f, r2, r3) * (0.75 + 0.5 * r3);
+    // What a dark window shows: a drawn curtain, a blind, an open sash. Homes have more of these than offices.
+    float r4 = hash(id * 3.1 + salt + 5.7);
+    if (!unf && far < 1.0) {
+      float home = step(0.5, vKind);
+      vec3 cloth = 0.5 + 0.5 * cos(6.2831 * (hash(id + 2.2) + vec3(0.0, 0.33, 0.67)));
+      float shade = mix(0.12, 0.75, day);
+      if (r4 < 0.14 * home) pane = mix(pane, cloth * 0.55 * shade, step(abs(f.x - 0.5), 0.5) * step(0.27, abs(f.x - 0.5)) * (1.0 - far)); // curtains at both sides
+      else if (r4 < 0.24) pane = mix(pane, vec3(0.78, 0.76, 0.7) * shade, step(0.45 + 0.3 * r3, f.y) * (0.75 + 0.25 * step(0.4, fract(f.y * 11.0))) * (1.0 - far)); // a blind, part way down
+      else if (r4 < 0.31 * home + 0.24 * (1.0 - home)) pane = mix(pane, vec3(0.01, 0.012, 0.018), step(f.y, 0.45) * (1.0 - far)); // an open sash
+    }
     pane = mix(pane, light * mix(1.6, 0.8, day), on * (1.0 - far * 0.5));
     col = mix(col, pane, mask);
+    // Under some windows of homes: an air conditioner, or a box of plants.
+    if (!unf && vKind > 0.5) {
+      float r5 = hash(id * 4.7 + salt + 1.9);
+      float unit = step(abs(f.x - 0.5), 0.17) * step(abs(f.y - e.y - 0.02), 0.07);
+      if (r5 < 0.1) col = mix(col, vec3(0.62, 0.64, 0.66) * mix(0.16, 0.95, day) * (0.8 + 0.2 * step(0.5, fract(f.y * 30.0))), unit * (1.0 - far));
+      else if (r5 < 0.16) {
+        float flowers = step(abs(f.x - 0.5), 0.5 - e.x) * step(abs(f.y - e.y - 0.01), 0.04);
+        vec3 bloom = mix(vec3(0.16, 0.36, 0.12), vec3(0.85, 0.25, 0.3), step(0.8, hash(floor(f * vec2(16.0, 30.0)) + id)));
+        col = mix(col, bloom * mix(0.2, 1.0, day), flowers * (1.0 - far));
+      }
+    }
     col += light * on * far * 0.35 * (1.0 - day); // far windows still glow
     // A soft halo on the wall around a lit window.
     vec2 c = abs(f * 2.0 - 1.0);
@@ -233,7 +271,7 @@ export function sitePart(): { part: Part; site: Site } {
   };
 }
 
-export type Window3 = { parts: Part[]; plant: Plant[]; trees: Tree[]; parks: { x: number; z: number }[]; beacons: { x: number; y: number; z: number }[]; sites: SiteSpot[] };
+export type Window3 = { parts: Part[]; plant: Plant[]; trees: Tree[]; parks: { x: number; z: number; central: boolean }[]; beacons: { x: number; y: number; z: number }[]; sites: SiteSpot[] };
 
 /** Street trees are made this many blocks around the window's centre. */
 const TREE_R = 10;
@@ -298,15 +336,31 @@ export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: num
   for (let j = cj - WINDOW; j <= cj + WINDOW; j++) {
     for (let i = ci - WINDOW; i <= ci + WINDOW; i++) {
       if (i === SITE_BLOCK.i && j === SITE_BLOCK.j) continue;
-      if (isWaterBlock(i) || isLake(i, j)) continue; // the rivers and the reservoir are drawn by the ground
+      const kind = blockKind(i, j);
+      if (kind === 3 || isWaterBlock(i)) continue; // the rivers and the reservoir are drawn by the ground
       const bx = i * PITCH;
       const bz = j * PITCH;
       const rand = mulberry32((Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x9e3779b9) >>> 0);
       const between = (a: number, b: number) => a + (b - a) * rand();
-      if (isPark(i, j)) {
-        out.parks.push({ x: bx, z: bz });
-        const n = isCentralPark(i, j) ? 34 + Math.floor(rand() * 14) : 14 + Math.floor(rand() * 16);
-        for (let t = 0; t < n; t++) out.trees.push({ x: bx + between(-1, 1) * (inner / 2 - 0.8), z: bz + between(-1, 1) * (inner / 2 - 0.8), s: between(0.7, 1.5), tone: rand(), kind: rand() < 0.65 ? 0 : 1 });
+      if (kind > 0) {
+        const central = kind === 2;
+        out.parks.push({ x: bx, z: bz, central });
+        // A park block is lawn up to its sidewalks. Where Central Park runs on over a closed road, the trees run on too.
+        const reach = (n: boolean) => (n ? PITCH / 2 - 1.2 : inner / 2 - 0.8);
+        const west = reach(central && blockKind(i - 1, j) === 2), east = reach(central && blockKind(i + 1, j) === 2);
+        const north = reach(central && blockKind(i, j - 1) === 2), south = reach(central && blockKind(i, j + 1) === 2);
+        const room = (west + east) * (north + south);
+        const n = Math.round((central ? 34 + rand() * 14 : 14 + rand() * 16) * (room / (inner * inner)));
+        const style = central ? 0 : parkStyle(i, j);
+        for (let t = 0; t < n; t++) {
+          const x = bx + between(-west, east), z = bz + between(-north, south);
+          const s = between(0.7, 1.5), tone = rand(), pick = rand();
+          const dx = Math.abs(x - bx), dz = Math.abs(z - bz);
+          if (style === 0 && (dx < 1.6 || dz < 1.6)) continue; // not on a path
+          if (style === 1 && Math.hypot(dx, dz) < 7.6) continue; // not in the pond or on its ring
+          if (central && lakeValue(x, z) < 1.7) continue; // not in the reservoir, and not on the path round it
+          out.trees.push({ x, z, s, tone, kind: pick < 0.65 ? 0 : 1 });
+        }
         continue;
       }
       const lm = landmark(i, j, bx, bz, rise ? 0.4 + Math.hypot(bx - hero.x, bz - hero.z) / 160 : -100);
@@ -388,6 +442,7 @@ export function planWindow(ci: number, cj: number, rise: boolean, hero: { x: num
           if (h2(road, k, salt) < 0.14) continue; // a gap now and then
           const v = k * TREE_GAP + (h2(road, k, salt + 2) - 0.5) * 1.6 + (side > 0 ? 4.5 : 0);
           if (crossing(v)) continue;
+          if (along ? avenueClosed(road, v) : streetClosed(road, v)) continue; // no road, no row of trees
           const off = side * (3.95 + h2(road, k, salt + 4) * 0.2);
           const x = along ? roadCentre(road) + off : v;
           const z = along ? v : roadCentre(road) + off;
@@ -457,26 +512,22 @@ export function makeBuildings(uniforms: Uniforms, capacity: number) {
   };
 }
 
-/** Rooftop plant (air units, water tanks) and the park ground and trees. They share the window with the buildings. */
+/** Rooftop plant (air units, water tanks), the trees, and the park benches. They share the window with the buildings. The lawn and the paths are drawn by the ground. */
 export function makeDecor() {
   const box = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.55, 0.57, 0.6) }), MAX_PLANT);
   const tank = new InstancedMesh(new CylinderGeometry(0.7, 0.7, 1.4, 12).translate(0, 1.4, 0), new MeshLambertMaterial({ color: rgb(0.45, 0.36, 0.28) }), MAX_PLANT / 3);
-  const grass = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.3, 0.5, 0.24) }), MAX_PARKS);
-  const trunk = new InstancedMesh(new CylinderGeometry(0.07, 0.1, 1, 5).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.3, 0.22, 0.16) }), MAX_TREES);
-  const crown = new InstancedMesh(new IcosahedronGeometry(0.8, 1).translate(0, 0, 0), new MeshLambertMaterial(), MAX_TREES);
-  const pine = new InstancedMesh(new ConeGeometry(0.75, 2.2, 8).translate(0, 1.1, 0), new MeshLambertMaterial(), MAX_TREES / 2);
-  // Park furniture: stone paths in a cross, benches along them, and a pond in some.
-  const path = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.62, 0.58, 0.5) }), MAX_PARKS * 2);
+  const trunk = new InstancedMesh(new CylinderGeometry(0.06, 0.1, 1, 5).translate(0, 0.5, 0), new MeshLambertMaterial({ color: rgb(0.3, 0.22, 0.16) }), MAX_TREES);
+  const crown = new InstancedMesh(broadleaf(), new MeshLambertMaterial({ vertexColors: true }), MAX_TREES);
+  const fir = new InstancedMesh(pine(), new MeshLambertMaterial({ vertexColors: true }), MAX_TREES / 2);
   const bench = new InstancedMesh(new BoxGeometry(1.1, 0.34, 0.34).translate(0, 0.27, 0), new MeshLambertMaterial({ color: rgb(0.4, 0.27, 0.16) }), MAX_PARKS * 4);
-  const pond = new InstancedMesh(new CylinderGeometry(1, 1, 0.12, 24).translate(0, 0.06, 0), new MeshLambertMaterial({ color: rgb(0.16, 0.36, 0.5), emissive: rgb(0.02, 0.06, 0.1) }), MAX_PARKS);
-  for (const m of [box, tank, grass, trunk, crown, pine, path, bench, pond]) {
+  const all = [box, tank, trunk, crown, fir, bench];
+  for (const m of all) {
     m.frustumCulled = false;
     m.count = 0;
   }
   const m = new Matrix4();
-  const inner = PITCH - 2 * 4.6;
   return {
-    meshes: [box, tank, grass, trunk, crown, pine, path, bench, pond],
+    meshes: all,
     plantMeshes: [box, tank],
     fill(w: Window3) {
       let nb = 0, nt = 0;
@@ -487,25 +538,17 @@ export function makeDecor() {
       }
       box.count = nb;
       tank.count = nt;
-      let ng = 0;
-      for (const p of w.parks) if (ng < MAX_PARKS) grass.setMatrixAt(ng++, m.makeScale(inner, 0.08, inner).setPosition(p.x, 0.02, p.z));
-      grass.count = ng;
-      let npath = 0, nbench = 0, npond = 0;
+      // Benches stand beside the stone paths of the parks that have them.
+      let nbench = 0;
       for (const p of w.parks) {
-        if (npath + 2 > MAX_PARKS * 2 || nbench + 4 > MAX_PARKS * 4) break;
-        const s = Math.floor(h2(Math.round(p.x), Math.round(p.z), 71) * 3); // 0 cross, 1 pond with a ring path, 2 plain lawn
-        if (s !== 2) {
-          path.setMatrixAt(npath++, m.makeScale(inner - 1, 0.1, 2).setPosition(p.x, 0.04, p.z));
-          path.setMatrixAt(npath++, m.makeScale(2, 0.1, inner - 1).setPosition(p.x, 0.04, p.z));
-          for (const [dx, dz, r] of [[4, 2.2, 0], [-4, -2.2, 0], [2.2, -4, 1], [-2.2, 4, 1]]) {
-            bench.setMatrixAt(nbench++, m.makeRotationY(r ? Math.PI / 2 : 0).setPosition(p.x + dx, 0.05, p.z + dz));
-          }
+        if (nbench + 4 > MAX_PARKS * 4) break;
+        const style = p.central ? 0 : parkStyle(Math.round(p.x / PITCH), Math.round(p.z / PITCH));
+        if (style === 2) continue;
+        for (const [dx, dz, r] of [[4, 2.2, 0], [-4, -2.2, 0], [2.2, -4, 1], [-2.2, 4, 1]]) {
+          bench.setMatrixAt(nbench++, m.makeRotationY(r ? Math.PI / 2 : 0).setPosition(p.x + dx, 0.05, p.z + dz));
         }
-        if (s === 1) pond.setMatrixAt(npond++, m.makeScale(4.6, 1, 4.6).setPosition(p.x, 0.05, p.z));
       }
-      path.count = npath;
       bench.count = nbench;
-      pond.count = npond;
       let n = 0, nc = 0, np = 0;
       for (const t of w.trees) {
         if (n >= MAX_TREES) break;
@@ -513,20 +556,21 @@ export function makeDecor() {
         const autumn = t.tone > 0.9;
         const col = autumn ? rgb(0.62 + 0.25 * t.tone, 0.42 + 0.1 * t.tone, 0.08) : rgb(0.14 + 0.16 * t.tone, 0.3 + 0.22 * t.tone, 0.1 + 0.08 * t.tone);
         if (t.kind === 0) {
-          const h = 1.1 + t.s * 0.8;
+          const h = 0.8 + t.s * 0.5; // the trunk, and where the crown starts
           trunk.setMatrixAt(n++, m.makeScale(t.s, h, t.s).setPosition(t.x, 0.05, t.z));
-          crown.setMatrixAt(nc, m.makeScale(t.s * 1.3, t.s * 1.2, t.s * 1.3).setPosition(t.x, 0.05 + h + 0.4 * t.s, t.z));
+          crown.setMatrixAt(nc, m.makeScale(t.s * 1.1, t.s * 1.1, t.s * 1.1).setPosition(t.x, 0.05 + h * 0.8, t.z));
           crown.setColorAt(nc++, col);
         } else if (np < MAX_TREES / 2) {
-          trunk.setMatrixAt(n++, m.makeScale(t.s, 0.7 * t.s, t.s).setPosition(t.x, 0.05, t.z));
-          pine.setMatrixAt(np, m.makeScale(t.s * 0.95, t.s * 1.5, t.s * 0.95).setPosition(t.x, 0.05 + 0.5 * t.s, t.z));
-          pine.setColorAt(np++, autumn ? rgb(0.1, 0.28, 0.14) : rgb(0.06 + 0.08 * t.tone, 0.2 + 0.14 * t.tone, 0.1 + 0.06 * t.tone));
+          const h = 0.35 + 0.3 * t.s;
+          trunk.setMatrixAt(n++, m.makeScale(t.s, h, t.s).setPosition(t.x, 0.05, t.z));
+          fir.setMatrixAt(np, m.makeScale(t.s * 0.95, t.s * 1.05, t.s * 0.95).setPosition(t.x, 0.05 + h * 0.7, t.z));
+          fir.setColorAt(np++, autumn ? rgb(0.1, 0.28, 0.14) : rgb(0.06 + 0.08 * t.tone, 0.2 + 0.14 * t.tone, 0.1 + 0.06 * t.tone));
         }
       }
       trunk.count = n;
       crown.count = nc;
-      pine.count = np;
-      for (const k of [box, tank, grass, trunk, crown, pine, path, bench, pond]) {
+      fir.count = np;
+      for (const k of all) {
         k.instanceMatrix.needsUpdate = true;
         if (k.instanceColor) k.instanceColor.needsUpdate = true;
       }

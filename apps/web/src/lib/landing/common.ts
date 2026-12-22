@@ -62,6 +62,13 @@ export function isLandAt(x: number, z: number) {
 }
 /** The reservoir in Central Park. */
 export const LAKE = { x0: -74, x1: 10, z0: -554, z1: -502 };
+/** How far a point is from the middle of the reservoir, in units of its own radius: below 1 is water, 1.34 is the path round it. The ground shader draws the same shape. */
+export function lakeValue(x: number, z: number) {
+  const qx = (x - (LAKE.x0 + LAKE.x1) / 2) / ((LAKE.x1 - LAKE.x0) / 2);
+  const qz = (z - (LAKE.z0 + LAKE.z1) / 2) / ((LAKE.z1 - LAKE.z0) / 2);
+  const ang = Math.atan2(qz, qx);
+  return Math.hypot(qx, qz) * (1 + 0.07 * Math.sin(ang * 3 + 0.8) + 0.05 * Math.sin(ang * 5 + 2.3));
+}
 export const isLake = (i: number, j: number) => i >= -2 && i <= 0 && j >= -17 && j <= -16;
 export const isCentralPark = (i: number, j: number) => i >= -3 && i <= 1 && j >= -22 && j <= -10;
 
@@ -82,6 +89,27 @@ export const isPark = (i: number, j: number) => {
   return density(i, j) < 0.2 || (h2(i, j, 5) < 0.04 && density(i, j) < 0.55);
 };
 
+/** What a block is: 0 built, 1 a small park, 2 a block of Central Park, 3 the reservoir. The rivers are not blocks. */
+export function blockKind(i: number, j: number) {
+  if (isWaterBlock(i)) return 0;
+  if (isLake(i, j)) return 3;
+  if (isCentralPark(i, j)) return 2;
+  return isPark(i, j) ? 1 : 0;
+}
+/**
+ * Central Park is one piece of lawn. The roads between its blocks are not there: no asphalt, no sidewalk, no lamps, no cars.
+ * Avenue `a` (between blocks a and a + 1) is closed from the sidewalk of the park's north street to the sidewalk of its south street.
+ * Street `n` is closed the same way from the west avenue to the east avenue. The roads that go round the park stay.
+ */
+const CENTRAL = { i0: -3, i1: 1, j0: -22, j1: -10 };
+export const avenueClosed = (a: number, z: number) =>
+  a >= CENTRAL.i0 && a < CENTRAL.i1 && z > (CENTRAL.j0 - 0.5) * PITCH + WALK && z < (CENTRAL.j1 + 0.5) * PITCH - WALK;
+export const streetClosed = (n: number, x: number) =>
+  n >= CENTRAL.j0 && n < CENTRAL.j1 && x > (CENTRAL.i0 - 0.5) * PITCH + WALK && x < (CENTRAL.i1 + 0.5) * PITCH - WALK;
+
+/** The layout of a small park: 0 paths in a cross, 1 a pond with a ring path, 2 plain lawn. */
+export const parkStyle = (i: number, j: number) => Math.floor(h2(i, j, 71) * 3);
+
 /** A colour written in display space: the renderer outputs it unchanged. */
 export const rgb = (r: number, g: number, b: number) => new Color().setRGB(r, g, b, LinearSRGBColorSpace);
 export const hex = (h: number) => rgb(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255);
@@ -99,8 +127,8 @@ export function makeUniforms(motion: number) {
     uDpr: { value: 1 },
     uFogColor: { value: new Vector3(0.1, 0.17, 0.31) },
     uSkyTop: { value: new Vector3(0.015, 0.03, 0.07) }, // the sky overhead; the fog is the sky at the horizon
-    uFogNear: { value: 90 },
-    uFogFar: { value: 330 },
+    uFogNear: { value: 650 },
+    uFogFar: { value: 1000 },
     uLightDir: { value: new Vector3(0.4, 0.5, -0.75).normalize() }, // towards the moon or the sun
     uHits: { value: [new Vector4(0, -999, 0, 0), new Vector4(0, -999, 0, 0), new Vector4(0, -999, 0, 0)] } // hovered windows: xyz, strength
   };
@@ -120,7 +148,7 @@ export const GLSL_SKY = /* glsl */ `
     float h = max(d.y, 0.0);
     vec3 col = mix(uFogColor, uSkyTop, pow(h, 0.42));
     float toLight = max(dot(d, normalize(uLightDir)), 0.0);
-    col += mix(vec3(0.5, 0.32, 0.16) * 0.1 * pow(1.0 - h, 6.0), vec3(1.0, 0.85, 0.6) * 0.5 * pow(toLight, 6.0) + vec3(1.0, 0.9, 0.7) * 0.25 * pow(toLight, 40.0), uDay);
+    col += mix(vec3(0.5, 0.32, 0.16) * 0.1 * pow(1.0 - h, 6.0), vec3(1.0, 0.85, 0.6) * 0.2 * pow(toLight, 6.0) + vec3(1.0, 0.9, 0.7) * 0.2 * pow(toLight, 40.0), uDay);
     return col;
   }
 `;

@@ -4,11 +4,10 @@ import { open, skipWithoutWebGL } from './helpers';
 test('the home page has one h1 and one hidden demo link', async ({ page }) => {
   await open(page, '/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  // No visible links. One link for the keyboard (the plane in the sky is the link for a pointer).
-  const links = page.getByRole('link');
-  await expect(links).toHaveCount(1);
-  await expect(links).toHaveText('Try the demo');
-  await expect(links).toHaveAttribute('href', '/app');
+  // Two links: the GitHub mark at the end of the headline, and one for the keyboard (the plane in the sky is the link for a pointer).
+  await expect(page.getByRole('link')).toHaveCount(2);
+  await expect(page.getByRole('link', { name: 'Try the demo' })).toHaveAttribute('href', '/app');
+  await expect(page.getByRole('link', { name: 'Form City on GitHub' })).toHaveAttribute('href', 'https://github.com/adhamhaithameid/form-city');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Something big is being built.');
   // The tower and the GitHub mark are drawn in place of "i" and ".", and are hidden from readers.
   await expect(page.locator('h1 svg')).toHaveCount(2);
@@ -18,6 +17,15 @@ test('the home page has one h1 and one hidden demo link', async ({ page }) => {
   const order = await page.locator('main').evaluate((m) => [...m.children].map((e) => e.tagName));
   expect(order).toEqual(['H1']);
   await expect(page.getByTestId('build-log')).toHaveCount(0);
+});
+
+test('a click on the GitHub mark opens the repository in a new tab', async ({ page, context }) => {
+  await context.route('https://github.com/**', (r) => r.fulfill({ contentType: 'text/html', body: 'repo' })); // no network in tests
+  await open(page, '/');
+  const link = page.getByRole('link', { name: 'Form City on GitHub' });
+  const box = (await link.boundingBox())!;
+  const [tab] = await Promise.all([context.waitForEvent('page'), page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)]);
+  await expect(tab).toHaveURL('https://github.com/adhamhaithameid/form-city');
 });
 
 test('the home page has SEO tags', async ({ page }) => {
@@ -222,7 +230,7 @@ test.describe('the end of the fly-in', () => {
     await open(page, '/');
     const scene = page.getByTestId('scene');
     await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
-    // Take small pictures of the city as fast as the browser allows. Stop 1.2 s after the end: the banner plane starts 1.5 s after it.
+    // Take small pictures of the city as fast as the browser allows. Stop soon after the end, before the banner plane comes into the picture.
     const frames: { t: number; done: boolean; img: string }[] = [];
     const start = Date.now();
     while (Date.now() - start < 25000) {
@@ -230,7 +238,9 @@ test.describe('the end of the fly-in', () => {
       const buf = await page.screenshot({ type: 'jpeg', quality: 60, clip: { x: 0, y: 250, width: 1280, height: 470 } });
       frames.push({ t: Date.now() - start, done, img: buf.toString('base64') });
       const first = frames.find((f) => f.done);
-      if (first && Date.now() - start - first.t > 1200) break;
+      const settled = frames.filter((f) => f.done).length;
+      // Enough pictures after the end, even on a loaded machine. The plane is armed 1.5 s after the end and starts off screen.
+      if (first && ((Date.now() - start - first.t > 1200 && settled >= 8) || Date.now() - start - first.t > 3500)) break;
     }
     const doneAt = frames.findIndex((f) => f.done);
     expect(doneAt, 'the fly-in should end').toBeGreaterThan(0);

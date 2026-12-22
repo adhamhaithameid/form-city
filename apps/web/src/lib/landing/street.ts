@@ -9,16 +9,24 @@ import {
   BufferAttribute,
   BufferGeometry,
   CylinderGeometry,
+  DataTexture,
+  DoubleSide,
   InstancedMesh,
   Mesh,
   MeshLambertMaterial,
   Object3D,
   PlaneGeometry,
+  SphereGeometry,
+  NearestFilter,
   Points,
-  ShaderMaterial
+  RGBAFormat,
+  ShaderMaterial,
+  UnsignedByteType,
+  Vector2
 } from 'three';
-import { GLSL_COMMON, LAKE, PITCH, ROAD, WALK, WATER_IN, WATER_OUT, BRIDGE_EVERY, h2, isBridge, isLandAt, rgb, roadCentre, roadExists, type Uniforms } from './common';
+import { GLSL_COMMON, LAKE, PITCH, ROAD, WALK, WATER_IN, WATER_OUT, BRIDGE_EVERY, avenueClosed, blockKind, h2, isBridge, isLandAt, parkStyle, rgb, roadCentre, roadExists, streetClosed, type Uniforms } from './common';
 
+export const PARK_N = 64;
 const LAMP_GAP = 14;
 const LAMP_OFF = 4.0; // lamp head, from the road centre line
 
@@ -35,23 +43,40 @@ const GROUND_FRAG = /* glsl */ `
   precision highp float;
   uniform float uFogNear;
   uniform float uFogFar;
+  uniform float uTime;
+  uniform sampler2D uParks;
+  uniform vec2 uParkOrg;
   varying vec3 vWorld;
   ${GLSL_COMMON}
 
   // A thin line, smooth at any distance.
   float line(float d, float w) { float a = fwidth(d); return 1.0 - smoothstep(w - a, w + a, abs(d)); }
 
+  float soft(float d, float w, float a) { return 1.0 - smoothstep(w - a, w + a, abs(d)); }
+
+  // What the window map says about a block: x is 0 built, 1 park, 2 Central Park, 3 the reservoir. y is the park's layout.
+  vec2 blockAt(vec2 b) {
+    vec2 t = (b - uParkOrg + 0.5) / ${PARK_N.toFixed(1)};
+    if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return vec2(0.0);
+    vec4 c = texture2D(uParks, t);
+    return floor(c.rg * 255.0 + 0.5);
+  }
+  bool central(float i, float j) { return blockAt(vec2(i, j)).x > 1.5; }
+
   void main() {
     vec2 p = vWorld.xz;
     float P = ${PITCH.toFixed(1)};
-    // The rivers and the reservoir are not ground: the water below shows through. Bridges stay.
+    // The rivers are not ground: the water below shows through. Bridges stay.
     float ax = abs(p.x);
     float sn = floor(p.y / P);
     bool onBridge = mod(sn, ${BRIDGE_EVERY.toFixed(1)}) < 0.5 && abs(p.y - (sn + 0.5) * P) < ${WALK.toFixed(1)};
     if (ax > ${WATER_IN.toFixed(1)} && ax < ${WATER_OUT.toFixed(1)} && !onBridge) discard;
+    // The reservoir: a smooth rounded shape, so the shore never has a corner.
     vec2 lc = vec2(${((LAKE.x0 + LAKE.x1) / 2).toFixed(1)}, ${((LAKE.z0 + LAKE.z1) / 2).toFixed(1)});
     vec2 lh = vec2(${((LAKE.x1 - LAKE.x0) / 2).toFixed(1)}, ${((LAKE.z1 - LAKE.z0) / 2).toFixed(1)});
-    float lake = length((p - lc) / lh) + (vnoise(p * 0.12) - 0.5) * 0.35;
+    vec2 lq = (p - lc) / lh;
+    float ang = atan(lq.y, lq.x);
+    float lake = length(lq) * (1.0 + 0.07 * sin(ang * 3.0 + 0.8) + 0.05 * sin(ang * 5.0 + 2.3));
     if (lake < 1.0) discard;
     // Distance across each road: du for roads along z (avenues), dv for roads along x (streets).
     float u = mod(p.x, P) - P * 0.5;
@@ -59,6 +84,15 @@ const GROUND_FRAG = /* glsl */ `
     float du = abs(u), dv = abs(v);
     bool avenue = du < ${ROAD.toFixed(1)};
     bool street = dv < ${ROAD.toFixed(1)};
+    // Between two blocks of Central Park there is no road: the lawn runs on.
+    float i0 = floor(p.x / P), j0 = floor(p.y / P);
+    float bx = floor(p.x / P + 0.5), bz = floor(p.y / P + 0.5);
+    bool four = central(i0, j0) && central(i0 + 1.0, j0) && central(i0, j0 + 1.0) && central(i0 + 1.0, j0 + 1.0);
+    bool goneA = du < ${(WALK + 0.6).toFixed(1)} && // up to the hedge, so no hedge marks a road that is not there
+       (dv < ${ROAD.toFixed(1)} ? four : (central(i0, bz) && central(i0 + 1.0, bz)));
+    bool goneS = dv < ${(WALK + 0.6).toFixed(1)} && (du < ${ROAD.toFixed(1)} ? four : (central(bx, j0) && central(bx, j0 + 1.0)));
+    if (goneA) { avenue = false; du = 99.0; }
+    if (goneS) { street = false; dv = 99.0; }
     float day = uDay;
     vec3 col;
 
@@ -93,29 +127,68 @@ const GROUND_FRAG = /* glsl */ `
       float curb = min(du, dv);
       col *= 1.0 + 0.35 * line(curb - ${ROAD.toFixed(1)} - 0.12, 0.1);
     } else {
-      // Inside a block: large pavers.
-      vec2 t = p / 1.4;
-      vec2 tf = abs(fract(t) - 0.5);
-      float joint = 1.0 - smoothstep(0.46, 0.5, max(tf.x, tf.y));
-      col = mix(vec3(0.06, 0.065, 0.08), vec3(0.46, 0.45, 0.43), day) * (0.88 + 0.1 * hash(floor(t))) * (0.85 + 0.15 * joint);
+      vec2 blk = blockAt(vec2(bx, bz));
+      if (blk.x < 0.5) {
+        // Inside a block: large pavers.
+        vec2 t = p / 1.4;
+        vec2 tf = abs(fract(t) - 0.5);
+        float joint = 1.0 - smoothstep(0.46, 0.5, max(tf.x, tf.y));
+        col = mix(vec3(0.06, 0.065, 0.08), vec3(0.46, 0.45, 0.43), day) * (0.88 + 0.1 * hash(floor(t))) * (0.85 + 0.15 * joint);
+      } else {
+        // A park: lawn in patches, cut in stripes. Stone paths cross it; Central Park has a ring path round the reservoir.
+        vec2 q = p - vec2(bx, bz) * P;
+        float blotch = vnoise(p * 0.22) * 0.6 + vnoise(p * 1.9) * 0.4;
+        vec3 lawnNight = vec3(0.035, 0.07, 0.04) * (0.8 + 0.5 * blotch);
+        vec3 lawnDay = mix(vec3(0.2, 0.38, 0.14), vec3(0.34, 0.52, 0.2), blotch) * (0.94 + 0.06 * step(0.5, fract(p.x * 0.3 + p.y * 0.05)));
+        col = mix(lawnNight, lawnDay, day);
+        // The edge softness comes from the world position: q jumps between blocks, and its own derivative would draw a seam there.
+        float aa = length(fwidth(p)) * 0.7;
+        float pathK = 0.0;
+        float styleP = blk.x > 1.5 ? 0.0 : blk.y; // 0 cross paths, 1 a pond with a ring, 2 plain lawn
+        if (styleP < 1.5 && blk.x < 2.5) pathK = max(soft(q.x, 1.0, aa), soft(q.y, 1.0, aa));
+        if (blk.x > 1.5 && blk.x < 2.5) pathK = max(pathK, soft(length(q) - 3.6, 0.9, aa)); // a round plaza where the paths meet
+        if (styleP > 0.5 && styleP < 1.5) pathK = max(pathK, soft(length(q) - 6.6, 0.8, aa)); // the ring round a pond
+        float rim = line(lake - 1.34, 0.07); // the path round the reservoir
+        pathK = max(pathK, rim * step(1.0, lake) * step(lake, 1.5));
+        vec3 stone = mix(vec3(0.1, 0.095, 0.085), vec3(0.62, 0.58, 0.5), day) * (0.92 + 0.12 * hash(floor(p * 2.5)));
+        col = mix(col, stone, pathK * 0.95);
+        // Light under the park lamps at night (PARK_LAMP: two on each arm of the cross).
+        vec2 aq = abs(q);
+        float lamp = min(length(aq - vec2(1.7, 8.0)), length(aq - vec2(8.0, 1.7)));
+        if (blk.x < 2.5) col += vec3(1.0, 0.8, 0.5) * exp(-lamp * lamp / 8.0) * 0.28 * (1.0 - day);
+        // The pond is a small basin of water, with a stone lip.
+        if (styleP > 0.5 && styleP < 1.5) {
+          float r = length(q);
+          vec3 pondW = mix(vec3(0.01, 0.03, 0.06), vec3(0.13, 0.33, 0.45), day) + vec3(0.02) * vnoise(p * 3.0 + uTime * 0.4);
+          col = mix(col, stone * 0.8, 1.0 - smoothstep(4.0, 4.3, r));
+          col = mix(col, pondW, 1.0 - smoothstep(3.6, 3.9, r));
+        }
+        // The reservoir's shore: wet dark stone at the water line.
+        col = mix(col, col * 0.45, (1.0 - smoothstep(1.0, 1.05, lake)) * step(1.0, lake));
+      }
+      // A low hedge along the edge of a block where its sidewalk is.
+      float edge = min(du, dv) - ${WALK.toFixed(1)};
+      if (blk.x > 0.5 && edge < 0.55) {
+        vec3 hedge = mix(vec3(0.02, 0.05, 0.03), vec3(0.14, 0.3, 0.1), day) * (0.8 + 0.4 * vnoise(p * 4.0));
+        col = mix(col, hedge, 1.0 - smoothstep(0.4, 0.55, edge));
+      }
     }
 
-    // A stone quay along the water, and grass around the reservoir.
+    // A stone quay along the water.
     float quay = min(abs(ax - ${WATER_IN.toFixed(1)}), abs(ax - ${WATER_OUT.toFixed(1)}));
     if (!onBridge) col *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.9, quay)) * step(${WATER_IN.toFixed(1)} - 1.2, ax) * step(ax, ${WATER_OUT.toFixed(1)} + 1.2);
-    if (p.x > ${(LAKE.x0 - 14).toFixed(1)} && p.x < ${(LAKE.x1 + 14).toFixed(1)} && p.y > ${(LAKE.z0 - 14).toFixed(1)} && p.y < ${(LAKE.z1 + 14).toFixed(1)} && du >= ${WALK.toFixed(1)} && dv >= ${WALK.toFixed(1)}) {
-      vec3 grass = mix(vec3(0.04, 0.07, 0.04), vec3(0.28, 0.46, 0.2), day) * (0.8 + 0.4 * vnoise(p * 1.7));
-      col = mix(grass, col, smoothstep(0.9, 1.15, lake));
-    }
 
-    // Lamp light on the ground at night: pools along both sides of every road.
+    // Lamp light on the ground at night: pools along both sides of every road that is there.
     float along = abs(mod(p.y, ${LAMP_GAP.toFixed(1)}) - ${(LAMP_GAP / 2).toFixed(1)});
-    float across = abs(du - ${LAMP_OFF.toFixed(1)});
+    float across = abs(abs(u) - ${LAMP_OFF.toFixed(1)});
     float poolA = exp(-(along * along + across * across) / 9.0);
     float along2 = abs(mod(p.x, ${LAMP_GAP.toFixed(1)}) - ${(LAMP_GAP / 2).toFixed(1)});
-    float across2 = abs(dv - ${LAMP_OFF.toFixed(1)});
+    float across2 = abs(abs(v) - ${LAMP_OFF.toFixed(1)});
     float poolB = exp(-(along2 * along2 + across2 * across2) / 9.0);
-    float pool = max(poolA * step(dv, P * 0.5 - 0.1), poolB);
+    // A pool reaches further than the road is wide, so ask whether the road is there, not whether this point is on it.
+    float noAvenue = central(i0, bz) && central(i0 + 1.0, bz) ? 0.0 : 1.0;
+    float noStreet = central(bx, j0) && central(bx, j0 + 1.0) ? 0.0 : 1.0;
+    float pool = max(poolA * step(dv, P * 0.5 - 0.1) * noAvenue, poolB * noStreet);
     col += vec3(1.0, 0.78, 0.5) * pool * 0.32 * (1.0 - day);
 
     col = fogged(col, vWorld, uFogColor, uFogNear, uFogFar);
@@ -124,8 +197,38 @@ const GROUND_FRAG = /* glsl */ `
   }
 `;
 
-export function makeGround(uniforms: Uniforms) {
-  const g = new Mesh(new PlaneGeometry(2800, 2800), new ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, uniforms }));
+/** A small map of which blocks are parks, for the ground shader. It is made again when the window moves. */
+export function makeParkMap() {
+  const data = new Uint8Array(PARK_N * PARK_N * 4);
+  const tex = new DataTexture(data, PARK_N, PARK_N, RGBAFormat, UnsignedByteType);
+  tex.magFilter = NearestFilter;
+  tex.minFilter = NearestFilter;
+  tex.generateMipmaps = false;
+  const org = { value: new Vector2(0, 0) };
+  return {
+    tex,
+    org,
+    /** The blocks within PARK_N / 2 of block (ci, cj). Outside them the map says "built". */
+    fill(ci: number, cj: number) {
+      const i0 = ci - PARK_N / 2, j0 = cj - PARK_N / 2;
+      for (let j = 0; j < PARK_N; j++) {
+        for (let i = 0; i < PARK_N; i++) {
+          const k = (j * PARK_N + i) * 4;
+          data[k] = blockKind(i0 + i, j0 + j);
+          data[k + 1] = parkStyle(i0 + i, j0 + j);
+        }
+      }
+      org.value.set(i0, j0);
+      tex.needsUpdate = true;
+    }
+  };
+}
+
+export function makeGround(uniforms: Uniforms, parks: ReturnType<typeof makeParkMap>) {
+  const g = new Mesh(
+    new PlaneGeometry(2800, 2800),
+    new ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, uniforms: { ...uniforms, uParks: { value: parks.tex }, uParkOrg: parks.org } })
+  );
   g.rotation.x = -Math.PI / 2;
   g.frustumCulled = false;
   return g;
@@ -141,31 +244,94 @@ const WATER_FRAG = /* glsl */ `
   uniform float uFogFar;
   varying vec3 vWorld;
   ${GLSL_COMMON}
+
+  // One swell running in direction dir: adds its slope to s. len is the wave length, amp the steepness.
+  void swell(inout vec2 s, vec2 p, vec2 dir, float len, float amp, float t) {
+    float k = 6.2831 / len;
+    s += dir * cos(dot(p, dir) * k - t * sqrt(9.8 * k) * 0.55) * amp;
+  }
+
   void main() {
     vec2 p = vWorld.xz;
     float t = uTime * uMotion;
-    // Two scales of ripple make the surface lean this way and that.
-    vec2 g1 = vec2(vnoise(p * 0.09 + vec2(t * 0.35, 0.0)), vnoise(p * 0.09 + vec2(5.2, t * 0.3)));
-    vec2 g2 = vec2(vnoise(p * 0.33 - vec2(t * 0.6, 0.0)), vnoise(p * 0.33 + vec2(3.1, -t * 0.5)));
-    vec2 slope = (g1 - 0.5) * 0.5 + (g2 - 0.5) * 0.3;
-    vec3 N = normalize(vec3(slope.x, 1.0, slope.y));
+    float ax = abs(p.x);
+    bool river = ax > ${(WATER_IN - 2).toFixed(1)} && ax < ${(WATER_OUT + 2).toFixed(1)};
+    vec2 q = river ? p + vec2(0.0, t * 1.4) : p; // the rivers flow to the south, the reservoir does not
+    // How far the shore is: rivers have two straight banks, the reservoir its rounded shape.
+    vec2 lc = vec2(${((LAKE.x0 + LAKE.x1) / 2).toFixed(1)}, ${((LAKE.z0 + LAKE.z1) / 2).toFixed(1)});
+    vec2 lh = vec2(${((LAKE.x1 - LAKE.x0) / 2).toFixed(1)}, ${((LAKE.z1 - LAKE.z0) / 2).toFixed(1)});
+    vec2 lq = (p - lc) / lh;
+    float ang = atan(lq.y, lq.x);
+    float lake = length(lq) * (1.0 + 0.07 * sin(ang * 3.0 + 0.8) + 0.05 * sin(ang * 5.0 + 2.3));
+    float shore = river ? min(ax - ${WATER_IN.toFixed(1)}, ${WATER_OUT.toFixed(1)} - ax) : (1.0 - lake) * min(lh.x, lh.y);
+
+    // Swells in several directions, and a fine noisy ripple on top. Far off the ripples are smoothed away, so they never shimmer.
+    float detail = 1.0 - smoothstep(60.0, 260.0, length(cameraPosition - vWorld));
+    vec2 slope = vec2(0.0);
+    swell(slope, q, normalize(vec2(0.9, 0.45)), 11.0, 0.045, t);
+    swell(slope, q, normalize(vec2(-0.35, 0.94)), 7.3, 0.04, t);
+    swell(slope, q, normalize(vec2(0.55, -0.83)), 4.1, 0.035 * detail, t);
+    swell(slope, q, normalize(vec2(-0.98, -0.2)), 2.6, 0.03 * detail, t);
+    vec2 n1 = vec2(vnoise(q * 0.6 + vec2(t * 0.5, 0.0)), vnoise(q * 0.6 + vec2(5.2, t * 0.45))) - 0.5;
+    slope += n1 * 0.14 * detail;
+    vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
+
+    // Plain water: its own colour, shaded by the swell, with only a little of the sky in it. No mirror, no sun path.
     vec3 V = normalize(cameraPosition - vWorld);
     float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
-    vec3 deep = mix(vec3(0.008, 0.025, 0.05), vec3(0.05, 0.18, 0.27), uDay);
-    vec3 sky = mix(uFogColor, uSkyTop, 0.3);
-    vec3 col = mix(deep, sky, 0.1 + 0.9 * fres);
-    // The glitter of the sun, or the moon, on the ripples.
-    vec3 R = reflect(-V, N);
-    float glint = pow(max(dot(R, normalize(uLightDir)), 0.0), mix(160.0, 240.0, uDay));
-    col += mix(vec3(0.55, 0.66, 1.0) * 0.8, vec3(1.0, 0.95, 0.8) * 2.2, uDay) * glint;
-    // At night the lights of both banks lie on the water in long warm streaks.
-    float streak = pow(vnoise(vec2(p.x * 0.35, p.y * 1.6 + t * 0.5)), 3.0);
-    col += vec3(1.0, 0.7, 0.4) * streak * 0.2 * (1.0 - uDay) * (1.0 - fres);
+    vec3 deep = mix(vec3(0.012, 0.035, 0.065), vec3(0.07, 0.24, 0.36), uDay);
+    vec3 shallow = mix(vec3(0.02, 0.055, 0.075), vec3(0.13, 0.38, 0.42), uDay);
+    vec3 col = mix(shallow, deep, smoothstep(0.0, 9.0, shore));
+    col *= 1.0 + clamp(dot(slope, vec2(0.7, 0.7)), -0.12, 0.12) * 1.5 + (n1.y * 0.1) * detail; // crests lighter, troughs darker
+    col = mix(col, mix(uFogColor, uSkyTop, 0.5), fres * 0.18);
+
+    // At night a few soft warm smears from the lights on the banks.
+    float smear = pow(vnoise(vec2(p.x * 0.3 + n1.x, p.y * 0.9 + t * 0.4)), 6.0);
+    col += vec3(1.0, 0.7, 0.4) * smear * 0.18 * (1.0 - uDay) * (1.0 - smoothstep(4.0, 30.0, shore));
+
+    // Foam where the water meets the stone, breathing in and out.
+    float edge = 0.55 + 0.35 * sin(t * 1.3 + dot(p, vec2(0.7, 0.9))) + vnoise(p * 1.4 + t * 0.4) * 0.7;
+    float foam = (1.0 - smoothstep(edge * 0.4, edge, shore)) * smoothstep(0.3, 0.75, vnoise(p * 3.0 - t * 0.6));
+    col = mix(col, mix(vec3(0.12, 0.15, 0.2), vec3(0.8, 0.88, 0.92), uDay), foam * 0.5 * detail);
+
     col = fogged(col, vWorld, uFogColor, uFogNear, uFogFar);
     col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
+
+/** Stone walls where the ground stops at the water: two along each river, and one round the reservoir. */
+export function makeBanks() {
+  const stone = new MeshLambertMaterial({ color: rgb(0.36, 0.35, 0.33), side: DoubleSide });
+  const wall = new BoxGeometry(0.5, 1.2, 1600).translate(0, -0.62, 0); // the top sits just under the ground
+  const rivers = [-WATER_OUT, -WATER_IN, WATER_IN, WATER_OUT].map((x) => {
+    const m = new Mesh(wall, stone);
+    m.position.x = x;
+    return m;
+  });
+  const SEG = 128;
+  const cx = (LAKE.x0 + LAKE.x1) / 2, cz = (LAKE.z0 + LAKE.z1) / 2;
+  const pos: number[] = [], idx: number[] = [];
+  for (let k = 0; k <= SEG; k++) {
+    const a = (k / SEG) * Math.PI * 2;
+    // The shore is where lakeValue is 1.
+    const r = 1 / (1 + 0.07 * Math.sin(a * 3 + 0.8) + 0.05 * Math.sin(a * 5 + 2.3));
+    const x = cx + ((LAKE.x1 - LAKE.x0) / 2) * r * Math.cos(a), z = cz + ((LAKE.z1 - LAKE.z0) / 2) * r * Math.sin(a);
+    pos.push(x, -0.02, z, x, -1.2, z);
+    if (k < SEG) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 2, k * 2 + 1, k * 2 + 3);
+  }
+  const ring = new BufferGeometry();
+  ring.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  ring.setIndex(idx);
+  ring.computeVertexNormals();
+  return {
+    meshes: [...rivers, new Mesh(ring, stone)],
+    /** The river walls go with the camera, so they have no end. */
+    follow(z: number) {
+      for (const m of rivers) m.position.z = z;
+    }
+  };
+}
 
 /** One sheet of water under the whole city. The ground cuts it away wherever there is land. */
 export function makeWater(uniforms: Uniforms) {
@@ -291,6 +457,29 @@ export function makeLights(uniforms: Uniforms, specs: LightSpec[]) {
   return { points: pts, position, color: colorAttr };
 }
 
+const MAX_PARK_LAMPS = 2400;
+/** Where the park lamps stand, from the block centre: two along each arm of the cross paths. The ground draws their light in the same places. */
+const PARK_LAMP: [number, number][] = [[1.7, 8], [-1.7, -8], [8, -1.7], [-8, 1.7]];
+export function parkLampSpots(ci: number, cj: number, R: number): [number, number][] {
+  const spots: [number, number][] = [];
+  for (let j = cj - R; j <= cj + R; j++) {
+    for (let i = ci - R; i <= ci + R; i++) {
+      const kind = blockKind(i, j);
+      if (kind !== 1 && kind !== 2) continue;
+      for (const [dx, dz] of PARK_LAMP) spots.push([i * PITCH + dx, j * PITCH + dz]);
+    }
+  }
+  const cx = (LAKE.x0 + LAKE.x1) / 2, cz = (LAKE.z0 + LAKE.z1) / 2;
+  if (Math.abs(cx - ci * PITCH) < R * PITCH && Math.abs(cz - cj * PITCH) < R * PITCH) {
+    for (let k = 0; k < 32; k++) {
+      const a = (k / 32) * Math.PI * 2;
+      const r = 1.42 / (1 + 0.07 * Math.sin(a * 3 + 0.8) + 0.05 * Math.sin(a * 5 + 2.3)); // just outside the ring path
+      spots.push([cx + ((LAKE.x1 - LAKE.x0) / 2) * r * Math.cos(a), cz + ((LAKE.z1 - LAKE.z0) / 2) * r * Math.sin(a)]);
+    }
+  }
+  return spots;
+}
+
 // ── Street lamps: rebuilt around the camera with the buildings ─────────────────────────────────
 
 const MAX_LAMPS = 3600;
@@ -301,7 +490,10 @@ export function makeLamps() {
   const arm = new InstancedMesh(new BoxGeometry(0.7, 0.06, 0.06).translate(0.35, 0, 0), metal, MAX_LAMPS);
   const headMat = new MeshLambertMaterial({ color: rgb(0.3, 0.3, 0.3), emissive: rgb(1, 0.82, 0.55), emissiveIntensity: 0.9 });
   const head = new InstancedMesh(new BoxGeometry(0.42, 0.1, 0.2), headMat, MAX_LAMPS);
-  const meshes = [pole, arm, head];
+  // Park lamps: a short green post with a round glass globe on top.
+  const post = new InstancedMesh(new CylinderGeometry(0.045, 0.085, 2.1, 6).translate(0, 1.05, 0), new MeshLambertMaterial({ color: rgb(0.1, 0.2, 0.16) }), MAX_PARK_LAMPS);
+  const globe = new InstancedMesh(new SphereGeometry(0.2, 10, 8).translate(0, 2.25, 0), headMat, MAX_PARK_LAMPS);
+  const meshes = [pole, arm, head, post, globe];
   for (const m of meshes) {
     m.frustumCulled = false;
     m.count = 0;
@@ -319,7 +511,7 @@ export function makeLamps() {
         const c = roadCentre(i);
         for (let z = Math.floor(z0 / LAMP_GAP) * LAMP_GAP; z < z1; z += LAMP_GAP) {
           const zz = z + LAMP_GAP / 2;
-          if (gap(zz) || !roadExists(i)) continue;
+          if (gap(zz) || !roadExists(i) || avenueClosed(i, zz)) continue;
           for (const sgn of [-1, 1]) spots.push({ x: c + sgn * (LAMP_OFF + 0.5), z: zz, ax: -sgn, az: 0 });
         }
       }
@@ -327,7 +519,7 @@ export function makeLamps() {
         const c = roadCentre(j);
         for (let x = Math.floor(x0 / LAMP_GAP) * LAMP_GAP; x < x1; x += LAMP_GAP) {
           const xx = x + LAMP_GAP / 2;
-          if (gap(xx) || !isLandAt(xx, c)) continue;
+          if (gap(xx) || !isLandAt(xx, c) || streetClosed(j, xx)) continue;
           for (const sgn of [-1, 1]) spots.push({ x: xx, z: c + sgn * (LAMP_OFF + 0.5), ax: 0, az: -sgn });
         }
       }
@@ -351,10 +543,21 @@ export function makeLamps() {
         head.setMatrixAt(i, o.matrix);
         lights.push({ x: hx, y: 3.2, z: hz, color: [1, 0.8, 0.55], size: 0.55 });
       }
-      for (const m of meshes) {
-        m.count = n;
-        m.instanceMatrix.needsUpdate = true;
-      }
+      for (const m of [pole, arm, head]) m.count = n;
+      // The parks near here, lit along their paths, and the path round the reservoir.
+      let np = 0;
+      const park = (x: number, z: number) => {
+        if (np >= MAX_PARK_LAMPS) return;
+        o.position.set(x, 0, z);
+        o.rotation.set(0, 0, 0);
+        o.updateMatrix();
+        post.setMatrixAt(np, o.matrix);
+        globe.setMatrixAt(np++, o.matrix);
+        lights.push({ x, y: 2.25, z, color: [1, 0.84, 0.56], size: 0.5 });
+      };
+      for (const [x, z] of parkLampSpots(ci, cj, R + 3)) park(x, z);
+      post.count = globe.count = np;
+      for (const m of meshes) m.instanceMatrix.needsUpdate = true;
       return lights;
     }
   };
@@ -386,7 +589,7 @@ export function makeSignals(uniforms: Uniforms) {
         for (let n = cj - SIG_R; n <= cj + SIG_R; n++) {
           const cx = roadCentre(a), cz = roadCentre(n);
           const sg = signal(a, n, time);
-          if (!roadExists(a)) {
+          if (!roadExists(a) || (avenueClosed(a, cz) && streetClosed(n, cx))) {
             lights.position.setXYZ(k++, 0, -999, 0);
             lights.position.setXYZ(k++, 0, -999, 0);
             continue;

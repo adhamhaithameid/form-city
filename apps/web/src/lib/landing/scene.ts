@@ -32,7 +32,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mulberry32 } from '@form-city/city';
 import { PITCH, makeUniforms, rgb, roadCentre, roadExists } from './common';
 import { MAX_PARTS, makeBuildings, makeDecor, planWindow, sitePart, windowCell } from './city';
-import { makeBridges, makeGround, makeLamps, makeLights, makeSignals, makeWater, type LightSpec } from './street';
+import { makeBanks, makeBridges, makeGround, makeLamps, makeLights, makeParkMap, makeSignals, makeWater, type LightSpec } from './street';
 import { makePeople, makeTraffic } from './life';
 import { makeCrane } from './crane';
 import { makeBirds } from './birds';
@@ -110,10 +110,12 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const lamps = makeLamps();
   const machines = makeMachines();
   const bridges = makeBridges();
-  const ground = makeGround(u);
+  const parkMap = makeParkMap();
+  const ground = makeGround(u, parkMap);
   const water = makeWater(u);
   water.position.y = -1.1;
-  scene.add(dome, water, buildings.mesh, ...decor.meshes, ...machines.meshes, ...lamps.meshes, ...bridges.meshes, ground);
+  const banks = makeBanks();
+  scene.add(dome, water, buildings.mesh, ...decor.meshes, ...machines.meshes, ...lamps.meshes, ...bridges.meshes, ...banks.meshes, ground);
 
   const siteBuild = sitePart();
   const siteMesh = makeBuildings(u, 1);
@@ -169,6 +171,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     const w = planWindow(ci, cj, rising, { x: 10, z: -60 }, { x: hero.pos.x, z: hero.pos.z });
     buildings.fill(w.parts);
     decor.fill(w);
+    parkMap.fill(ci, cj);
     machines.fill(w.sites);
     machines.update(sim);
     bridges.fill(cj, BRIDGE_R);
@@ -196,7 +199,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   controls.enableDamping = !!motion;
   controls.dampingFactor = 0.075;
   controls.minDistance = 4;
-  controls.maxDistance = 340;
+  controls.maxDistance = 640; // high enough to see the city from above, out to the horizon
   controls.maxPolarAngle = 1.5;
   controls.rotateSpeed = 0.55;
   controls.zoomSpeed = 0.9;
@@ -469,8 +472,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   };
   applyDay(0);
 
-  // Haze is measured from the camera, so it grows when the camera backs away. It stops inside the blocks that exist,
-  // so the far end of the city is always haze and never an edge. At street level it is closer, which is what the air does.
+  // The air is clear, so the city reads from above and the horizon is a line. Only the last blocks that exist fade into the sky,
+  // which keeps the edge of the built city out of sight. The haze is measured from the camera, so it moves back when the camera does.
   const look = new Vector3();
   const setFog = () => {
     const d = u.uDay.value;
@@ -490,9 +493,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       LinearSRGBColorSpace
     );
     const back = camera.position.distanceTo(controls.target);
-    const low = Math.min(1, camera.position.y / 30); // near the ground the air is thicker
-    u.uFogNear.value = fog.near = (60 + 90 * d) * (0.5 + 0.5 * low) + back * 1.0;
-    u.uFogFar.value = fog.far = Math.min((300 + 260 * d) * (0.65 + 0.35 * low) + back * 1.3, 520);
+    u.uFogNear.value = fog.near = 620 + back * 0.6;
+    u.uFogFar.value = fog.far = 960 + back * 0.8;
   };
 
   // ── The loop ──
@@ -659,6 +661,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     if (wc.ci !== cell.ci || wc.cj !== cell.cj) rebuild(wc.ci, wc.cj);
     ground.position.set(camera.position.x, 0, camera.position.z);
     water.position.set(camera.position.x, -1.1, camera.position.z);
+    banks.follow(camera.position.z);
     dome.position.copy(camera.position);
 
     // Day and night ease into each other.
@@ -675,7 +678,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       traffic.update(dt, focus.x, focus.z, sim, Math.round(mix(110, MAX_CARS, day)), movingLights.position, carFirst, introDone);
       people.update(dt, focus.x, focus.z, sim, Math.round(mix(300, MAX_PEOPLE, day)));
       signals.update(focus.x, focus.z, sim);
-      birds.update(dt, u.uTime.value, controls.target.x, controls.target.z, day);
+      birds.update(dt, u.uTime.value, controls.target.x, controls.target.z, day, camera);
     } else if (frames === 0) {
       traffic.update(0, focus.x, focus.z, sim, 110, movingLights.position, carFirst, false);
       people.update(0, focus.x, focus.z, 0, 300);

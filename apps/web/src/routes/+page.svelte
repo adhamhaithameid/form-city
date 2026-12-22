@@ -83,7 +83,7 @@
 
   <main id="main" tabindex="-1" class="hero" data-hydrated="true">
     <h1>
-      Something <span class="nb">b<span class="swap tower"><span class="ch">i</span><svg viewBox="0 0 30 100" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M14 0h2v14h-2zM9 14h12v8H9zM6 22h18v14H6zM2 36h26v64H2zM9.5 26h3.5v6H9.5zM17 26h3.5v6H17zM6.5 42h4v7h-4zM13 42h4v7h-4zM19.5 42h4v7h-4zM6.5 56h4v7h-4zM13 56h4v7h-4zM6.5 70h4v7h-4zM19.5 70h4v7h-4zM13 84h4v7h-4zM6.5 84h4v7h-4zM19.5 84h4v7h-4z" /><path class="lit" d="M13 56h4v7h-4zM19.5 56h4v7h-4zM13 70h4v7h-4z" /></svg></span>g</span> is being <span class="nb">built<span class="swap mark"><span class="ch">.</span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></span></span>
+      Something <span class="nb">b<span class="swap tower"><span class="ch">i</span><svg viewBox="0 0 30 100" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M14 0h2v14h-2zM9 14h12v8H9zM6 22h18v14H6zM2 36h26v64H2zM9.5 26h3.5v6H9.5zM17 26h3.5v6H17zM6.5 42h4v7h-4zM13 42h4v7h-4zM19.5 42h4v7h-4zM6.5 56h4v7h-4zM13 56h4v7h-4zM6.5 70h4v7h-4zM19.5 70h4v7h-4zM13 84h4v7h-4zM6.5 84h4v7h-4zM19.5 84h4v7h-4z" /><path class="lit" d="M13 56h4v7h-4zM19.5 56h4v7h-4zM13 70h4v7h-4z" /></svg></span>g</span> is being <span class="nb">built<span class="swap mark"><span class="ch">.</span><a href="https://github.com/adhamhaithameid/form-city" target="_blank" rel="external noopener noreferrer" aria-label="Form City on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></a></span></span>
     </h1>
   </main>
 
@@ -163,11 +163,11 @@
     background: radial-gradient(closest-side, rgb(176 200 255 / 0.3), rgb(120 160 235 / 0.1) 45%, transparent 100%);
   }
   .halo::after {
-    left: calc(var(--r, 40px) * -10);
-    top: calc(var(--r, 40px) * -10);
-    width: calc(var(--r, 40px) * 20);
-    height: calc(var(--r, 40px) * 20);
-    background: radial-gradient(closest-side, rgb(255 250 230 / 0.85), rgb(255 236 190 / 0.35) 22%, rgb(255 255 255 / 0.08) 55%, transparent 100%);
+    left: calc(var(--r, 40px) * -5);
+    top: calc(var(--r, 40px) * -5);
+    width: calc(var(--r, 40px) * 10);
+    height: calc(var(--r, 40px) * 10);
+    background: radial-gradient(closest-side, rgb(255 250 230 / 0.8), rgb(255 236 190 / 0.25) 28%, transparent 100%); /* small: a glare, not a white veil over the city */
     opacity: 0;
   }
   .day .halo::before { opacity: 0; }
@@ -215,7 +215,7 @@
     pointer-events: none;
     transition: opacity 1200ms ease;
   }
-  .day .veil { background: linear-gradient(160deg, rgb(235 242 250 / 0.7) 0%, rgb(235 242 250 / 0.3) 32%, transparent 55%); }
+  .day .veil { background: linear-gradient(160deg, rgb(235 242 250 / 0.42) 0%, rgb(235 242 250 / 0.14) 26%, transparent 42%); }
 
   /* Hidden until a keyboard user reaches it. */
   .demo {
@@ -278,7 +278,14 @@
   .tower .lit { fill: var(--amber); }
   /* The mark is as big as the full stop it replaces, and sits where that dot sat. */
   .mark { --glyph: #a7bbdd; width: 0.28em; }
-  .mark svg { left: 0.055em; width: 0.17em; height: 0.17em; }
+  .mark svg { width: 0.17em; height: 0.17em; }
+  /* The mark is a link. It is as small as a full stop, so its hit area reaches well past it. */
+  .mark a { position: absolute; left: 0.055em; bottom: 0; width: 0.17em; height: 0.17em; border-radius: 50%; pointer-events: auto; }
+  .mark a::after { content: ''; position: absolute; inset: -0.2em; }
+  .mark a svg { left: 0; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .mark a:active svg { transform: scale(0.94); }
+  .mark a:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
+  @media (hover: hover) and (pointer: fine) { .mark a:hover svg { transform: scale(1.35); } }
   .day .tower { --glyph: #0e1a2e; }
   .day .mark { --glyph: #2c4064; }
   .ch {

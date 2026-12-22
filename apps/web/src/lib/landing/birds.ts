@@ -2,7 +2,7 @@
  * Birds, in day mode only: flocks that wheel over the part of the city the camera looks at.
  * Each bird is one small mesh with two wings. The wings flap in the vertex shader, so the CPU only moves the flock.
  */
-import { BufferAttribute, BufferGeometry, ConeGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Object3D, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, ConeGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Object3D, ShaderMaterial, SphereGeometry, Vector3, type Camera } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLSL_COMMON, type Uniforms } from './common';
 
@@ -142,6 +142,10 @@ function birdGeometry() {
 
 const FLOCKS = 7;
 const PER = 16;
+/** When day comes, each flock starts this far to one side of the screen and flies in over ENTRY seconds, one flock after another. */
+const FAR = 520;
+const ENTRY = 11;
+const STAGGER = 0.6;
 
 export function makeBirds(rand: () => number, uniforms: Uniforms) {
   const n = FLOCKS * PER;
@@ -170,27 +174,49 @@ export function makeBirds(rand: () => number, uniforms: Uniforms) {
   const o = new Object3D();
   const look = new Vector3();
   const m = new Matrix4();
+  const right = new Vector3();
+  const before = new Float32Array(n * 2); // where each bird was, to point its beak the way it moves
+  let since = 0; // seconds since day came
   return {
     mesh,
-    /** Fly the flocks around (cx, cz), the ground point the camera looks at. */
-    update(dt: number, time: number, cx: number, cz: number, day: number) {
-      mesh.visible = day > 0.02;
-      if (!mesh.visible) return;
+    /** Fly the flocks around (cx, cz), the ground point the camera looks at. `camera` says where off screen is. */
+    update(dt: number, time: number, cx: number, cz: number, day: number, camera: Camera) {
+      const show = day > 0.02;
+      const arriving = show && !mesh.visible; // day has just come
+      mesh.visible = show;
+      if (!show) return;
+      if (arriving) {
+        since = 0;
+        right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(); // the way in is fixed for this day
+      } else since += dt;
       for (let f = 0; f < FLOCKS; f++) {
         const fl = flocks[f];
         fl.a += fl.w * dt;
+        const k = Math.min(1, Math.max(0, (since - f * STAGGER) / ENTRY));
+        const left = (1 - k) * (1 - k) * FAR * (f % 2 ? 1 : -1); // eases in: fast far away, gentle on arrival
         for (let b = 0; b < PER; b++) {
           const i = f * PER + b;
           // Each bird has its own place in the flock, and drifts a little.
           const slot = ((i * 2.399) % 6.28);
           const spread = 4 + (b % 5) * 2.6;
           const a = fl.a + (b - PER / 2) * 0.02;
-          const x = cx + fl.dx + Math.cos(a) * fl.r + Math.cos(slot) * spread + Math.sin(time * 0.3 + i) * 0.8;
-          const z = cz + fl.dz + Math.sin(a) * fl.r + Math.sin(slot) * spread;
+          const x = cx + fl.dx + Math.cos(a) * fl.r + Math.cos(slot) * spread + Math.sin(time * 0.3 + i) * 0.8 + right.x * left;
+          const z = cz + fl.dz + Math.sin(a) * fl.r + Math.sin(slot) * spread + right.z * left;
           const y = fl.h + Math.sin(time * 0.5 + i * 1.7) * 2.5 + (b % 3) * 1.4;
-          // Fly along the circle: the tangent is (-sin a, cos a) times the direction of turn.
-          const dirx = -Math.sin(a) * Math.sign(fl.w);
-          const dirz = Math.cos(a) * Math.sign(fl.w);
+          // On its circle a bird heads along the tangent, (-sin a, cos a) times the turn. On the way in it heads where it moves.
+          let dirx = -Math.sin(a) * Math.sign(fl.w);
+          let dirz = Math.cos(a) * Math.sign(fl.w);
+          if (k < 1) {
+            const vx = arriving ? -right.x * Math.sign(left) : x - before[i * 2];
+            const vz = arriving ? -right.z * Math.sign(left) : z - before[i * 2 + 1];
+            const len = Math.hypot(vx, vz);
+            if (len > 1e-6) {
+              dirx = vx / len;
+              dirz = vz / len;
+            }
+          }
+          before[i * 2] = x;
+          before[i * 2 + 1] = z;
           look.set(x - dirx, y + 0.2, z - dirz); // an object's +z faces its target, and the beak is at -z
           o.position.set(x, y, z);
           o.up.set(0, 1, 0);
