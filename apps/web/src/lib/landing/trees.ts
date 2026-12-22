@@ -32,11 +32,11 @@ function shade(g: BufferGeometry, lo: number, hi: number, tone: [number, number,
 
 /** A rounded lump of leaves: an icosphere with its points pushed in and out. */
 function lump(r: number, x: number, y: number, z: number, squash = 0.85) {
-  const g = new IcosahedronGeometry(r, 1);
+  const g = new IcosahedronGeometry(r, 0); // 20 faces: there are thousands of trees, and the crowns are most of what is drawn
   const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
-    const k = 1 + (spot(px * 5, py * 5, pz * 5) - 0.5) * 0.34; // the same point is moved the same way, so the lump has no cracks
+    const k = 1 + (spot(px * 5, py * 5, pz * 5) - 0.5) * 0.24; // the same point is moved the same way, so the lump has no cracks
     pos.setXYZ(i, px * k, py * k * squash, pz * k);
   }
   g.translate(x, y, z);

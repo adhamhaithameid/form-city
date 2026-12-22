@@ -38,7 +38,7 @@ import { makeCrane } from './crane';
 import { makeBirds } from './birds';
 import { makeMachines } from './machines';
 import { makeMoon, makeSkyDome, makeStars } from './sky';
-import { makeResolution, stepResolution } from './resolution';
+import { makeResolution, stepResolution, isSoftwareRenderer } from './resolution';
 import { makePlane } from './plane';
 
 export type SceneOptions = {
@@ -88,7 +88,12 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   renderer.outputColorSpace = LinearSRGBColorSpace; // colours below are display colours
   renderer.setClearColor(0x000000, 0);
 
-  const motion = opts.reducedMotion ? 0 : 1;
+  // With no graphics card, a moving city would run at about one frame a second. Show the still picture of reduced motion instead.
+  const gl = renderer.getContext();
+  const gpu = gl.getExtension('WEBGL_debug_renderer_info');
+  const software = isSoftwareRenderer(gpu ? String(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL)) : '');
+  if (software) canvas.dataset.still = 'software';
+  const motion = opts.reducedMotion || software ? 0 : 1;
   const u = { ...makeUniforms(motion), uStars: { value: motion ? 0 : 1 } };
   const scene = new Scene();
   const fog = new Fog(rgb(NIGHT_FOG.x, NIGHT_FOG.y, NIGHT_FOG.z), 90, 330);
@@ -234,7 +239,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     const r = canvas.getBoundingClientRect();
     width = Math.max(1, Math.round(r.width));
     height = Math.max(1, Math.round(r.height));
-    dpr = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (width * height))));
+    dpr = software ? 0.6 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (width * height))));
     Object.assign(res, makeResolution(dpr));
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);

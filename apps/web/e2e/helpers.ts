@@ -62,3 +62,16 @@ export async function openPalette(page: Page, trigger?: Locator) {
   await expect(input).toBeVisible({ timeout: REACT_BUDGET_MS });
   return input;
 }
+
+/**
+ * Skip a test that needs a moving city when the browser draws WebGL with the processor, as on the CI runners, which have
+ * no graphics card. The app shows a still picture there (see `isSoftwareRenderer`), and landing.test.ts tests that.
+ */
+export async function skipWithoutGraphicsCard(page: Page) {
+  const name = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    return gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  });
+  test.skip(/swiftshader|basic render driver/i.test(name), 'No graphics card here: the app shows a still picture. These run on a machine that has one.');
+}

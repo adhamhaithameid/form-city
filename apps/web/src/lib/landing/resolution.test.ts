@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_DPR, makeResolution, stepResolution } from './resolution';
+import { MIN_DPR, makeResolution, isSoftwareRenderer, stepResolution } from './resolution';
 
 const run = (r: ReturnType<typeof makeResolution>, frames: number, dt: number) => {
   let changes = 0;
@@ -50,5 +50,14 @@ describe('scene resolution', () => {
     const changes = run(r, 5000, 1 / 90);
     expect(r.dpr).toBeCloseTo(1.6); // still locked below 2
     expect(changes).toBe(0);
+  });
+});
+
+describe('a machine with no graphics card', () => {
+  it('is known by the name of its renderer', () => {
+    expect(isSoftwareRenderer('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0)), SwiftShader driver)')).toBe(true);
+    expect(isSoftwareRenderer('ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe(true);
+    expect(isSoftwareRenderer('ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)')).toBe(false);
+    expect(isSoftwareRenderer('')).toBe(false);
   });
 });

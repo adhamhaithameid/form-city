@@ -32,6 +32,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - Visitors can travel the city: drag to turn, right-drag or arrow keys to move, scroll to zoom, W A S D to walk, Q and E to turn. The key hints at the bottom are gone.
 - The home page shows the headline. The top bar and the status tag are removed.
 - With reduced motion, the home page draws one still frame and redraws only when the pointer moves.
+- A browser that draws 3D with the processor, with no graphics card, also gets the still picture.
 - The home page loads the 3D scene after the page is readable. A browser without WebGL shows the sky and the headline.
 - Inter is the font for the whole site. It is self-hosted and loads only the subsets a page uses. Arabic text uses the system Arabic fonts.
 

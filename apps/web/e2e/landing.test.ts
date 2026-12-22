@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, skipWithoutWebGL } from './helpers';
+import { open, skipWithoutGraphicsCard, skipWithoutWebGL } from './helpers';
 
 test('the home page has one h1 and one hidden demo link', async ({ page }) => {
   await open(page, '/');
@@ -137,6 +137,28 @@ test.describe('the night city', () => {
   });
 });
 
+// With no graphics card one frame takes about a second, so the page must show a still picture and stop drawing.
+test('a browser that draws with the processor gets a still city', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Say what the CI runners say, whatever this machine has.
+    const get = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, name: number) {
+      return name === 0x9246 ? 'Google SwiftShader' : get.call(this, name); // UNMASKED_RENDERER_WEBGL
+    };
+  });
+  await page.goto('/');
+  await skipWithoutWebGL(page);
+  await open(page, '/');
+  const scene = page.getByTestId('scene');
+  await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
+  await expect(scene).toHaveAttribute('data-still', 'software');
+  await expect(scene).toHaveAttribute('data-intro', 'done');
+  await page.waitForTimeout(1500);
+  const frames = await scene.getAttribute('data-frames');
+  await page.waitForTimeout(1000);
+  expect(await scene.getAttribute('data-frames')).toBe(frames);
+});
+
 test('an old app link with a fragment moves to /app', async ({ page }) => {
   await page.goto('/#district-1/question-2');
   await expect(page).toHaveURL(/\/app#district-1\/question-2$/);
@@ -195,6 +217,7 @@ test.describe('pinch', () => {
     test.skip(browserName !== 'chromium', 'Real multi-touch needs the DevTools protocol, which only Chromium has.');
     await page.goto('/');
     await skipWithoutWebGL(page);
+    await skipWithoutGraphicsCard(page);
     await open(page, '/');
     const scene = page.getByTestId('scene');
     await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
@@ -227,6 +250,7 @@ test.describe('the end of the fly-in', () => {
     test.skip(browserName !== 'chromium', 'Frame capture timing is only steady enough in Chromium.');
     await page.goto('/');
     await skipWithoutWebGL(page);
+    await skipWithoutGraphicsCard(page);
     await open(page, '/');
     const scene = page.getByTestId('scene');
     await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
@@ -311,6 +335,7 @@ test.describe('the banner plane', () => {
     test.skip(browserName !== 'chromium', 'Timing of a 26 s flight is only steady enough in Chromium.');
     await page.goto('/');
     await skipWithoutWebGL(page);
+    await skipWithoutGraphicsCard(page);
     await open(page, '/');
     const scene = page.getByTestId('scene');
     await expect(scene).toHaveAttribute('data-ready', 'true', { timeout: 30000 });

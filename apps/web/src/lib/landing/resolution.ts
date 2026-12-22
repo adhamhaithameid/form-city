@@ -38,3 +38,9 @@ export function stepResolution(r: Resolution, dt: number): boolean {
   }
   return r.dpr !== before;
 }
+
+/**
+ * Is WebGL drawn by the processor, with no graphics card? Then one frame of the city takes about a second, so the page
+ * shows a still picture instead. Chrome calls its own such renderer SwiftShader; Windows calls its one the Basic Render Driver.
+ */
+export const isSoftwareRenderer = (name: string) => /swiftshader|basic render driver/i.test(name);
