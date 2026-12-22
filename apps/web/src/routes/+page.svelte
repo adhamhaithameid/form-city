@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
 
   const url = 'https://form-city.adhamhaithameid.is-a.dev/';
@@ -9,7 +10,6 @@
 
   let canvas = $state<HTMLCanvasElement>();
   let halo = $state<HTMLDivElement>();
-  let ring = $state<HTMLDivElement>();
   let ready = $state(false);
   let day = $state(false);
   let travelled = $state(false);
@@ -35,6 +35,7 @@
           },
           onMode: (d) => (day = d),
           onTravel: () => (travelled = true),
+          onPlane: () => void goto(resolve('/app')), // the banner plane opens the demo
           onWalk: (w) => (walking = w),
           onMoon: (x, y, r, shown, visible) => {
             if (!halo) return;
@@ -45,12 +46,6 @@
             halo.style.setProperty('--r', `${r.toFixed(1)}px`);
             halo.style.setProperty('--v', visible.toFixed(2)); // a tower in front dims the glow
             halo.style.visibility = shown ? 'visible' : 'hidden';
-            if (ring) {
-              ring.style.transform = halo.style.transform;
-              ring.style.setProperty('--r', `${r.toFixed(1)}px`);
-              ring.style.setProperty('--v', visible.toFixed(2));
-              ring.style.visibility = shown ? 'visible' : 'hidden';
-            }
           }
         });
         stop = handle.dispose;
@@ -83,7 +78,6 @@
   <div class="sky night-sky" aria-hidden="true"></div>
   <div class="sky day-sky" aria-hidden="true"></div>
   <div class="halo" bind:this={halo}><i class="streak"></i><i class="ghost g1"></i><i class="ghost g2"></i><i class="ghost g3"></i></div>
-  <div class="ring" bind:this={ring} aria-hidden="true"></div>
   <canvas class="scene" bind:this={canvas} aria-hidden="true" data-testid="scene"></canvas>
   <div class="veil" aria-hidden="true"></div>
 
@@ -96,14 +90,13 @@
       </svg>
       Form City is opening soon.
     </p>
-    <h1>Something big is being built.</h1>
+    <h1>
+      Something b<span class="swap tower"><span class="ch">i</span><svg viewBox="0 0 30 100" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M14 0h2v14h-2zM9 14h12v8H9zM6 22h18v14H6zM2 36h26v64H2zM9.5 26h3.5v6H9.5zM17 26h3.5v6H17zM6.5 42h4v7h-4zM13 42h4v7h-4zM19.5 42h4v7h-4zM6.5 56h4v7h-4zM13 56h4v7h-4zM6.5 70h4v7h-4zM19.5 70h4v7h-4zM13 84h4v7h-4zM6.5 84h4v7h-4zM19.5 84h4v7h-4z" /><path class="lit" d="M13 56h4v7h-4zM19.5 56h4v7h-4zM13 70h4v7h-4z" /></svg></span>g is being built<span class="swap mark"><span class="ch">.</span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></span>
+    </h1>
   </main>
 
-  <nav class="links" aria-label="Site">
-    <a href={resolve('/app')}>Open the app</a>
-    <a href={resolve('/changelog')}>What's new</a>
-    <a href="https://github.com/adhamhaithameid/form-city" rel="noopener">GitHub</a>
-  </nav>
+  <!-- The plane in the sky is the link for the mouse and for touch. This one is for the keyboard and screen readers. -->
+  <a class="demo" href={resolve('/app')}>Try the demo</a>
 
   {#if hint && (walking || !travelled)}
     <button type="button" class="hint" onclick={() => go?.()}>{walking ? 'Fly up' : 'Move around'}</button>
@@ -210,31 +203,6 @@
   .day .halo .streak, .day .halo .ghost { opacity: 1; }
   .ready .halo { opacity: var(--v, 1); }
 
-  /* In daylight the sun is white on a pale sky. A thin ring keeps it readable. It sits outside the halo, which blends with screen and would wash it out. */
-  .ring {
-    z-index: 1;
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 0;
-    height: 0;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 1400ms ease;
-  }
-  .ring::before {
-    content: '';
-    position: absolute;
-    left: calc(var(--r, 40px) * -1.22);
-    top: calc(var(--r, 40px) * -1.22);
-    width: calc(var(--r, 40px) * 2.44);
-    height: calc(var(--r, 40px) * 2.44);
-    box-sizing: border-box;
-    border-radius: 50%;
-    border: 2px solid rgb(255 176 64 / 0.95);
-    box-shadow: 0 0 calc(var(--r, 40px) * 0.4) rgb(255 190 90 / 0.6), inset 0 0 calc(var(--r, 40px) * 0.3) rgb(255 190 90 / 0.35);
-  }
-  .day.ready .ring { opacity: var(--v, 1); transition-duration: 400ms; }
 
   .scene {
     position: absolute;
@@ -256,6 +224,22 @@
     transition: opacity 1200ms ease;
   }
   .day .veil { background: linear-gradient(160deg, rgb(235 242 250 / 0.7) 0%, rgb(235 242 250 / 0.3) 32%, transparent 55%); }
+
+  /* Hidden until a keyboard user reaches it. */
+  .demo {
+    position: absolute;
+    z-index: 4;
+    left: 1rem;
+    bottom: 1rem;
+    padding: 0.65rem 1.1rem;
+    border-radius: 999px;
+    background: #0d1726;
+    color: #eef3fb;
+    font: 500 0.875rem/1 var(--fc-font-system);
+    text-decoration: none;
+    transform: translateY(300%);
+  }
+  .demo:focus-visible { transform: none; outline: 2px solid var(--amber); outline-offset: 3px; }
 
   /* Text never blocks the scene: drags pass through it. */
   .hero { position: relative; z-index: 2; pointer-events: none; }
@@ -286,6 +270,32 @@
   }
   .day h1 { background-image: linear-gradient(180deg, #0b1424 30%, #33496b 100%); }
 
+  /* Two letters are drawn: the i in "big" is a tower, the full stop is the GitHub mark. The real letters stay in the text for readers. */
+  /* The box has no height, so the drawing sits on the baseline and does not push the line down. */
+  .swap {
+    --glyph: #f3f7fd;
+    position: relative;
+    display: inline-block;
+    height: 0;
+    vertical-align: baseline;
+  }
+  .swap svg { position: absolute; left: 0; bottom: 0; fill: var(--glyph); overflow: visible; }
+  .tower { width: 0.33em; margin-inline: 0.01em; }
+  .tower svg { width: 0.3em; height: 0.99em; }
+  .tower .lit { fill: var(--amber); }
+  .mark { --glyph: #a7bbdd; width: 0.5em; margin-left: 0.2em; }
+  .mark svg { width: 0.46em; height: 0.46em; }
+  .day .tower { --glyph: #0e1a2e; }
+  .day .mark { --glyph: #2c4064; }
+  .ch {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .sub {
     display: flex;
     align-items: center;
@@ -305,41 +315,12 @@
     filter: drop-shadow(0 0 0.5rem color-mix(in oklab, var(--amber) 55%, transparent));
   }
 
-  /* Three small links, so the page leads somewhere. They stay readable over the lit city and over the day sky. */
-  .links {
-    position: absolute;
-    z-index: 3;
-    left: 50%;
-    bottom: 0.75rem;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 0.125rem;
-    padding: 0 0.375rem;
-    border-radius: 999px;
-    background: rgb(10 16 30 / 0.62);
-    backdrop-filter: blur(10px);
-    font: 500 0.8125rem/1 var(--fc-font-system);
-    transition: opacity 600ms ease, background 1200ms ease;
-  }
-  .day .links { background: rgb(255 255 255 / 0.7); }
-  .links a {
-    padding: 0.75rem 0.75rem; /* a tap target of about 44px */
-    color: #eef3fb;
-    text-decoration: none;
-    opacity: 0.85;
-    transition: opacity 150ms ease-out;
-  }
-  .day .links a { color: #0d1726; }
-  .links a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 0.25em; }
-  .links a:focus-visible { opacity: 1; outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
-  .travelled .links { opacity: 0.7; }
-
   /* One quiet button, eight seconds after load. It flies the camera down to the street to walk, and back up. */
   .hint {
     position: absolute;
     z-index: 3;
     left: 50%;
-    bottom: 4.25rem;
+    bottom: 1.75rem;
     transform: translateX(-50%);
     padding: 0.65rem 1.25rem;
     border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent);
@@ -372,8 +353,12 @@
     .halo, .veil { display: none; }
   }
 
+  @media (forced-colors: active) {
+    .swap svg, .tower .lit { fill: CanvasText; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     h1, .sub, .hint { animation: none; }
-    .scene, .halo, .ring, .sky, .veil, .hint, .hero, .links, .links a { transition: none; }
+    .scene, .halo, .sky, .veil, .hint, .hero { transition: none; }
   }
 </style>

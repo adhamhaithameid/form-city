@@ -9,7 +9,7 @@
  *   toward the pointer, double-click to fly to a place, W A S D to move (Shift to go faster, Space and C for
  *   up and down, Q and E to turn), or "Move around" to walk the streets at eye height.
  * - The window under the pointer lights up. Other windows open and close on their own.
- * - Click the moon (or press M) and it becomes the sun: the city turns to day, with birds and heavy traffic.
+ * - Click the moon (or press M): the moon fades, the sun is a soft glare, and the city turns to day, with birds and heavy traffic.
  *
  * Colours are display colours: the renderer outputs them unchanged, so the art direction is what shows.
  */
@@ -38,6 +38,8 @@ import { makeCrane } from './crane';
 import { makeBirds } from './birds';
 import { makeMachines } from './machines';
 import { makeMoon, makeSkyDome, makeStars } from './sky';
+import { makeResolution, stepResolution } from './resolution';
+import { makePlane } from './plane';
 
 export type SceneOptions = {
   /** No fly-in, no traffic, no twinkle: one still frame, redrawn only on input. */
@@ -50,6 +52,8 @@ export type SceneOptions = {
   onTravel?: () => void;
   /** The visitor started or stopped walking the streets. */
   onWalk?: (walking: boolean) => void;
+  /** The visitor clicked the plane, its ropes, or its banner. */
+  onPlane?: () => void;
   /** Called once, after the first frame is on screen. */
   onReady?: () => void;
 };
@@ -70,6 +74,7 @@ const MAX_PEOPLE = 560;
 const EYE = 1.65; // eye height, in scene units
 // The built-in fog chunk, kept before any scene patches it, so a second scene (hot reload) never takes the patched one as the original.
 const ORIGINAL_FOG_VERTEX = ShaderChunk.fog_vertex;
+const SPOTS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]; // where the rays look at the sun or moon: the middle and four sides
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -122,7 +127,9 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const people = makePeople(rand, MAX_PEOPLE);
   const signals = makeSignals(u);
   const birds = makeBirds(mulberry32(0xb12d5), u);
-  scene.add(...traffic.meshes, ...people.meshes, signals.points, birds.mesh);
+  const plane = makePlane();
+  scene.add(...traffic.meshes, ...people.meshes, signals.points, birds.mesh, plane.group);
+  let planeArmed = false;
 
   // Moving lights: the crane's four, then four per car. They are made once.
   const red: [number, number, number] = [1, 0.22, 0.16];
@@ -150,6 +157,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   let cell = { ci: 99999, cj: 99999 };
   let rising = !!motion;
   let introDone = !motion;
+  canvas.dataset.intro = motion ? 'playing' : 'done';
   const focus = new Vector3();
   const heroFocus = hero.pos.clone().lerp(hero.target, 0.45); // where `focus` stands when the fly-in ends
   const updateFocus = (t = 0.45) => {
@@ -224,8 +232,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     width = Math.max(1, Math.round(r.width));
     height = Math.max(1, Math.round(r.height));
     dpr = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (width * height))));
-    dprMax = dpr;
-    dprLock = Infinity;
+    Object.assign(res, makeResolution(dpr));
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     const aspect = width / height;
@@ -247,6 +254,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const ndc = new Vector2();
   let pointerSeen = false;
   let pointerDirty = false;
+  let overMoon = false;
+  let overPlane = false;
   let dragging = false;
   let down = { x: 0, y: 0, t: 0 };
   let travelled = false;
@@ -266,6 +275,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const skipIntro = () => {
     if (introDone) return;
     introDone = true;
+    canvas.dataset.intro = 'done';
     rising = false;
     controls.enabled = true;
     u.uTime.value = Math.max(u.uTime.value, 60); // the city stands at once
@@ -321,6 +331,15 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     if (!click) return;
     setNdc(e);
     ray.setFromCamera(ndc, camera);
+    // The plane, its ropes and its banner open the demo, unless a tower is in front of them.
+    const planeAt = plane.pick(ray);
+    if (planeAt !== null) {
+      const wall = ray.intersectObjects(pickables, false)[0];
+      if (!wall || wall.distance > planeAt) {
+        opts.onPlane?.();
+        return;
+      }
+    }
     if (ray.intersectObject(moon, false).length) toggleDay();
   };
   /** Double-click: fly to the place under the pointer. */
@@ -481,18 +500,15 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   let last = 0;
   let t0 = -1;
   let frames = 0;
-  let slow = 0;
-  let fast = 0;
-  let dprMax = 1; // the most pixels this screen should draw
-  let dprLock = Infinity; // a step up that went slow is not tried again
-  let dprWait = 0;
+  let breathK = 0; // 0..1: how much of the slow camera breath is on
+  const res = makeResolution(1); // resolution follows the machine (see resolution.ts)
   let moonVis = -1; // share of the sun or moon that is in clear sky; -1 means not measured yet
   let moonClear = 1;
   let ready = false;
   let alive = true;
   const tmp = new Vector3();
   const fwd = new Vector3();
-  const want = new Vector3(); // scratch vectors: nothing is allocated inside the frame loop
+  const want = new Vector3(); // scratch vectors: the frame loop makes no vectors
   const off = new Vector3();
   const UP = new Vector3(0, 1, 0);
   const ndcMoon = new Vector2();
@@ -529,6 +545,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
         if (run > 3.2) showDecor();
         if (run >= INTRO) {
           introDone = true;
+          canvas.dataset.intro = 'done';
           rising = false;
           controls.enabled = true;
         }
@@ -626,7 +643,10 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     controls.target.y = Math.max(0, Math.min(90, controls.target.y));
     if (camera.position.y < 1.2) camera.position.y = 1.2;
     // A very slow breath in the overview, so the picture is never quite dead.
-    const breath = motion && introDone && !walking && !tween && !keys.size ? Math.sin(u.uTime.value * 0.35) * 0.18 : 0;
+    // It eases in and out, so it never starts with a jump (at the end of the fly-in, or when a key is released).
+    const breathOn = motion && introDone && !walking && !tween && !keys.size;
+    breathK += ((breathOn ? 1 : 0) - breathK) * (1 - Math.exp(-dt * 1.2));
+    const breath = Math.sin(u.uTime.value * 0.35) * 0.18 * breathK;
     camera.position.y += breath;
     camera.lookAt(controls.target);
     camera.updateMatrixWorld();
@@ -667,8 +687,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       pointerDirty = false;
       ray.setFromCamera(ndc, camera);
       const hit = ray.intersectObjects(pickables, false)[0];
-      const overMoon = ray.intersectObject(moon, false).length > 0;
-      canvas.style.cursor = overMoon ? 'pointer' : '';
+      overMoon = ray.intersectObject(moon, false).length > 0;
+      canvas.style.cursor = overMoon || overPlane ? 'pointer' : '';
       if (hit && hit.face && Math.abs(hit.face.normal.y) < 0.5) {
         const p = hit.point;
         if (Math.hypot(hits[0].x - p.x, hits[0].y - p.y, hits[0].z - p.z) > 0.5 || hitTarget[0] === 0) {
@@ -709,8 +729,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       const oy = (rpx * 0.9) / (height / 2);
       let clear = 0;
       ray.far = MOON_DIST;
-      for (const [sx, sy] of [[0, 0], [ox, 0], [-ox, 0], [0, oy], [0, -oy]]) {
-        ndcMoon.set(tmp.x + sx, tmp.y + sy);
+      for (let k = 0; k < 5; k++) {
+        ndcMoon.set(tmp.x + SPOTS[k][0] * ox, tmp.y + SPOTS[k][1] * oy);
         ray.setFromCamera(ndcMoon, camera);
         if (!ray.intersectObjects(pickables, false).length) clear++;
       }
@@ -721,6 +741,27 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     moonVis += (moonClear - moonVis) * (motion ? Math.min(1, dt * 8) : 1);
     opts.onMoon?.(mx, my, rpx, shown, shown ? moonVis : 1);
     canvas.dataset.moon = shown ? `${Math.round(mx)},${Math.round(my)}` : '';
+
+    // The plane: it starts a moment after the fly-in, flies across the clear sky, and waits before it comes again.
+    if (introDone && !planeArmed) {
+      planeArmed = true;
+      plane.arm(motion ? 1.5 : 0, camera, !motion);
+    }
+    if (motion) plane.update(dt, camera, day);
+    else plane.update(0, camera, day);
+    const planeAtPx = plane.screen(camera, width, height);
+    canvas.dataset.plane = planeAtPx ? `${Math.round(planeAtPx[0])},${Math.round(planeAtPx[1])}` : '';
+    if (pointerSeen && !dragging && !walking && (!motion || frames % 3 === 0) && plane.flying) {
+      ray.setFromCamera(ndc, camera);
+      const over = plane.pick(ray) !== null;
+      if (over !== overPlane) {
+        overPlane = over;
+        canvas.style.cursor = overMoon || overPlane ? 'pointer' : '';
+      }
+    } else if (overPlane && !plane.flying) {
+      overPlane = false;
+      canvas.style.cursor = overMoon ? 'pointer' : '';
+    }
 
     // Crane lights follow the jib; the work lights follow the open floor.
     if (motion || frames === 0) {
@@ -745,32 +786,11 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     }
 
     // Resolution follows the machine: fewer pixels when frames are slow, more again when there is room.
-    // A step up that goes slow is not tried a second time.
-    if (motion && introDone) {
-      if (dt > 0.034) {
-        slow++;
-        fast = 0;
-      } else {
-        slow = Math.max(0, slow - 1);
-        fast = dt < 0.02 ? fast + 1 : 0;
-      }
-      if (dprWait > 0) dprWait -= dt;
-      let next = dpr;
-      if (slow > 40 && dpr > 0.75) {
-        if (dprWait > 0) dprLock = Math.min(dprLock, dpr); // slow right after a step up
-        next = Math.max(0.75, dpr * 0.8);
-        slow = 0;
-      } else if (fast > 240 && dpr < Math.min(dprMax, dprLock)) {
-        next = Math.min(dprMax, dprLock, dpr / 0.8);
-        fast = 0;
-        dprWait = 4;
-      }
-      if (next !== dpr) {
-        dpr = next;
-        renderer.setPixelRatio(dpr);
-        renderer.setSize(width, height, false);
-        u.uDpr.value = dpr;
-      }
+    if (motion && introDone && stepResolution(res, dt)) {
+      dpr = res.dpr;
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(width, height, false);
+      u.uDpr.value = dpr;
     }
 
     if (busy || pointerDirty) raf = requestAnimationFrame(frame);
@@ -779,8 +799,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
 
   const onVisible = () => {
     last = 0;
-    slow = 0;
-    fast = 0;
+    res.slow = 0;
+    res.fast = 0;
   };
   document.addEventListener('visibilitychange', onVisible);
 
