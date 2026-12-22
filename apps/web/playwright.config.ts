@@ -9,6 +9,8 @@ const port = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
   testDir: 'e2e',
+  // Under a full run on a small machine, cold page loads pass 30 s (fc-tbe). Tests are quick on their own.
+  timeout: 60_000,
   // Keep the baseline names as they were before there were projects (only Chromium has baselines).
   snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}-{platform}{ext}',
   webServer: { command: `pnpm build && pnpm preview --port ${port}`, port, reuseExistingServer: false },

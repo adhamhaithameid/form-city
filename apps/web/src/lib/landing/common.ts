@@ -62,6 +62,13 @@ export function isLandAt(x: number, z: number) {
 }
 /** The reservoir in Central Park. */
 export const LAKE = { x0: -74, x1: 10, z0: -554, z1: -502 };
+/** How far a point is from the middle of the reservoir, in units of its own radius: below 1 is water, 1.34 is the path round it. The ground shader draws the same shape. */
+export function lakeValue(x: number, z: number) {
+  const qx = (x - (LAKE.x0 + LAKE.x1) / 2) / ((LAKE.x1 - LAKE.x0) / 2);
+  const qz = (z - (LAKE.z0 + LAKE.z1) / 2) / ((LAKE.z1 - LAKE.z0) / 2);
+  const ang = Math.atan2(qz, qx);
+  return Math.hypot(qx, qz) * (1 + 0.07 * Math.sin(ang * 3 + 0.8) + 0.05 * Math.sin(ang * 5 + 2.3));
+}
 export const isLake = (i: number, j: number) => i >= -2 && i <= 0 && j >= -17 && j <= -16;
 export const isCentralPark = (i: number, j: number) => i >= -3 && i <= 1 && j >= -22 && j <= -10;
 
@@ -76,11 +83,56 @@ export function density(i: number, j: number) {
   const boroughs = island ? 1 : 0.62;
   return Math.max(0, Math.min(1, (base * 0.82 * north * boroughs + midtown * 0.75 + fidi * 0.7) * (island ? 1 : 0.9)));
 }
-export const isPark = (i: number, j: number) => {
-  if (isLake(i, j)) return false;
-  if (isCentralPark(i, j)) return true;
-  return density(i, j) < 0.2 || (h2(i, j, 5) < 0.04 && density(i, j) < 0.55);
-};
+type Rect = { i0: number; i1: number; j0: number; j1: number };
+const CENTRAL: Rect = { i0: -3, i1: 1, j0: -22, j1: -10 };
+/** Away from the middle, a few cells of this many blocks each way hold one park. */
+const PARK_CELL = 10;
+const touches = (r: Rect, i: number, j: number, margin = 0) => i >= r.i0 - margin && i <= r.i1 + margin && j >= r.j0 - margin && j <= r.j1 + margin;
+/** The views and places a park must not take: the first view of the page, the crane's site, and One World Trade. */
+const KEEP: Rect[] = [{ i0: -5, i1: 5, j0: -9, j1: 5 }, { i0: 1, i1: 1, j0: 27, j1: 27 }];
+const meets = (a: Rect, b: Rect, margin: number) => a.i0 - margin <= b.i1 && a.i1 + margin >= b.i0 && a.j0 - margin <= b.j1 && a.j1 + margin >= b.j0;
+
+/**
+ * The park that block (i, j) belongs to, or null. A park is a whole rectangle, at least 3 blocks each way: never one
+ * block alone, and never a strip. Parks do not touch each other, so two park blocks side by side are the same park.
+ */
+export function parkRect(i: number, j: number): Rect | null {
+  if (touches(CENTRAL, i, j)) return CENTRAL;
+  const ci = Math.floor(i / PARK_CELL), cj = Math.floor(j / PARK_CELL);
+  if (h2(ci, cj, 5) > 0.3) return null;
+  const w = 3 + Math.floor(h2(ci, cj, 6) * 2), d = 3 + Math.floor(h2(ci, cj, 7) * 2);
+  const i0 = ci * PARK_CELL + 1 + Math.floor(h2(ci, cj, 8) * (PARK_CELL - 1 - w)); // one block clear of the cell's edges
+  const j0 = cj * PARK_CELL + 1 + Math.floor(h2(ci, cj, 9) * (PARK_CELL - 1 - d));
+  const r = { i0, i1: i0 + w - 1, j0, j1: j0 + d - 1 };
+  if (!touches(r, i, j)) return null;
+  // All of it is on land, clear of the river banks, or the whole park is not made.
+  const nearest = r.i0 <= 0 && r.i1 >= 0 ? 0 : Math.min(Math.abs(r.i0), Math.abs(r.i1));
+  const farthest = Math.max(Math.abs(r.i0), Math.abs(r.i1));
+  if (!(farthest < BANK_I || nearest > RIVER_BLOCKS[1] + 1)) return null;
+  if (meets(r, CENTRAL, 1) || KEEP.some((k) => meets(r, k, 0))) return null;
+  return r;
+}
+export const isPark = (i: number, j: number) => !isLake(i, j) && parkRect(i, j) !== null;
+
+/** What a block is: 0 built, 2 a block of a park, 3 the reservoir. The rivers are not blocks. */
+export function blockKind(i: number, j: number) {
+  if (isWaterBlock(i)) return 0;
+  if (isLake(i, j)) return 3;
+  return parkRect(i, j) ? 2 : 0;
+}
+/**
+ * A park is one piece of lawn. The roads between its blocks are not there: no asphalt, no sidewalk, no lamps, no cars.
+ * Avenue `a` (between blocks a and a + 1) is closed from the sidewalk of the park's north street to the sidewalk of its
+ * south street. Street `n` is closed the same way from the west avenue to the east avenue. The roads round a park stay.
+ */
+export function avenueClosed(a: number, z: number) {
+  const p = parkRect(a, Math.round(z / PITCH));
+  return p !== null && a < p.i1 && z > (p.j0 - 0.5) * PITCH + WALK && z < (p.j1 + 0.5) * PITCH - WALK;
+}
+export function streetClosed(n: number, x: number) {
+  const p = parkRect(Math.round(x / PITCH), n);
+  return p !== null && n < p.j1 && x > (p.i0 - 0.5) * PITCH + WALK && x < (p.i1 + 0.5) * PITCH - WALK;
+}
 
 /** A colour written in display space: the renderer outputs it unchanged. */
 export const rgb = (r: number, g: number, b: number) => new Color().setRGB(r, g, b, LinearSRGBColorSpace);
@@ -99,8 +151,8 @@ export function makeUniforms(motion: number) {
     uDpr: { value: 1 },
     uFogColor: { value: new Vector3(0.1, 0.17, 0.31) },
     uSkyTop: { value: new Vector3(0.015, 0.03, 0.07) }, // the sky overhead; the fog is the sky at the horizon
-    uFogNear: { value: 90 },
-    uFogFar: { value: 330 },
+    uFogNear: { value: 650 },
+    uFogFar: { value: 1000 },
     uLightDir: { value: new Vector3(0.4, 0.5, -0.75).normalize() }, // towards the moon or the sun
     uHits: { value: [new Vector4(0, -999, 0, 0), new Vector4(0, -999, 0, 0), new Vector4(0, -999, 0, 0)] } // hovered windows: xyz, strength
   };
@@ -120,7 +172,7 @@ export const GLSL_SKY = /* glsl */ `
     float h = max(d.y, 0.0);
     vec3 col = mix(uFogColor, uSkyTop, pow(h, 0.42));
     float toLight = max(dot(d, normalize(uLightDir)), 0.0);
-    col += mix(vec3(0.5, 0.32, 0.16) * 0.1 * pow(1.0 - h, 6.0), vec3(1.0, 0.85, 0.6) * 0.5 * pow(toLight, 6.0) + vec3(1.0, 0.9, 0.7) * 0.25 * pow(toLight, 40.0), uDay);
+    col += mix(vec3(0.5, 0.32, 0.16) * 0.1 * pow(1.0 - h, 6.0), vec3(1.0, 0.85, 0.6) * 0.2 * pow(toLight, 6.0) + vec3(1.0, 0.9, 0.7) * 0.2 * pow(toLight, 40.0), uDay);
     return col;
   }
 `;

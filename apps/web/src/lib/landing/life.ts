@@ -16,7 +16,7 @@ import {
   Vector3
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PITCH, ROAD, WATER_IN, WATER_OUT, isBridge, isLandAt, rgb, roadCentre, roadExists } from './common';
+import { PITCH, ROAD, WATER_IN, WATER_OUT, avenueClosed, isBridge, isLandAt, rgb, roadCentre, roadExists, streetClosed } from './common';
 import { signal, type LightSpec } from './street';
 
 type C = [number, number, number];
@@ -72,44 +72,85 @@ const merge = (parts: BufferGeometry[]) => mergeGeometries(parts.map((g) => (g.i
 
 // ── Cars ─────────────────────────────────────────────────────────────────────────────────────────
 
+const SEAM: C = [0.42, 0.42, 0.44]; // a door line or a lower sill: darker than the paint, whatever the paint is
+const PLATE: C = [0.9, 0.9, 0.86];
+const CHROME: C = [0.7, 0.72, 0.76];
+
+/** Mirrors, door lines, handles, sills, wheel arches, grille and number plates: what every car has. `w` is its width, `l` its length. */
+function trim(w: number, l: number, waist: number, axle: number, r: number) {
+  const side = w / 2;
+  return [
+    ...[1, -1].flatMap((sx) => [
+      box(0.09, 0.07, 0.11, sx * (side + 0.05), waist + 0.05, 0.36, WHITE), // mirror
+      box(0.012, 0.22, 0.016, sx * (side + 0.004), waist - 0.12, 0.3, SEAM), // door lines
+      box(0.012, 0.22, 0.016, sx * (side + 0.004), waist - 0.12, -0.14, SEAM),
+      box(0.014, 0.025, 0.1, sx * (side + 0.006), waist - 0.06, 0.12, CHROME), // handles
+      box(0.014, 0.025, 0.1, sx * (side + 0.006), waist - 0.06, -0.3, CHROME),
+      box(0.03, 0.07, l * 0.5, sx * side, 0.2, 0, DARK), // sill
+      box(0.025, 0.07, r * 2.5, sx * (side + 0.004), r * 2 + 0.02, axle, DARK), // wheel arches
+      box(0.025, 0.07, r * 2.5, sx * (side + 0.004), r * 2 + 0.02, -axle, DARK)
+    ]),
+    box(0.3, 0.09, 0.02, 0, 0.35, l / 2 + 0.005, DARK), // grille
+    box(0.3, 0.018, 0.03, 0, 0.35, l / 2 + 0.008, CHROME),
+    box(0.2, 0.07, 0.02, 0, 0.23, l / 2 + 0.045, PLATE),
+    box(0.2, 0.07, 0.02, 0, 0.3, -l / 2 - 0.045, PLATE)
+  ];
+}
+
 function sedan() {
   return merge([
-    box(0.78, 0.26, 1.92, 0, 0.3, 0, WHITE),
-    box(0.76, 0.1, 0.55, 0, 0.45, 0.68, WHITE), // bonnet
-    box(0.76, 0.12, 0.42, 0, 0.46, -0.72, WHITE), // boot
-    prism(0.72, 1.0, 0.6, 0.62, 0.3, 0, 0.44, -0.08, -0.12, GLASS), // the glass of the cabin
-    box(0.6, 0.04, 0.6, 0, 0.77, -0.2, WHITE), // roof
-    box(0.82, 0.09, 0.06, 0, 0.22, 0.97, DARK),
-    box(0.82, 0.09, 0.06, 0, 0.22, -0.97, DARK),
-    box(0.16, 0.06, 0.04, 0.27, 0.38, 0.97, LAMP),
-    box(0.16, 0.06, 0.04, -0.27, 0.38, 0.97, LAMP),
-    box(0.16, 0.05, 0.04, 0.27, 0.4, -0.97, TAIL),
-    box(0.16, 0.05, 0.04, -0.27, 0.4, -0.97, TAIL),
+    box(0.8, 0.2, 1.92, 0, 0.27, 0, WHITE),
+    prism(0.8, 1.92, 0.74, 1.8, 0.1, 0, 0.37, 0, 0, WHITE), // shoulders, drawn in a little
+    prism(0.74, 0.6, 0.66, 0.46, 0.05, 0, 0.47, 0.66, 0, WHITE), // bonnet
+    prism(0.74, 0.46, 0.66, 0.36, 0.07, 0, 0.47, -0.72, 0, WHITE), // boot
+    prism(0.72, 1.04, 0.6, 0.6, 0.3, 0, 0.46, -0.08, -0.12, GLASS), // the glass of the cabin
+    box(0.61, 0.04, 0.6, 0, 0.78, -0.2, WHITE), // roof
+    box(0.67, 0.27, 0.05, 0, 0.62, -0.17, WHITE), // middle pillar
+    box(0.82, 0.09, 0.08, 0, 0.23, 0.96, DARK),
+    box(0.82, 0.09, 0.08, 0, 0.23, -0.96, DARK),
+    box(0.17, 0.07, 0.04, 0.27, 0.39, 0.965, LAMP),
+    box(0.17, 0.07, 0.04, -0.27, 0.39, 0.965, LAMP),
+    box(0.19, 0.055, 0.04, 0.27, 0.42, -0.965, TAIL),
+    box(0.19, 0.055, 0.04, -0.27, 0.42, -0.965, TAIL),
+    ...trim(0.8, 1.92, 0.45, 0.6, 0.17),
     ...[1, -1].flatMap((sx) => [0.6, -0.6].flatMap((z) => wheel(sx * 0.4, 0.17, z, 0.17, 0.12)))
   ]);
 }
 function suv() {
   return merge([
-    box(0.86, 0.36, 2.06, 0, 0.38, 0, WHITE),
-    box(0.84, 0.08, 0.5, 0, 0.6, 0.78, WHITE),
-    prism(0.8, 1.5, 0.72, 1.28, 0.42, 0, 0.56, -0.25, -0.28, GLASS),
-    box(0.74, 0.05, 1.26, 0, 0.99, -0.28, WHITE),
-    box(0.9, 0.1, 0.06, 0, 0.26, 1.04, DARK),
-    box(0.9, 0.1, 0.06, 0, 0.26, -1.04, DARK),
-    box(0.18, 0.08, 0.04, 0.3, 0.46, 1.04, LAMP),
-    box(0.18, 0.08, 0.04, -0.3, 0.46, 1.04, LAMP),
-    box(0.16, 0.14, 0.04, 0.32, 0.56, -1.04, TAIL),
-    box(0.16, 0.14, 0.04, -0.32, 0.56, -1.04, TAIL),
+    box(0.88, 0.3, 2.06, 0, 0.35, 0, WHITE),
+    prism(0.88, 2.06, 0.82, 1.94, 0.1, 0, 0.5, 0, 0, WHITE),
+    prism(0.82, 0.56, 0.74, 0.44, 0.06, 0, 0.6, 0.74, 0, WHITE),
+    prism(0.8, 1.5, 0.72, 1.28, 0.42, 0, 0.6, -0.25, -0.28, GLASS),
+    box(0.74, 0.05, 1.26, 0, 1.04, -0.28, WHITE),
+    ...[0.02, -0.5].map((z) => box(0.79, 0.4, 0.05, 0, 0.8, z, WHITE)), // pillars
+    ...[0.3, -0.3].map((x) => box(0.035, 0.05, 1.0, x, 1.09, -0.28, DARK)), // roof rails
+    box(0.64, 0.035, 0.04, 0, 1.12, 0.06, CHROME),
+    box(0.64, 0.035, 0.04, 0, 1.12, -0.62, CHROME),
+    box(0.92, 0.11, 0.08, 0, 0.27, 1.03, DARK),
+    box(0.92, 0.11, 0.08, 0, 0.27, -1.03, DARK),
+    box(0.19, 0.09, 0.04, 0.3, 0.47, 1.035, LAMP),
+    box(0.19, 0.09, 0.04, -0.3, 0.47, 1.035, LAMP),
+    box(0.11, 0.2, 0.04, 0.36, 0.6, -1.035, TAIL),
+    box(0.11, 0.2, 0.04, -0.36, 0.6, -1.035, TAIL),
+    ...trim(0.88, 2.06, 0.58, 0.68, 0.2),
     ...[1, -1].flatMap((sx) => [0.68, -0.68].flatMap((z) => wheel(sx * 0.43, 0.2, z, 0.2, 0.14)))
   ]);
 }
 function bus() {
   return merge([
-    box(1.04, 1.1, 5.1, 0, 0.82, 0, WHITE),
+    box(1.04, 1.02, 5.1, 0, 0.82, 0, WHITE),
+    prism(1.04, 5.1, 0.96, 4.96, 0.1, 0, 1.33, 0, 0, WHITE), // rounded top edge
     box(1.06, 0.42, 4.6, 0, 1.08, -0.1, GLASS), // the window band
-    box(0.98, 0.5, 0.05, 0, 1.0, 2.54, GLASS), // windscreen
-    box(1.0, 0.08, 5.1, 0, 1.4, 0, [0.85, 0.85, 0.85]), // roof
+    ...[-1.9, -1.15, -0.4, 0.35, 1.1, 1.85].map((z) => box(1.075, 0.42, 0.06, 0, 1.08, z, WHITE)), // window posts
+    box(0.98, 0.55, 0.05, 0, 1.0, 2.54, GLASS), // windscreen
+    box(0.04, 0.55, 0.055, 0, 1.0, 2.545, DARK),
+    box(0.8, 0.16, 0.04, 0, 1.36, 2.55, [1, 0.72, 0.2]), // route sign
+    ...[2.0, -0.55].flatMap((z) => [box(0.012, 0.86, 0.6, 0.524, 0.78, z, GLASS), box(0.016, 0.86, 0.025, 0.528, 0.78, z, DARK)]), // doors, kerb side
+    box(0.7, 0.14, 1.3, 0, 1.49, -0.7, [0.78, 0.8, 0.82]), // cooling unit on the roof
+    box(1.066, 0.07, 5.11, 0, 0.66, 0, SEAM), // a painted stripe
     box(1.08, 0.12, 5.12, 0, 0.36, 0, DARK), // skirt
+    ...[1, -1].map((sx) => box(0.07, 0.22, 0.09, sx * 0.62, 1.12, 2.5, DARK)), // mirrors
     box(0.22, 0.1, 0.04, 0.36, 0.45, 2.56, LAMP),
     box(0.22, 0.1, 0.04, -0.36, 0.45, 2.56, LAMP),
     box(0.2, 0.2, 0.04, 0.38, 0.8, -2.56, TAIL),
@@ -157,9 +198,12 @@ export function makeTraffic(rand: () => number, max: number) {
     for (let q = 0; q < 2; q++) lights.push({ x: 0, y: -999, z: 0, color: [1, 0.12, 0.08], size: 0.16, nightOnly: false });
   }
 
+  /** Is this car on a road that is not there (the lawn of Central Park)? */
+  const offRoad = (c: { along: boolean; road: number; s: number }) => (c.along ? avenueClosed(c.road, c.s) : streetClosed(c.road, c.s));
   const laneX = (c: Car) => roadCentre(c.road) - c.dir * 1.6;
   const laneZ = (c: Car) => roadCentre(c.road) + c.dir * 1.6;
   const respawn = (c: Car, fx: number, fz: number, anywhere: boolean) => {
+    c.v = c.vmax * 0.8;
     for (let tries = 0; tries < 6; tries++) {
       c.along = rand() < 0.6;
       c.dir = rand() < 0.5 ? 1 : -1;
@@ -169,9 +213,9 @@ export function makeTraffic(rand: () => number, max: number) {
       if (c.along && !roadExists(c.road)) continue; // the avenues that would be in the rivers do not exist
       c.s = anywhere ? g + (rand() * 2 - 1) * CAR_R : g - c.dir * CAR_R + rand() * 40;
       keepOnLand(c);
-      break;
+      if (!offRoad(c)) return;
     }
-    c.v = c.vmax * 0.8;
+    c.s = 1e6; // no road found (deep in a river or a park): the car is far away, and is placed again on the next frame
   };
   /** A street car must not drive into a river: off a bridge street it turns round at the bank. */
   const keepOnLand = (c: Car) => {
@@ -227,6 +271,7 @@ export function makeTraffic(rand: () => number, max: number) {
           if (started) {
             c.s += dir * c.v * dt;
             if (!c.along) keepOnLand(c);
+            if (offRoad(c)) c.s = 1e6; // the road ends at the park: this car is placed again, behind the camera
           }
         }
       }
@@ -274,6 +319,7 @@ const FUR: C[] = [[0.72, 0.52, 0.3], [0.08, 0.08, 0.09], [0.9, 0.88, 0.82], [0.4
 const PEOPLE_R = 150;
 const BODY = new Vector3(1.25, 1.25, 1.25); // a person is 0.68 units tall in the world; a little more reads from far away
 const PARK_WALKERS = 90;
+const NONE = new Matrix4().makeScale(0, 0, 0); // a thing this person does not have
 
 type Walker = {
   mode: number; // 0 sidewalk, 1 park path
@@ -289,20 +335,57 @@ export function makePeople(rand: () => number, max: number) {
   }));
   const dogs = Math.ceil(max / 3);
 
-  const torso = new InstancedMesh(tint(new SphereGeometry(1, 10, 8).scale(0.115, 0.2, 0.075).translate(0, 0.44, 0), WHITE), mat(), max);
-  const head = new InstancedMesh(tint(new SphereGeometry(0.072, 10, 8).translate(0, 0.68, 0), WHITE), mat(), max);
+  // A chest that narrows to the waist, with round shoulders, a belt and a collar.
+  const torso = new InstancedMesh(
+    merge([
+      tint(new CylinderGeometry(0.105, 0.078, 0.27, 10).scale(1, 1, 0.66).translate(0, 0.435, 0), WHITE),
+      tint(new SphereGeometry(0.105, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.08, 0.55, 0.66).translate(0, 0.57, 0), WHITE),
+      tint(new CylinderGeometry(0.081, 0.084, 0.05, 10).scale(1, 1, 0.68).translate(0, 0.305, 0), [0.25, 0.22, 0.2])
+    ]),
+    mat(), max
+  );
+  // A head with a neck, ears, eyes and a nose.
+  const head = new InstancedMesh(
+    merge([
+      tint(new SphereGeometry(0.072, 12, 10).scale(0.94, 1.05, 0.96).translate(0, 0.68, 0), WHITE),
+      tint(new CylinderGeometry(0.028, 0.032, 0.05, 8).translate(0, 0.605, 0), WHITE),
+      tint(new SphereGeometry(0.016, 6, 5).translate(0.069, 0.678, 0), WHITE),
+      tint(new SphereGeometry(0.016, 6, 5).translate(-0.069, 0.678, 0), WHITE),
+      box(0.014, 0.012, 0.008, 0.024, 0.69, 0.068, [0.12, 0.1, 0.1]),
+      box(0.014, 0.012, 0.008, -0.024, 0.69, 0.068, [0.12, 0.1, 0.1]),
+      box(0.016, 0.026, 0.018, 0, 0.67, 0.072, [0.9, 0.85, 0.82])
+    ]),
+    mat(), max
+  );
+  // Some carry a rucksack, and some wear a cap. Each is its own mesh, so only those people draw it.
+  const bag = new InstancedMesh(
+    merge([box(0.14, 0.18, 0.08, 0, 0.46, -0.11, WHITE), box(0.11, 0.07, 0.03, 0, 0.42, -0.16, [0.7, 0.7, 0.7])]),
+    mat(), max
+  );
+  const cap = new InstancedMesh(
+    merge([
+      tint(new SphereGeometry(0.084, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1).translate(0, 0.712, 0), WHITE),
+      box(0.09, 0.012, 0.07, 0, 0.715, 0.1, WHITE)
+    ]),
+    mat(), max
+  );
   const hair = new InstancedMesh(tint(new SphereGeometry(0.078, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.58).translate(0, 0.69, -0.006), WHITE), mat(), max);
   const leg = new InstancedMesh(
-    merge([box(0.07, 0.3, 0.08, 0, -0.15, 0, WHITE), box(0.075, 0.045, 0.13, 0, -0.3, 0.02, DARK)]),
+    merge([
+      tint(new CylinderGeometry(0.042, 0.028, 0.29, 7).translate(0, -0.145, 0), WHITE),
+      box(0.066, 0.045, 0.125, 0, -0.3, 0.022, DARK)
+    ]),
     mat(), max * 2
   );
-  const arm = new InstancedMesh(box(0.05, 0.22, 0.06, 0, -0.11, 0, WHITE), mat(), max * 2);
+  const arm = new InstancedMesh(tint(new CylinderGeometry(0.03, 0.021, 0.24, 7).translate(0, -0.12, 0), WHITE), mat(), max * 2);
   const hand = new InstancedMesh(tint(new SphereGeometry(0.032, 6, 5).translate(0, -0.25, 0), WHITE), mat(), max * 2);
   for (let k = 0; k < max; k++) {
     const shirt = rgb(...SHIRTS[Math.floor(rand() * SHIRTS.length)]);
     const skin = rgb(...SKIN[Math.floor(rand() * SKIN.length)]);
     const trousers = rgb(...TROUSERS[Math.floor(rand() * TROUSERS.length)]);
     torso.setColorAt(k, shirt);
+    bag.setColorAt(k, rgb(...SHIRTS[(k * 7 + 3) % SHIRTS.length]));
+    cap.setColorAt(k, rgb(...SHIRTS[(k * 5 + 1) % SHIRTS.length]));
     head.setColorAt(k, skin);
     hair.setColorAt(k, rgb(...HAIR[Math.floor(rand() * HAIR.length)]));
     leg.setColorAt(k * 2, trousers);
@@ -334,7 +417,7 @@ export function makePeople(rand: () => number, max: number) {
     for (let q = 0; q < 4; q++) dogLeg.setColorAt(d * 4 + q, fur);
     leash.setColorAt(d, rgb(1, 1, 1));
   }
-  const meshes = [torso, head, hair, leg, arm, hand, dogBody, dogLeg, leash];
+  const meshes = [torso, head, hair, leg, arm, hand, dogBody, dogLeg, leash, bag, cap];
   for (const m of meshes) {
     m.frustumCulled = false;
     m.count = 0;
@@ -354,6 +437,7 @@ export function makePeople(rand: () => number, max: number) {
     update(dt: number, fx: number, fz: number, time: number, active: number) {
       torso.count = head.count = hair.count = active;
       leg.count = arm.count = hand.count = active * 2;
+      bag.count = cap.count = active;
       let nd = 0;
       for (let k = 0; k < active; k++) {
         const w = walkers[k];
@@ -399,6 +483,7 @@ export function makePeople(rand: () => number, max: number) {
             w.dir = -w.dir;
             w.s += w.dir * w.speed * dt * 3;
           }
+          if (w.along ? avenueClosed(w.road, w.s) : streetClosed(w.road, w.s)) w.s = 1e6; // no sidewalk in the park: place them again
         }
         const step = time * w.speed * 7 + w.phase;
         const swing = Math.sin(step) * 0.7;
@@ -412,6 +497,8 @@ export function makePeople(rand: () => number, max: number) {
         torso.setMatrixAt(k, base);
         head.setMatrixAt(k, base);
         hair.setMatrixAt(k, base);
+        bag.setMatrixAt(k, k % 4 === 1 ? base : NONE);
+        cap.setMatrixAt(k, k % 7 === 2 ? base : NONE);
         for (let q = 0; q < 2; q++) {
           const sgn = q ? 1 : -1;
           part.makeTranslation(sgn * 0.05, 0.3, 0).multiply(rot.makeRotationX(swing * sgn));

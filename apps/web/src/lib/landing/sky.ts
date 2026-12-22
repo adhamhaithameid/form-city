@@ -1,6 +1,6 @@
 /**
  * The sky: stars that twinkle and dim near the horizon, and a moon with seas and craters made from
- * 3D noise on a sphere (no seam, no image file). In day mode the moon becomes the sun.
+ * 3D noise on a sphere (no seam, no image file). In day mode the moon fades out and the page draws the sun as glare.
  */
 import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Mesh, Points, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { GLSL_SKY, type Uniforms } from './common';
@@ -175,10 +175,9 @@ const MOON_FRAG = /* glsl */ `
     vec3 p = normalize(vP);
     float facing = max(dot(normalize(vW), vV), 0.0);
 
-    // The sun, as a camera sees it: a white disc, a little darker and warmer at the very edge.
-    vec3 sun = mix(vec3(1.0, 0.84, 0.58), vec3(1.5, 1.45, 1.35), smoothstep(0.0, 0.35, facing));
-    float toSun = smoothstep(0.25, 0.7, uDay); // the moon is gone before the sun is whole
-    if (toSun > 0.995) { gl_FragColor = vec4(sun, 1.0); return; }
+    // By day there is no disc: the moon fades out and the page draws the sun as glare (see the halo in the home page).
+    float alpha = 1.0 - smoothstep(0.1, 0.55, uDay);
+    if (alpha < 0.004) discard;
 
     // Albedo. Highlands are bright and pitted; the seas are darker, bluer, and smoother.
         float sea = smoothstep(0.0, 0.1, maria(p)) * (0.8 + 0.2 * fbm(p * 20.0));
@@ -214,7 +213,7 @@ const MOON_FRAG = /* glsl */ `
     vec3 moon = vec3(1.0, 0.975, 0.93) * albedo * lit * 1.35;
     moon += vec3(0.22, 0.32, 0.5) * albedo * 0.07 * (1.0 - lit); // earthshine
     moon *= mix(0.8, 1.0, pow(facing, 0.2)); // faint limb darkening
-    gl_FragColor = vec4(mix(moon, sun, toSun), 1.0);
+    gl_FragColor = vec4(moon, alpha);
   }
 `;
 
@@ -222,6 +221,7 @@ export function makeMoon(radius: number, uniforms: Uniforms) {
   const mat = new ShaderMaterial({
     vertexShader: MOON_VERT,
     fragmentShader: MOON_FRAG,
+    transparent: true,
     uniforms: { uSun: { value: new Vector3(0.62, 0.22, 0.75) }, uDay: uniforms.uDay }
   });
   const moon = new Mesh(new SphereGeometry(radius, 96, 64), mat);

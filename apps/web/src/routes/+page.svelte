@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
 
   const url = 'https://form-city.adhamhaithameid.is-a.dev/';
   const title = 'Form City: under construction';
@@ -33,14 +35,16 @@
           },
           onMode: (d) => (day = d),
           onTravel: () => (travelled = true),
+          onPlane: () => void goto(resolve('/app')), // the banner plane opens the demo
           onWalk: (w) => (walking = w),
-          onMoon: (x, y, r, shown) => {
+          onMoon: (x, y, r, shown, visible) => {
             if (!halo) return;
             halo.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
             // The lens flare of the sun runs from the sun through the middle of the screen.
             halo.style.setProperty('--dx', `${((innerWidth / 2 - x) * 0.5).toFixed(1)}px`);
             halo.style.setProperty('--dy', `${((innerHeight / 2 - y) * 0.5).toFixed(1)}px`);
             halo.style.setProperty('--r', `${r.toFixed(1)}px`);
+            halo.style.setProperty('--v', visible.toFixed(2)); // a tower in front dims the glow
             halo.style.visibility = shown ? 'visible' : 'hidden';
           }
         });
@@ -78,16 +82,13 @@
   <div class="veil" aria-hidden="true"></div>
 
   <main id="main" tabindex="-1" class="hero" data-hydrated="true">
-    <p class="sub" data-testid="status">
-      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="currentColor">
-        <rect x="1" y="9" width="5" height="10" rx="0.6" />
-        <rect x="7.5" y="2" width="5" height="17" rx="0.6" />
-        <rect x="14" y="6" width="5" height="13" rx="0.6" />
-      </svg>
-      Form City is opening soon.
-    </p>
-    <h1>Something big is being built.</h1>
+    <h1>
+      Something <span class="nb">b<span class="swap tower"><span class="ch">i</span><svg viewBox="0 0 30 100" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M14 0h2v14h-2zM9 14h12v8H9zM6 22h18v14H6zM2 36h26v64H2zM9.5 26h3.5v6H9.5zM17 26h3.5v6H17zM6.5 42h4v7h-4zM13 42h4v7h-4zM19.5 42h4v7h-4zM6.5 56h4v7h-4zM13 56h4v7h-4zM6.5 70h4v7h-4zM19.5 70h4v7h-4zM13 84h4v7h-4zM6.5 84h4v7h-4zM19.5 84h4v7h-4z" /><path class="lit" d="M13 56h4v7h-4zM19.5 56h4v7h-4zM13 70h4v7h-4z" /></svg></span>g</span> is being <span class="nb">built<span class="swap mark"><span class="ch">.</span><a href="https://github.com/adhamhaithameid/form-city" target="_blank" rel="external noopener noreferrer" aria-label="Form City on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></a></span></span>
+    </h1>
   </main>
+
+  <!-- The plane in the sky is the link for the mouse and for touch. This one is for the keyboard and screen readers. -->
+  <a class="demo" href={resolve('/app')}>Try the demo</a>
 
   {#if hint && (walking || !travelled)}
     <button type="button" class="hint" onclick={() => go?.()}>{walking ? 'Fly up' : 'Move around'}</button>
@@ -145,7 +146,7 @@
     height: 0;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 1400ms ease-out;
+    transition: opacity 400ms ease-out;
   }
   .halo::before,
   .halo::after {
@@ -162,11 +163,11 @@
     background: radial-gradient(closest-side, rgb(176 200 255 / 0.3), rgb(120 160 235 / 0.1) 45%, transparent 100%);
   }
   .halo::after {
-    left: calc(var(--r, 40px) * -10);
-    top: calc(var(--r, 40px) * -10);
-    width: calc(var(--r, 40px) * 20);
-    height: calc(var(--r, 40px) * 20);
-    background: radial-gradient(closest-side, rgb(255 250 230 / 0.85), rgb(255 236 190 / 0.35) 22%, rgb(255 255 255 / 0.08) 55%, transparent 100%);
+    left: calc(var(--r, 40px) * -5);
+    top: calc(var(--r, 40px) * -5);
+    width: calc(var(--r, 40px) * 10);
+    height: calc(var(--r, 40px) * 10);
+    background: radial-gradient(closest-side, rgb(255 250 230 / 0.8), rgb(255 236 190 / 0.25) 28%, transparent 100%); /* small: a glare, not a white veil over the city */
     opacity: 0;
   }
   .day .halo::before { opacity: 0; }
@@ -192,7 +193,8 @@
   .halo .g2 { width: calc(var(--r, 40px) * 1.1); height: calc(var(--r, 40px) * 1.1); left: calc(var(--dx, 0px) * 1.2 - var(--r, 40px) * 0.55); top: calc(var(--dy, 0px) * 1.2 - var(--r, 40px) * 0.55); }
   .halo .g3 { width: calc(var(--r, 40px) * 3.2); height: calc(var(--r, 40px) * 3.2); left: calc(var(--dx, 0px) * 1.8 - var(--r, 40px) * 1.6); top: calc(var(--dy, 0px) * 1.8 - var(--r, 40px) * 1.6); }
   .day .halo .streak, .day .halo .ghost { opacity: 1; }
-  .ready .halo { opacity: 1; }
+  .ready .halo { opacity: var(--v, 1); }
+
 
   .scene {
     position: absolute;
@@ -213,7 +215,23 @@
     pointer-events: none;
     transition: opacity 1200ms ease;
   }
-  .day .veil { background: linear-gradient(160deg, rgb(235 242 250 / 0.7) 0%, rgb(235 242 250 / 0.3) 32%, transparent 55%); }
+  .day .veil { background: linear-gradient(160deg, rgb(235 242 250 / 0.42) 0%, rgb(235 242 250 / 0.14) 26%, transparent 42%); }
+
+  /* Hidden until a keyboard user reaches it. */
+  .demo {
+    position: absolute;
+    z-index: 4;
+    left: 1rem;
+    bottom: 1rem;
+    padding: 0.65rem 1.1rem;
+    border-radius: 999px;
+    background: #0d1726;
+    color: #eef3fb;
+    font: 500 0.875rem/1 var(--fc-font-system);
+    text-decoration: none;
+    transform: translateY(300%);
+  }
+  .demo:focus-visible { transform: none; outline: 2px solid var(--amber); outline-offset: 3px; }
 
   /* Text never blocks the scene: drags pass through it. */
   .hero { position: relative; z-index: 2; pointer-events: none; }
@@ -244,23 +262,40 @@
   }
   .day h1 { background-image: linear-gradient(180deg, #0b1424 30%, #33496b 100%); }
 
-  .sub {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    margin: 0 0 1.25rem;
-    font-size: clamp(1rem, 1.6vw, 1.25rem);
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--soft);
-    animation: lift 1100ms cubic-bezier(0.23, 1, 0.32, 1) 900ms both;
+  /* Two letters are drawn: the i in "big" is a tower, the full stop is the GitHub mark. The real letters stay in the text for readers. */
+  /* The box has no height, so the drawing sits on the baseline and does not push the line down. */
+  .nb { white-space: nowrap; } /* a line must not break inside "big" or between "built" and the mark */
+  .swap {
+    --glyph: #f3f7fd;
+    position: relative;
+    display: inline-block;
+    height: 0;
+    vertical-align: baseline;
   }
-  .sub svg {
-    flex: none;
-    width: 1.15em;
-    height: 1.15em;
-    color: var(--amber);
-    filter: drop-shadow(0 0 0.5rem color-mix(in oklab, var(--amber) 55%, transparent));
+  .swap svg { position: absolute; left: 0; bottom: 0; fill: var(--glyph); overflow: visible; }
+  .tower { width: 0.33em; margin-inline: 0.01em; }
+  .tower svg { width: 0.3em; height: 0.99em; }
+  .tower .lit { fill: var(--amber); }
+  /* The mark is as big as the full stop it replaces, and sits where that dot sat. */
+  .mark { --glyph: #a7bbdd; width: 0.28em; }
+  .mark svg { width: 0.17em; height: 0.17em; }
+  /* The mark is a link. It is as small as a full stop, so its hit area reaches well past it. */
+  .mark a { position: absolute; left: 0.055em; bottom: 0; width: 0.17em; height: 0.17em; border-radius: 50%; pointer-events: auto; }
+  .mark a::after { content: ''; position: absolute; inset: -0.2em; }
+  .mark a svg { left: 0; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .mark a:active svg { transform: scale(0.94); }
+  .mark a:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
+  @media (hover: hover) and (pointer: fine) { .mark a:hover svg { transform: scale(1.35); } }
+  .day .tower { --glyph: #0e1a2e; }
+  .day .mark { --glyph: #2c4064; }
+  .ch {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    font-size: 0; /* the headline gradient is clipped to the text, and it paints a clipped letter anyway */
   }
 
   /* One quiet button, eight seconds after load. It flies the camera down to the street to walk, and back up. */
@@ -295,8 +330,18 @@
     from { opacity: 0; transform: translateY(18px); filter: blur(8px); }
   }
 
+  /* Windows high contrast removes backgrounds, so text painted by a clipped gradient would vanish. */
+  @media (forced-colors: active) {
+    h1 { background: none; color: CanvasText; }
+    .halo, .veil { display: none; }
+  }
+
+  @media (forced-colors: active) {
+    .swap svg, .tower .lit { fill: CanvasText; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    h1, .sub, .hint { animation: none; }
+    h1, .hint { animation: none; }
     .scene, .halo, .sky, .veil, .hint, .hero { transition: none; }
   }
 </style>

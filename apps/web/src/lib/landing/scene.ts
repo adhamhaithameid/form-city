@@ -9,7 +9,7 @@
  *   toward the pointer, double-click to fly to a place, W A S D to move (Shift to go faster, Space and C for
  *   up and down, Q and E to turn), or "Move around" to walk the streets at eye height.
  * - The window under the pointer lights up. Other windows open and close on their own.
- * - Click the moon (or press M) and it becomes the sun: the city turns to day, with birds and heavy traffic.
+ * - Click the moon (or press M): the moon fades, the sun is a soft glare, and the city turns to day, with birds and heavy traffic.
  *
  * Colours are display colours: the renderer outputs them unchanged, so the art direction is what shows.
  */
@@ -32,24 +32,28 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mulberry32 } from '@form-city/city';
 import { PITCH, makeUniforms, rgb, roadCentre, roadExists } from './common';
 import { MAX_PARTS, makeBuildings, makeDecor, planWindow, sitePart, windowCell } from './city';
-import { makeBridges, makeGround, makeLamps, makeLights, makeSignals, makeWater, type LightSpec } from './street';
+import { makeBanks, makeBridges, makeGround, makeLamps, makeLights, makeParkMap, makeSignals, makeWater, type LightSpec } from './street';
 import { makePeople, makeTraffic } from './life';
 import { makeCrane } from './crane';
 import { makeBirds } from './birds';
 import { makeMachines } from './machines';
 import { makeMoon, makeSkyDome, makeStars } from './sky';
+import { makeResolution, stepResolution, isSoftwareRenderer } from './resolution';
+import { makePlane } from './plane';
 
 export type SceneOptions = {
   /** No fly-in, no traffic, no twinkle: one still frame, redrawn only on input. */
   reducedMotion: boolean;
-  /** The moon (or sun) on screen, in CSS pixels. `shown` is false when it is behind the camera. */
-  onMoon?: (x: number, y: number, r: number, shown: boolean) => void;
+  /** The moon (or sun) on screen, in CSS pixels. `shown` is false when it is behind the camera. `visible` runs from 0 (a tower covers it) to 1 (clear sky). */
+  onMoon?: (x: number, y: number, r: number, shown: boolean, visible: number) => void;
   /** Night or day changed. */
   onMode?: (day: boolean) => void;
   /** The visitor moved the camera for the first time. */
   onTravel?: () => void;
   /** The visitor started or stopped walking the streets. */
   onWalk?: (walking: boolean) => void;
+  /** The visitor clicked the plane, its ropes, or its banner. */
+  onPlane?: () => void;
   /** Called once, after the first frame is on screen. */
   onReady?: () => void;
 };
@@ -67,7 +71,10 @@ const LAMP_R = 7; // blocks
 const BRIDGE_R = 20;
 const MAX_CARS = 800;
 const MAX_PEOPLE = 560;
-const EYE = 1.65; // metres over 2.5 would be units; this is already in units
+const EYE = 1.65; // eye height, in scene units
+// The built-in fog chunk, kept before any scene patches it, so a second scene (hot reload) never takes the patched one as the original.
+const ORIGINAL_FOG_VERTEX = ShaderChunk.fog_vertex;
+const SPOTS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]; // where the rays look at the sun or moon: the middle and four sides
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -76,13 +83,17 @@ type Tween = { t: number; dur: number; fp: Vector3; ft: Vector3; tp: Vector3; tt
 export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): SceneHandle {
   // The built-in fog measures depth along the view axis, our haze measures distance from the camera.
   // Use distance for both, so a rooftop plant fades at the same place as the tower under it. The page gives this back on dispose.
-  const depthFog = ShaderChunk.fog_vertex;
   ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth = length( mvPosition.xyz );\n#endif';
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = LinearSRGBColorSpace; // colours below are display colours
   renderer.setClearColor(0x000000, 0);
 
-  const motion = opts.reducedMotion ? 0 : 1;
+  // With no graphics card, a moving city would run at about one frame a second. Show the still picture of reduced motion instead.
+  const gl = renderer.getContext();
+  const gpu = gl.getExtension('WEBGL_debug_renderer_info');
+  const software = isSoftwareRenderer(gpu ? String(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL)) : '');
+  if (software) canvas.dataset.still = 'software';
+  const motion = opts.reducedMotion || software ? 0 : 1;
   const u = { ...makeUniforms(motion), uStars: { value: motion ? 0 : 1 } };
   const scene = new Scene();
   const fog = new Fog(rgb(NIGHT_FOG.x, NIGHT_FOG.y, NIGHT_FOG.z), 90, 330);
@@ -104,10 +115,12 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const lamps = makeLamps();
   const machines = makeMachines();
   const bridges = makeBridges();
-  const ground = makeGround(u);
+  const parkMap = makeParkMap();
+  const ground = makeGround(u, parkMap);
   const water = makeWater(u);
   water.position.y = -1.1;
-  scene.add(dome, water, buildings.mesh, ...decor.meshes, ...machines.meshes, ...lamps.meshes, ...bridges.meshes, ground);
+  const banks = makeBanks();
+  scene.add(dome, water, buildings.mesh, ...decor.meshes, ...machines.meshes, ...lamps.meshes, ...bridges.meshes, ...banks.meshes, ground);
 
   const siteBuild = sitePart();
   const siteMesh = makeBuildings(u, 1);
@@ -121,7 +134,9 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const people = makePeople(rand, MAX_PEOPLE);
   const signals = makeSignals(u);
   const birds = makeBirds(mulberry32(0xb12d5), u);
-  scene.add(...traffic.meshes, ...people.meshes, signals.points, birds.mesh);
+  const plane = makePlane();
+  scene.add(...traffic.meshes, ...people.meshes, signals.points, birds.mesh, plane.group);
+  let planeArmed = false;
 
   // Moving lights: the crane's four, then four per car. They are made once.
   const red: [number, number, number] = [1, 0.22, 0.16];
@@ -149,6 +164,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   let cell = { ci: 99999, cj: 99999 };
   let rising = !!motion;
   let introDone = !motion;
+  canvas.dataset.intro = motion ? 'playing' : 'done';
   const focus = new Vector3();
   const heroFocus = hero.pos.clone().lerp(hero.target, 0.45); // where `focus` stands when the fly-in ends
   const updateFocus = (t = 0.45) => {
@@ -160,6 +176,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     const w = planWindow(ci, cj, rising, { x: 10, z: -60 }, { x: hero.pos.x, z: hero.pos.z });
     buildings.fill(w.parts);
     decor.fill(w);
+    parkMap.fill(ci, cj);
     machines.fill(w.sites);
     machines.update(sim);
     bridges.fill(cj, BRIDGE_R);
@@ -187,7 +204,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   controls.enableDamping = !!motion;
   controls.dampingFactor = 0.075;
   controls.minDistance = 4;
-  controls.maxDistance = 340;
+  controls.maxDistance = 640; // high enough to see the city from above, out to the horizon
   controls.maxPolarAngle = 1.5;
   controls.rotateSpeed = 0.55;
   controls.zoomSpeed = 0.9;
@@ -222,7 +239,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     const r = canvas.getBoundingClientRect();
     width = Math.max(1, Math.round(r.width));
     height = Math.max(1, Math.round(r.height));
-    dpr = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (width * height))));
+    dpr = software ? 0.6 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (width * height))));
+    Object.assign(res, makeResolution(dpr));
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     const aspect = width / height;
@@ -244,6 +262,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const ndc = new Vector2();
   let pointerSeen = false;
   let pointerDirty = false;
+  let overMoon = false;
+  let overPlane = false;
   let dragging = false;
   let down = { x: 0, y: 0, t: 0 };
   let travelled = false;
@@ -263,6 +283,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const skipIntro = () => {
     if (introDone) return;
     introDone = true;
+    canvas.dataset.intro = 'done';
     rising = false;
     controls.enabled = true;
     u.uTime.value = Math.max(u.uTime.value, 60); // the city stands at once
@@ -307,6 +328,10 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     down = { x: e.clientX, y: e.clientY, t: performance.now() };
     canvas.style.cursor = 'grabbing';
   };
+  const onCancel = () => {
+    dragging = false;
+    canvas.style.cursor = '';
+  };
   const onUp = (e: PointerEvent) => {
     dragging = false;
     canvas.style.cursor = '';
@@ -314,6 +339,15 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     if (!click) return;
     setNdc(e);
     ray.setFromCamera(ndc, camera);
+    // The plane, its ropes and its banner open the demo, unless a tower is in front of them.
+    const planeAt = plane.pick(ray);
+    if (planeAt !== null) {
+      const wall = ray.intersectObjects(pickables, false)[0];
+      if (!wall || wall.distance > planeAt) {
+        opts.onPlane?.();
+        return;
+      }
+    }
     if (ray.intersectObject(moon, false).length) toggleDay();
   };
   /** Double-click: fly to the place under the pointer. */
@@ -346,6 +380,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   const onKey = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
+    // Space presses a focused button or link. Leave it to the page.
+    if (k === ' ' && (e.target as HTMLElement | null)?.closest?.('button, a, input, textarea, select')) return;
     if (e.type === 'keyup') {
       keys.delete(k);
       if (k === 'shift') keys.delete('shift');
@@ -371,6 +407,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
   addEventListener('pointerup', onUp);
+  addEventListener('pointercancel', onCancel);
+  canvas.addEventListener('webglcontextrestored', wake); // three.js rebuilds its state; the loop only has to start again
   canvas.addEventListener('pointerleave', onLeave);
   canvas.addEventListener('wheel', onWheel, { passive: true });
   canvas.addEventListener('dblclick', onDouble);
@@ -439,8 +477,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   };
   applyDay(0);
 
-  // Haze is measured from the camera, so it grows when the camera backs away. It stops inside the blocks that exist,
-  // so the far end of the city is always haze and never an edge. At street level it is closer, which is what the air does.
+  // The air is clear, so the city reads from above and the horizon is a line. Only the last blocks that exist fade into the sky,
+  // which keeps the edge of the built city out of sight. The haze is measured from the camera, so it moves back when the camera does.
   const look = new Vector3();
   const setFog = () => {
     const d = u.uDay.value;
@@ -460,9 +498,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       LinearSRGBColorSpace
     );
     const back = camera.position.distanceTo(controls.target);
-    const low = Math.min(1, camera.position.y / 30); // near the ground the air is thicker
-    u.uFogNear.value = fog.near = (60 + 90 * d) * (0.5 + 0.5 * low) + back * 1.0;
-    u.uFogFar.value = fog.far = Math.min((300 + 260 * d) * (0.65 + 0.35 * low) + back * 1.3, 520);
+    u.uFogNear.value = fog.near = 620 + back * 0.6;
+    u.uFogFar.value = fog.far = 960 + back * 0.8;
   };
 
   // ── The loop ──
@@ -470,11 +507,18 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
   let last = 0;
   let t0 = -1;
   let frames = 0;
-  let slow = 0;
+  let breathK = 0; // 0..1: how much of the slow camera breath is on
+  const res = makeResolution(1); // resolution follows the machine (see resolution.ts)
+  let moonVis = -1; // share of the sun or moon that is in clear sky; -1 means not measured yet
+  let moonClear = 1;
   let ready = false;
   let alive = true;
   const tmp = new Vector3();
   const fwd = new Vector3();
+  const want = new Vector3(); // scratch vectors: the frame loop makes no vectors
+  const off = new Vector3();
+  const UP = new Vector3(0, 1, 0);
+  const ndcMoon = new Vector2();
   const pickables = [buildings.mesh, siteMesh.mesh];
 
   if (!motion) {
@@ -508,6 +552,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
         if (run > 3.2) showDecor();
         if (run >= INTRO) {
           introDone = true;
+          canvas.dataset.intro = 'done';
           rising = false;
           controls.enabled = true;
         }
@@ -543,7 +588,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       if (walking) {
         fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
         const side = tmp.set(-fwd.z, 0, fwd.x);
-        const want = new Vector3();
+        want.set(0, 0, 0);
         if (keys.has('w') || keys.has('arrowup')) want.add(fwd);
         if (keys.has('s') || keys.has('arrowdown')) want.sub(fwd);
         if (keys.has('d') || keys.has('arrowright')) want.add(side);
@@ -566,7 +611,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
         if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
         fwd.normalize();
         const side = tmp.set(-fwd.z, 0, fwd.x);
-        const want = new Vector3();
+        want.set(0, 0, 0);
         if (keys.has('w')) want.add(fwd); // the arrow keys pan the orbit controls themselves
         if (keys.has('s')) want.sub(fwd);
         if (keys.has('d')) want.add(side);
@@ -582,8 +627,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
         }
         const turn = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
         if (turn) {
-          const off = camera.position.clone().sub(controls.target);
-          off.applyAxisAngle(new Vector3(0, 1, 0), -turn * 1.1 * dt);
+          off.copy(camera.position).sub(controls.target);
+          off.applyAxisAngle(UP, -turn * 1.1 * dt);
           camera.position.copy(controls.target).add(off);
           busy = true;
         }
@@ -605,7 +650,10 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     controls.target.y = Math.max(0, Math.min(90, controls.target.y));
     if (camera.position.y < 1.2) camera.position.y = 1.2;
     // A very slow breath in the overview, so the picture is never quite dead.
-    const breath = motion && introDone && !walking && !tween && !keys.size ? Math.sin(u.uTime.value * 0.35) * 0.18 : 0;
+    // It eases in and out, so it never starts with a jump (at the end of the fly-in, or when a key is released).
+    const breathOn = motion && introDone && !walking && !tween && !keys.size;
+    breathK += ((breathOn ? 1 : 0) - breathK) * (1 - Math.exp(-dt * 1.2));
+    const breath = Math.sin(u.uTime.value * 0.35) * 0.18 * breathK;
     camera.position.y += breath;
     camera.lookAt(controls.target);
     camera.updateMatrixWorld();
@@ -614,10 +662,11 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     // Stream: when the visitor has travelled far enough, make the blocks around the new place.
     updateFocus(walking ? 0.2 : 0.45);
     // The intro builds the same window the visitor keeps, so nothing is rebuilt when the fly-in ends.
-    const want = introDone || !motion ? windowCell(focus.x, focus.z) : windowCell(heroFocus.x, heroFocus.z);
-    if (want.ci !== cell.ci || want.cj !== cell.cj) rebuild(want.ci, want.cj);
+    const wc = introDone || !motion ? windowCell(focus.x, focus.z) : windowCell(heroFocus.x, heroFocus.z);
+    if (wc.ci !== cell.ci || wc.cj !== cell.cj) rebuild(wc.ci, wc.cj);
     ground.position.set(camera.position.x, 0, camera.position.z);
     water.position.set(camera.position.x, -1.1, camera.position.z);
+    banks.follow(camera.position.z);
     dome.position.copy(camera.position);
 
     // Day and night ease into each other.
@@ -634,7 +683,7 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       traffic.update(dt, focus.x, focus.z, sim, Math.round(mix(110, MAX_CARS, day)), movingLights.position, carFirst, introDone);
       people.update(dt, focus.x, focus.z, sim, Math.round(mix(300, MAX_PEOPLE, day)));
       signals.update(focus.x, focus.z, sim);
-      birds.update(dt, u.uTime.value, controls.target.x, controls.target.z, day);
+      birds.update(dt, u.uTime.value, controls.target.x, controls.target.z, day, camera);
     } else if (frames === 0) {
       traffic.update(0, focus.x, focus.z, sim, 110, movingLights.position, carFirst, false);
       people.update(0, focus.x, focus.z, 0, 300);
@@ -646,8 +695,8 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       pointerDirty = false;
       ray.setFromCamera(ndc, camera);
       const hit = ray.intersectObjects(pickables, false)[0];
-      const overMoon = ray.intersectObject(moon, false).length > 0;
-      canvas.style.cursor = overMoon ? 'pointer' : '';
+      overMoon = ray.intersectObject(moon, false).length > 0;
+      canvas.style.cursor = overMoon || overPlane ? 'pointer' : '';
       if (hit && hit.face && Math.abs(hit.face.normal.y) < 0.5) {
         const p = hit.point;
         if (Math.hypot(hits[0].x - p.x, hits[0].y - p.y, hits[0].z - p.z) > 0.5 || hitTarget[0] === 0) {
@@ -682,8 +731,45 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     const mx = (tmp.x * 0.5 + 0.5) * width;
     const my = (1 - (tmp.y * 0.5 + 0.5)) * height;
     const rpx = ((MOON_R / (MOON_DIST * Math.tan((camera.fov * Math.PI) / 360))) * height) / 2;
-    opts.onMoon?.(mx, my, rpx, shown);
+    // Is a tower in front of it? A few rays across the disc, now and then. The glow fades with the share that is clear.
+    if (shown && (frames % 6 === 0 || moonVis < 0)) {
+      const ox = (rpx * 0.9) / (width / 2);
+      const oy = (rpx * 0.9) / (height / 2);
+      let clear = 0;
+      ray.far = MOON_DIST;
+      for (let k = 0; k < 5; k++) {
+        ndcMoon.set(tmp.x + SPOTS[k][0] * ox, tmp.y + SPOTS[k][1] * oy);
+        ray.setFromCamera(ndcMoon, camera);
+        if (!ray.intersectObjects(pickables, false).length) clear++;
+      }
+      ray.far = Infinity;
+      moonClear = clear / 5;
+      if (moonVis < 0) moonVis = moonClear;
+    }
+    moonVis += (moonClear - moonVis) * (motion ? Math.min(1, dt * 8) : 1);
+    opts.onMoon?.(mx, my, rpx, shown, shown ? moonVis : 1);
     canvas.dataset.moon = shown ? `${Math.round(mx)},${Math.round(my)}` : '';
+
+    // The plane: it starts a moment after the fly-in, flies across the clear sky, and waits before it comes again.
+    if (introDone && !planeArmed) {
+      planeArmed = true;
+      plane.arm(motion ? 1.5 : 0, camera, !motion);
+    }
+    if (motion) plane.update(dt, camera, day);
+    else plane.update(0, camera, day);
+    const planeAtPx = plane.screen(camera, width, height);
+    canvas.dataset.plane = planeAtPx ? `${Math.round(planeAtPx[0])},${Math.round(planeAtPx[1])}` : '';
+    if (pointerSeen && !dragging && !walking && (!motion || frames % 3 === 0) && plane.flying) {
+      ray.setFromCamera(ndc, camera);
+      const over = plane.pick(ray) !== null;
+      if (over !== overPlane) {
+        overPlane = over;
+        canvas.style.cursor = overMoon || overPlane ? 'pointer' : '';
+      }
+    } else if (overPlane && !plane.flying) {
+      overPlane = false;
+      canvas.style.cursor = overMoon ? 'pointer' : '';
+    }
 
     // Crane lights follow the jib; the work lights follow the open floor.
     if (motion || frames === 0) {
@@ -707,19 +793,24 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
       opts.onReady?.();
     }
 
-    // A slow machine draws fewer pixels.
-    if (motion && dt > 0.034) slow++;
-    else slow = Math.max(0, slow - 1);
-    if (slow > 50 && dpr > 1) {
-      slow = 0;
-      dpr = Math.max(1, dpr * 0.75);
+    // Resolution follows the machine: fewer pixels when frames are slow, more again when there is room.
+    if (motion && introDone && stepResolution(res, dt)) {
+      dpr = res.dpr;
       renderer.setPixelRatio(dpr);
       renderer.setSize(width, height, false);
       u.uDpr.value = dpr;
     }
 
     if (busy || pointerDirty) raf = requestAnimationFrame(frame);
+    else last = 0; // the loop sleeps; the first frame after a sleep must not look like one long slow frame
   };
+
+  const onVisible = () => {
+    last = 0;
+    res.slow = 0;
+    res.fast = 0;
+  };
+  document.addEventListener('visibilitychange', onVisible);
 
   function wake() {
     if (!raf && alive) raf = requestAnimationFrame(frame);
@@ -731,13 +822,16 @@ export function startScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scene
     toggleWalk,
     dispose() {
       alive = false;
-      ShaderChunk.fog_vertex = depthFog;
+      ShaderChunk.fog_vertex = ORIGINAL_FOG_VERTEX;
       cancelAnimationFrame(raf);
       observer.disconnect();
       controls.dispose();
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerdown', onDown);
       removeEventListener('pointerup', onUp);
+      removeEventListener('pointercancel', onCancel);
+      canvas.removeEventListener('webglcontextrestored', wake);
+      document.removeEventListener('visibilitychange', onVisible);
       canvas.removeEventListener('pointerleave', onLeave);
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('dblclick', onDouble);
