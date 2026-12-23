@@ -1,7 +1,8 @@
 /**
  * Facades: one instanced mesh for every body. The shader builds the wall (brick, cut stone, metal panels) and the windows,
  * with a room behind each pane. One row of windows is one floor, so people can count floors.
- * Styles: 0 glass office, 1 brick flats, 2 stone, 3 paving (a site), 4 round tank (needs the cylinder mesh).
+ * Styles: 0 office, 1 flats, 2 stone, 3 paving (a site), 4 round tank, 5 round planted tower (4 and 5 need the cylinder mesh).
+ * Each style has looks that follow real walls: an office can be metal panels, a glass curtain wall, or concrete with ribbon windows.
  */
 import { BoxGeometry, CylinderGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial } from 'three';
 import { FINISH, shared } from './material';
@@ -21,6 +22,7 @@ const PARS = /* glsl */ `
   flat varying float vBase;
   flat varying float vLit; // the share of windows that are lit at night
   flat varying float vFade;
+  flat varying float vLook; // which wall of its style: 0, 1, or 2
 `;
 const VERT_PARS = /* glsl */ `
   attribute float aSeed;
@@ -29,6 +31,7 @@ const VERT_PARS = /* glsl */ `
   attribute vec3 aTint;
   attribute float aLit;
   attribute float aFade;
+  attribute float aLook;
   ${PARS}
 `;
 const VERT = /* glsl */ `
@@ -41,7 +44,7 @@ const VERT = /* glsl */ `
   vSize = sc;
   vN = normal;
   vFace = sideX ? 1.0 : 0.0;
-  vSeed = aSeed; vKind = aKind; vBase = aBase; vTint = aTint; vLit = aLit; vFade = aFade;
+  vSeed = aSeed; vKind = aKind; vBase = aBase; vTint = aTint; vLit = aLit; vFade = aFade; vLook = aLook;
   vWorldP = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
 `;
 
@@ -121,21 +124,40 @@ const FRAG_PARS = /* glsl */ `
   /** The wall between the windows. */
   void wallOf(vec2 p, float near, inout Surface s) {
     float grime = fbm(vWorldP.xz * 0.35 + vWorldP.y * 0.22);
-    if (vKind < 0.5) {
+    // The colour of the district lies over the colour of the real material, as paint or glaze does.
+    if (vKind < 0.5 && vLook > 1.5) {
+      // Pale cast concrete, with the marks of the boards.
+      vec2 b = bricks(p, vec2(1.64, GROUND_H * 0.5), 0.01);
+      s.color = mix(vec3(0.82, 0.8, 0.76), vTint, 0.3) * (0.92 + 0.14 * fbm(p * 2.2)) * (1.0 - 0.25 * b.x);
+      s.rough = 0.88; s.metal = 0.0;
+      s.bump += ((1.0 - b.x) * 0.006 + vnoise(p * vec2(4.0, 46.0)) * 0.002) * near;
+    } else if (vKind < 0.5 && vLook > 0.5) {
+      // Coloured glass in front of each floor slab.
+      s.color = mix(vec3(0.16, 0.19, 0.22), vTint * 0.75, 0.6);
+      s.rough = 0.16; s.metal = 0.45;
+    } else if (vKind < 0.5) {
       // Metal panels with fine joints.
       vec2 b = bricks(p + vec2(0.0, 0.0), vec2(1.64, GROUND_H), 0.012);
-      s.color = vTint * (1.0 + 0.1 * b.y) * (1.0 - 0.4 * b.x);
+      s.color = mix(vec3(0.62, 0.62, 0.6), vTint, 0.72) * (1.0 + 0.1 * b.y) * (1.0 - 0.4 * b.x);
       s.rough = 0.5; s.metal = 0.12;
       s.bump += (1.0 - b.x) * 0.006 * near;
+    } else if (vKind < 1.5 && vLook > 0.5) {
+      // Painted render: soft trowel marks, and fine cracks.
+      float coat = fbm(p * 1.4 + vSeed);
+      s.color = mix(vec3(0.9, 0.86, 0.77), vTint, vLook > 1.5 ? 0.22 : 0.5) * (0.88 + 0.2 * coat);
+      float crack = (1.0 - smoothstep(0.0, 0.006, abs(fbm(p * 1.3 + 4.0) - 0.5))) * smoothstep(0.55, 0.7, vnoise(p * 0.4 + vSeed));
+      s.color *= 1.0 - 0.3 * crack * near;
+      s.rough = 0.95; s.metal = 0.0;
+      s.bump += (vnoise(p * 34.0) * 0.003 + fbm(p * 9.0) * 0.004) * near;
     } else if (vKind < 1.5) {
       vec2 b = bricks(p, vec2(0.19, 0.066), 0.006);
-      vec3 clay = vTint * (0.9 + 0.34 * b.y) * mix(vec3(1.0), vec3(1.08, 0.96, 0.88), step(0.6, fract(b.y * 7.0)));
+      vec3 clay = mix(vec3(0.6, 0.42, 0.33), vTint, 0.62) * (0.9 + 0.34 * b.y) * mix(vec3(1.0), vec3(1.08, 0.96, 0.88), step(0.6, fract(b.y * 7.0)));
       s.color = mix(clay, mix(vTint, vec3(0.8, 0.77, 0.72), 0.6), b.x * 0.65);
       s.rough = 0.9; s.metal = 0.0;
       s.bump += ((1.0 - b.x) * 0.009 + vnoise(p * 70.0) * 0.002) * near;
     } else {
-      vec2 b = bricks(p, vec2(0.66, 0.305), 0.007);
-      s.color = mix(vTint, vec3(0.84, 0.8, 0.72), 0.14) * (0.96 + 0.16 * b.y + 0.2 * (fbm(p * 3.0) - 0.5)) * (1.0 - 0.28 * b.x);
+      vec2 b = bricks(p, vLook > 0.5 ? vec2(1.1, 0.61) : vec2(0.66, 0.305), 0.007);
+      s.color = mix(vTint, vec3(0.85, 0.8, 0.7), vLook > 0.5 ? 0.62 : 0.4) * (0.96 + 0.16 * b.y + 0.2 * (fbm(p * 3.0) - 0.5)) * (1.0 - 0.28 * b.x);
       s.rough = 0.84; s.metal = 0.0;
       s.bump += ((1.0 - b.x) * 0.012 + fbm(p * 14.0) * 0.006) * near;
     }
@@ -151,6 +173,26 @@ const FRAG_PARS = /* glsl */ `
     float near = 1.0 - smoothstep(16.0, 70.0, length(cameraPosition - vWorldP));
     float day = uDay;
 
+    if (vKind > 4.5) {
+      // A round tower of flats: tall glass between thin frames, from slab to slab. The slabs are models.
+      if (N.y > 0.5) { s.color = vec3(0.5, 0.49, 0.47); s.rough = 0.9; return s; }
+      float a = atan(vLocal.z, vLocal.x) / 6.28318 + 0.5;
+      vec2 g = vec2(a * 18.0, vCell.y / GROUND_H);
+      vec2 id = floor(g), f = fract(g);
+      float r2 = hash(id * 1.7 + vSeed), r3 = hash(id * 2.3 + vSeed + 9.1);
+      float w = max(fwidth(g.x), fwidth(g.y));
+      float solid = step(hash(vec2(id.x, vSeed)), 0.3); // some panels are wall
+      float frame = 1.0 - smoothstep(0.03, 0.03 + max(w, 0.01), min(min(f.x, 1.0 - f.x), min(f.y - 0.02, 0.9 - f.y)));
+      vec3 clad = mix(vec3(0.84, 0.8, 0.72), vTint, 0.62) * (0.9 + 0.15 * fbm(vec2(a * 60.0, vCell.y * 2.0)));
+      float on = step(hash(id * 1.3 + vSeed), vLit) * (1.0 - day);
+      vec3 inside = on > 0.5 ? room(f, r2, r3) : mix(vec3(0.02), vec3(0.3, 0.29, 0.27) * (0.5 + 0.5 * r3), day);
+      if (r2 < 0.4) inside = mix(inside, vec3(0.84, 0.8, 0.73) * mix(on * 0.7 + 0.02, 0.4, day), step(0.62, f.x));
+      float glassK = (1.0 - solid) * (1.0 - frame);
+      s.color = mix(mix(clad, vec3(0.16, 0.17, 0.18), frame * (1.0 - solid)), vec3(0.36, 0.44, 0.48), glassK);
+      s.rough = mix(0.8, 0.05, glassK); s.metal = 0.55 * glassK;
+      s.emit = inside * glassK;
+      return s;
+    }
     if (vKind > 3.5) {
       // A round steel tank: painted plates with welded seams, one ring for each floor, and a round window in each plate.
       if (N.y > 0.5) { s.color = vTint * 0.7; s.rough = 0.5; s.metal = 0.4; return s; }
@@ -214,9 +256,12 @@ const FRAG_PARS = /* glsl */ `
 
     vec2 cs, e; // the size of a window cell, and the wall round the glass
     if (y < 0.0) { cs = vec2(max(faceW / max(1.0, floor(faceW / 1.5)), 0.5), gf); e = vec2(0.06, 0.07); }
-    else if (vKind < 0.5) { cs = vec2(faceW / max(1.0, floor(faceW / 1.15)), GROUND_H); e = vec2(0.09, 0.2); }
+    else if (vKind < 0.5) {
+      cs = vec2(faceW / max(1.0, floor(faceW / (vLook > 0.5 && vLook < 1.5 ? 0.62 : 1.15))), GROUND_H);
+      e = vLook > 1.5 ? vec2(0.012, 0.29) : (vLook > 0.5 ? vec2(0.03, 0.12) : vec2(0.09, 0.2));
+    }
     else if (vKind < 1.5) { cs = vec2(faceW / max(1.0, floor(faceW / 1.3)), GROUND_H); e = vec2(0.2, 0.2); }
-    else { cs = vec2(faceW / max(1.0, floor(faceW / 1.05)), GROUND_H); e = vec2(0.27, 0.17); }
+    else { cs = vec2(faceW / max(1.0, floor(faceW / 1.05)), GROUND_H); e = vLook > 0.5 ? vec2(0.24, 0.09) : vec2(0.27, 0.17); }
     vec2 g = vec2(vCell.x, y < 0.0 ? vCell.y : y) / cs;
     vec2 id = floor(g) + (y < 0.0 ? vec2(0.0, -9.0) : vec2(0.0));
     vec2 f = fract(g);
@@ -236,6 +281,19 @@ const FRAG_PARS = /* glsl */ `
     bool unf = vBase > 1.5;
 
     wallOf(wallP, near, s);
+    if (!shop && vKind < 0.5 && vLook > 0.5 && vLook < 1.5) {
+      // The steel fins of a curtain wall stand in front of the glass, from the street to the roof.
+      float fin = 1.0 - smoothstep(0.03, 0.03 + max(fw, 0.012), min(f.x, 1.0 - f.x));
+      s.color = mix(s.color, vec3(0.3, 0.31, 0.33), fin); s.rough = mix(s.rough, 0.35, fin); s.metal = mix(s.metal, 0.75, fin);
+      s.bump += fin * 0.03 * near;
+    }
+    if (!shop && vKind > 1.5 && vLook > 0.5) {
+      // Limestone piers between the windows, and a carved panel under each window.
+      float pier = step(min(f.x, 1.0 - f.x), 0.15);
+      s.bump += pier * 0.05 * near;
+      float panel = (1.0 - pier) * step(f.y, 0.09) + (1.0 - pier) * step(0.93, f.y);
+      s.color *= 1.0 - 0.3 * panel;
+    }
     Surface w = s;
     // A stone sill and a lintel for brick and stone walls.
     if (!shop && vKind > 0.5) {
@@ -280,6 +338,7 @@ const FRAG_PARS = /* glsl */ `
       p.color = vKind < 0.5 && !shop ? mix(vec3(0.5, 0.6, 0.68), vTint, 0.22) : vec3(0.34, 0.41, 0.46);
       p.rough = 0.035 + 0.02 * r; p.metal = 0.62;
       p.emit = inside * mix(1.0, 0.75, day);
+      if (vKind < 0.5 && !shop && vLook > 0.5 && vLook < 1.5) { p.color = mix(vec3(0.4, 0.53, 0.63), vTint, 0.16); p.metal = 0.88; p.emit = inside * mix(1.0, 0.28, day); }
       p.bump = vnoise(vWorldP.xy * 1.7 + vWorldP.z) * 0.004 * near; // old glass is never quite flat
       if (unf) { p.color = vec3(0.03); p.rough = 0.9; p.metal = 0.0; }
       o.color = mix(o.color, p.color, glassK); o.rough = mix(o.rough, p.rough, glassK); o.metal = mix(o.metal, p.metal, glassK);
@@ -316,6 +375,8 @@ export interface Body {
   tint: RGB;
   /** Share of windows lit at night, 0 to 1. */
   lit: number;
+  /** Which wall of its style: 0, 1, or 2. */
+  look?: number;
   /** 1 = out of focus. */
   fade: number;
   /** Still going up: no glass and no lights. */
@@ -343,7 +404,7 @@ export function makeFacades(uniforms: Uniforms, capacity: number, round = false)
   material.customProgramCacheKey = () => 'facade';
   const mesh = new InstancedMesh(geo, material, capacity);
   const attr = (size: number) => new InstancedBufferAttribute(new Float32Array(capacity * size), size);
-  const A = { aSeed: attr(1), aKind: attr(1), aBase: attr(1), aTint: attr(3), aLit: attr(1), aFade: attr(1) };
+  const A = { aSeed: attr(1), aKind: attr(1), aBase: attr(1), aTint: attr(3), aLit: attr(1), aFade: attr(1), aLook: attr(1) };
   for (const [name, a] of Object.entries(A)) geo.setAttribute(name, a);
   mesh.frustumCulled = false;
   mesh.castShadow = mesh.receiveShadow = true;
@@ -362,6 +423,7 @@ export function makeFacades(uniforms: Uniforms, capacity: number, round = false)
         A.aTint.setXYZ(i, ...b.tint);
         A.aLit.setX(i, b.lit);
         A.aFade.setX(i, b.fade);
+        A.aLook.setX(i, b.look ?? 0);
       }
       mesh.count = n;
       mesh.instanceMatrix.needsUpdate = true;

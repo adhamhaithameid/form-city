@@ -92,13 +92,24 @@ describe('footprint', () => {
 });
 
 describe('models', () => {
-  const partsOf = (floors: number, kind: QuestionKind = 'single') => boxesOf(city([[floors]], kind)).map((b) => b.roof ?? b.part);
+  const shape = (floors: number) => boxesOf(city([[floors]])).filter((b) => b.part !== 'roof').map((b) => b.part);
+  const roofsOf = (floors: number) => boxesOf(city([Array.from({ length: 9 }, () => floors)])).flatMap((b) => b.roof ?? []);
 
   test('the height of an answer picks its model: house, apartment block, tower, skyscraper', () => {
-    expect(partsOf(2)).toEqual(['podium', 'body', 'roof.gable']);
-    expect(partsOf(6)).toEqual(['podium', 'body', 'parapet']);
-    expect(partsOf(12)).toEqual(['podium', 'body', 'body', 'roof.garden']);
-    expect(partsOf(20)).toEqual(['podium', 'body', 'body', 'body', 'body', 'roof.crown']);
+    expect(shape(2)).toEqual(['podium', 'body']);
+    expect(shape(6)).toEqual(['podium', 'body']);
+    expect(shape(12)).toEqual(['podium', 'body', 'body']);
+    expect(shape(20)).toEqual(['podium', 'body', 'body', 'body', 'body']);
+  });
+
+  test('answers of one height take the roofs of their model in turn, so neighbours differ', () => {
+    for (const [floors, model] of [[2, 'residential.house'], [6, 'residential.apartment'], [20, 'residential.skyscraper']] as const) {
+      const roofs = roofsOf(floors);
+      expect(new Set(roofs)).toEqual(new Set(STYLES[model]!.roofs));
+      expect(roofsOf(floors)).toEqual(roofs); // the same city gets the same roofs
+    }
+    const houses = roofsOf(2);
+    houses.slice(1).forEach((r, i) => expect(r).not.toBe(houses[i]));
   });
 
   test('every model that has answers to show has a style', () => {
@@ -107,7 +118,7 @@ describe('models', () => {
 
   test('a roof has a constant height and sits on top of the body; an empty option gets none', () => {
     const roofs = boxesOf(city([[1, 3, 18, 25, 0]])).filter((b) => b.part === 'roof');
-    expect(roofs.map((r) => r.scale[1])).toEqual([ROOF_H['roof.gable'], ROOF_H['roof.gable'], ROOF_H['roof.crown'], ROOF_H['roof.crown']]);
+    expect(roofs.map((r) => r.scale[1])).toEqual(roofs.map((r) => ROOF_H[r.roof!]));
     roofs.forEach((r, i) => expect(r.position[1] - r.scale[1] / 2).toBeCloseTo([1, 3, 18, 25][i]! * FLOOR_H));
   });
 

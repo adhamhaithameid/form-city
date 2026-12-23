@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { RGB } from './units';
 
 /** What a surface is made of. The shader has a texture for each. */
-const KIND = { smooth: 0, wood: 1, concrete: 2, brick: 3, leaf: 4, bark: 5, fabric: 6, metal: 7, skin: 8, paint: 9, stone: 10 } as const;
+const KIND = { smooth: 0, wood: 1, concrete: 2, brick: 3, leaf: 4, bark: 5, fabric: 6, metal: 7, skin: 8, paint: 9, stone: 10, tiles: 11 } as const;
 
 export interface Paint {
   c: RGB;
@@ -31,6 +31,7 @@ export const P = {
   tintPaint: paint(1, 1, 1, { tint: true, rough: 0.24, metal: 0.35, kind: 'paint' }), // car paint
   tintCloth: paint(1, 1, 1, { tint: true, rough: 0.95, kind: 'fabric' }),
   tintTile: paint(0.95, 0.95, 0.95, { tint: true, rough: 0.8, kind: 'brick' }),
+  tintRoof: paint(0.95, 0.95, 0.95, { tint: true, rough: 0.75, kind: 'tiles' }),
   tintMetal: paint(1, 1, 1, { tint: true, rough: 0.45, metal: 0.6, kind: 'metal' }),
   leafTint: paint(1, 1, 1, { tint: true, sway: 1, rough: 0.72, kind: 'leaf' }),
   // Fixed colours.

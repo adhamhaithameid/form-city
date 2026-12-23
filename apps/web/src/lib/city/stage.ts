@@ -14,7 +14,7 @@ import { PITCH, hexToRgb, makeUniforms } from '../world/units';
 import type { Box } from './boxes';
 import { placeOf, type Crowd } from './crowd';
 import { OTHER_COLOR, type InfoOf } from './dress';
-import { FACADE } from './styles';
+import { FACADE, isRound } from './styles';
 import type { World } from './world';
 
 const NIGHT_FOG = new Vector3(0.15, 0.2, 0.31);
@@ -46,6 +46,7 @@ export function bodyOf(b: Box, lit: number | undefined, other = false, rise = 1)
     base: !site && y < 0.01,
     seed: site ? 0 : seedOf(b),
     tint: hexToRgb(other ? OTHER_COLOR : b.color),
+    look: site ? 0 : (b.look ?? 0),
     lit: lit ?? 0, // unknown is dark, never a random look
     fade: b.faded ? 1 : 0
   };
@@ -264,9 +265,9 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material'>, capacit
     far: far.mesh,
     /** `rise` runs from 0 to 1 while the city builds itself. The district order gives the delay. */
     fill(boxes: Box[], infoOf: InfoOf, rise: (districtId: string) => number = () => 1) {
-      const isRound = (b: Box) => b.part === 'body' && b.facade === 'round';
+      const drum = (b: Box) => b.part === 'body' && isRound(b.facade);
       const solid = boxes.filter((b) => b.part !== 'roof');
-      shown = { square: solid.filter((b) => !isRound(b)), round: solid.filter(isRound) };
+      shown = { square: solid.filter((b) => !drum(b)), round: solid.filter(drum) };
       const body = (b: Box) => {
         const info = b.optionId ? infoOf(b.questionId, b.optionId) : undefined;
         return bodyOf(b, info?.share, info?.isOther, rise(b.districtId));

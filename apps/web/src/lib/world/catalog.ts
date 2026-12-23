@@ -5,11 +5,12 @@ import { buildings } from './models/buildings';
 import { interior } from './models/interior';
 import { machines } from './models/machines';
 import { nature } from './models/nature';
+import { rooftops } from './models/rooftops';
 import { street } from './models/street';
 import { vehicles } from './models/vehicles';
 
-export const CATALOG = { nature, street, vehicles, buildings, machines, interior, animals };
-const ALL = { ...nature, ...street, ...vehicles, ...buildings, ...machines, ...interior, ...animals };
+export const CATALOG = { nature, street, vehicles, buildings, rooftops, machines, interior, animals };
+const ALL = { ...nature, ...street, ...vehicles, ...buildings, ...rooftops, ...machines, ...interior, ...animals };
 export type ModelName = keyof typeof ALL;
 export const MODEL_NAMES = Object.keys(ALL) as ModelName[];
 
