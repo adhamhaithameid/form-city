@@ -17,7 +17,7 @@
 - The Cloudflare share engine (Worker, D1, link previews) is parked on branch `production`. History and return steps: `docs/history/cloudflare-sharing.md`.
 - Branch `production` holds production sites, production databases, and deploy configuration.
 - Not done: Figma tokens, M3 presets, M4 life layer, M6 AI text theming, M7 explore modes.
-- The 3D look is decided (ADR-0008, owner decision, 2026-12-23). The app reuses the models of the home page. Words: `CONTEXT.md`. Models: `docs/specs/world-models.md`.
+- The 3D look is decided (ADR-0008, owner decision, 2026-12-23). The app has its own 3D library in `apps/web/src/lib/world` (see it at `/models`). Do not change the home page for the app. Screen inventory: `docs/specs/app-ui.md`. Words: `CONTEXT.md`. Models: `docs/specs/world-models.md`.
 - License: PolyForm Noncommercial 1.0.0 (`LICENSE`).
 
 ## Rules

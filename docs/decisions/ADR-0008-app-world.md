@@ -21,17 +21,21 @@ The owner approved the direction on 2026-12-23.
 3. **One world scale.** The app uses the units of the home page: 1 unit is about 2.5 m, one floor is 1.22 units. Every model fits both pages.
 4. **One lot is one block.** A block is 32 units wide and has a road on each side. `CitySpec` does not store roads: they follow from the lots.
 5. **Compact layout.** A district is 2 lots wide. Three districts stand in a row, with one lot of park between them. `DistrictSpec` has a `z`. `CITY_VERSION` is 3.
-6. **No filler buildings.** Empty lots are parks. Trees, lamps, and benches never read an answer.
-7. **Windows carry data.** One row of windows is one floor. At night, the lit share of the windows is about the share of the answer.
+6. **A library of its own.** `apps/web/src/lib/world` holds every model, material, and shader of the app. It does not import from the home page, and the home page does not import from it. The owner asked for no change on the home page, so some shapes exist in both.
+7. **Realistic materials.** Surfaces are physically based, and the sky lights them. Shaders draw brick, stone, wood, bark, and cloth. No image files.
+8. **No filler buildings.** Empty lots are parks. Trees, lamps, and benches never read an answer.
+9. **Text and dates have buildings.** A text question shows its most common words. A date question shows at most 12 periods. Both use the same scale as every other answer.
+10. **Windows carry data.** One row of windows is one floor. At night, the lit share of the windows is about the share of the answer.
 
 ## Consequences
 
-- Good: the app and the home page share one set of models and shaders.
+- Good: the app and the home page can change without an effect on each other.
+- Cost: two copies of some shapes, such as the moon.
 - Good: appending a question or a section still moves no building. A test covers it.
 - Cost: inserting a question in an early section can move the districts behind it.
 - Cost: during a replay, an answer changes its model as it grows.
-- Cost: a mast adds 3 units above a skyscraper. A roof adds 1.3 units above a house. Both are constant.
-- The app imports from `lib/landing`. The folder name is now wrong. Ticket `fc-14w.2` moves the files.
+- Cost: a roof adds up to 2.6 units above a body. The height of each roof model is constant (`ROOF_H`).
+- Cost: realistic surfaces need a graphics card. When frames are slow, `quality.ts` draws shadows less often and then fewer pixels.
 
 ## Rollback
 
