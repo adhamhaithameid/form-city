@@ -25,6 +25,8 @@ const TALL_DIR: Vec3 = (() => {
 })();
 const PAD = 1.08; // a little air around what we frame
 const MIN_DISTANCE = 30;
+/** Room over a building for what stands on its roof, and for the sign of the answer over that. */
+const HEADROOM = 5;
 
 /** Fractions of the view height that panels cover. */
 export interface Cover {
@@ -102,6 +104,7 @@ export function contentBox(city: CitySpec): Box3 {
       max[i] = Math.max(max[i], b.position[i] + b.scale[i] / 2 + 0.5);
     }
   min[1] = 0;
+  max[1] += HEADROOM / 2; // from far away only the sign of the top answer shows, and it is small
   return { min, max };
 }
 
@@ -115,7 +118,7 @@ export function focusFrame(city: CitySpec, sel: Selection, aspect: number, inset
   const building = city.buildings.find((b) => b.questionId === sel.questionId);
   if (building) {
     const h = heightOf(city, (b) => b === building);
-    return fitBox({ min: [(building.x - 0.4) * LOT, 0, (building.z - 0.4) * LOT], max: [(building.x + 0.4) * LOT, h, (building.z + 0.4) * LOT] }, aspect, insetRight, cover);
+    return fitBox({ min: [(building.x - 0.4) * LOT, 0, (building.z - 0.4) * LOT], max: [(building.x + 0.4) * LOT, h + HEADROOM, (building.z + 0.4) * LOT] }, aspect, insetRight, cover);
   }
   const district = city.districts.find((d) => d.id === sel.districtId);
   if (district) {

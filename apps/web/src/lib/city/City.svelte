@@ -124,7 +124,7 @@
   const small = $derived($size.width < 768);
   // The side panel is 20rem wide with a 1rem margin on wide screens. Below that it sits at the bottom.
   const inset = $derived(!small && selection.questionId ? 336 / $size.width : 0);
-  const cover = $derived(small ? { top: 0.1, bottom: selection.districtId ? 0.44 : 0.12 } : { top: 0.06, bottom: 0.07 });
+  const cover = $derived(small ? { top: 0.1, bottom: selection.districtId ? 0.44 : 0.12 } : { top: 0.085, bottom: 0.08 });
   const aspect = $derived($size.width > 0 && $size.height > 0 ? $size.width / $size.height : 16 / 9);
   const goal = $derived(view === 'top' ? topFrame(city, aspect, cover) : focusFrame(city, selection, aspect, inset, cover));
   const whole = $derived(fitFrame(city, aspect, 0));
