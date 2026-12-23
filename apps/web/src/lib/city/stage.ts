@@ -4,6 +4,7 @@ import { mulberry32 } from '@form-city/city';
 import { makeBatch, type Placed } from '../world/batch';
 import { makeFacades, type Body } from '../world/facade';
 import { makeGround, makeLights } from '../world/ground';
+import { makeWays } from '../world/ways';
 import { makeLake } from '../world/lake';
 import { propMaterial } from '../world/material';
 import { makePeople, POSE } from '../world/people';
@@ -93,6 +94,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
 
   const { land } = world;
   const ground = makeGround(u, world.map.kinds, world.map.n, world.map.org, u.uFogFar.value * 1.5, { river: land.river, bend: BEND, roadZ: land.road.z, spurX: land.road.spur, tram: land.tram, last: [o.size.w - 1, o.size.d - 1] });
+  const ways = makeWays(u, land.ways);
   const lake = makeLake(u, land.lake.x, land.lake.z, land.lake.r);
   const weather = makeWeather(u, o.small);
   const skyLight = makeSkyLight(renderer, u, o.weak ? 32 : 256);
@@ -144,7 +146,9 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     { model: 'train', x: trainAt(land, t), y: BANK, z: land.rail.z, ry: Math.PI / 2, tint: [0.16, 0.38, 0.55] },
     { model: 'tram', x: tramAt(land, t), y: 0.02, z: land.tram.z, ry: Math.PI / 2, tint: [0.78, 0.2, 0.16] },
     ...Array.from({ length: BOATS }, (_, i) => boatAt(land, i, t)),
-    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t))
+    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t)),
+    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t, true)),
+    ...land.spinning.map((p, i) => ({ ...p, rz: t * (p.model === 'mill.sails' ? 0.5 : 0.8) + i }))
   ];
   const still = [...air, ...cars.map(carAt)];
   moving.fill([...still, ...away(0)]);
@@ -152,8 +156,10 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   const towed = new Group();
   towed.add(...banner.meshes);
 
-  root.add(ground.mesh, lake, sun, sun.target, scenery.mesh, lights.points, sky, hills, moving.mesh, towed, weather.root);
+  root.add(ground.mesh, ways, lake, sun, sun.target, scenery.mesh, lights.points, sky, hills, moving.mesh, towed, weather.root);
 
+  const near = o.weak ? 0 : o.small ? 26 : 48;
+  const eye = new Vector3(0, 1e6, 0);
   let clock = 0;
   let flies = true;
   const planeAt = (t: number) => {
@@ -263,8 +269,12 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     setProps(items: Placed[]) {
       scenery.fill(items);
     },
-    /** Trees near the camera get all their leaves. */
-    detail: (p: Vector3) => scenery.detail(p.x, p.y, p.z, o.weak ? 0 : o.small ? 26 : 48),
+    /** Things near the camera get all their detail. */
+    detail(p: Vector3) {
+      eye.copy(p);
+      const a = scenery.detail(p.x, p.y, p.z, near);
+      return moving.detail(p.x, p.y, p.z, near * 0.6) || a;
+    },
     /** Move the traffic and the air by `dt` seconds. */
     live(dt: number) {
       clock += dt;
@@ -272,6 +282,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       stepTraffic(cars, o.loops, clock, dt);
       cars.forEach((c, i) => moving.move(i + air.length, carAt(c)));
       away(clock).forEach((p, i) => moving.move(i + still.length, p));
+      moving.detail(eye.x, eye.y, eye.z, near * 0.6); // cars drive up to you, too
       fly();
     },
     dispose() {

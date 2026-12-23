@@ -201,6 +201,10 @@ export function planWorld(city: CitySpec, density: Density = 'normal', autumn = 
     props.push({ model: 'lamp', x: l.x, z: l.z, ry: Math.atan2(-l.az, l.ax) });
     lights.push({ x: l.x + l.ax * 0.75, y: 3.3, z: l.z + l.az * 0.75 });
   }
+  for (const l of land.lamps) {
+    props.push({ model: 'lamp', x: l.x, z: l.z, ry: Math.atan2(-l.az, l.ax) });
+    lights.push({ x: l.x + l.ax * 0.75, y: 3.3, z: l.z + l.az * 0.75 });
+  }
   props.push(...corners(city, map));
   return { map, props, lights, land };
 }

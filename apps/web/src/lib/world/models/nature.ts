@@ -62,8 +62,8 @@ function grow(o: Grow, far: boolean): BufferGeometry {
       }
   }
   tips.push({ p: centre.clone().add(new Vector3(0, o.spread * o.tall * 0.5, 0)), r: o.spread * 0.5 });
-  const n = far ? Math.round(o.leaf * 0.21) : o.leaf;
-  const size = far ? o.size * 2.05 : o.size;
+  const n = far ? Math.round(o.leaf * 0.12) : o.leaf;
+  const size = far ? o.size * 2.7 : o.size;
   parts.push(
     leaves(n, size, P.leafTint, (i, r) => {
       const tip = tips[i % tips.length];
@@ -99,9 +99,9 @@ function needles(seed: number, far: boolean, height: number, base: number, whorl
       const dir = new Vector3(Math.cos(a), 0, Math.sin(a));
       const at = (s: number) => new Vector3(dir.x * len * s, y - droop * len * s * s * 0.62 + (s > 0.8 ? 0.04 * len : 0), dir.z * len * s);
       if (!far) parts.push(tube([at(0).toArray(), at(0.5).toArray(), at(1).toArray()] as V[], 0.016, 0.004, P.bark, 3));
-      const count = far ? 5 : Math.max(5, Math.round(26 * len));
+      const count = far ? 3 : Math.max(5, Math.round(26 * len));
       parts.push(
-        leaves(count, far ? 0.42 * Math.max(0.4, len) : 0.21, paint, (i, q) => {
+        leaves(count, far ? 0.55 * Math.max(0.4, len) : 0.21, paint, (i, q) => {
           const s = 0.12 + 0.9 * ((i + q()) / count);
           const side = i % 2 ? 1 : -1;
           const p = at(Math.min(1, s));

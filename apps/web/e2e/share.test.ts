@@ -125,6 +125,7 @@ test('results only: the file has no row, name, or written answer, and it opens a
   await other.getByTestId('table-toggle').click();
   await expect(other.getByTestId('table-view')).toContainText('tea');
   await expect(other.getByTestId('table-view')).toContainText('50%');
+  await expect(other.locator('main')).toHaveAttribute('data-kept', 'true');
   await reload(other); // it is saved on the other device too
   await expect(other.getByTestId('breadcrumbs')).toContainText('Pasted data', { timeout: 20000 });
 });

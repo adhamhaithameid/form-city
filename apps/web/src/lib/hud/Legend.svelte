@@ -24,6 +24,6 @@
     {#if night}<li>{t('Lit windows show the same share.')}</li>{/if}
     {#if perPerson > 0}<li>{tn('1 person = {n} answer', '1 person = {n} answers', perPerson)}</li>{/if}
     {#each families as f (f)}<li>{t(NAMES[f][0])}: {t(NAMES[f][1])}</li>{/each}
-    <li>{t('Trees, cars, and roads are decoration.')}</li>
+    <li>{t('Trees, cars, roads, and everything outside the city are decoration.')}</li>
   </ul>
 </details>

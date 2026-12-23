@@ -39,7 +39,7 @@ export function makeLake(uniforms: Uniforms, x: number, z: number, r: number) {
           col += vec3(0.55, 0.62, 0.66) * smoothstep(1.02, 1.32, ripple) * 0.16 * near * (0.25 + 0.75 * uDay);
           vec3 sand = mix(vec3(0.12, 0.12, 0.12), vec3(0.86, 0.79, 0.62), uDay);
           col = mix(col, sand, smoothstep(0.985, 1.0, d));
-          if (d > 1.03 + 0.04 * hash(floor(p * 9.0))) discard; // the sand ends in grains
+          if (d > 1.03 + 0.035 * vnoise(p * 1.6)) discard; // the sand has an uneven edge
           float water = 1.0 - smoothstep(0.96, 0.985, d);
           gl_FragColor = vec4(fogged(col, vWorld, uFogColor, uFogNear, uFogFar), 1.0 - uPost * water * 0.85);
         }`

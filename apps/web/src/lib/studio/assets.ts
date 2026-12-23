@@ -30,7 +30,7 @@ const people = [
   person('walking', HAS.shortHair, 0, 30), person('sitting', HAS.longHair, 2, 33), person('talking', HAS.bun, 3, 36)
 ];
 
-const TITLES: Record<keyof typeof CATALOG, string> = { nature: 'Nature', street: 'Street', vehicles: 'Vehicles', buildings: 'Building parts', rooftops: 'Rooftops', outskirts: 'Around the city', machines: 'Machines', interior: 'Inside', animals: 'Animals' };
+const TITLES: Record<keyof typeof CATALOG, string> = { nature: 'Nature', street: 'Street', vehicles: 'Vehicles', buildings: 'Building parts', rooftops: 'Rooftops', outskirts: 'Around the city', machines: 'Machines', interior: 'Inside', animals: 'Animals', structures: 'Structures' };
 const models = (Object.keys(CATALOG) as (keyof typeof CATALOG)[]).flatMap((g) => (Object.keys(CATALOG[g]) as ModelName[]).map((m): Asset => ({ type: 'model', id: `model/${m}`, name: m, group: TITLES[g], model: m })));
 const materials = (Object.keys(P) as (keyof typeof P)[]).map((paint): Asset => ({ type: 'material', id: `material/${paint}`, name: paint, group: 'Materials', paint }));
 

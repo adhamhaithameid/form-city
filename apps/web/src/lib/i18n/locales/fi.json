@@ -263,7 +263,7 @@
  "Top words stay on the owner’s device and are not shared.": "Yleiset sanat pysyvät omistajan laitteella, eikä niitä jaeta.",
  "Towers in a square": "Torneja aukiolla",
  "Trees": "Puut",
- "Trees, cars, and roads are decoration.": "Puut, autot ja tiet ovat vain koristeita.",
+ "Trees, cars, roads, and everything outside the city are decoration.": "Puut, autot, tiet ja kaikki kaupungin ulkopuolella on koristetta.",
  "Type of {name}": "Tyyppi: {name}",
  "Type|kind of question": "Tyyppi",
  "Undo": "Kumoa",

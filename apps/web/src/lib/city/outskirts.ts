@@ -4,9 +4,10 @@
  */
 import type { CitySpec } from '@form-city/city';
 import type { Placed } from '../world/batch';
+import { planSuburbs, type Rect, type Suburbs } from './suburbs';
 import { LANE, PITCH, ROAD, h2, roadCentre, type RGB } from '../world/units';
 
-export interface Outskirts {
+export interface Outskirts extends Suburbs {
   lake: { x: number; z: number; r: number };
   /** The river runs along z. Its middle at z is `riverAt`. */
   river: { x: number; half: number };
@@ -36,21 +37,33 @@ export function planOutskirts(city: CitySpec): Outskirts {
   const first = city.buildings.reduce<{ x: number; z: number } | undefined>((a, b) => (!a || b.z < a.z || (b.z === a.z && b.x < a.x) ? b : a), undefined);
   const spur = roadCentre(first?.x ?? 0);
   const stops = city.districts.map((s) => (s.x + (s.w - 1) / 2) * PITCH);
-  return { lake, river, road: { z: north, spur }, rail: { z: north - 15, halt: spur }, tram: { z: (d - 0.5) * PITCH + 10.4, x0: -PITCH / 2 - 10, x1: (w - 0.5) * PITCH + 10, stops } };
+  const tram = { z: (d - 0.5) * PITCH + 10.4, x0: -PITCH / 2 - 10, x1: (w - 0.5) * PITCH + 10, stops };
+  const rail = { z: north - 15, halt: spur };
+  // The road to the south leaves from the last row of the city, beside its first building.
+  const last = city.buildings.reduce<{ x: number; z: number } | undefined>((a, b) => (!a || b.z > a.z || (b.z === a.z && b.x < a.x) ? b : a), undefined);
+  const land = { lake, river, road: { z: north, spur }, rail, tram, taken: [] as Rect[] };
+  const works = { x0: spur + 5, x1: spur + 38, z0: north, z1: north + 19 };
+  const suburbs = planSuburbs({
+    north: { z: north, spur, works }, cityEdge: { south: ((last?.z ?? 0) + 0.5) * PITCH, north: -PITCH / 2 }, tramZ: tram.z, spur: roadCentre(last?.x ?? 0), railZ: rail.z,
+    free: (x, z) => dry(land, x, z, 0) && !(x > -PITCH / 2 - 6 && x < (w - 0.5) * PITCH + 6 && z > -PITCH / 2 - 6 && z < (d - 0.5) * PITCH + 6),
+    bridge: (z) => riverAt(river, z)
+  });
+  return { ...land, ...suburbs };
 }
 
 const smooth = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
-/** Height of the country road at x: flat, and up over the bridge. */
-export const roadHeight = (o: Outskirts, x: number) => HUMP * smooth((o.river.half + 2 + RAMP - Math.abs(x - riverAt(o.river, o.road.z))) / RAMP);
+/** Height of a road at x: flat, and up over the bridge. `z` is the middle of the road. */
+export const roadHeight = (o: Pick<Outskirts, 'river' | 'road'>, x: number, z = o.road.z) => HUMP * smooth((o.river.half + 2 + RAMP - Math.abs(x - riverAt(o.river, z))) / RAMP);
 
 /** Is this place free of water, road, rails, and tram? Trees and people ask before they stand there. */
-export function dry(o: Outskirts, x: number, z: number, margin = 2): boolean {
+export function dry(o: Pick<Outskirts, 'lake' | 'river' | 'road' | 'rail' | 'tram' | 'taken'>, x: number, z: number, margin = 2): boolean {
   if (Math.hypot(x - o.lake.x, (z - o.lake.z) * 1.15) < o.lake.r + 2 + margin) return false;
   if (Math.abs(x - riverAt(o.river, z)) < o.river.half + 1 + margin) return false;
   if (Math.abs(z - o.road.z) < ROAD + 1.4 + margin) return false;
   if (Math.abs(z - o.rail.z) < 4 + margin) return false;
   if (Math.abs(x - o.road.spur) < ROAD + 1.4 + margin && z < -PITCH / 2 + 5 && z > o.road.z) return false;
   if (Math.abs(z - o.tram.z) < 1.8 + margin && x > o.tram.x0 - 6 && x < o.tram.x1 + 6) return false;
+  if (o.taken.some((r) => x > r.x0 - margin && x < r.x1 + margin && z > r.z0 - margin && z < r.z1 + margin)) return false;
   if (Math.abs(x - o.road.spur - 24) < 14 && Math.abs(z - o.road.z - 11) < 4 + margin) return false;
   return !(Math.abs(x - o.rail.halt) < 14 && Math.abs(z - o.rail.z) < 8);
 }
@@ -82,7 +95,7 @@ export function dressOutskirts(o: Outskirts): Placed[] {
 
   // The tram line, its wire, and the stops.
   for (let x = o.tram.x0; x < o.tram.x1 - 0.1; x += 8) out.push({ model: 'tram.track', x: x + 4, z: o.tram.z, ry: Math.PI / 2 });
-  for (let x = o.tram.x0; x <= o.tram.x1; x += 16) out.push({ model: 'tram.mast', x, z: o.tram.z + 1.35 });
+  for (let x = o.tram.x0; x <= o.tram.x1; x += 16) if (Math.abs(x - o.south.spur) > ROAD + 0.4) out.push({ model: 'tram.mast', x, z: o.tram.z + 1.35 });
   for (const s of o.tram.stops) for (const k of [0, 1]) out.push({ model: 'tram.stop', x: s + k * 3.2 - 1.6, z: o.tram.z + 1.6, ry: Math.PI, tint: [0.28, 0.42, 0.5] });
 
   // Signs where the side road meets the country road.
@@ -98,6 +111,7 @@ export function dressOutskirts(o: Outskirts): Placed[] {
   for (const [k, c] of [[0, [0.72, 0.24, 0.2]], [1, [0.2, 0.42, 0.55]], [2, [0.86, 0.66, 0.26]]] as [number, RGB][]) out.push({ model: 'rowboat', x: lake.x - lake.r * 0.99 + 3 + k * 2.1, y: 0.02, z: lake.z + 7.7 + h2(k, 1) * 0.3, ry: 0.15 - h2(k, 2) * 0.4, tint: c });
   const a = -0.9;
   out.push({ model: 'lighthouse', x: lake.x + Math.cos(a) * (lake.r + 3), z: lake.z + (Math.sin(a) * (lake.r + 3)) / 1.15 });
+  out.push(...o.props);
   return out;
 }
 
@@ -137,14 +151,15 @@ export function trainAt(o: Outskirts, clock: number): number {
 const WAYFARERS: [Placed['model'], RGB][] = [['car.sedan', [0.86, 0.87, 0.88]], ['truck', [0.2, 0.4, 0.62]], ['car.suv', [0.24, 0.26, 0.3]], ['car.van', [0.9, 0.9, 0.87]], ['bus', [0.72, 0.3, 0.22]], ['car.sedan', [0.62, 0.16, 0.14]], ['car.suv', [0.3, 0.44, 0.36]]];
 /** Vehicles on the country road. One lane has one speed, so they never meet. */
 export const roadCount = (small: boolean) => (small ? 6 : 14);
-export function roadCar(o: Outskirts, i: number, n: number, clock: number): Placed {
+export function roadCar(o: Outskirts, i: number, n: number, clock: number, south = false): Placed {
+  const middle = south ? o.south.z : o.road.z;
   const east = i % 2 === 0;
-  const [model, tint] = WAYFARERS[i % WAYFARERS.length];
-  const slot = Math.floor(i / 2) / Math.ceil(n / 2) + h2(i, 5) * 0.06;
+  const [model, tint] = WAYFARERS[(i + (south ? 3 : 0)) % WAYFARERS.length];
+  const slot = Math.floor(i / 2) / Math.ceil(n / 2) + h2(i, south ? 6 : 5) * 0.06;
   const speed = east ? 9.5 : 8.6;
   const s = (((slot * 2 * FAR + clock * speed) % (2 * FAR)) + 2 * FAR) % (2 * FAR);
   const x = east ? s - FAR : FAR - s;
-  return { model, x, y: roadHeight(o, x), z: o.road.z + (east ? LANE : -LANE), ry: east ? Math.PI / 2 : -Math.PI / 2, tint };
+  return { model, x, y: roadHeight(o, x, middle), z: middle + (east ? LANE : -LANE), ry: east ? Math.PI / 2 : -Math.PI / 2, tint };
 }
 
 /** Boats keep their own circles on the lake: two sails, and one ship. */
