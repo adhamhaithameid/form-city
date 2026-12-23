@@ -47,6 +47,18 @@ export async function skipWithoutWebGL(page: Page) {
   test.skip(!ok, 'This browser has no WebGL here (headless Firefox on Linux CI). The text fallback is tested in landing.test.ts.');
 }
 
+/** Run an entry of the menu at the top right. */
+export async function fromMenu(page: Page, id: string) {
+  await page.getByTestId('menu-button').click();
+  await page.getByTestId(id).click();
+}
+
+/** Open the replay bar, if it is not open. */
+export async function openReplay(page: Page) {
+  await page.getByTestId('replay-open').click();
+  await expect(page.getByTestId('timeline')).toBeVisible();
+}
+
 /**
  * Focus an optional trigger, press Ctrl+K / Cmd+K, and wait for the combobox.
  * The open runs on a main thread that can still be busy with first-render work

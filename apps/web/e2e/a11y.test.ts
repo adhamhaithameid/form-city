@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { open, waitForIdleCity, skipWithoutWebGL } from './helpers';
+import { fromMenu, open, waitForIdleCity, skipWithoutWebGL } from './helpers';
 
 /** Run axe with the WCAG 2.x A and AA rules. Only serious and critical findings fail the test. */
 async function seriousViolations(page: Page) {
@@ -37,7 +37,7 @@ test('a11y: the explorer, its table view and the import wizard have no serious o
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('table-view')).toBeHidden();
 
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await expect(wizard).toBeVisible();
   expect(await seriousViolations(page), 'wizard step 1').toEqual([]);
@@ -46,4 +46,25 @@ test('a11y: the explorer, its table view and the import wizard have no serious o
   await wizard.getByTestId('next').click();
   await expect(wizard.getByTestId('columns')).toBeVisible();
   expect(await seriousViolations(page), 'wizard step 2').toEqual([]);
+});
+
+test('a11y: an open building, the menu, settings, my cities, and walking have no serious or critical axe violations', async ({ page }) => {
+  await page.goto('/');
+  await skipWithoutWebGL(page);
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await open(page, '/app#district-1/question-2');
+    expect(await seriousViolations(page), `building, ${scheme}`).toEqual([]);
+    await page.getByTestId('menu-button').click();
+    expect(await seriousViolations(page), `menu, ${scheme}`).toEqual([]);
+    await page.getByTestId('settings-open').click();
+    expect(await seriousViolations(page), `settings, ${scheme}`).toEqual([]);
+    await page.keyboard.press('Escape');
+    await fromMenu(page, 'library-open');
+    expect(await seriousViolations(page), `my cities, ${scheme}`).toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('mode-walk').click();
+    expect(await seriousViolations(page), `walk, ${scheme}`).toEqual([]);
+    await page.goto('about:blank');
+  }
 });

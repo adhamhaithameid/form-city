@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open } from './helpers';
+import { fromMenu, open } from './helpers';
 
 test('table view shows every question as a real table with exact counts', async ({ page }) => {
   await open(page);
@@ -33,7 +33,7 @@ test('Esc closes the table view, and "Show in the city" enters that building', a
 
 test('the table view works for a project built from the wizard', async ({ page }) => {
   await open(page);
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByLabel('Paste cells').check();
   await wizard.getByTestId('paste').fill('Name,Drink\nAda,tea\nBo,tea\nCy,latte');
@@ -48,7 +48,7 @@ test('the sample text question lists its top words in the sheet and the table vi
   // Coupled to the sample layout: question 7 ("What should we improve?") is the text question.
   await open(page, '/#district-2/question-7');
   const sheet = page.getByTestId('sheet');
-  await expect(sheet.getByRole('heading', { name: 'Top words' })).toBeVisible();
+  await expect(sheet.getByTestId('lead')).toContainText('comes up most');
   await expect(sheet).not.toContainText('not shared'); // the owner path
   const first = sheet.getByTestId('themes').locator('li').first();
   await expect(first).toContainText(/\d+ · \d+(\.\d)?%/);
