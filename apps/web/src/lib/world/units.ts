@@ -38,6 +38,9 @@ export function makeUniforms(motion: number) {
     uSkyTop: { value: new Vector3(0.015, 0.03, 0.07) }, // the sky overhead; the fog is the sky at the horizon
     uFogNear: { value: 650 },
     uFogFar: { value: 1000 },
+    uCloud: { value: 0 }, // 0 fair weather, 1 a closed grey sky
+    uWet: { value: 0 }, // 1 after rain: dark, shiny ground with puddles
+    uSnow: { value: 0 }, // 1 snow on everything that looks up
     uLightDir: { value: new Vector3(0.4, 0.5, -0.75).normalize() }, // towards the moon or the sun
     uHits: { value: [new Vector4(0, -999, 0, 0), new Vector4(0, -999, 0, 0), new Vector4(0, -999, 0, 0)] } // hovered windows: xyz, strength
   };
@@ -52,6 +55,7 @@ export const GLSL_SKY = /* glsl */ `
   uniform vec3 uSkyTop;
   uniform vec3 uLightDir;
   uniform float uDay;
+  uniform float uCloud;
   float hash(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
@@ -70,19 +74,20 @@ export const GLSL_SKY = /* glsl */ `
     float h = max(d.y, 0.0);
     vec3 col = mix(uFogColor, uSkyTop, 1.0 - exp(-h * 4.2));
     float toLight = max(dot(d, normalize(uLightDir)), 0.0);
-    return col + uDay * vec3(1.0, 0.86, 0.62) * 0.16 * pow(toLight, 5.0) * (1.0 - h * 0.5);
+    return col + uDay * (1.0 - uCloud) * vec3(1.0, 0.86, 0.62) * 0.16 * pow(toLight, 5.0) * (1.0 - h * 0.5);
   }
   vec3 skyColor(vec3 d) {
     vec3 col = skyHaze(d);
     float toLight = max(dot(d, normalize(uLightDir)), 0.0);
-    col += uDay * (vec3(1.0, 0.92, 0.74) * 0.35 * pow(toLight, 90.0) + vec3(1.0, 0.97, 0.88) * 3.0 * smoothstep(0.9994, 0.99975, toLight));
+    col += uDay * (1.0 - uCloud) * (vec3(1.0, 0.92, 0.74) * 0.35 * pow(toLight, 90.0) + vec3(1.0, 0.97, 0.88) * 3.0 * smoothstep(0.9994, 0.99975, toLight));
     if (d.y > 0.015) {
       // Fair-weather clouds on a flat layer: thick parts are grey underneath, thin edges are bright.
       vec2 p = d.xz / (d.y + 0.09) * 1.15;
       float n = fbm(p + 4.0);
-      float body = smoothstep(0.5, 0.74, n);
+      float body = smoothstep(0.5 - 0.5 * uCloud, 0.74 - 0.3 * uCloud, n);
       float lit = clamp((n - fbm(p + 4.0 + normalize(uLightDir).xz * 0.12)) * 3.4 + 0.62, 0.0, 1.0);
       vec3 cloud = mix(mix(vec3(0.05, 0.065, 0.1), vec3(0.62, 0.67, 0.75), uDay), mix(vec3(0.13, 0.16, 0.23), vec3(1.0, 0.985, 0.96), uDay), lit);
+      cloud = mix(cloud, mix(vec3(0.07, 0.08, 0.1), vec3(0.6, 0.63, 0.67), uDay) * (0.8 + 0.35 * n), uCloud * 0.8);
       col = mix(col, cloud, body * smoothstep(0.015, 0.16, d.y) * 0.92);
     }
     return col;

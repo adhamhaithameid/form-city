@@ -56,3 +56,41 @@ export function measure(q: Quality, dt: number): boolean {
   if (q.frames >= 240) Object.assign(q, { frames: 0, time: 0, rose: false });
   return false;
 }
+
+/**
+ * The life of a city that nobody turns: cars and people move, and the camera stands still. It keeps every pixel, and it
+ * draws at most 30 frames each second, so a laptop stays cool. A computer that is too slow for that gets a still city.
+ */
+export interface Calm {
+  /** Seconds since the last drawn frame. */
+  owed: number;
+  frames: number;
+  time: number;
+  /** Seconds that the city stays still, because the frames were too slow. */
+  rest: number;
+}
+export const startCalm = (): Calm => ({ owed: 0, frames: 0, time: 0, rest: 0 });
+const CALM_FRAME = 1 / 31;
+const TOO_SLOW = 1 / 12;
+const REST = 60;
+
+/** Add `dt` real seconds. Returns the seconds that the city must move now, or 0 for no new frame. */
+export function calmStep(c: Calm, dt: number): number {
+  if (c.rest > 0) {
+    c.rest -= dt;
+    return 0;
+  }
+  c.owed += dt;
+  if (c.owed < CALM_FRAME) return 0;
+  const step = c.owed;
+  c.owed = 0;
+  if (step < 1.5) { // longer is a tab that slept
+    c.frames++;
+    c.time += step;
+  }
+  if (c.frames >= 24) {
+    if (c.time / c.frames > TOO_SLOW) c.rest = REST;
+    c.frames = c.time = 0;
+  }
+  return Math.min(step, 0.1);
+}

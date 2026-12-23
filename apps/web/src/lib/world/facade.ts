@@ -53,6 +53,8 @@ const FRAG_PARS = /* glsl */ `
   uniform float uTime;
   uniform float uFogNear;
   uniform float uFogFar;
+  uniform float uSnow;
+  uniform float uWet;
   ${GLSL_COMMON}
   ${GLSL_SURFACE}
   struct Surface { vec3 color; float rough; float metal; vec3 emit; float bump; };
@@ -133,7 +135,7 @@ const FRAG_PARS = /* glsl */ `
       s.bump += ((1.0 - b.x) * 0.006 + vnoise(p * vec2(4.0, 46.0)) * 0.002) * near;
     } else if (vKind < 0.5 && vLook > 0.5) {
       // Coloured glass in front of each floor slab.
-      s.color = mix(vec3(0.16, 0.19, 0.22), vTint * 0.75, 0.6);
+      s.color = mix(vec3(0.3, 0.36, 0.4), vTint, 0.6);
       s.rough = 0.16; s.metal = 0.45;
     } else if (vKind < 0.5) {
       // Metal panels with fine joints.
@@ -284,7 +286,7 @@ const FRAG_PARS = /* glsl */ `
     if (!shop && vKind < 0.5 && vLook > 0.5 && vLook < 1.5) {
       // The steel fins of a curtain wall stand in front of the glass, from the street to the roof.
       float fin = 1.0 - smoothstep(0.03, 0.03 + max(fw, 0.012), min(f.x, 1.0 - f.x));
-      s.color = mix(s.color, vec3(0.3, 0.31, 0.33), fin); s.rough = mix(s.rough, 0.35, fin); s.metal = mix(s.metal, 0.75, fin);
+      s.color = mix(s.color, vec3(0.46, 0.47, 0.49), fin); s.rough = mix(s.rough, 0.35, fin); s.metal = mix(s.metal, 0.75, fin);
       s.bump += fin * 0.03 * near;
     }
     if (!shop && vKind > 1.5 && vLook > 0.5) {
@@ -394,7 +396,7 @@ export function makeFacades(uniforms: Uniforms, capacity: number, round = false)
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}`).replace('#include <begin_vertex>', VERT);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
-      .replace('#include <color_fragment>', 'Surface S = facade();\ndiffuseColor.rgb = pow(max(S.color, 0.0), vec3(2.2));')
+      .replace('#include <color_fragment>', 'Surface S = facade();\nif (vN.y > 0.5) { float lies = uSnow * (0.8 + 0.2 * vnoise(vWorldP.xz * 2.0)); S.color = mix(S.color, vec3(0.93, 0.95, 0.98), lies * (vKind > 2.5 && vKind < 3.5 ? 0.72 : 0.94)); S.color *= 1.0 - 0.3 * uWet; S.rough = mix(S.rough, S.rough * 0.45, uWet); }\ndiffuseColor.rgb = pow(max(S.color, 0.0), vec3(2.2));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(S.rough, 0.03, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = S.metal;')
       .replace('#include <normal_fragment_maps>', 'if (S.bump != 0.0) normal = pressed(normal, -vViewPosition, S.bump);')

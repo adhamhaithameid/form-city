@@ -13,7 +13,7 @@
   import { T, useTask, useThrelte } from '@threlte/core';
   import { onMount, untrack } from 'svelte';
   import { OrbitControls, interactivity } from '@threlte/extras';
-  import { BackSide, BoxGeometry, Mesh, MeshBasicMaterial, PCFShadowMap, Vector3, type PerspectiveCamera } from 'three';
+  import { BackSide, BoxGeometry, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, Vector3, type PerspectiveCamera } from 'three';
   import type { CitySpec } from '@form-city/city';
   import type { OrbitControls as Controls } from 'three/addons/controls/OrbitControls.js';
   import { selectBuilding, type Selection } from '../explorer/explorer';
@@ -30,8 +30,9 @@
   import { dressCity, type InfoOf } from './dress';
   import { buildInside, planInside } from './interior';
   import { isWeak } from './renderer';
-  import { LEVELS, measure, startQuality, stillPixels } from './quality';
+  import { LEVELS, calmStep, measure, startCalm, startQuality, stillPixels } from './quality';
   import { makeAnswers, makeStage } from './stage';
+  import type { Weather } from '../world/weather';
   import { BUILT, planWorld, type Density } from './world';
 
   let {
@@ -49,6 +50,7 @@
     view = 'city',
     inside,
     alive,
+    weather = 'clear',
     settings,
     density = 'normal',
     crowdSize = 'normal',
@@ -80,6 +82,7 @@
     inside: string | null;
     /** The city moves: people walk and cars drive. */
     alive: boolean;
+    weather?: Weather;
     settings: Settings;
     density?: Density;
     crowdSize?: Density;
@@ -132,7 +135,7 @@
   const stage = $derived.by(() => {
     void layout;
     return untrack(() => {
-      const world = planWorld(city, trees);
+      const world = planWorld(city, trees, weather === 'autumn');
       const loops = city.buildings.map((b) => ({ x: b.x * LOT, z: b.z * LOT, i: b.x, j: b.z }));
       return { ...makeStage(world, { reach: whole.distance, size: city.bounds, small: isSmall, weak, title, loops }, renderer, scene), world };
     });
@@ -142,8 +145,12 @@
     return () => s.dispose();
   });
   $effect(() => {
-    stage.setProps(planWorld(untrack(() => city), trees).props);
+    stage.setProps(planWorld(untrack(() => city), trees, weather === 'autumn').props);
     seen.setX(1e9);
+    redraw();
+  });
+  $effect(() => {
+    stage.setWeather(weather);
     redraw();
   });
   $effect(() => {
@@ -166,7 +173,7 @@
     redraw();
   });
   $effect(() => {
-    const { props, labels } = dressCity(city, selection, infoOf, titleOf, { numbers, full: building ? full : undefined });
+    const { props, labels } = dressCity(city, selection, infoOf, titleOf, { numbers, full: building ? full : undefined, autumn: weather === 'autumn' });
     answers.dress(props, labels);
     seen.setX(1e9);
     redraw();
@@ -392,6 +399,9 @@
     dpr.set(fullPixels * k);
   };
   setPixels(stillPixels(quality));
+  const calm = startCalm();
+  const lastView = new Matrix4();
+  let still = 0; // seconds since the camera moved
   let time = 0;
   let told = 0;
   const seen = new Vector3(1e9, 0, 0);
@@ -438,15 +448,32 @@
           onplace?.({ x: body.x, z: body.z, yaw: body.yaw, near: mode === 'walk' ? (j?.questionId ?? null) : null });
         }
       }
+      stage.sky.position.copy(camera.position);
+      camera.updateMatrixWorld();
+      still = lastView.equals(camera.matrixWorld) ? still + real : 0;
+      lastView.copy(camera.matrixWorld);
+      // The hand or a flight turns the city: then speed matters. Otherwise the city lives calmly, with every pixel.
+      const quiet = mode === 'orbit' && !busy && still > 0.3;
+      if (quiet && alive && !reduced && quality.level < LEVELS.length - 1) {
+        const step = calmStep(calm, real);
+        if (step === 0) return;
+        time += step;
+        stage.live(step);
+        answers.walk(time);
+        setPixels(1);
+        if (++shot % 3 === 0) renderer.shadowMap.needsUpdate = true;
+        flowing = false;
+        invalidate();
+        return;
+      }
       // In the explore modes frames are drawn anyway, so the city lives there too.
-      if ((alive || mode !== 'orbit') && !reduced) {
+      if ((alive || mode !== 'orbit') && !reduced && !quiet) {
         time += dt;
         if (inside && room) room.live(time);
         else { stage.live(dt); answers.walk(time); }
         shadows = true;
         busy = true;
       }
-      stage.sky.position.copy(camera.position);
       // More leaves on the trees that you come near.
       if (!room && seen.distanceTo(camera.position) > 3) {
         seen.copy(camera.position);

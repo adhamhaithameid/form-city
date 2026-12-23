@@ -7,6 +7,7 @@ import type { CitySpec } from '@form-city/city';
 import type { Placed } from '../world/batch';
 import type { ModelName } from '../world/catalog';
 import { PARK_LAMP, lampSpots } from '../world/ground';
+import { dressOutskirts, dry, planOutskirts, type Outskirts } from './outskirts';
 import { PITCH, WALK, h2, roadCentre, type RGB } from '../world/units';
 
 /** Block kinds, with the numbers that the ground shader reads. */
@@ -29,7 +30,8 @@ export interface World {
   props: Placed[];
   /** The light of each lamp. */
   lights: { x: number; y: number; z: number }[];
-  lake: { x: number; z: number; r: number };
+  /** River, roads, rails, and the lake around the city. */
+  land: Outskirts;
 }
 
 /** A lot with a question is built. Every other lot inside the city is a park, and all the land outside is open. */
@@ -51,7 +53,9 @@ export const streetOpen = (m: BlockMap, j: number, x: number) => road(m.at(Math.
 const EDGE = 6; // blocks of open land around the city that have trees
 const TREES: ModelName[] = ['tree.broadleaf', 'tree.round', 'tree.oak', 'tree.pine', 'tree.birch', 'tree.cypress', 'tree.broadleaf', 'tree.pine'];
 /** Greens from yellow to blue, all a little muted, so the buildings carry the strong colours. */
-const green = (t: number, model: ModelName): RGB => {
+const green = (t: number, model: ModelName, autumn = false): RGB => {
+  // In autumn, trees that lose their leaves turn yellow, orange, or red. Needles stay green.
+  if (autumn && model !== 'tree.pine' && model !== 'tree.cypress' && model !== 'tree.palm') return t < 0.35 ? [0.72, 0.5 + 0.1 * t, 0.12] : t < 0.75 ? [0.74, 0.26 + 0.18 * t, 0.07] : [0.56, 0.13, 0.07];
   const deep = model === 'tree.pine' || model === 'tree.cypress';
   return deep ? [0.13 + 0.06 * t, 0.24 + 0.07 * t, 0.13 + 0.03 * t] : [0.27 + 0.14 * t, 0.4 + 0.08 * t, 0.13 + 0.05 * (1 - t)];
 };
@@ -77,22 +81,22 @@ function dressPark(i: number, j: number, flowers: boolean, props: Placed[], ligh
 }
 
 /** One plant on green land: mostly trees, then bushes, grass, flowers, and rocks. `t` is its number in the block. */
-function plant(i: number, j: number, t: number, x: number, z: number, park: boolean): Placed {
+function plant(i: number, j: number, t: number, x: number, z: number, park: boolean, autumn: boolean): Placed {
   const pick = h2(i, j, 500 + t);
   const tone = h2(i, j, 103 + t * 4);
   if (pick < 0.68) {
     const model = TREES[Math.floor((pick / 0.68) * TREES.length)];
-    return { model, x, z, ry: tone * 6.3, s: 0.95 + h2(i, j, 102 + t * 4) * 0.7, tint: green(tone, model) };
+    return { model, x, z, ry: tone * 6.3, s: 0.95 + h2(i, j, 102 + t * 4) * 0.7, tint: green(tone, model, autumn) };
   }
-  if (pick < 0.86) return { model: 'bush', x, z, ry: tone * 6.3, s: 0.9 + tone * 0.8, tint: green(tone, 'bush') };
+  if (pick < 0.86) return { model: 'bush', x, z, ry: tone * 6.3, s: 0.9 + tone * 0.8, tint: green(tone, 'bush', autumn) };
   if (pick < 0.92 || park) return { model: 'grass', x, z, s: 1.2 + tone };
   if (pick < 0.97) return { model: 'flowers', x, z, ry: tone * 6.3, s: 1.2 + tone * 0.6 };
   return { model: 'rock', x, z, ry: tone * 6.3, s: 0.6 + tone * 1.3 };
 }
 
 /** What stands at one place along a street. Often nothing. */
-function streetThing(pick: number, tone: number, trees: number, x: number, z: number, ry: number): Placed | null {
-  if (pick < 0.55 * trees) return { model: 'tree.round', x, z, ry: tone * 6, s: 0.62 + tone * 0.16, tint: green(tone, 'tree.round') };
+function streetThing(pick: number, tone: number, trees: number, x: number, z: number, ry: number, autumn: boolean): Placed | null {
+  if (pick < 0.55 * trees) return { model: 'tree.round', x, z, ry: tone * 6, s: 0.62 + tone * 0.16, tint: green(tone, 'tree.round', autumn) };
   if (pick < 0.62) return { model: 'bench', x, z, ry };
   if (pick < 0.68) return { model: 'planter', x, z };
   if (pick < 0.73) return { model: 'bin', x, z };
@@ -115,23 +119,24 @@ function corners(city: CitySpec, map: BlockMap): Placed[] {
     for (let i = -1; i < w; i++) {
       const [x, z] = [roadCentre(i), roadCentre(j)];
       const near = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].filter(([a, b]) => map.at(a, b) === BUILT).length;
+      // A quiet corner has a stop sign instead of lights.
+      if (near === 1) props.push({ model: 'sign.stop', x: x - 3.9, z: z + 3.9, s: 1.1 }, { model: 'sign.stop', x: x + 3.9, z: z - 3.9, ry: Math.PI, s: 1.1 });
       if (near < 2) continue;
       props.push({ model: 'traffic.light', x: x - 3.8, z: z + 3.8, ry: 0 }, { model: 'traffic.light', x: x + 3.8, z: z - 3.8, ry: Math.PI });
     }
   return props;
 }
 
-export function planWorld(city: CitySpec, density: Density = 'normal'): World {
+export function planWorld(city: CitySpec, density: Density = 'normal', autumn = false): World {
   const map = blockMap(city);
   const { w, d } = city.bounds;
   const props: Placed[] = [];
   const lights: World['lights'] = [];
-  // A lake to the east, clear of the last road.
-  const r = 30 + Math.min(30, (w + d) * 2);
-  const lake = { x: (w - 0.5) * PITCH + r + 26, z: ((d - 1) / 2 - 0.4) * PITCH, r };
-  if (w === 0) return { map, props, lights, lake };
+  const land = planOutskirts(city);
+  const { lake } = land;
+  if (w === 0) return { map, props, lights, land };
+  props.push(...dressOutskirts(land));
   const some = density === 'normal' ? 1 : density === 'low' ? 0.45 : 0;
-  const inLake = (x: number, z: number, margin = 4) => Math.hypot(x - lake.x, (z - lake.z) * 1.15) < lake.r + margin;
 
   for (let j = -EDGE; j < d + EDGE; j++) {
     for (let i = -EDGE; i < w + EDGE + 3; i++) {
@@ -152,8 +157,8 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
         const pz = (h2(i, j, 101 + t * 4) * 2 - 1) * reach * loose + (loose < 1 ? gz : 0);
         // Clear of the paths, the round plaza, the benches, and the lake.
         if (kind === PARK && (Math.abs(px) < 3.4 || Math.abs(pz) < 3.4 || Math.hypot(px, pz) < 7)) continue;
-        if (inLake(bx + px, bz + pz)) continue;
-        props.push(plant(i, j, t, bx + px, bz + pz, kind === PARK));
+        if (!dry(land, bx + px, bz + pz)) continue;
+        props.push(plant(i, j, t, bx + px, bz + pz, kind === PARK, autumn));
       }
     }
   }
@@ -184,7 +189,7 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
         // The board of a question needs a free view from the south.
         const board = !alongZ && side < 0 && Math.abs(v - Math.round(v / PITCH) * PITCH) < 5;
         if (board) continue;
-        const thing = streetThing(pick, tone, some, x, z, ry);
+        const thing = streetThing(pick, tone, some, x, z, ry, autumn);
         if (thing) props.push(thing);
       }
     }
@@ -197,5 +202,5 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
     lights.push({ x: l.x + l.ax * 0.75, y: 3.3, z: l.z + l.az * 0.75 });
   }
   props.push(...corners(city, map));
-  return { map, props, lights, lake };
+  return { map, props, lights, land };
 }

@@ -33,6 +33,7 @@ const tierRank = (b: BuildingSpec) => {
 
 const CLOTH: RGB[] = [[0.82, 0.32, 0.26], [0.24, 0.48, 0.66], [0.9, 0.68, 0.28], [0.34, 0.58, 0.44], [0.66, 0.44, 0.62]];
 const LEAVES: RGB = [0.31, 0.43, 0.15];
+const AUTUMN: RGB[] = [[0.74, 0.36, 0.08], [0.74, 0.54, 0.12], [0.58, 0.15, 0.07]];
 
 /** Free places on a lot: the empty cells of the grid, and the two front corners when the square in front is deep. */
 function freeSpots(b: BuildingSpec, slots: Slot[]): { x: number; z: number; r: number }[] {
@@ -271,7 +272,7 @@ export interface Dressed {
   labels: Label[];
 }
 
-export function dressCity(city: CitySpec, sel: Selection, infoOf: InfoOf, titleOf: (questionId: string) => string, opts: { numbers: boolean; full?: CitySpec }): Dressed {
+export function dressCity(city: CitySpec, sel: Selection, infoOf: InfoOf, titleOf: (questionId: string) => string, opts: { numbers: boolean; full?: CitySpec; autumn?: boolean }): Dressed {
   const props: Placed[] = [];
   const labels: Label[] = [];
   const hues = huesOf(city);
@@ -316,5 +317,7 @@ export function dressCity(city: CitySpec, sel: Selection, infoOf: InfoOf, titleO
     props.push({ model: 'gate', x, z, tint: hexToRgb(hslToHex(hue, 45, 36)), faded });
     for (const back of [0, 1]) labels.push({ text: d.title, x, y: 4.25, z: z + (back ? -0.09 : 0.09), width: 12, yaw: back * Math.PI, ink: '#ffffff', fade: faded ? 1 : 0, weight: 750 });
   }
+  // In autumn the trees of the squares turn too.
+  if (opts.autumn) for (const p of props) if (p.model.startsWith('tree')) p.tint = AUTUMN[Math.floor(Math.abs(p.x * 7 + p.z * 3)) % AUTUMN.length];
   return { props, labels };
 }
