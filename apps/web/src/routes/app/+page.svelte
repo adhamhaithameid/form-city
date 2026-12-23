@@ -34,6 +34,7 @@
   import { savedOf, toFile, type SavedProject } from '../../lib/storage/saved';
   import { bucketRows, telemetry } from '../../lib/telemetry';
   import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../../lib/theme/theme';
+  import SortDialog from '../../lib/themes/SortDialog.svelte';
   import ThemesDialog from '../../lib/themes/ThemesDialog.svelte';
   import Timeline from '../../lib/timeline/Timeline.svelte';
   import { createCityReplay, totalFloors } from '../../lib/timeline/replay';
@@ -77,7 +78,7 @@
   const answeredOf = (id: string) => ({ answered: aggregates.questions.find((q) => q.questionId === id)?.answered ?? 0, responses: aggregates.responseCount });
 
   // ── What is open. One thing at a time. ──
-  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes';
+  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort';
   let panel = $state<Panel | null>(null);
   const close = () => (panel = null);
   let dropped = $state<File | null>(null); // a file dropped on the page, read by the wizard
@@ -146,10 +147,10 @@
   let ready = false;
   let hydrated = $state(false); // tests wait for this: a click before it has no handler yet
 
-  const detail = $derived(detailOf(selection, city, dataset, aggregates));
+  const detail = $derived(detailOf(selection, city, dataset, aggregates, project.themes));
   const compared = $derived.by(() => {
     if (!compareId || compareId === selection.questionId) return null;
-    const d = detailOf(selectBuilding(compareId, city), city, dataset, aggregates);
+    const d = detailOf(selectBuilding(compareId, city), city, dataset, aggregates, project.themes);
     return d.level === 'question' ? d : null;
   });
   const colors = $derived.by(() => {
@@ -511,7 +512,7 @@
             {detail} {city} compare={compared} canEnter={!no3d && detail.level === 'question'} highlighted={highlight?.questionId === selection.questionId ? (highlight?.optionId ?? null) : null}
             others={city.buildings.filter((b) => b.questionId !== selection.questionId).map((b) => ({ id: b.questionId, title: titleOf(b.questionId) }))}
             colorOf={(id) => colors.get(id) ?? hslToHex(0, 0, 60)}
-            onselect={show} onhighlight={(id) => (pointed = id)} oncompare={(id) => (compareId = id)} onenter={() => selection.questionId && enter(selection.questionId)} onthemes={project.results ? undefined : () => (panel = 'themes')} onclose={() => show({})}
+            onselect={show} onhighlight={(id) => (pointed = id)} oncompare={(id) => (compareId = id)} onenter={() => selection.questionId && enter(selection.questionId)} onthemes={project.results ? undefined : () => (panel = 'themes')} onsort={project.results ? undefined : () => (panel = 'sort')} onclose={() => show({})}
           />
         {/key}
       </div>
@@ -532,7 +533,7 @@
   {/if}
 
   {#if panel === 'table'}
-    <TableView {city} {dataset} {aggregates} onselect={(s) => { show(s); close(); }} onclose={close} />
+    <TableView {city} {dataset} {aggregates} themes={project.themes} onselect={(s) => { show(s); close(); }} onclose={close} />
   {:else if panel === 'share'}
     <ShareDialog {project} ondownload={download} onclose={close} />
   {:else if panel === 'palette'}
@@ -541,6 +542,8 @@
     <Wizard initialFile={dropped} onclose={() => panel === 'import' && close()} onbuilt={built} />
   {:else if panel === 'settings'}
     <SettingsDialog {prefs} scale={project.scaleMode ?? 'share'} onprefs={setPrefs} onscale={(scaleMode) => rebuild({ scaleMode })} onshuffle={() => rebuild({ seed: (project.seed % 100000) + 1 })} ontheme={setTheme} onclose={close} />
+  {:else if panel === 'sort' && selection.questionId}
+    <SortDialog {project} questionId={selection.questionId} onchange={setThemes} onclose={() => panel === 'sort' && close()} />
   {:else if panel === 'themes' && selection.questionId}
     <ThemesDialog {project} questionId={selection.questionId} onchange={setThemes} onclose={() => panel === 'themes' && close()} />
   {:else if panel === 'library'}

@@ -6,7 +6,7 @@
   import { NO_THEMES, THEMES_NOT_SHARED, leadOf, rowsOf, selectBuilding, type Detail, type Selection } from './explorer';
 
   let {
-    detail, city, others, compare, colorOf, highlighted, canEnter, onselect, onhighlight, oncompare, onenter, onthemes, onclose
+    detail, city, others, compare, colorOf, highlighted, canEnter, onselect, onhighlight, oncompare, onenter, onthemes, onsort, onclose
   }: {
     detail: Exclude<Detail, { level: 'city' }>;
     city: CitySpec;
@@ -23,6 +23,8 @@
     onenter: () => void;
     /** Group the written answers. Not there when the answers cannot be grouped, as in a shared city. */
     onthemes?: () => void;
+    /** Read the answers and group them by hand. */
+    onsort?: () => void;
     onclose: () => void;
   } = $props();
 
@@ -101,7 +103,13 @@
         <p class="fc-muted">Mean {detail.stats.mean}{#if detail.stats.median !== undefined}, median {detail.stats.median}{/if}{#if detail.stats.min !== undefined && detail.stats.max !== undefined}, range {detail.stats.min} to {detail.stats.max}{/if}.</p>
       {/if}
       {@render bars(detail, true)}
-      {#if detail.kind === 'text' && onthemes}<button type="button" class="fc-link mt-2 inline-flex min-h-8 items-center text-start max-sm:min-h-11" data-testid="themes-open" onclick={onthemes}>{detail.grouped ? 'Edit the themes' : 'These are common words. Group into themes'}</button>{/if}
+      {#if detail.kind === 'text' && onsort && onthemes}
+        {#if !detail.grouped}<p class="fc-muted mt-3">These are common words. Group the answers to see what people mean.</p>{/if}
+        <div class="mt-2 flex flex-wrap gap-2">
+          {#if detail.grouped !== 'ai'}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid="sort-open" onclick={onsort}>{detail.grouped ? 'Go on sorting' : 'Sort by hand'}</button>{/if}
+          {#if detail.grouped !== 'hand'}<button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" data-testid="themes-open" onclick={onthemes}>{detail.grouped ? 'Edit the themes' : 'Group with Claude'}</button>{/if}
+        </div>
+      {/if}
       <div class="mt-3 flex items-center gap-2">
         {#if canEnter}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid="enter-building" onclick={onenter}><Icon name="enter" size={16} />Go inside</button>{/if}
         {#if others.length}

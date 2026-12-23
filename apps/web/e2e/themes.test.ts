@@ -24,7 +24,7 @@ async function fakeService(page: Page, status = 200) {
   return got;
 }
 
-async function survey(page: Page) {
+async function survey(page: Page, how: 'themes-open' | 'sort-open' = 'themes-open') {
   await open(page);
   await page.getByTestId('menu-button').click();
   await page.getByTestId('import').click();
@@ -37,7 +37,7 @@ async function survey(page: Page) {
   await wizard.getByTestId('build').click();
   await expect(wizard).toBeHidden();
   await page.evaluate((h) => (location.hash = h), COMMENT);
-  await page.getByTestId('themes-open').click();
+  await page.getByTestId(how).click();
 }
 
 test('nothing is sent before the owner agrees, and then only clean answers go to one place', async ({ page }) => {
@@ -104,4 +104,41 @@ test('a wrong key gives a clear message, and nothing changes', async ({ page }) 
   await expect(dialog.getByTestId('themes-error')).toContainText('did not accept this key');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('themes')).toContainText('wifi');
+});
+
+test('sort by hand: every answer goes into a group with the keys, no request is made, and the city follows', async ({ page }) => {
+  const elsewhere: string[] = [];
+  page.on('request', (r) => { const { host, protocol } = new URL(r.url()); if (protocol.startsWith('http') && !host.startsWith('localhost')) elsewhere.push(host); });
+  await survey(page, 'sort-open');
+  const dialog = page.getByTestId('sort-dialog');
+  await expect(dialog.getByTestId('sort-group')).toHaveCount(3);
+  await expect(dialog.getByTestId('sort-list').getByRole('listitem')).toHaveCount(4); // all answers are in view
+  await expect(dialog.getByTestId('sort-answer')).toContainText('wifi is slow');
+  await page.keyboard.press('3');
+  await expect(dialog.getByTestId('sort-answer')).toContainText('wifi drops all day'); // the next one comes by itself
+  await page.keyboard.press('3');
+  await page.keyboard.press('Backspace'); // a mistake
+  await expect(dialog.getByTestId('sort-progress')).toHaveText('1 of 4 sorted');
+  await page.keyboard.press('1');
+  await dialog.getByTestId('sort-edit').click();
+  await dialog.getByTestId('sort-new').fill('Idea');
+  await page.keyboard.press('Enter');
+  await dialog.getByTestId('sort-group').filter({ hasText: 'Idea' }).click();
+  await dialog.getByTestId('sort-group').filter({ hasText: 'Reject' }).click();
+  await expect(dialog.getByTestId('sort-progress')).toHaveText('4 of 4 sorted');
+  await dialog.getByTestId('sort-show').selectOption({ label: 'Reject' });
+  await expect(dialog.getByTestId('sort-list').getByRole('listitem')).toHaveCount(2);
+  await dialog.getByTestId('sort-done').click();
+  const bars = page.getByTestId('themes');
+  await expect(bars.getByRole('listitem')).toHaveCount(3);
+  await expect(bars.getByRole('listitem').first()).toContainText('Reject');
+  await expect(bars.getByRole('listitem').first()).toContainText('50%');
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-state', 'saved');
+  await reload(page);
+  await expect(page.getByTestId('themes')).toContainText('Idea', { timeout: 20000 });
+  await page.getByTestId('sort-open').click(); // go on, then start again
+  await page.getByTestId('sort-clear').click();
+  await page.keyboard.press('Escape'); // closing keeps the change
+  await expect(page.getByTestId('themes')).toContainText('wifi');
+  expect(elsewhere).toEqual([]);
 });

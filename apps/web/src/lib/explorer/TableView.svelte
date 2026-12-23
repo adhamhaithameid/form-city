@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Aggregates, Dataset } from '@form-city/core';
+  import type { Aggregates, Dataset, SavedThemes } from '@form-city/core';
   import type { CitySpec } from '@form-city/city';
   import { NO_THEMES, THEMES_NOT_SHARED, detailOf, selectBuilding, type Selection } from './explorer';
 
@@ -7,9 +7,10 @@
     city,
     dataset,
     aggregates,
+    themes = {},
     onselect,
     onclose
-  }: { city: CitySpec; dataset: Dataset; aggregates: Aggregates; onselect: (s: Selection) => void; onclose: () => void } = $props();
+  }: { city: CitySpec; dataset: Dataset; aggregates: Aggregates; themes?: Record<number, SavedThemes>; onselect: (s: Selection) => void; onclose: () => void } = $props();
   const pct = (share: number) => `${Math.round(share * 1000) / 10}%`;
 </script>
 
@@ -25,7 +26,7 @@
     {#each city.districts as district (district.id)}
       <h2 class="mt-10 text-lg font-semibold" dir="auto">{district.title}</h2>
       {#each city.buildings.filter((b) => b.districtId === district.id) as b (b.questionId)}
-        {@const d = detailOf(selectBuilding(b.questionId, city), city, dataset, aggregates)}
+        {@const d = detailOf(selectBuilding(b.questionId, city), city, dataset, aggregates, themes)}
         {#if d.level === 'question'}
           {#if d.kind !== 'text'}
             <table class="fc-table mt-4 w-full text-start">

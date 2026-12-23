@@ -1,4 +1,4 @@
-import type { Aggregates, Dataset, QuestionKind } from '@form-city/core';
+import { isByHand, type Aggregates, type Dataset, type QuestionKind, type SavedThemes } from '@form-city/core';
 import type { CitySpec } from '@form-city/city';
 
 /** Where the viewer is. Empty = the whole city. City > District > Building (a question). */
@@ -82,15 +82,17 @@ export type Detail =
       /** Text questions only. `undefined` = not available (a published city never has themes); `[]` = none repeat. */
       themes?: { id: string; label: string; count: number; share: number }[];
       /** The themes come from an AI or from the owner, and are not common words. */
-      grouped?: boolean;
+      grouped?: 'ai' | 'hand';
     };
 
 /** Everything the detail sheet shows. Labels come from Aggregates, floors from the city; counts are exact. */
-export function detailOf(sel: Selection, city: CitySpec, dataset: Dataset, aggregates: Aggregates): Detail {
+export function detailOf(sel: Selection, city: CitySpec, dataset: Dataset, aggregates: Aggregates, themes: Record<number, SavedThemes> = {}): Detail {
   const district = city.districts.find((d) => d.id === sel.districtId);
   const question = sel.questionId ? dataset.questions.find((q) => q.id === sel.questionId) : undefined;
   if (district && question) {
     const agg = aggregates.questions.find((a) => a.questionId === question.id);
+    const set = themes[question.columnIndex];
+    const grouped = set && (isByHand(set) ? 'hand' : 'ai');
     return {
       level: 'question',
       title: question.title,
@@ -99,7 +101,7 @@ export function detailOf(sel: Selection, city: CitySpec, dataset: Dataset, aggre
       responses: aggregates.responseCount,
       options: (agg?.options ?? []).map(({ id, label, count, share }) => ({ id, label, count, share })),
       ...(agg?.stats ? { stats: agg.stats } : {}),
-      ...(question.kind === 'text' && agg?.themes ? { themes: agg.themes, grouped: agg.themes.some((t) => t.source === 'ai') } : {})
+      ...(question.kind === 'text' && agg?.themes ? { themes: agg.themes, ...(grouped ? { grouped } : {}) } : {})
     };
   }
   if (district) {
