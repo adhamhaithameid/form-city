@@ -1,17 +1,19 @@
 # Changelog
 
-All important changes to this project are in this file. Versions follow `0.MILESTONE.PATCH` until v1.0.
+All important changes to this project are in this file. Every pull request is one release. Before 1.0.0, the last number goes up by one for each of them.
 
 ## [Unreleased]
 
-### Fixed
-- A long detail panel ends at the edge of the screen, and it no longer moves the page.
-- A `.formcity` file keeps its count scale when someone opens it.
-- During a replay, one person always stands for the same number of answers.
-- Escape leaves present mode in full screen. The browser takes the key there, so the page now listens for the end of full screen.
-- On a phone, an open building no longer hides the city behind panels. The camera keeps the building in the free part of the screen.
-- The toolbar no longer runs under the detail sheet. A long question stays on one line in the breadcrumbs.
-- The arrow keys work from the city and from a district. They enter the first or the last building.
+## [0.0.12] - 2026-12-23
+
+### Added
+- Sort by hand: read every written answer and put it in a group, such as Approve, Neutral, or Reject. Make your own groups, use the number keys, and go back one step. It needs no key and no internet.
+- A guide for the owner: what the project needs, why, and what it changes (`docs/OWNER-GUIDE.md`).
+
+### Changed
+- Every pull request is one release. The merge makes the tag and the GitHub release by itself.
+
+## [0.0.11] - 2026-12-23
 
 ### Added
 - Themes for written answers: Claude groups them into 3 to 8 themes, with your own key. The app shows the exact text first, takes out contact details, and sends nothing before you agree. You can rename, merge, and split themes.
@@ -20,12 +22,31 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - Flat map: the same city as a drawing, for a browser with no 3D or a weak battery.
 - Looks with one click: full, minimal, night city, and print.
 - One table with both questions of a comparison.
+
+### Changed
+- Import opens every kind of file, also a `.formcity` file. "Open file" and "Save file" are gone from the menu, because Import and Share do the same.
+- "Map", "Invert look", and "Always run" are gone from the screen. The key M shows the city from above.
+
+### Fixed
+- A long detail panel ends at the edge of the screen, and it no longer moves the page.
+- A `.formcity` file keeps its count scale when someone opens it.
+
+## [0.0.10] - 2026-12-23
+
+### Added
 - Roofs of real buildings: a helicopter landing place, a pool, a bar, a farm, solar panels, water tanks, a sport court, a running track, a cinema, a park, a phone mast, an observatory, a clock tower, and more. Neighbours never have the same one.
 - New roof shapes: a Paris mansard, a Dutch stepped gable, and a New York spire.
 - New walls: glass curtain walls, concrete with ribbon windows, painted render, and limestone. Fire escapes, planted balconies, and round stairs.
 - Land around the city: a river with three bridges, a country road, a railway with a train, a tram, a lake with boats and a lighthouse, farm fields, and hills.
 - Weather in the settings: clear, rain, snow, or autumn. It is only a look.
 - You see your own steering wheel or handlebar when you look out of the car or the bike.
+
+### Changed
+- The city moves all the time: cars, people, the tram, and the train. A switch in the settings stops it, and reduced motion always does.
+
+## [0.0.9] - 2026-12-23
+
+### Added
 - Walk, fly a drone, fly as a bird, drive a car, or ride a bike through the city. A small map shows where you are.
 - Go inside a building: a lobby with the question, then one room for each answer with its number on the wall.
 - People stand for answers. The legend says how many answers one person is. They walk from the street to the answer they chose.
@@ -37,9 +58,6 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - A 3D studio for the developer at `/studio`: one asset at a time, with day, night, colours, wireframe, and a person for scale.
 
 ### Changed
-- Import opens every kind of file, also a `.formcity` file. "Open file" and "Save file" are gone from the menu, because Import and Share do the same.
-- "Map", "Invert look", and "Always run" are gone from the screen. The key M shows the city from above.
-- The city moves all the time: cars, people, the tram, and the train. A switch in the settings stops it, and reduced motion always does.
 - A computer with no graphics card gets a light city: small shadows, fewer people and trees, and no opening animation.
 - The screen shows four icons and one bar for the camera. Everything else is in one menu.
 - Buildings, streets, trees, cars, and people are realistic, with sun shadows, reflections, and rooms behind the windows.
@@ -52,15 +70,40 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - Districts stand in compact blocks with parks between them, so the city fills the first view.
 - A building that is not in focus turns pale and keeps its shape.
 - The app has the sky, the stars, and the moon of the home page. The ground has no square edge.
-- The home page is a 3D city at night. The camera flies in while the towers rise. Streets have asphalt, lane marks, crossings, tiled sidewalks and street lamps. Cars drive with head and tail lights, and people walk on the sidewalks.
+
+### Fixed
+- During a replay, one person always stands for the same number of answers.
+- Escape leaves present mode in full screen. The browser takes the key there, so the page now listens for the end of full screen.
+- On a phone, an open building no longer hides the city behind panels. The camera keeps the building in the free part of the screen.
+- The toolbar no longer runs under the detail sheet. A long question stays on one line in the breadcrumbs.
+- The arrow keys work from the city and from a district. They enter the first or the last building.
+
+## [0.0.8] - 2026-12-22
+
+### Changed
 - Buildings have three facade styles, shops and doors on the ground floor, parapets, set-back crowns, rooftop plant and antennas. Windows show blinds, curtains, plants, screens, people, air conditioners and flower boxes.
-- A tower crane lifts glass panels from a stack and sets them on a tower. After four panels, the tower grows by one floor.
-- The city has no edge. Blocks are made around the camera from their coordinates, so travel in any direction shows new streets, buildings, parks, cars and people. The ground, lamps and traffic follow the camera.
 - The map follows Manhattan. The city is a long island between two rivers with a bridge on every fifth street. Midtown has dense towers, the Empire State Building and the Chrysler Building. One World Trade stands in the Financial District to the south. Central Park lies to the north, with a reservoir. Lower boroughs lie across each river. The island runs on forever to the north and south.
 - Each park is one lawn of at least three by three blocks, with no roads inside. Parks have paths, lamp posts, benches and new tree models.
 - The air is clear, so the horizon shows from above, and the camera zooms out far enough to see it. Only the last blocks fade into the sky.
 - The rivers and the reservoir have moving swells, foam at the shore, and stone banks. The rivers flow.
 - Cars have a body, glass, mirrors, door lines, wheels, lamps and bumpers, in three kinds: sedans, SUVs and buses. People have faces, hair, shoulders, arms with hands, trousers and shoes, and some carry a bag or wear a cap. Dogs walk on leads beside some of them. Birds fly in from off the screen when day comes, and each flock flies its own path.
+- The moon follows the real near side: the seas and the bright crater Tycho with its rays are at their real places. By day the sun is a soft glare.
+- A plane tows a banner that reads "Form City is opening soon". A click on the plane or the banner opens the demo.
+- The "i" in "big" is a tower. The full stop of the headline is the GitHub mark, which links to the repository.
+- The home page shows the headline. The top bar and the status tag are removed.
+- A browser that draws 3D with the processor, with no graphics card, also gets the still picture.
+
+## [0.0.7] - 2026-12-20
+
+### Fixed
+- The city stays still when the opening ends, and the far end of the ground fades into the sky.
+
+## [0.0.6] - 2026-12-20
+
+### Changed
+- The home page is a 3D city at night. The camera flies in while the towers rise. Streets have asphalt, lane marks, crossings, tiled sidewalks and street lamps. Cars drive with head and tail lights, and people walk on the sidewalks.
+- A tower crane lifts glass panels from a stack and sets them on a tower. After four panels, the tower grows by one floor.
+- The city has no edge. Blocks are made around the camera from their coordinates, so travel in any direction shows new streets, buildings, parks, cars and people. The ground, lamps and traffic follow the camera.
 - Building sites are fewer, one in about fifty blocks. Each has a crane, and most have a digger or a truck. The building going up has no glass and no lights.
 - Camera: scroll zooms toward the pointer, double-click flies to a place, W A S D builds up speed and glides to a stop, Shift goes faster, Space and C go up and down. "Move around" flies down to walk the streets at eye height with a stepping bob, and the same button, "Fly up", flies back.
 - The pointer lights windows after the city has moved. Before this fix, it stopped working once the camera had travelled.
@@ -71,15 +114,10 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - People walk the sidewalks with swinging arms and legs.
 - About one block in twenty is a building site, along the whole city. Each has a low building going up, a tower crane that turns and swings a load, an excavator that digs, a dump truck that tips its bed, a soil pile and traffic cones. Cranes show a blinking red light at night.
 - Trees line the sidewalks of every road, with round and pine shapes, and a few turn orange. Parks have more trees.
-- The moon follows the real near side: the seas and the bright crater Tycho with its rays are at their real places. By day the sun is a soft glare.
 - One button, "Move around", appears eight seconds after the city has loaded. No other buttons show on the home page.
-- A plane tows a banner that reads "Form City is opening soon". A click on the plane or the banner opens the demo.
-- The "i" in "big" is a tower. The full stop of the headline is the GitHub mark, which links to the repository.
 - Click the moon, or press M, and it becomes the sun: the city turns to day. Click the sun to return to night.
 - Visitors can travel the city: drag to turn, right-drag or arrow keys to move, scroll to zoom, W A S D to walk, Q and E to turn. The key hints at the bottom are gone.
-- The home page shows the headline. The top bar and the status tag are removed.
 - With reduced motion, the home page draws one still frame and redraws only when the pointer moves.
-- A browser that draws 3D with the processor, with no graphics card, also gets the still picture.
 - The home page loads the 3D scene after the page is readable. A browser without WebGL shows the sky and the headline.
 - Inter is the font for the whole site. It is self-hosted and loads only the subsets a page uses. Arabic text uses the system Arabic fonts.
 

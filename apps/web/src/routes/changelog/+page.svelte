@@ -6,8 +6,8 @@
 
   const releases = parseChangelog(raw);
   const latest = latestRelease(releases);
-  const unreleased = releases.filter((r) => r.version.toLowerCase() === 'unreleased');
-  const older = releases.filter((r) => r !== latest && !unreleased.includes(r));
+  const unreleased = releases.filter((r) => r.version.toLowerCase() === 'unreleased' && r.sections.length > 0);
+  const older = releases.filter((r) => r !== latest && r.version.toLowerCase() !== 'unreleased');
   const description = 'What changed in each version of Form City.';
 </script>
 

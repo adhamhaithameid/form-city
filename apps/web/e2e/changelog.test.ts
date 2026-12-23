@@ -10,7 +10,8 @@ test('the changelog page shows headings, release sections, and bullets as text',
   await expect(page.getByRole('heading', { level: 1, name: /what.s new/i })).toBeVisible();
   expect(await page.getByRole('heading', { level: 2 }).count()).toBeGreaterThanOrEqual(2);
   expect(await page.getByRole('listitem').count()).toBeGreaterThan(0);
-  await expect(page.getByRole('heading', { level: 2, name: 'Unreleased' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /^Version \d+\.\d+\.\d+/ }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Unreleased' })).toHaveCount(0); // every change is in a release
   await expect(page.getByTestId('changelog').getByText('Release notes', { exact: true })).toBeVisible();
   // Rendered as text: no element made from the file's text, and backtick spans become <code>.
   expect(await page.getByTestId('changelog').locator('img, script, iframe').count()).toBe(0);
