@@ -1,131 +1,462 @@
-<script lang="ts">
-  import { T, useTask, useThrelte } from '@threlte/core';
-  import { untrack } from 'svelte';
-  import { Instance, InstancedMesh, OrbitControls, interactivity } from '@threlte/extras';
-  import type { CitySpec } from '@form-city/city';
-  import type { PerspectiveCamera } from 'three';
-  import type { OrbitControls as Controls } from 'three/addons/controls/OrbitControls.js';
-  import { selectBuilding, type Selection } from '../explorer/explorer';
-  import type { Atmosphere } from '../theme/theme';
-  import { LOT, PARTS, boxesOf, type Box } from './boxes';
-  import { createOrbit } from './camera/orbit';
-  import { FOV, eyeOf, fitFrame, focusFrame } from './camera/frame';
-
+<script lang="ts" module>
   export interface Hover {
-    box: Box;
+    questionId: string;
+    optionId: string;
+    /** Set for a person: how many responses the figure stands for. */
+    person?: number;
     x: number;
     y: number;
   }
+</script>
+
+<script lang="ts">
+  import { T, useTask, useThrelte } from '@threlte/core';
+  import { onMount, untrack } from 'svelte';
+  import { OrbitControls, interactivity } from '@threlte/extras';
+  import { BackSide, BoxGeometry, Mesh, MeshBasicMaterial, PCFShadowMap, Vector3, type PerspectiveCamera } from 'three';
+  import type { CitySpec } from '@form-city/city';
+  import type { OrbitControls as Controls } from 'three/addons/controls/OrbitControls.js';
+  import { selectBuilding, type Selection } from '../explorer/explorer';
+  import { makeBatch } from '../world/batch';
+  import type { ModelName } from '../world/catalog';
+  import { makePeople, POSE, randomLook } from '../world/people';
+  import { INNER, LOT, PODIUM_H, boxesOf } from './boxes';
+  import { createOrbit } from './camera/orbit';
+  import { FOV, eyeOf, fitFrame, focusFrame, topFrame } from './camera/frame';
+  import { MODES, clearBehind, look, move, startBody, type Body, type Place, type Solid } from './camera/explore';
+  import { createInput, type Settings } from './camera/input';
+  import type { ExploreId, ModeId } from './camera/types';
+  import { planCrowd } from './crowd';
+  import { dressCity, type InfoOf } from './dress';
+  import { buildInside, planInside } from './interior';
+  import { makeAnswers, makeStage } from './stage';
+  import { BUILT, planWorld, type Density } from './world';
 
   let {
     city,
-    atmo,
+    full,
+    title,
+    phase,
+    infoOf,
+    titleOf,
+    answeredOf,
     selection,
+    highlight,
+    mode,
+    view = 'city',
+    inside,
+    alive,
+    settings,
+    density = 'normal',
+    crowdSize = 'normal',
+    numbers = true,
+    opening = 0,
     onselect,
-    onhover
-  }: { city: CitySpec; atmo: Atmosphere; selection: Selection; onselect: (s: Selection) => void; onhover: (h: Hover | null) => void } = $props();
+    onhover,
+    onready,
+    onplace
+  }: {
+    city: CitySpec;
+    /** The city with every response. Different from `city` only during a replay. */
+    full: CitySpec;
+    title: string;
+    /** 0 day, 1 night. */
+    phase: number;
+    infoOf: InfoOf;
+    titleOf: (questionId: string) => string;
+    answeredOf: (questionId: string) => { answered: number; responses: number };
+    selection: Selection;
+    /** The answer that the pointer is on, here or in the detail sheet. */
+    highlight: { questionId: string; optionId: string } | null;
+    mode: ModeId;
+    /** The fixed view of the overview camera. */
+    view?: 'city' | 'top';
+    /** The question whose building you are in. */
+    inside: string | null;
+    /** The city moves: people walk and cars drive. */
+    alive: boolean;
+    settings: Settings;
+    density?: Density;
+    crowdSize?: Density;
+    numbers?: boolean;
+    /** Raise this number to play the opening. */
+    opening?: number;
+    onselect: (s: Selection) => void;
+    onhover: (h: Hover | null) => void;
+    /** Tells the page how many responses one person stands for. */
+    onready?: (info: { perPerson: number; people: number }) => void;
+    /** The place of the player, a few times each second. */
+    onplace?: (p: { x: number; z: number; yaw: number; near: string | null }) => void;
+  } = $props();
 
-  interactivity();
+  const { size, invalidate, renderer, scene } = useThrelte();
+  interactivity({ filter: (hits) => (mode === 'orbit' && !inside ? hits.slice(0, 1) : []) });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false; // a still city draws its shadows once
+  const redraw = () => {
+    renderer.shadowMap.needsUpdate = true;
+    invalidate();
+  };
 
   let controls = $state<Controls>();
   let camera = $state<PerspectiveCamera>();
-  const boxes = $derived(boxesOf(city, selection));
-  // One InstancedMesh per part type: a handful of draw calls however big the city is.
-  const groups = $derived(PARTS.map((part) => ({ part, boxes: boxes.filter((b) => b.part === part) })).filter((g) => g.boxes.length > 0));
-  const { size } = useThrelte();
+  let reduced = $state(false);
+  onMount(() => {
+    const q = matchMedia('(prefers-reduced-motion: reduce)');
+    reduced = q.matches;
+    const follow = (e: MediaQueryListEvent) => (reduced = e.matches);
+    q.addEventListener('change', follow);
+    return () => q.removeEventListener('change', follow);
+  });
+
+  const small = $derived($size.width < 768);
   // The side panel is 20rem wide with a 1rem margin on wide screens. Below that it sits at the bottom.
-  const inset = $derived($size.width >= 768 ? 336 / $size.width : 0);
+  const inset = $derived(!small && selection.questionId ? 336 / $size.width : 0);
+  const cover = $derived(small ? { top: 0.1, bottom: selection.districtId ? 0.44 : 0.12 } : { top: 0.06, bottom: 0.07 });
   const aspect = $derived($size.width > 0 && $size.height > 0 ? $size.width / $size.height : 16 / 9);
-  const goal = $derived(focusFrame(city, selection, aspect, inset));
+  const goal = $derived(view === 'top' ? topFrame(city, aspect, cover) : focusFrame(city, selection, aspect, inset, cover));
   const whole = $derived(fitFrame(city, aspect, 0));
   const start = untrack(() => eyeOf(goal)); // first frame only; later moves are animated
 
+  // ── The surroundings: built once for a layout. A replay step or a selection changes only the answers. ──
+  const layout = $derived(JSON.stringify([city.bounds, city.buildings.map((b) => [b.x, b.z]), title]));
+  const isSmall = untrack(() => small);
+  const stage = $derived.by(() => {
+    void layout;
+    return untrack(() => {
+      const world = planWorld(city, density);
+      const loops = city.buildings.map((b) => ({ x: b.x * LOT, z: b.z * LOT, i: b.x, j: b.z }));
+      return { ...makeStage(world, { reach: whole.distance, size: city.bounds, small: isSmall, title, loops }), world };
+    });
+  });
+  $effect(() => {
+    const s = stage;
+    return () => s.dispose();
+  });
+  $effect(() => {
+    stage.setProps(planWorld(untrack(() => city), density).props);
+    redraw();
+  });
+  $effect(() => {
+    stage.setDay(1 - phase);
+    redraw();
+  });
+
+  // ── The answers ──
+  const PEOPLE = isSmall ? 220 : 700;
+  const capacity = $derived(city.buildings.reduce((n, b) => n + 1 + b.units.length * 6, 1)); // a site, and up to 6 steps of a tower
+  const answers = $derived(makeAnswers(stage, capacity, PEOPLE));
+  $effect(() => {
+    const a = answers;
+    return () => a.dispose();
+  });
+  const boxes = $derived(boxesOf(city, selection));
+  const building = $derived(city !== full);
+  $effect(() => {
+    answers.fill(boxes, infoOf, riseAt);
+    redraw();
+  });
+  $effect(() => {
+    const { props, labels } = dressCity(city, selection, infoOf, titleOf, { numbers, full: building ? full : undefined });
+    answers.dress(props, labels);
+    redraw();
+    // The signs use the page font. Draw them again when it has loaded.
+    if (document.fonts.status !== 'loaded') void document.fonts.ready.then(() => { answers.dress(props, labels); redraw(); });
+  });
+  const crowd = $derived(planCrowd(city, (q, o) => infoOf(q, o)?.count ?? 0, crowdSize === 'off' ? 0 : crowdSize === 'low' ? PEOPLE * 0.35 : PEOPLE));
+  $effect(() => {
+    const sel = selection;
+    answers.setCrowd(crowd, (q) => (sel.questionId ? q !== sel.questionId : sel.districtId ? !city.buildings.some((b) => b.questionId === q && b.districtId === sel.districtId) : false), untrack(() => time));
+    onready?.({ perPerson: crowd.k, people: crowd.people.length });
+    redraw();
+  });
+
+  // The opening: buildings rise, one district after the other.
+  let rising = -1;
+  const RISE = 1.1;
+  const STAGGER = 0.28;
+  function riseAt(districtId: string) {
+    if (rising < 0) return 1;
+    const i = city.districts.findIndex((d) => d.id === districtId);
+    const t = Math.min(1, Math.max(0, (rising - i * STAGGER) / RISE));
+    return 1 - (1 - t) ** 4;
+  }
+  const showDressing = (on: boolean) => {
+    answers.root.visible = on;
+    answers.people.visible = on;
+  };
+  function finishOpening() {
+    if (rising < 0) return;
+    rising = -1;
+    answers.fill(boxes, infoOf, riseAt);
+    showDressing(true);
+    redraw();
+  }
+  $effect(() => {
+    if (opening === 0 || untrack(() => reduced)) return;
+    rising = 0;
+    untrack(() => { answers.fill(boxes, infoOf, riseAt); showDressing(false); });
+    invalidate();
+  });
+
+  // ── What the pointer is on, and what is open ──
+  const outline = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ side: BackSide }));
+  const plinth = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial());
+  outline.visible = plinth.visible = false;
+  $effect(() => {
+    const h = highlight;
+    const hit = h ? boxes.filter((b) => b.part === 'body' && b.questionId === h.questionId && b.optionId === h.optionId) : [];
+    outline.visible = hit.length > 0;
+    if (hit.length) {
+      const top = Math.max(...hit.map((b) => b.position[1] + b.scale[1] / 2));
+      const w = Math.max(...hit.map((b) => b.scale[0]));
+      outline.position.set(hit[0]!.position[0], top / 2, hit[0]!.position[2]);
+      outline.scale.set(w + 0.34, top + 0.34, w + 0.34);
+    }
+    const open = city.buildings.find((b) => b.questionId === selection.questionId);
+    plinth.visible = !!open;
+    if (open) {
+      plinth.position.set(open.x * LOT, PODIUM_H * 0.45, open.z * LOT);
+      plinth.scale.set(INNER + 0.5, PODIUM_H * 0.9, INNER + 0.5);
+    }
+    (outline.material as MeshBasicMaterial).color.set(phase > 0.5 ? '#ffe2a8' : '#ffffff');
+    (plinth.material as MeshBasicMaterial).color.set(phase > 0.5 ? '#ffd58a' : '#ffffff');
+    invalidate();
+  });
+
+  // ── The overview camera ──
   const orbit = createOrbit();
-  const input = { reducedMotion: false };
-  // The task runs only while the camera moves, so a still city costs no frames.
-  const fly = useTask(
-    (dt) => {
-      input.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      orbit.update(dt, input);
-      if (!orbit.moving) fly.stop();
-    },
-    { autoStart: false }
-  );
-  // First placement is a jump, not a flight: the controls start looking at the origin.
   let placed = false;
   $effect(() => {
-    if (placed || !camera || !controls) return;
+    if (!camera || !controls) return;
     orbit.enter({ camera, controls });
-    orbit.place(untrack(() => goal));
+    // Any input stops a flight, so the camera never fights the hand.
+    const stop = () => { orbit.stop(); finishOpening(); };
+    controls.addEventListener('start', stop);
+    const c = controls;
+    if (!placed) orbit.place(untrack(() => goal));
+    else {
+      // Back from a walk: look where the walk looked, then fly out.
+      c.target.copy(camera.getWorldDirection(new Vector3()).multiplyScalar(20).add(camera.position));
+      orbit.flyTo(untrack(() => goal));
+    }
     placed = true;
-    return () => orbit.exit();
+    invalidate();
+    return () => {
+      c.removeEventListener('start', stop);
+      orbit.exit();
+    };
   });
-
-  // Each later change of goal starts a flight. untrack: start() must not become a dependency of this effect,
-  // or every stop() could start the flight again.
+  // Each later change of goal starts a flight.
   $effect(() => {
     const g = goal;
-    if (!placed) return;
+    if (!placed || mode !== 'orbit') return;
     orbit.flyTo(g);
-    untrack(() => fly.start());
+    invalidate();
   });
+  /** For the page: back to the start view, a zoom step, a turn, and a flight to a point. */
+  export const resetView = () => { orbit.flyTo(goal); invalidate(); };
+  export const zoom = (k: number) => { orbit.dolly(k); invalidate(); };
+  export const turn = (a: number) => { orbit.turn(a); invalidate(); };
+  export const heading = () => (camera ? Math.atan2(camera.matrixWorld.elements[8]!, camera.matrixWorld.elements[10]!) : 0);
+  export const snapshot = (scale: number): HTMLCanvasElement => {
+    const r = renderer.getPixelRatio();
+    renderer.setPixelRatio(scale);
+    if (camera) renderer.render(scene, camera);
+    const copy = document.createElement('canvas');
+    copy.width = renderer.domElement.width;
+    copy.height = renderer.domElement.height;
+    copy.getContext('2d')?.drawImage(renderer.domElement, 0, 0);
+    renderer.setPixelRatio(r);
+    invalidate();
+    return copy;
+  };
 
-  // The instanced mesh refreshes its instances on every frame while `update` is true, and each refresh
-  // asks for another frame: the page then renders forever. Refresh only for a few frames after the boxes change.
-  let dirty = $state(true);
+  // ── Moving through the city ──
+  const body: Body = startBody(0, 0, 0, 0);
+  const input = createInput(() => settings, (dx, dy) => { look(body, dx, dy); invalidate(); });
+  export const setUp = (v: number) => input.setUp(v);
+  let third = $state(false);
+  export const toggleThird = () => { third = !third; invalidate(); };
+  /** Go to the front of a building at once: the map and the search use it. */
+  export function travel(questionId: string) {
+    const b = city.buildings.find((x) => x.questionId === questionId);
+    if (!b) return;
+    Object.assign(body, startBody(b.x * LOT + 5.6, Math.max(body.y, 0.72), b.z * LOT + LOT / 2 - 1.6, 0.12));
+    invalidate();
+  }
+
+  const CRAFT: Partial<Record<ExploreId, ModelName>> = { car: 'car.sedan', bike: 'bicycle.rider', drone: 'drone', bird: 'bird' };
+  const craft = $derived(makeBatch(stage.material));
+  const avatar = $derived(makePeople(stage.uniforms, 1));
   $effect(() => {
-    void boxes;
-    dirty = true;
-    let ticks = 0;
-    let id = requestAnimationFrame(function step() {
-      if (++ticks < 4) id = requestAnimationFrame(step);
-      else dirty = false;
-    });
-    return () => cancelAnimationFrame(id);
+    const [c, a] = [craft, avatar];
+    a.dress(0, { ...randomLook(() => 0.31), top: 7, legs: 18 });
+    return () => { c.dispose(); a.mesh.dispose(); };
   });
 
-  const boxAt = (group: Box[], id: number | undefined) => (id === undefined ? undefined : group[id]);
+  const solids = $derived<Solid[]>(boxesOf(city).filter((b) => b.part === 'body' && b.scale[1] > 0.5).map((b) => ({ x0: b.position[0] - b.scale[0] / 2, x1: b.position[0] + b.scale[0] / 2, z0: b.position[2] - b.scale[2] / 2, z1: b.position[2] + b.scale[2] / 2, h: b.position[1] + b.scale[1] / 2 })));
+  const outside = $derived<Place>({
+    solids,
+    built: (i, j) => stage.world.map.at(i, j) === BUILT,
+    groundAt: (x, z) => (stage.world.map.at(Math.round(x / LOT), Math.round(z / LOT)) === BUILT && Math.max(Math.abs(x - Math.round(x / LOT) * LOT), Math.abs(z - Math.round(z / LOT) * LOT)) < INNER / 2 ? PODIUM_H : 0),
+    bounds: { x0: -3 * LOT, x1: (city.bounds.w + 1) * LOT, z0: -3 * LOT, z1: (city.bounds.d + 2) * LOT }
+  });
+
+  const room = $derived.by(() => {
+    const id = inside;
+    if (!id) return null;
+    return untrack(() => {
+      const b = full.buildings.find((x) => x.questionId === id);
+      const colors = new Map(boxesOf(full).filter((x) => x.questionId === id).map((x) => [x.optionId, x.color]));
+      const list = (b?.units ?? []).flatMap((x) => { const i = infoOf(id, x.optionId); return i ? [{ optionId: x.optionId, label: i.label, count: i.count, share: i.share, color: colors.get(x.optionId) ?? '#999999' }] : []; });
+      const plan = planInside({ title: titleOf(id), ...answeredOf(id) }, list);
+      return { plan, ...buildInside(plan, b?.seed ?? 1) };
+    });
+  });
+  $effect(() => {
+    const r = room;
+    return () => r?.dispose();
+  });
+
+  let last: { x: number; y: number; z: number; yaw: number } | null = null; // the street, while you are inside
+  $effect(() => {
+    const m = mode;
+    if (m === 'orbit' || !camera) return;
+    const cam = camera;
+    return untrack(() => {
+      const from = cam.position;
+      const spec = MODES[m];
+      const b = city.buildings.find((x) => x.questionId === selection.questionId) ?? city.buildings.find((x) => x.districtId === selection.districtId) ?? city.buildings[0];
+      const [cx, cz] = b ? [b.x * LOT, b.z * LOT] : [0, 0];
+      if (m === 'drone' || m === 'bird') Object.assign(body, startBody(from.x, Math.min(from.y, 60), from.z, cam.rotation.y || 0), { pitch: -0.35 });
+      else if (m === 'car' || m === 'bike') Object.assign(body, startBody(cx, spec.eye!, cz + LOT / 2 - 1.6, Math.PI / 2));
+      else Object.assign(body, startBody(cx + 5.8, spec.eye!, cz + LOT / 2 - 3.9, 0.14));
+      if (m === 'drone' || m === 'bird') {
+        const d = cam.getWorldDirection(new Vector3());
+        body.yaw = Math.atan2(-d.x, -d.z);
+      }
+      third = m === 'car' || m === 'bike' || m === 'bird';
+      cam.near = 0.05;
+      input.attach(renderer.domElement);
+      invalidate();
+      return () => {
+        input.detach();
+        cam.near = 1;
+        cam.fov = FOV;
+        cam.rotation.set(0, 0, 0, 'XYZ');
+        cam.updateProjectionMatrix();
+        last = null;
+      };
+    });
+  });
+  $effect(() => {
+    if (inside && room) {
+      last ??= { ...body };
+      const s = room.plan.start;
+      Object.assign(body, startBody(s.x, 0.72, s.z, s.yaw));
+    } else if (!inside && last) {
+      Object.assign(body, last);
+      last = null;
+    }
+    invalidate();
+  });
+
+  // ── One loop. It asks for a frame only while something moves. ──
+  let time = 0;
+  let told = 0;
+  useTask(
+    (delta) => {
+      if (!camera) return;
+      const dt = Math.min(delta, 0.1);
+      let busy = false;
+      if (rising >= 0) {
+        rising += dt;
+        if (rising > RISE + STAGGER * city.districts.length) finishOpening();
+        else { answers.fill(boxes, infoOf, riseAt); renderer.shadowMap.needsUpdate = true; busy = true; }
+      }
+      if (mode === 'orbit') {
+        if (orbit.moving) { orbit.update(dt, { reducedMotion: reduced }); busy = true; }
+      } else {
+        const place = inside && room ? { solids: room.plan.solids, built: () => false, bounds: room.plan.bounds } : outside;
+        const id = inside ? 'walk' : mode;
+        move(body, id, input.drive(), dt, place);
+        const spec = MODES[id];
+        const follow = third && !inside;
+        const back = follow ? clearBehind(body, spec.chase[0], spec.chase[1], place.solids) : 0;
+        const cosP = Math.cos(body.pitch);
+        camera.position.set(body.x + Math.sin(body.yaw) * cosP * back, Math.max(0.2, body.y + (follow ? spec.chase[1] : 0) - Math.sin(body.pitch) * back), body.z + Math.cos(body.yaw) * cosP * back);
+        camera.rotation.set(body.pitch, body.yaw, reduced ? 0 : -body.roll * (follow ? 0.35 : 1), 'YXZ');
+        if (camera.fov !== settings.fov) { camera.fov = settings.fov; camera.updateProjectionMatrix(); }
+        const model = CRAFT[mode as ExploreId];
+        craft.mesh.visible = follow && !!model;
+        if (craft.mesh.visible && model) {
+          craft.fill([{ model, x: body.x, y: spec.eye ? 0 : body.y, z: body.z, ry: body.yaw + Math.PI, s: mode === 'bird' ? 1.5 : 1, tint: [0.88, 0.42, 0.3] }]);
+          if (mode === 'bird' || mode === 'drone') craft.mesh.rotation.set(0, 0, 0);
+        }
+        avatar.mesh.visible = follow && mode === 'walk';
+        if (avatar.mesh.visible) { avatar.pose(0, body.x, body.y - spec.eye!, body.z, body.yaw + Math.PI, 1.12, Math.abs(body.v) + Math.abs(body.vs) > 0.2 ? POSE.walk : POSE.stand, body.walked * 8); avatar.commit(1); }
+        busy = true;
+        if ((told += dt) > 0.12) {
+          told = 0;
+          const j = city.buildings.find((x) => Math.abs(body.x - x.x * LOT) < INNER / 2 + 2.6 && Math.abs(body.z - x.z * LOT) < INNER / 2 + 2.6);
+          onplace?.({ x: body.x, z: body.z, yaw: body.yaw, near: mode === 'walk' ? (j?.questionId ?? null) : null });
+        }
+      }
+      // In the explore modes frames are drawn anyway, so the city lives there too.
+      if ((alive || mode !== 'orbit') && !reduced) {
+        time += dt;
+        if (inside && room) room.live(time);
+        else { stage.live(dt); answers.walk(time); renderer.shadowMap.needsUpdate = true; }
+        busy = true;
+      }
+      stage.sky.position.copy(camera.position);
+      if (busy) invalidate();
+    },
+    { autoInvalidate: false }
+  );
+
+  type Pointer = { delta: number; instanceId?: number; stopPropagation: () => void; nativeEvent: PointerEvent };
+  const click = (layer: 'square' | 'round') => (e: Pointer) => {
+    const b = answers.boxAt(layer, e.instanceId);
+    if (e.delta > 4 || !b) return; // a drag is an orbit, not a click
+    e.stopPropagation();
+    onselect(selectBuilding(b.questionId, city));
+  };
+  const over = (layer: 'square' | 'round') => (e: Pointer) => {
+    const b = answers.boxAt(layer, e.instanceId);
+    renderer.domElement.style.cursor = b ? 'pointer' : '';
+    onhover(b && b.optionId ? { questionId: b.questionId, optionId: b.optionId, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } : null);
+  };
+  const overPerson = (e: Pointer) => {
+    const p = answers.personAt(e.instanceId);
+    if (p) onhover({ questionId: p.questionId, optionId: p.optionId, person: crowd.k, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY });
+  };
+  const leave = () => {
+    renderer.domElement.style.cursor = '';
+    onhover(null);
+  };
 </script>
 
-<T.PerspectiveCamera bind:ref={camera} makeDefault fov={FOV} position={start} near={0.1} far={whole.distance * 8}>
-  <OrbitControls bind:ref={controls} enableDamping maxDistance={whole.distance * 1.6} maxPolarAngle={Math.PI / 2.05} />
+<T.PerspectiveCamera bind:ref={camera} makeDefault fov={FOV} position={start} near={1} far={Math.max(5000, whole.distance * 14)}>
+  {#if mode === 'orbit'}
+    <OrbitControls bind:ref={controls} enableDamping={!reduced} dampingFactor={0.09} zoomToCursor minDistance={9} maxDistance={whole.distance * 1.7} maxPolarAngle={Math.PI / 2.06} screenSpacePanning={false} />
+  {/if}
 </T.PerspectiveCamera>
 
-<T.HemisphereLight color={atmo.ambientSky} groundColor={atmo.ambientGround} intensity={atmo.ambient} />
-<!-- The sun by day and the moon by night: the same light, another color and strength. -->
-<T.DirectionalLight position={[whole.distance, whole.distance * 1.4, whole.distance * 0.6]} color={atmo.light} intensity={atmo.lightIntensity} />
-
-<T.Mesh position={[city.bounds.w * LOT * 0.5, -0.02, city.bounds.d * LOT * 0.5]} rotation.x={-Math.PI / 2}>
-  <T.PlaneGeometry args={[city.bounds.w * LOT + 12, city.bounds.d * LOT + 12]} />
-  <T.MeshStandardMaterial color={atmo.ground} />
-</T.Mesh>
-
-{#each groups as group (group.part)}
-  <InstancedMesh
-    limit={5000}
-    update={dirty}
-    onclick={(e: { delta: number; instanceId?: number; stopPropagation: () => void }) => {
-      const b = boxAt(group.boxes, e.instanceId);
-      if (e.delta > 4 || !b) return; // a drag is an orbit, not a click
-      e.stopPropagation();
-      onselect(selectBuilding(b.questionId, city));
-    }}
-    onpointermove={(e: { instanceId?: number; nativeEvent: PointerEvent }) => {
-      const b = boxAt(group.boxes, e.instanceId);
-      onhover(b && b.optionId ? { box: b, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } : null);
-    }}
-    onpointerleave={() => onhover(null)}
-  >
-    {#if group.part === 'roofGable'}
-      <!-- A four-sided pyramid whose base fits a unit square. -->
-      <T.CylinderGeometry args={[0, Math.SQRT1_2, 1, 4]} oncreate={(g: { rotateY: (a: number) => void }) => g.rotateY(Math.PI / 4)} />
-    {:else}
-      <T.BoxGeometry />
-    {/if}
-    <!-- Lit windows at night: a warm glow in the towers (body parts only). -->
-    <T.MeshStandardMaterial emissive={group.part === 'body' ? atmo.emissive : '#000000'} emissiveIntensity={group.part === 'body' ? atmo.emissiveIntensity : 0} />
-    {#each group.boxes as box (box.key)}
-      <Instance position={box.position} scale={box.scale} color={box.color} />
-    {/each}
-  </InstancedMesh>
-{/each}
+{#if room}
+  <T is={room.root} dispose={false} />
+{:else}
+  <T is={stage.root} dispose={false} />
+  <T is={outline} dispose={false} />
+  <T is={plinth} dispose={false} />
+  <T is={craft.mesh} dispose={false} />
+  <T is={avatar.mesh} dispose={false} />
+  {#key answers}
+    <T is={answers.root} dispose={false} />
+    <T is={answers.square} dispose={false} onclick={click('square')} onpointermove={over('square')} onpointerleave={leave} />
+    <T is={answers.round} dispose={false} onclick={click('round')} onpointermove={over('round')} onpointerleave={leave} />
+    <T is={answers.people} dispose={false} onpointermove={overPerson} onpointerleave={leave} />
+  {/key}
+{/if}

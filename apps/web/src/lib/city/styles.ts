@@ -1,49 +1,53 @@
 /**
- * Phase A look of each archetype: procedural parts, no models (PLAN 6.3).
- * A style may change width, depth, roof, base, and how the body steps in.
+ * The look of each model (PLAN 6.3, ADR-0008). The models are the ones of the 3D library in lib/world.
+ * A style may change width, facade, roof, and how the body steps in.
  * It must NEVER change body height: that comes only from floors (PLAN 5.4).
  */
+import type { ModelName } from '../world/catalog';
+
 export type Growth = 'straight' | 'setback' | 'taper';
-export type Roof = 'none' | 'flat' | 'gable';
+/** Window styles of the facade shader: glass office, flats with balconies, stone with sills, and a round tank. */
+export const FACADE = { glass: 0, flats: 1, stone: 2, round: 4 } as const;
 
 export interface Style {
-  /** Width of one answer tower, in world units. Clamped so a building fits its lot. */
+  /** Width of one answer, in world units (1 unit is 2.5 m). Clamped so a building fits its lot. */
   unit: number;
   growth: Growth;
-  roof: Roof;
-  /** A low wide base under the towers. */
-  podium: boolean;
+  facade: keyof typeof FACADE;
+  roof?: Extract<ModelName, `roof.${string}`>;
 }
 
-const S = (unit: number, growth: Growth, roof: Roof, podium = false): Style => ({ unit, growth, roof, podium });
+const S = (unit: number, growth: Growth, facade: Style['facade'], roof?: Style['roof']): Style => ({ unit, growth, facade, ...(roof ? { roof } : {}) });
 
-/** Keyed by archetype id from packages/city (family.tier). Q1 may change the mapping, not this shape. */
+/** The height of each roof. Constant: a roof never encodes data. `parapet` is for a flat roof. */
+export const ROOF_H = { 'roof.gable': 2.6, 'roof.hip': 1.4, 'roof.barrel': 1.7, 'roof.dome': 2, 'roof.sawtooth': 1.3, 'roof.crown': 2.4, 'roof.garden': 0.7, parapet: 0.32 } as const;
+
+/** Keyed by model id from packages/city: family, then the model for the height of the answer. */
 export const STYLES: Record<string, Style> = {
-  'residential.house': S(0.8, 'straight', 'gable'),
-  'residential.apartment': S(1, 'straight', 'flat'),
-  'residential.tower': S(1, 'setback', 'flat'),
-  'residential.skyscraper': S(1.1, 'taper', 'gable'),
-  'commercial.kiosk': S(0.7, 'straight', 'flat'),
-  'commercial.store': S(0.9, 'straight', 'flat', true),
-  'commercial.street': S(1.1, 'straight', 'flat', true),
-  'commercial.mall': S(1.3, 'straight', 'flat', true),
-  'civic.steps': S(0.9, 'setback', 'none'),
-  'civic.terrace': S(1, 'setback', 'none'),
-  'civic.amphitheater': S(1.1, 'setback', 'none', true),
-  'civic.stadium': S(1.2, 'setback', 'none', true),
-  'industrial.shed': S(1.1, 'straight', 'none'),
-  'industrial.warehouse': S(1.2, 'straight', 'flat'),
-  'industrial.factory': S(1.3, 'straight', 'gable', true),
-  'industrial.port': S(1.4, 'straight', 'flat', true),
-  // Text and date questions have no towers yet: they are a ground slab, sized by tier.
-  'public.garden': S(1, 'straight', 'none'),
-  'public.plaza': S(1, 'straight', 'none'),
-  'public.market': S(1, 'straight', 'none'),
-  'public.park': S(1, 'straight', 'none'),
-  'transit.busstop': S(1, 'straight', 'none'),
-  'transit.station': S(1, 'straight', 'none'),
-  'transit.terminal': S(1, 'straight', 'none'),
-  'transit.airport': S(1, 'straight', 'none')
+  'residential.house': S(4.2, 'straight', 'flats', 'roof.gable'),
+  'residential.apartment': S(5.2, 'straight', 'flats'),
+  'residential.tower': S(5.4, 'setback', 'flats', 'roof.garden'),
+  'residential.skyscraper': S(5.8, 'taper', 'glass', 'roof.crown'),
+  'commercial.kiosk': S(4, 'straight', 'glass', 'roof.hip'),
+  'commercial.store': S(5.4, 'straight', 'glass'),
+  'commercial.street': S(5.8, 'straight', 'glass'),
+  'commercial.mall': S(6, 'setback', 'glass', 'roof.dome'),
+  'civic.steps': S(4.6, 'straight', 'stone'),
+  'civic.terrace': S(5.4, 'straight', 'stone'),
+  'civic.amphitheater': S(5.8, 'setback', 'stone', 'roof.dome'),
+  'civic.stadium': S(6, 'setback', 'stone', 'roof.dome'),
+  'industrial.shed': S(4.8, 'straight', 'stone', 'roof.sawtooth'),
+  'industrial.warehouse': S(5, 'straight', 'round', 'roof.dome'),
+  'industrial.factory': S(5, 'straight', 'round', 'roof.dome'),
+  'industrial.port': S(5, 'straight', 'round', 'roof.dome'),
+  'public.garden': S(2.6, 'straight', 'round', 'roof.garden'),
+  'public.plaza': S(2.8, 'straight', 'round', 'roof.garden'),
+  'public.market': S(3, 'straight', 'round', 'roof.garden'),
+  'public.park': S(3.2, 'straight', 'round', 'roof.garden'),
+  'transit.busstop': S(4.2, 'straight', 'glass', 'roof.barrel'),
+  'transit.station': S(4.6, 'straight', 'glass', 'roof.barrel'),
+  'transit.terminal': S(5, 'straight', 'glass', 'roof.barrel'),
+  'transit.airport': S(5.4, 'setback', 'glass', 'roof.barrel')
 };
 
-export const styleOf = (archetype: string): Style => STYLES[archetype] ?? STYLES['residential.apartment']!;
+export const styleOf = (model: string): Style => STYLES[model] ?? STYLES['residential.apartment']!;
