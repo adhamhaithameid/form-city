@@ -134,3 +134,46 @@ describe('a set from a file is not trusted', () => {
     ['edits that are null', () => ({ ...good(), edits: { names: null }, rows: 1 })]
   ])('%s', (_, make) => expect(parseThemes(make(), 5)).toBeNull());
 });
+
+describe('each limit on its own', () => {
+  // No answer has a theme here, so only the changed part can be wrong.
+  const bare = (more: object = {}) => ({ model: 'm', promptVersion: 1, date: 'd', themes: [{ id: 'a', label: 'A', description: '' }], rows: [[], []], edits: { names: {} }, ...more });
+  const theme = (more: object) => ({ themes: [{ id: 'a', label: 'A', description: '', ...more }] });
+  const n = (count: number) => ({ themes: Array.from({ length: count }, (_, i) => ({ id: `${i}`, label: 'x', description: '' })) });
+  const names = (count: number) => ({ edits: { names: Object.fromEntries(Array.from({ length: count }, (_, i) => [`k${i}`, 'v'])) } });
+  const ok = (v: unknown) => parseThemes(v, 2) !== null;
+  test('a value at the limit is good, and one more is not', () => {
+    expect(ok(bare())).toBe(true);
+    for (const [good, bad] of [
+      [n(THEME_LIMITS.themes), n(THEME_LIMITS.themes + 1)], [n(1), n(0)],
+      [theme({ label: 'x'.repeat(160) }), theme({ label: 'x'.repeat(161) })], [theme({ label: 'x' }), theme({ label: '' })], [theme({ id: 'x'.repeat(40) }), theme({ id: 'x'.repeat(41) })], [theme({ id: 'x' }), theme({ id: '' })],
+      [theme({ description: 'x'.repeat(600) }), theme({ description: 'x'.repeat(601) })],
+      [{ model: 'x'.repeat(100) }, { model: 'x'.repeat(101) }], [{ promptVersion: 2 }, { promptVersion: '2' }], [{ rows: [['a'], []] }, { rows: [['a', 'a'], []] }], [{ rows: [['a'], []] }, { rows: [[1], []] }],
+      [names(200), names(201)], [{ edits: { names: { a: 'b' } } }, { edits: { names: { a: 5 } } }], [{ edits: { names: { a: 'x'.repeat(200) } } }, { edits: { names: { a: 'x'.repeat(201) } } }], [{ edits: undefined }, { edits: { names: 'text' } }],
+      [{}, { themes: 'no list' }], [{}, { themes: { length: 1 } }], [{}, { themes: [{ id: 'a', label: 'A', description: '' }, { id: 'a', label: 'B', description: '' }] }]
+    ]) {
+      expect(ok(bare(good)), JSON.stringify(good).slice(0, 80)).toBe(true);
+      expect(ok(bare(bad)), JSON.stringify(bad).slice(0, 80)).toBe(false);
+    }
+  });
+  test('a label is cut at 80 letters, and letters with two code units stay whole', () => {
+    expect(Array.from(renameTheme(base(), 'a', '🏙'.repeat(90)).themes[0]!.label)).toHaveLength(80);
+  });
+  test('themes with one count stand in the order of their ids', () => {
+    const s = { ...base(), themes: [{ id: 'z', label: 'Z', description: '' }, { id: 'b', label: 'B', description: '' }], rows: [['z', 'b'], [], [], [], []] };
+    expect(themesOf(s).map((t) => t.id)).toEqual(['b', 'z']);
+  });
+  test('split asks for a theme, a word, and a table that has the row', () => {
+    const s = base();
+    expect(splitTheme(s, table, col, 'a', '   ', 'Name')).toBe(s);
+    expect(splitTheme(s, table, col, 'nobody', 'drops', 'Name')).toBe(s);
+    expect(splitTheme(s, { header: [], rows: [] }, col, 'a', 'drops', 'Name')).toBe(s);
+    const cut = splitTheme(s, table, col, 'a', ' drops ', '');
+    expect(cut.themes.at(-1)).toEqual({ id: 't4', label: 'drops', description: 'Answers with “drops”' });
+  });
+  test('a merge moves only the names that point at the old theme', () => {
+    const s = { ...base(), edits: { names: { Net: 'Internet', Room: 'Seats' } } };
+    expect(mergeThemes(s, 'a', 'b').edits.names).toEqual({ Net: 'Waiting', Room: 'Seats', Internet: 'Waiting' });
+    expect(renameTheme(s, 'a', 'Wi-Fi').edits.names).toEqual({ Net: 'Wi-Fi', Room: 'Seats', Internet: 'Wi-Fi' });
+  });
+});

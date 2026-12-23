@@ -81,3 +81,40 @@ describe('personal names found by cells', () => {
     expect(kinds(table(['Who'], ['Ahmed Hassan', 'Sara Ali', 'John Smith']))).toEqual([]);
   });
 });
+
+describe('the edges of the rules', () => {
+  const one = (header: string, cells: string[] = ['x']) => kinds(table([header], cells)).map(([, k]) => k)[0];
+  test.each(['Name', ' name ', 'NAME:', 'name :', 'Your name', 'Full name', 'First name:', 'last name', 'Family name', 'Surname', 'What is your full name?', 'اسم الطالب'])('"%s" is a name', (h) => expect(one(h)).toBe('name'));
+  test.each(['Username policy', 'Name of the drink', 'Names we like', 'The name', 'Brand name choice', 'Rename the club?', 'ما الاسم الذي تفضله'])('"%s" is not a name', (h) => expect(one(h)).toBeUndefined());
+  test.each(['Cell', 'Cellphone', 'Mobile', 'Tel', 'WhatsApp', 'telephone'])('"%s" is a phone', (h) => expect(one(h)).toBe('phone'));
+  test.each(['Cellar', 'Hotel', 'Automobile'])('"%s" is not a phone', (h) => expect(one(h)).toBeUndefined());
+
+  test('an address must be the whole answer, with letters on both sides', () => {
+    expect(one('A', ['ann@mail.example.org', 'bo@x.co'])).toBe('email');
+    for (const bad of ['write to a@b.com', 'a@b.com please', 'a@b', '@b.com', 'a@.com']) expect(one('A', [bad, bad]), bad).toBeUndefined();
+  });
+  test('a phone has 8 to 15 digits and nothing else', () => {
+    expect(one('A', ['12345678'])).toBe('phone');
+    expect(one('A', ['123456789012345'])).toBe('phone');
+    for (const bad of ['1234567', '1234567890123456', 'call 12345678', '12345678 now']) expect(one('A', [bad]), bad).toBeUndefined();
+  });
+  test('exactly half of the answers is not most of them', () => {
+    expect(one('A', ['a@b.com', 'no'])).toBeUndefined();
+    expect(one('A', ['a@b.com', 'c@d.com', 'no'])).toBe('email');
+  });
+  const people = ['Ann Lee', 'Bo Kim', 'Cy Fox', 'Di Ray', 'Ed Moss', 'Flo Hart', 'Gus Lane', 'Hal Reed', 'Ida West', 'Jo Page'];
+  test('six different names are enough, and exactly 80 percent is not', () => {
+    expect(one('A', people.slice(0, 6))).toBe('name');
+    expect(one('A', people.slice(0, 5))).toBeUndefined();
+    expect(one('A', [...people.slice(0, 8), 'nothing', 'none here'])).toBeUndefined(); // 8 of 10 are names
+    expect(one('A', [...people.slice(0, 9), 'nothing'])).toBe('name');
+    expect(one('A', [...people.slice(0, 8), people[0]!, people[1]!])).toBeUndefined(); // 8 of 10 are different
+  });
+  test('a name has at most 40 letters, and the whole answer is the name', () => {
+    const of = (n: number) => people.slice(0, 6).map((p, i) => `${p}${'abcdef'[i]!.repeat(n - p.length)}`);
+    expect(one('A', of(40))).toBe('name');
+    expect(one('A', of(41))).toBeUndefined();
+    expect(one('A', people.slice(0, 6).map((p) => `it was ${p}`))).toBeUndefined();
+    expect(one('A', people.slice(0, 6).map((p) => `${p} did well today and more`))).toBeUndefined();
+  });
+});
