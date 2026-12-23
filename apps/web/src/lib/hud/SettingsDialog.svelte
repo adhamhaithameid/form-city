@@ -24,10 +24,10 @@
 {/snippet}
 
 <Dialog title="Settings" testid="settings" {onclose}>
-  <div class="fc-setting" role="group" aria-label="Look">
+  <div role="group" aria-label="Look">
     <span>Look</span>
-    <div class="flex flex-wrap justify-end gap-1">
-      {#each Object.entries(LOOKS) as [id, l] (id)}<button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" data-testid={`look-${id}`} onclick={() => { set(l.prefs); if (l.theme) ontheme(l.theme); }}>{l.name}</button>{/each}
+    <div class="mt-1 mb-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {#each Object.entries(LOOKS) as [id, l] (id)}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid={`look-${id}`} onclick={() => { set(l.prefs); if (l.theme) ontheme(l.theme); }}>{l.name}</button>{/each}
     </div>
   </div>
   <h3 class="fc-group">City</h3>
