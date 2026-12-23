@@ -4,7 +4,37 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ## [Unreleased]
 
+### Fixed
+- During a replay, one person always stands for the same number of answers.
+- Escape leaves present mode in full screen. The browser takes the key there, so the page now listens for the end of full screen.
+- On a phone, an open building no longer hides the city behind panels. The camera keeps the building in the free part of the screen.
+- The toolbar no longer runs under the detail sheet. A long question stays on one line in the breadcrumbs.
+- The arrow keys work from the city and from a district. They enter the first or the last building.
+
+### Added
+- Walk, fly a drone, fly as a bird, drive a car, or ride a bike through the city. A small map shows where you are.
+- Go inside a building: a lobby with the question, then one room for each answer with its number on the wall.
+- People stand for answers. The legend says how many answers one person is. They walk from the street to the answer they chose.
+- Present mode shows the questions one at a time for a talk. Save image makes a PNG with the title and the scale.
+- My cities keeps every imported survey on the device, with rename, copy, and delete with undo. An import no longer replaces the last city.
+- Settings: share or count, trees, people, sound, movement, and a plain look for reports.
+- Compare two questions in one panel.
+- Date questions show answers per day, week, month, or year. Text questions show their most common words as buildings.
+- A 3D studio for the developer at `/studio`: one asset at a time, with day, night, colours, wireframe, and a person for scale.
+
 ### Changed
+- A computer with no graphics card gets a light city: small shadows, fewer people and trees, and no opening animation.
+- The screen shows four icons and one bar for the camera. Everything else is in one menu.
+- Buildings, streets, trees, cars, and people are realistic, with sun shadows, reflections, and rooms behind the windows.
+- Bars in the panel have the colors of the towers. Point at one, and the other lights up.
+- On a phone, the panel follows the finger and stops at three heights.
+- During a replay, scaffolds and cranes stand where answers still grow, and words are counted at each step.
+- The app shows a real city. Each question is a block with streets, sidewalks, crossings, lamps, and trees around it.
+- The height of an answer picks its model: a house, an apartment block, a tower, or a skyscraper.
+- One row of windows is one floor. At night, the lit windows show the share of the answer.
+- Districts stand in compact blocks with parks between them, so the city fills the first view.
+- A building that is not in focus turns pale and keeps its shape.
+- The app has the sky, the stars, and the moon of the home page. The ground has no square edge.
 - The home page is a 3D city at night. The camera flies in while the towers rise. Streets have asphalt, lane marks, crossings, tiled sidewalks and street lamps. Cars drive with head and tail lights, and people walk on the sidewalks.
 - Buildings have three facade styles, shops and doors on the ground floor, parapets, set-back crowns, rooftop plant and antennas. Windows show blinds, curtains, plants, screens, people, air conditioners and flower boxes.
 - A tower crane lifts glass panels from a stack and sets them on a tower. After four panels, the tower grows by one floor.

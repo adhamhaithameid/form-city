@@ -1,4 +1,4 @@
-import { open } from './helpers';
+import { fromMenu, open } from './helpers';
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
@@ -7,7 +7,7 @@ const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3\nEd,la
 
 test('paste cells, fix a type, and build', async ({ page }) => {
   await open(page, '/app');
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await expect(wizard).toBeVisible();
 
@@ -32,7 +32,7 @@ test('paste cells, fix a type, and build', async ({ page }) => {
 
 test('upload the Arabic CSV with a BOM', async ({ page }) => {
   await open(page, '/app');
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByTestId('file').setInputFiles(fixture('arabic-club-survey.csv'));
   await wizard.getByTestId('next').click();
@@ -46,7 +46,7 @@ test('upload the Arabic CSV with a BOM', async ({ page }) => {
 
 test('bad input shows a readable error and keeps the dialog open', async ({ page }) => {
   await open(page, '/app');
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByTestId('next').click();
   await expect(wizard.getByTestId('wizard-error')).toContainText('Choose a CSV or Excel file first');
@@ -58,7 +58,7 @@ test('bad input shows a readable error and keeps the dialog open', async ({ page
 
 test('an over-long pasted cell is refused with a readable error', async ({ page }) => {
   await open(page, '/app');
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByLabel('Paste cells').check();
   // One cell over MAX_CELL_CHARS exercises the whole paste path: worker parse, readable error, no build.
@@ -71,7 +71,7 @@ test('an over-long pasted cell is refused with a readable error', async ({ page 
 
 test('a CSV over the size limit is refused without reading it', async ({ page }) => {
   await open(page, '/app');
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByTestId('file').setInputFiles({
     name: 'big.csv', mimeType: 'text/csv', buffer: Buffer.alloc(10_485_761, 0x61),
@@ -83,23 +83,23 @@ test('a CSV over the size limit is refused without reading it', async ({ page })
 
 test('cancel, Escape, and the sample button', async ({ page }) => {
   await open(page, '/app');
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   await page.getByTestId('wizard').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByTestId('wizard')).toBeHidden();
 
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('wizard')).toBeHidden();
   await expect(page.getByTestId('breadcrumbs').locator('li')).toHaveCount(1); // Esc did not also move the explorer
 
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   await page.getByRole('button', { name: 'Use the sample' }).click();
   await expect(page.getByTestId('breadcrumbs')).toContainText('Cafe survey');
 });
 
 test('upload an XLSX workbook, build, and pick the second sheet', async ({ page }) => {
   await open(page, '/app');
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByTestId('file').setInputFiles(fixture('cafe-survey.xlsx'));
   await wizard.getByTestId('next').click();
@@ -127,7 +127,7 @@ test('upload an XLSX workbook, build, and pick the second sheet', async ({ page 
 
 test('an XLSX file over 10 MB is refused with a clear message', async ({ page }) => {
   await open(page, '/app');
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByTestId('file').setInputFiles({ name: 'big.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) });
   await wizard.getByTestId('next').click();

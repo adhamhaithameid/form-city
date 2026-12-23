@@ -187,7 +187,8 @@ test.describe('without WebGL', () => {
   test('the app still shows the toolbar and the table view', async ({ page }) => {
     await open(page, '/app');
     await expect(page.getByTestId('no-3d')).toBeVisible();
-    await expect(page.getByTestId('import')).toBeVisible();
+    await expect(page.getByTestId('menu-button')).toBeVisible();
+    await expect(page.getByTestId('dock')).toHaveCount(0); // no camera, no camera bar
     await page.getByTestId('table-toggle').click();
     await expect(page.getByRole('table').first()).toBeVisible();
   });

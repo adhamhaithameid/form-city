@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   // A value comes from a .env file or from the process environment, so CI needs no file.
   const pub = (name: string) => loadEnv(mode, process.cwd(), 'PUBLIC_')[name] ?? process.env[name] ?? '';
   // The release number from the root package.json. Empty means the page shows no version.
-  const appVersion: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version ?? '';
+  const { version: appVersion = '' } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version?: string };
   return {
     // PUBLIC_SENTRY_DSN, PUBLIC_POSTHOG_KEY, PUBLIC_POSTHOG_HOST: monitoring. Empty means fully off (docs/ops/monitoring.md).
     define: {

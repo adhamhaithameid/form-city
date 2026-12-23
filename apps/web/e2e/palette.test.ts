@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { open, openPalette, REACT_BUDGET_MS } from './helpers';
+import { fromMenu, open, openPalette, REACT_BUDGET_MS } from './helpers';
 
 const fixture = (name: string) => fileURLToPath(new URL(`../../../fixtures/${name}`, import.meta.url));
 
@@ -78,7 +78,7 @@ test('actions: table view and theme', async ({ page }) => {
 
 test('Arabic data: labels use dir=auto, render, and are found by the palette', async ({ page }) => {
   await open(page);
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByTestId('file').setInputFiles(fixture('arabic-club-survey.csv'));
   await wizard.getByTestId('next').click();

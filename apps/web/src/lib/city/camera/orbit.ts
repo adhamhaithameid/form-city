@@ -7,6 +7,11 @@ export interface OrbitMode extends CameraMode {
   place(f: Frame): void;
   /** Start an eased flight to a frame. */
   flyTo(f: Frame): void;
+  /** Stop a flight where it is: the hand of the user is on the camera. */
+  stop(): void;
+  /** Zoom by a factor and turn around the target, for the buttons and the keys. Both are short flights. */
+  dolly(k: number): void;
+  turn(angle: number): void;
   /** True while a flight runs. The page runs its frame task only while this is true. */
   readonly moving: boolean;
 }
@@ -23,6 +28,16 @@ export function createOrbit(): OrbitMode {
     ctx.camera.position.set(...eyeOf(f));
     ctx.controls.target.set(...f.target);
     ctx.controls.update();
+  };
+
+  /** The frame that the camera shows now, or the goal of the flight that runs. */
+  const current = (): Frame | undefined => {
+    if (!ctx) return undefined;
+    if (moving && goal) return goal;
+    const { camera, controls } = ctx;
+    const d = camera.position.distanceTo(controls.target);
+    const t = controls.target;
+    return { target: [t.x, t.y, t.z], distance: d, dir: [(camera.position.x - t.x) / d, (camera.position.y - t.y) / d, (camera.position.z - t.z) / d] };
   };
 
   return {
@@ -47,10 +62,24 @@ export function createOrbit(): OrbitMode {
       goal = f;
       moving = true;
     },
+    stop() {
+      moving = false;
+    },
+    dolly(k) {
+      const f = current();
+      if (f) this.flyTo({ ...f, distance: Math.max(9, f.distance * k) });
+    },
+    turn(angle) {
+      const f = current();
+      if (!f) return;
+      const [x, y, z] = f.dir;
+      const [c, s] = [Math.cos(angle), Math.sin(angle)];
+      this.flyTo({ ...f, dir: [x * c + z * s, y, z * c - x * s] });
+    },
     update(dt: number, input: InputState) {
       if (!ctx || !goal || !moving) return;
       const { camera, controls } = ctx;
-      const k = input.reducedMotion ? 1 : 1 - Math.exp(-dt * 5);
+      const k = input.reducedMotion ? 1 : 1 - Math.exp(-dt * 5.5);
       const eye = eyeOf(goal);
       let gap = 0;
       for (const i of [0, 1, 2] as const) {

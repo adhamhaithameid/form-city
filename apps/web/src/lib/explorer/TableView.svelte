@@ -18,7 +18,7 @@
   <div class="mx-auto max-w-3xl pb-8">
     <div class="flex items-center justify-between gap-4">
       <h1 class="text-2xl font-semibold" dir="auto">{dataset.title}</h1>
-      <button type="button" class="fc-btn fc-btn-primary shrink-0" onclick={onclose}>Back to the city</button>
+      <button type="button" class="fc-btn fc-btn-secondary shrink-0" onclick={onclose}>Back to the city</button>
     </div>
     <p class="fc-muted mt-2">{aggregates.responseCount} responses. {city.legend.text}</p>
 
@@ -44,7 +44,7 @@
                     <td class="fc-num" dir="ltr">{pct(o.share)}</td>
                   </tr>
                 {:else}
-                  <tr><td colspan="3" class="fc-muted">Dates have no counts yet.</td></tr>
+                  <tr><td colspan="3" class="fc-muted">No answer could be counted.</td></tr>
                 {/each}
               </tbody>
             </table>

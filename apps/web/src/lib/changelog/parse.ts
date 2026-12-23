@@ -1,5 +1,5 @@
 /** A tiny parser for CHANGELOG.md (Keep a Changelog style). Pure: no DOM, no imports. */
-export type Section = { title: string; items: string[] };
+type Section = { title: string; items: string[] };
 export type Release = { version: string; date: string; sections: Section[] };
 export type Piece = { text: string; code: boolean };
 
@@ -16,7 +16,7 @@ export function parseChangelog(md: string): Release[] {
     const line = raw.trimEnd();
     const head = line.match(VERSION);
     if (head && !line.startsWith('###')) {
-      release = { version: head[1] as string, date: head[2]?.trim() ?? '', sections: [] };
+      release = { version: head[1], date: head[2]?.trim() ?? '', sections: [] };
       releases.push(release);
       section = undefined;
       last = undefined;

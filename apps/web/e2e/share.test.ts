@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open } from './helpers';
+import { fromMenu, open } from './helpers';
 
 const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3\nEd,latte,5';
 
 async function buildFromPaste(page: Page) {
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByLabel('Paste cells').check();
   await wizard.getByTestId('paste').fill(CSV);
@@ -20,7 +20,7 @@ async function buildFromPaste(page: Page) {
 
 /** The Share dialog: download the file, as the owner would. */
 async function shareFile(page: Page) {
-  await page.getByTestId('share-button').click();
+  await fromMenu(page, 'share-button');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('share-download').click()]);
   expect(download.suggestedFilename()).toBe('Pasted-data.formcity');
   const path = join(mkdtempSync(join(tmpdir(), 'fc-')), 'shared.formcity');
@@ -42,7 +42,7 @@ async function dropFile(page: Page, name: string, text: string) {
 
 test('the share dialog gives the steps and a warning', async ({ page }) => {
   await open(page);
-  await page.getByTestId('share-button').click();
+  await fromMenu(page, 'share-button');
   const dialog = page.getByTestId('share-dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'Share this city' })).toBeVisible();
@@ -63,7 +63,7 @@ test('a shared file is a valid .formcity and opens in a fresh browser profile', 
 
   const other = await (await browser.newContext()).newPage(); // empty storage: the recipient
   await open(other);
-  await other.getByTestId('open-file').click();
+  await fromMenu(other, 'open-file');
   const wizard = other.getByTestId('wizard');
   await expect(wizard.getByLabel('Form City file')).toBeChecked();
   await wizard.getByTestId('file').setInputFiles(path);

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { open } from './helpers';
+import { fromMenu, open } from './helpers';
 
 const rootVersion: string | undefined = JSON.parse(readFileSync(fileURLToPath(new URL('../../../package.json', import.meta.url)), 'utf8')).version;
 
@@ -26,7 +26,6 @@ test('the changelog shows the app version from the root package.json', async ({ 
 
 test('the app links to the changelog', async ({ page }) => {
   await open(page, '/app');
-  await expect(page.getByTestId('whats-new')).toBeVisible();
-  await page.getByTestId('whats-new').click();
+  await fromMenu(page, 'whats-new');
   await expect(page).toHaveURL(/\/changelog$/);
 });

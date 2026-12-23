@@ -42,7 +42,20 @@ export function tierOf(answered: number, optionCount: number, t: TierThresholds 
   return 'S';
 }
 
-/** Archetype id such as "residential.tower". It never looks at floors: the shape cannot change a value. */
+/** The most floors of a house, an apartment block, and a tower. More floors than that is a skyscraper. */
+export const MODEL_FLOORS = { S: 3, M: 8, L: 16 } as const;
+
+/**
+ * The model of one answer, such as "residential.house" (ADR-0008). The question kind picks the family, and the floors pick
+ * the model, so a tall answer never looks like a small house. The model never changes the floors.
+ */
+export function modelOf(kind: QuestionKind, floors: number): string {
+  const band: Tier = floors <= MODEL_FLOORS.S ? 'S' : floors <= MODEL_FLOORS.M ? 'M' : floors <= MODEL_FLOORS.L ? 'L' : 'XL';
+  const family = FAMILY_OF[kind];
+  return `${family}.${TIER_NAMES[family][band]}`;
+}
+
+/** Archetype id such as "residential.tower", from the question size. It picks the site around the answers (ADR-0008). It never looks at floors. */
 export function archetypeOf(kind: QuestionKind, answered: number, optionCount: number, t?: TierThresholds): string {
   const family = FAMILY_OF[kind];
   return `${family}.${TIER_NAMES[family][tierOf(answered, optionCount, t)]}`;

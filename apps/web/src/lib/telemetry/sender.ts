@@ -64,6 +64,6 @@ export type Sender = ReturnType<typeof createSender>;
 
 /** Report uncaught errors and rejected promises. Only the error object goes on: the scrubber drops its message. */
 export function listen(target: EventTarget, onError: (err: unknown) => void) {
-  target.addEventListener('error', (e) => onError((e as ErrorEvent).error));
-  target.addEventListener('unhandledrejection', (e) => onError((e as PromiseRejectionEvent).reason));
+  target.addEventListener('error', (e) => onError((e as Omit<ErrorEvent, 'error'> & { error: unknown }).error));
+  target.addEventListener('unhandledrejection', (e) => onError((e as Omit<PromiseRejectionEvent, 'reason'> & { reason: unknown }).reason));
 }

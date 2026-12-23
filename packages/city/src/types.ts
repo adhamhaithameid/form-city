@@ -1,7 +1,7 @@
 import type { QuestionKind } from '@form-city/core';
 import type { TierThresholds } from './archetype';
 
-export const CITY_VERSION = 2;
+export const CITY_VERSION = 3;
 
 export type ScaleMode = 'share' | 'count';
 
@@ -29,17 +29,18 @@ export interface BuildingSpec {
   archetype: string;
   x: number;
   z: number;
-  /** Child seed for this building. M3 uses it for roof and facade variants. */
+  /** Child seed for this building: roofs, plants, and other variants. */
   seed: number;
-  /** Empty for text and date questions until themes (M6) and the timeline (M8). */
+  /** One for each answer option, top word, or period of time. Empty when a text question has no repeated word. */
   units: UnitSpec[];
 }
 
-/** One section. Districts sit side by side along x and grow only along z. */
+/** One section. Districts stand in rows, with one lot of park between them, and grow only along z. */
 export interface DistrictSpec {
   id: string;
   title: string;
   x: number;
+  z: number;
   /** Always LOTS_PER_ROW wide, so a new building never moves the next district. */
   w: number;
   /** Rows of buildings. */

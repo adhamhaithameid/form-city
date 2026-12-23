@@ -1,4 +1,5 @@
 import { columnCells } from './dataset';
+import { datePeriods, parseTimestamp } from './dates';
 import { keywordThemes } from './keywords';
 import { answerKey, hash, round4, splitMulti, toNumber } from './text';
 import type { Aggregates, Dataset, OptionAggregate, Question, QuestionAggregate, RawTable } from './types';
@@ -85,7 +86,12 @@ function aggregateQuestion(q: Question, table: RawTable, topN: number): Question
   }
 
   if (q.kind === 'text') return { ...base, options: [], themes: keywordThemes(rawCells.filter(Boolean)) };
-  return { ...base, options: [] }; // date: counts only until the timeline (M8)
+
+  const times = rawCells.map(parseTimestamp).filter((t) => t !== null);
+  const periods = datePeriods(times);
+  const counts = periods.labels.map(() => 0);
+  for (const t of times) counts[periods.indexOf(t)] = (counts[periods.indexOf(t)] as number) + 1;
+  return { ...base, options: counts.map((c, i) => option(`d${i}`, periods.labels[i] as string, c, answered)) };
 }
 
 /** Counts, shares, and stats for every question. `topN` keeps the most common answers; the rest become "Other". */

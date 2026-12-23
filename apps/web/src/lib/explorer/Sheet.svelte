@@ -1,60 +1,120 @@
 <script lang="ts">
-  import { NO_THEMES, THEMES_NOT_SHARED, selectBuilding, type Detail, type Selection } from './explorer';
+  import type { QuestionKind } from '@form-city/core';
   import type { CitySpec } from '@form-city/city';
+  import Icon from '../ui/Icon.svelte';
+  import IconButton from '../ui/IconButton.svelte';
+  import { NO_THEMES, THEMES_NOT_SHARED, leadOf, rowsOf, selectBuilding, type Detail, type Selection } from './explorer';
 
-  let { detail, city, onselect }: { detail: Detail; city: CitySpec; onselect: (s: Selection) => void } = $props();
+  let {
+    detail, city, others, compare, colorOf, highlighted, canEnter, onselect, onhighlight, oncompare, onenter, onclose
+  }: {
+    detail: Exclude<Detail, { level: 'city' }>;
+    city: CitySpec;
+    /** The other questions, for a comparison. */
+    others: { id: string; title: string }[];
+    compare: Extract<Detail, { level: 'question' }> | null;
+    /** The colour of the answer in the city. */
+    colorOf: (optionId: string) => string;
+    highlighted: string | null;
+    canEnter: boolean;
+    onselect: (s: Selection) => void;
+    onhighlight: (optionId: string | null) => void;
+    oncompare: (questionId: string) => void;
+    onenter: () => void;
+    onclose: () => void;
+  } = $props();
+
   const pct = (share: number) => `${Math.round(share * 1000) / 10}%`;
+  const KIND: Record<QuestionKind, string> = { single: 'One answer each', multi: 'Several answers each', scale: 'Rating', number: 'Number', text: 'Written answers', date: 'Date' };
+
+  // On a phone the sheet has three stops. A finger drags it, and the button moves it one stop.
+  const STOPS = [0.16, 0.44, 0.86]; // share of the screen that it covers
+  let stop = $state(1);
+  let drag = $state<number | null>(null); // share while a finger holds it
+  let from = { y: 0, at: 0, t: 0, v: 0 };
+  const cover = $derived(drag ?? STOPS[stop]!);
+  function down(e: PointerEvent) {
+    from = { y: e.clientY, at: STOPS[stop]!, t: e.timeStamp, v: 0 };
+    drag = STOPS[stop]!;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  function moved(e: PointerEvent) {
+    if (drag === null) return;
+    const next = Math.max(0.1, Math.min(0.9, from.at + (from.y - e.clientY) / innerHeight));
+    from.v = (next - drag) / Math.max(1, e.timeStamp - from.t);
+    from.t = e.timeStamp;
+    drag = next;
+  }
+  function up(e: PointerEvent) {
+    if (drag === null) return;
+    // A flick goes on in its direction. A slow release goes to the nearest stop. A tap moves one stop.
+    if (Math.abs(e.clientY - from.y) < 5) stop = (stop + 1) % 3;
+    else {
+      const aim = drag + from.v * 180;
+      stop = STOPS.reduce((best, s, i) => (Math.abs(s - aim) < Math.abs(STOPS[best]! - aim) ? i : best), 0);
+    }
+    drag = null;
+  }
 </script>
 
-<!-- Detail sheet: right side on wide screens, bottom on narrow ones. Cell text is rendered as text only. -->
+{#snippet bars(d: Extract<Detail, { level: 'question' }>, linked: boolean)}
+  <ul class="mt-3 space-y-1" data-testid={d.kind === 'text' ? 'themes' : 'options'}>
+    {#each rowsOf(d) as o (o.id)}
+      <li>
+        <button type="button" tabindex={linked ? 0 : -1} class={['fc-bar-row', linked && highlighted === o.id && 'fc-bar-on']} onpointerenter={() => linked && onhighlight(o.id)} onpointerleave={() => linked && onhighlight(null)} onfocus={() => linked && onhighlight(o.id)} onblur={() => linked && onhighlight(null)}>
+          <span class="flex justify-between gap-2"><span dir="auto" class="min-w-0 break-words">{o.label}</span><span class="shrink-0 tabular-nums" dir="ltr">{o.count} · {pct(o.share)}</span></span>
+          <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-[var(--fc-sunken)]"><span class="block h-full origin-left rounded-full rtl:origin-right" style:transform={`scaleX(${Math.min(1, o.share)})`} style:background={linked ? colorOf(o.id) : 'var(--fc-control)'}></span></span>
+        </button>
+      </li>
+    {:else}
+      <li class="fc-muted" data-testid="rows-empty">{d.kind === 'text' ? (d.themes ? NO_THEMES : THEMES_NOT_SHARED) : 'No answer could be counted.'}</li>
+    {/each}
+  </ul>
+{/snippet}
+
 <aside
   aria-label="Details"
-  class="fc-panel pointer-events-auto max-h-[40dvh] w-full overflow-y-auto rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:max-h-[calc(100dvh-2rem)] md:w-80 md:rounded-b-xl md:pb-4"
+  class={['fc-sheet pointer-events-auto', drag === null && 'fc-sheet-rest']}
+  style:--cover={cover}
   data-testid="sheet"
+  data-stop={stop}
 >
-  <h2 class="text-lg font-semibold" dir="auto" aria-live="polite">{detail.title}</h2>
-
-  {#if detail.level === 'city'}
-    <p class="fc-muted mt-1">{detail.districts} districts, {detail.questions} questions, {detail.responses} responses.</p>
-    <p class="fc-muted mt-3">Click a building to enter it. Press Esc to go back up.</p>
-  {:else if detail.level === 'district'}
-    <ul class="mt-2">
-      {#each detail.questions as q (q.id)}
-        <li>
-          <button type="button" class="fc-row" dir="auto" onclick={() => onselect(selectBuilding(q.id, city))}>{q.title}</button>
-        </li>
-      {/each}
-    </ul>
-  {:else}
-    <p class="fc-muted mt-1">
-      <span class="rounded bg-[var(--fc-hover)] px-1.5 py-0.5 text-[var(--fc-text)]">{detail.kind}</span>
-      {detail.answered} of {detail.responses} answered
-    </p>
-    {#if detail.stats}
-      <p class="fc-muted mt-1">Mean {detail.stats.mean}{#if detail.stats.median !== undefined}, median {detail.stats.median}{/if}{#if detail.stats.min !== undefined && detail.stats.max !== undefined}, range {detail.stats.min} to {detail.stats.max}{/if}.</p>
-    {/if}
-    {#if detail.kind !== 'text'}
-      <ul class="mt-3 space-y-3" data-testid="options">
-        {#each detail.options as o (o.id)}
-          <li>
-            <div class="flex justify-between gap-2"><span dir="auto">{o.label}</span><span class="tabular-nums" dir="ltr">{o.count} · {pct(o.share)}</span></div>
-            <div class="mt-1 h-2 rounded-full bg-[var(--fc-sunken)] ring-1 ring-inset ring-[var(--fc-border)]"><div class="h-2 rounded-full bg-[var(--fc-accent)]" style:width={pct(o.share)}></div></div>
-          </li>
-        {:else}
-          <li class="fc-muted">Dates have no chart yet.</li>
+  <button type="button" class="fc-grab md:hidden" aria-label={['Show more details', 'Show all details', 'Show fewer details'][stop]} onpointerdown={down} onpointermove={moved} onpointerup={up} onpointercancel={() => (drag = null)} onclick={(e) => e.detail === 0 && (stop = (stop + 1) % 3)}><span></span></button>
+  <header class="flex items-start gap-1 ps-4 pe-2 md:pt-2">
+    <h2 class="min-w-0 flex-1 py-1.5 text-base leading-6 font-semibold break-words" dir="auto" aria-live="polite">{detail.title}</h2>
+    <IconButton icon="close" label="Close" data-testid="sheet-close" onclick={onclose} />
+  </header>
+  <div class="fc-sheet-body px-4 pb-4 text-sm">
+    {#if detail.level === 'district'}
+      <ul class="-mx-3">
+        {#each detail.questions as q (q.id)}
+          <li><button type="button" class="fc-row" dir="auto" onclick={() => onselect(selectBuilding(q.id, city))}>{q.title}</button></li>
         {/each}
       </ul>
     {:else}
-      <h3 class="mt-3 font-medium">Top words</h3>
-      {#if detail.themes?.length}
-        <ul class="mt-1 space-y-1" data-testid="themes">
-          {#each detail.themes as t (t.id)}
-            <li class="flex justify-between gap-2"><span dir="auto">{t.label}</span><span class="tabular-nums" dir="ltr">{t.count} · {pct(t.share)}</span></li>
-          {/each}
-        </ul>
-      {:else}
-        <p class="fc-muted mt-1" data-testid="themes-empty">{detail.themes ? NO_THEMES : THEMES_NOT_SHARED}</p>
+      {@const lead = leadOf(detail)}
+      {#if lead}<p class="text-pretty" dir="auto" data-testid="lead">{lead}</p>{/if}
+      <p class="fc-muted">{KIND[detail.kind]}. {detail.answered} of {detail.responses} answered.</p>
+      {#if detail.stats}
+        <p class="fc-muted">Mean {detail.stats.mean}{#if detail.stats.median !== undefined}, median {detail.stats.median}{/if}{#if detail.stats.min !== undefined && detail.stats.max !== undefined}, range {detail.stats.min} to {detail.stats.max}{/if}.</p>
+      {/if}
+      {@render bars(detail, true)}
+      <div class="mt-3 flex items-center gap-2">
+        {#if canEnter}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid="enter-building" onclick={onenter}><Icon name="enter" size={16} />Go inside</button>{/if}
+        {#if others.length}
+          <select class="fc-field fc-btn-sm min-w-0 flex-1" aria-label="Compare with another question" value={compare ? (others.find((o) => o.title === compare.title)?.id ?? '') : ''} onchange={(e) => oncompare(e.currentTarget.value)} data-testid="compare">
+            <option value="">Compare with…</option>
+            {#each others as o (o.id)}<option value={o.id}>{o.title}</option>{/each}
+          </select>
+        {/if}
+      </div>
+      {#if compare}
+        <section class="mt-4 border-t border-[var(--fc-border)] pt-3" aria-label="Comparison" data-testid="comparison">
+          <h3 class="font-semibold break-words" dir="auto">{compare.title}</h3>
+          <p class="fc-muted">{compare.answered} of {compare.responses} answered. Same scale: the full bar is 100%.</p>
+          {@render bars(compare, false)}
+        </section>
       {/if}
     {/if}
-  {/if}
+  </div>
 </aside>

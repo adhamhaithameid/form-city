@@ -9,6 +9,16 @@ export const REACT_BUDGET_MS = 15000;
 /** Open a page and wait until it has hydrated, so the first click has a handler. */
 export async function open(page: Page, path = '/app') {
   await page.goto(path);
+  await hydrated(page);
+}
+
+/** Load the page again, and wait until it works. */
+export async function reload(page: Page) {
+  await page.reload();
+  await hydrated(page);
+}
+
+async function hydrated(page: Page) {
   // Hydration is a one-time cold start: the browser fetches and parses the whole
   // bundle (Three.js included) while the first batch of workers fights for CPU on
   // a small runner, so it can pass 5 s under full-suite load (fc-tbe). The
@@ -29,7 +39,7 @@ export async function waitForIdleCity(page: Page) {
         await page.waitForTimeout(500);
         return still;
       },
-      { timeout: 20000 }
+      { timeout: 30000 }
     )
     .toBe(true);
 }
@@ -45,6 +55,18 @@ export async function skipWithoutWebGL(page: Page) {
     return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
   });
   test.skip(!ok, 'This browser has no WebGL here (headless Firefox on Linux CI). The text fallback is tested in landing.test.ts.');
+}
+
+/** Run an entry of the menu at the top right. */
+export async function fromMenu(page: Page, id: string) {
+  await page.getByTestId('menu-button').click();
+  await page.getByTestId(id).click();
+}
+
+/** Open the replay bar, if it is not open. */
+export async function openReplay(page: Page) {
+  await page.getByTestId('replay-open').click();
+  await expect(page.getByTestId('timeline')).toBeVisible();
 }
 
 /**

@@ -4,12 +4,12 @@ import { expect, test } from 'vitest';
 import { FOV, contentBox, eyeOf, fitFrame, focusFrame, type Frame } from './frame';
 
 const city = (w: number, d: number): CitySpec => ({
-  version: 2,
+  version: 3,
   bounds: { w, d },
   legend: { mode: 'share', perFloor: 4, text: '' },
   districts: [
-    { id: 'a', title: 'A', x: 0, w: 4, d },
-    { id: 'b', title: 'B', x: 5, w: w - 5, d }
+    { id: 'a', title: 'A', x: 0, z: 0, w: 4, d },
+    { id: 'b', title: 'B', x: 5, z: 0, w: w - 5, d }
   ],
   buildings: [
     { questionId: 'q0', districtId: 'a', kind: 'single', archetype: 'residential.apartment', x: 0, z: 0, seed: 1, units: [{ optionId: 'o', floors: 20 }] },
@@ -64,3 +64,17 @@ test('focusFrame: no selection is the city; a building is closer than its distri
   const building = focusFrame(c, { districtId: 'a', questionId: 'q0' }, 16 / 9, 0.2);
   expect(building.distance).toBeLessThan(district.distance);
 });
+
+for (const [shape, c] of shapes)
+  test(`fitFrame: ${shape}: panels at the top and bottom of a phone leave the content in the free band`, () => {
+    const aspect = 390 / 844;
+    const f = fitFrame(c, aspect, 0, { top: 0.17, bottom: 0.42 });
+    const box = contentBox(c);
+    for (const p of project(f, aspect, box.min, box.max)) {
+      expect(Math.abs(p.x)).toBeLessThanOrEqual(1);
+      expect(p.y).toBeLessThanOrEqual(1 - 2 * 0.17);
+      expect(p.y).toBeGreaterThanOrEqual(-1 + 2 * 0.42);
+    }
+    // The camera turns around the city itself, not around a point under the ground.
+    expect(f.target[1]).toBeCloseTo((box.min[1] + box.max[1]) / 2);
+  });

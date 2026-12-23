@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open } from './helpers';
+import { fromMenu, open, reload } from './helpers';
 
 const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3\nEd,latte,5';
 
 async function buildFromPaste(page: Page) {
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByLabel('Paste cells').check();
   await wizard.getByTestId('paste').fill(CSV);
@@ -22,7 +22,7 @@ async function buildFromPaste(page: Page) {
 test('a project survives a reload', async ({ page }) => {
   await open(page);
   await buildFromPaste(page);
-  await page.reload();
+  await reload(page);
   await expect(page.getByTestId('breadcrumbs')).toContainText('Pasted data');
   await expect(page.getByTestId('city-summary')).toContainText('3 buildings');
 });
@@ -30,7 +30,7 @@ test('a project survives a reload', async ({ page }) => {
 test('save a .formcity file and open it in a fresh browser profile', async ({ page, browser }) => {
   await open(page);
   await buildFromPaste(page);
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save-file').click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), fromMenu(page, 'save-file')]);
   expect(download.suggestedFilename()).toBe('Pasted-data.formcity');
   const path = join(mkdtempSync(join(tmpdir(), 'fc-')), 'saved.formcity');
   await download.saveAs(path);
@@ -38,7 +38,7 @@ test('save a .formcity file and open it in a fresh browser profile', async ({ pa
   const other = await (await browser.newContext()).newPage(); // empty storage: another device
   await open(other);
   await expect(other.getByTestId('breadcrumbs')).toContainText('Cafe survey');
-  await other.getByTestId('import').click();
+  await fromMenu(other, 'import');
   const wizard = other.getByTestId('wizard');
   await wizard.getByLabel('Form City file').check();
   await wizard.getByTestId('file').setInputFiles(path);
@@ -53,7 +53,7 @@ test('save a .formcity file and open it in a fresh browser profile', async ({ pa
 
 test('a bad file is refused with a message', async ({ page }) => {
   await open(page);
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByLabel('Form City file').check();
   const bad = join(mkdtempSync(join(tmpdir(), 'fc-')), 'bad.formcity');
@@ -77,6 +77,6 @@ test('damaged stored data is ignored and the sample stays', async ({ page }) => 
         };
       })
   );
-  await page.reload();
+  await reload(page);
   await expect(page.getByTestId('breadcrumbs')).toContainText('Cafe survey');
 });

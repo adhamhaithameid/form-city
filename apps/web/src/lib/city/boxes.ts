@@ -1,13 +1,17 @@
-import type { CitySpec } from '@form-city/city';
+import { modelOf, type BuildingSpec, type CitySpec } from '@form-city/city';
 import type { Selection } from '../explorer/explorer';
-import { styleOf, type Growth } from './styles';
+import { FLOOR, PITCH, WALK } from '../world/units';
+import { ROOF_H, styleOf, type Growth, type Style } from './styles';
 
-/** World units. One lot (one building) is LOT wide. Rendering only: CitySpec itself has no sizes. */
-export const LOT = 5;
-export const FLOOR_H = 0.5;
-const GAP = 0.12;
-const MIN_H = 0.05; // an option with no answers still shows as a flat marker
-const DIM = '#c9ccd2';
+/**
+ * World units, the same as on the home page: 1 unit is about 2.5 m, so every shared model fits (ADR-0008).
+ * One lot is one city block with a road on each side. The centre of lot (x, z) is at (x * LOT, z * LOT).
+ * Rendering only: CitySpec itself has no sizes.
+ */
+export const LOT = PITCH;
+export const FLOOR_H = FLOOR;
+const GAP = 0.9;
+const MIN_H = 0.3; // an option with no answers still shows as a flat marker
 const HUES = [14, 200, 150, 265, 38, 330, 180, 95, 230, 0];
 
 /** HSL (h 0-360, s and l 0-100) to #rrggbb. Three.js reads hex on every version. */
@@ -23,8 +27,7 @@ export function hslToHex(h: number, s: number, l: number): string {
   return `#${f(0)}${f(8)}${f(4)}`;
 }
 
-export type Part = 'body' | 'roofFlat' | 'roofGable' | 'podium';
-export const PARTS: Part[] = ['body', 'roofFlat', 'roofGable', 'podium'];
+type Part = 'body' | 'roof' | 'podium';
 
 export interface Box {
   key: string;
@@ -35,13 +38,20 @@ export interface Box {
   position: [number, number, number];
   scale: [number, number, number];
   color: string;
+  /** Window style of a body, from styles.ts. */
+  facade: Style['facade'];
+  /** The model of a roof, from lib/world. */
+  roof?: keyof typeof ROOF_H;
+  /** Out of focus: another district or building is selected. */
+  faded: boolean;
 }
 
-const PAD = 0.3; // margin inside the lot, so neighbours never touch
+/** From the lot edge to where building starts: half a road, a sidewalk, and a small margin. */
+const PAD = WALK + 0.8;
+export const INNER = LOT - 2 * PAD;
 const FLOORS_PER_SETBACK = 8;
 const FLOORS_PER_TAPER = 5;
-const ROOF_H = { flat: 0.12, gable: 0.4 } as const; // constant: a roof never encodes data
-const PODIUM_H = 0.25;
+export const PODIUM_H = 0.16;
 
 /** Body pieces for one tower, as [start floor, end floor, width scale]. The heights always add up to `floors`. */
 export function segments(floors: number, growth: Growth): [number, number, number][] {
@@ -56,67 +66,78 @@ export function segments(floors: number, growth: Growth): [number, number, numbe
   ]);
 }
 
+/** The place of one answer on its lot. */
+export interface Slot {
+  optionId: string;
+  floors: number;
+  model: string;
+  x: number;
+  z: number;
+  width: number;
+  /** From one answer to the next. Half of it from the centre is a free path between two answers. */
+  pitch: number;
+  color: string;
+}
+
+/** Where the answers of a building stand: a grid in form order, a little to the back so that people have a square in front. */
+export function slotsOf(b: BuildingSpec, hue: number): Slot[] {
+  const n = b.units.length;
+  const side = Math.max(1, Math.ceil(Math.sqrt(n)));
+  const cell = (INNER + GAP) / side;
+  const rows = Math.ceil(n / side);
+  const pitch = Math.min(cell, 7.3);
+  const back = Math.min(2.4, (INNER - rows * pitch) / 2);
+  return b.units.map((u, i) => {
+    const model = modelOf(b.kind, u.floors);
+    const k = n > 1 ? i / (n - 1) : 0;
+    return {
+      optionId: u.optionId,
+      floors: u.floors,
+      model,
+      x: b.x * LOT + ((i % side) - (side - 1) / 2) * pitch,
+      z: b.z * LOT + (Math.floor(i / side) - (rows - 1) / 2) * pitch - Math.max(0, back),
+      width: Math.min(styleOf(model).unit, cell - GAP), // clamp: a 7 x 7 grid still fits
+      pitch,
+      color: hslToHex(hue, 58 - 12 * k, 52 + 18 * k)
+    };
+  });
+}
+
+/** The hue of each district. It repeats after ten. */
+export const huesOf = (city: CitySpec) => new Map(city.districts.map((d, i) => [d.id, HUES[i % HUES.length]]));
+
 /**
- * Parts for every building: tower bodies (the data), plus roofs and a base (shape only).
- * Body height is floors x FLOOR_H and nothing else. Boxes stay inside their lot for any number of options.
+ * Parts for every building: bodies (the data), roofs, and the paved site they stand on (shape only).
+ * Body height is floors x FLOOR_H and nothing else. Boxes stay inside their lot, clear of the sidewalk, for any number of options.
  */
 export function boxesOf(city: CitySpec, sel: Selection = {}): Box[] {
-  const hueOf = new Map(city.districts.map((d, i) => [d.id, HUES[i % HUES.length] as number]));
+  const hues = huesOf(city);
   return city.buildings.flatMap((b) => {
-    const n = b.units.length;
-    const style = styleOf(b.archetype);
-    const hue = hueOf.get(b.districtId) ?? 0;
+    const hue = hues.get(b.districtId) ?? 0;
     // Everything outside the selection fades, as in the prototype.
-    const dim = sel.questionId ? b.questionId !== sel.questionId : sel.districtId ? b.districtId !== sel.districtId : false;
-    const cx = b.x * LOT + LOT / 2;
-    const cz = b.z * LOT + LOT / 2;
-    const base = { questionId: b.questionId, districtId: b.districtId };
-
-    if (n === 0) {
-      // A text or date question has no towers yet: a ground slab marks the lot.
-      return [{ ...base, key: `${b.questionId}:slab`, part: 'podium' as const, optionId: '', position: [cx, 0.08, cz] as [number, number, number], scale: [LOT - 2 * PAD, 0.16, LOT - 2 * PAD] as [number, number, number], color: dim ? DIM : hslToHex(hue, 30, 78) }];
-    }
-
-    const side = Math.max(1, Math.ceil(Math.sqrt(n)));
-    const unit = Math.min(style.unit, (LOT - 2 * PAD - (side - 1) * GAP) / side); // clamp: a 5 x 5 grid still fits
-    const cell = unit + GAP;
-    const inner = side * cell - GAP;
-    const boxes: Box[] = [];
-    if (style.podium) {
-      const w = Math.min(inner + 0.4, LOT - 2 * PAD);
-      boxes.push({ ...base, key: `${b.questionId}:podium`, part: 'podium', optionId: '', position: [cx, PODIUM_H / 2, cz], scale: [w, PODIUM_H, w], color: dim ? DIM : '#aeb4bf' });
-    }
-    b.units.forEach((u, i) => {
-      const k = n > 1 ? i / (n - 1) : 0;
-      const x = cx - inner / 2 + (i % side) * cell + unit / 2;
-      const z = cz - inner / 2 + Math.floor(i / side) * cell + unit / 2;
-      const color = dim ? DIM : hslToHex(hue, 62 - 22 * k, 45 + 27 * k);
-      const unitBase = { ...base, optionId: u.optionId };
-      const parts = segments(u.floors, style.growth);
-      if (parts.length === 0) {
+    const faded = sel.questionId ? b.questionId !== sel.questionId : sel.districtId ? b.districtId !== sel.districtId : false;
+    const base = { questionId: b.questionId, districtId: b.districtId, faded, facade: 'stone' as Style['facade'] };
+    // Every question has a paved site, so a lot with no answers is still a place to click.
+    const boxes: Box[] = [{ ...base, key: `${b.questionId}:site`, part: 'podium', optionId: '', position: [b.x * LOT, PODIUM_H / 2, b.z * LOT], scale: [INNER, PODIUM_H, INNER], color: hslToHex(hue, 18, 80) }];
+    for (const s of slotsOf(b, hue)) {
+      const style = styleOf(s.model);
+      const unit = { ...base, optionId: s.optionId, facade: style.facade, color: s.color };
+      const key = `${b.questionId}:${s.optionId}`;
+      if (s.floors <= 0) {
         // No answers: a thin marker, not a tower.
-        boxes.push({ ...unitBase, key: `${b.questionId}:${u.optionId}`, part: 'body', position: [x, MIN_H / 2, z], scale: [unit, MIN_H, unit], color });
-        return;
+        boxes.push({ ...unit, facade: 'stone', key, part: 'body', position: [s.x, MIN_H / 2, s.z], scale: [s.width, MIN_H, s.width] });
+        continue;
       }
-      let width = unit;
-      parts.forEach(([from, to, w], si) => {
+      let w = s.width;
+      segments(s.floors, style.growth).forEach(([from, to, share], si) => {
         const h = (to - from) * FLOOR_H;
-        width = unit * w;
-        boxes.push({ ...unitBase, key: `${b.questionId}:${u.optionId}:b${si}`, part: 'body', position: [x, from * FLOOR_H + h / 2, z], scale: [width, h, width], color });
+        w = s.width * share;
+        boxes.push({ ...unit, key: `${key}:b${si}`, part: 'body', position: [s.x, from * FLOOR_H + h / 2, s.z], scale: [w, h, w] });
       });
-      const top = u.floors * FLOOR_H;
-      if (style.roof !== 'none') {
-        const rh = ROOF_H[style.roof === 'flat' ? 'flat' : 'gable'];
-        boxes.push({
-          ...unitBase,
-          key: `${b.questionId}:${u.optionId}:roof`,
-          part: style.roof === 'flat' ? 'roofFlat' : 'roofGable',
-          position: [x, top + rh / 2, z],
-          scale: [width * (style.roof === 'flat' ? 1.08 : 1), rh, width * (style.roof === 'flat' ? 1.08 : 1)],
-          color: dim ? DIM : hslToHex(hue, 40, 28)
-        });
-      }
-    });
+      const roof = style.roof ?? 'parapet';
+      const h = ROOF_H[roof];
+      boxes.push({ ...unit, key: `${key}:roof`, part: 'roof', roof, position: [s.x, s.floors * FLOOR_H + h / 2, s.z], scale: [w, h, w] });
+    }
     return boxes;
   });
 }

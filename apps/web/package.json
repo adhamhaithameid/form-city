@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#lib": "./src/lib/index.js",
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
@@ -15,7 +14,8 @@
     "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "test:e2e": "playwright test",
     "test": "vitest run",
-    "test:e2e:visual:update": "../../scripts/visual-update.sh"
+    "test:e2e:visual:update": "../../scripts/visual-update.sh",
+    "test:coverage": "vitest run --coverage -t '^(?!speed on)'"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -25,6 +25,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/three": "^0.187.0",
+    "@vitest/coverage-v8": "5.1.2",
     "svelte": "^5.57.3",
     "svelte-check": "^4.7.8",
     "tailwindcss": "^4.3.5",

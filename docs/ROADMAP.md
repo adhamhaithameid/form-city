@@ -19,10 +19,13 @@ In progress:
 
 - Sharing stays manual: the owner decided on 2026-12-18 to download a `.formcity` file and send it. The M5 share engine stays parked on `production` (CLAUDE.md). The old `feat/m5-*` branches predate that decision.
 
+App world (approved by the owner on 2026-12-23):
+
+- The 3D look is decided (ADR-0008). Tickets: `bd list --label app-world`. Models: `docs/specs/world-models.md`.
+- Order: wave 1 (looks real), a test with 5 people, wave 2 (alive), wave 3 (walk inside), wave 4 (extras). This replaces the milestone order for M4 and M7.
+
 Deferred:
 
-- The 3D look (graphics, art style, layout like the prototype) is decided later. The owner made this decision on 2026-12-15.
-- Work now focuses on logic and business features.
 - Not done: M0 Figma tokens and preview deploy; M3 presets and visual tests; M4 life layer; M6 AI text theming; M7 explore modes.
 
 ## Order and size

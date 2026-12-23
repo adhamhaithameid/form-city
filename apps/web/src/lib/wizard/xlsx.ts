@@ -20,7 +20,7 @@ export function loadXlsx(buffer: ArrayBuffer, sheet?: string): XlsxResult {
       if (range.e.r - range.s.r + 1 > MAX_ROWS || range.e.c - range.s.c + 1 > MAX_COLUMNS) return { ok: false, error: SHEET_TOO_LARGE };
     }
     // raw: false keeps dates and numbers as the text the sheet shows.
-    const grid = utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: false, defval: '' }).map((r) => r.map((c) => String(c ?? '')));
+    const grid = utils.sheet_to_json<(string | number | boolean | null)[]>(ws, { header: 1, raw: false, defval: '' }).map((r) => r.map((c) => String(c ?? '')));
     const result = gridToTable(grid);
     return result.ok ? { ...result, sheets, sheet: chosen } : result;
   } catch {

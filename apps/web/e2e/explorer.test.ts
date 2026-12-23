@@ -24,7 +24,7 @@ test('explorer: hover, click to enter, Esc to go up, URL hash, arrow keys', asyn
   await expect(page.locator('canvas')).toBeVisible();
   const crumbs = page.getByTestId('breadcrumbs').locator('li');
   await expect(crumbs).toHaveCount(1);
-  await expect(page.getByTestId('sheet')).toContainText('Click a building');
+  await expect(page.getByTestId('sheet')).toHaveCount(0); // nothing is open, so nothing covers the city
 
   // Hover shows exact numbers.
   const at = await findTower(page);

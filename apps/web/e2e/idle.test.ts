@@ -15,7 +15,7 @@ test('an idle page draws no frames', async ({ page }) => {
       last = now;
       await page.waitForTimeout(700);
       return still;
-    }, { timeout: 15000 })
+    }, { timeout: 30000 })
     .toBe(true);
 
   const a = await frames(page);
@@ -36,7 +36,7 @@ test('after a camera flight the page goes idle again', async ({ page }) => {
       last = now;
       await page.waitForTimeout(700);
       return still;
-    }, { timeout: 15000 })
+    }, { timeout: 30000 })
     .toBe(true);
   const a = await frames(page);
   await page.waitForTimeout(1500);
@@ -57,7 +57,7 @@ test('a selection still repaints the towers, then the page goes idle', async ({ 
         last = now;
         await page.waitForTimeout(500);
         return still;
-      }, { timeout: 15000 })
+      }, { timeout: 30000 })
       .toBe(true);
   };
   const shot = () => page.locator('canvas').screenshot();

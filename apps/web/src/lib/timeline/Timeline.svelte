@@ -3,10 +3,22 @@
   import type { Timeline } from '@form-city/core';
   import { advance, stepLabel } from './replay';
 
-  let { timeline, step, onstep }: { timeline: Timeline; step: number; onstep: (step: number) => void } = $props();
+  import IconButton from '../ui/IconButton.svelte';
+
+  let { timeline, step, onstep, onclose }: { timeline: Timeline; step: number; onstep: (step: number) => void; onclose: () => void } = $props();
 
   const total = $derived(timeline.times.length);
   let playing = $state(false);
+  let speed = $state(1);
+  /** Responses in 48 equal parts of the time, each 0 to 1. */
+  const shape = $derived.by(() => {
+    const bins = Array.from({ length: 48 }, () => 0);
+    const [t0, t1] = [timeline.times[0] ?? 0, timeline.times[total - 1] ?? 0];
+    // The slider moves by response, so the shape shows how close in time the responses are.
+    for (let i = 1; i < total; i++) bins[Math.min(47, Math.floor((i / total) * 48))]! += 1 / (1 + (48 * (timeline.times[i]! - timeline.times[i - 1]!)) / Math.max(1, t1 - t0));
+    const most = Math.max(...bins, 1e-9);
+    return bins.map((b) => b / most);
+  });
   let reduceMotion = $state(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   onMount(() => {
@@ -24,7 +36,7 @@
     let last = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      at = advance(at, total, (now - last) / 1000);
+      at = advance(at, total, ((now - last) / 1000) * untrack(() => speed));
       last = now;
       const next = Math.floor(at);
       if (next !== untrack(() => step)) onstep(next);
@@ -38,46 +50,44 @@
   const label = $derived(stepLabel(timeline, step));
 </script>
 
-<section class="fc-panel pointer-events-auto flex w-full max-w-xl flex-col gap-1" aria-label="Timeline replay" data-testid="timeline">
+<section class="fc-panel pointer-events-auto w-full max-w-lg py-1 ps-1 pe-1" aria-label="Replay of the responses" data-testid="timeline">
   {#if total > 0}
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-1">
       {#if !reduceMotion}
-        <button
-          type="button"
-          class="fc-btn fc-btn-primary min-w-20"
-          aria-pressed={playing}
-          data-testid="timeline-play"
-          onclick={() => (playing = !playing)}
-        >
-          {playing ? 'Pause' : 'Play'}
-        </button>
+        <IconButton icon={playing ? 'pause' : 'play'} label={playing ? 'Pause' : 'Play'} tip="top" aria-pressed={playing} data-testid="timeline-play" onclick={() => (playing = !playing)} />
       {/if}
-      <input
-        type="range"
-        class="min-w-0 flex-1"
-        min="0"
-        max={total}
-        step="1"
-        value={step}
-        aria-label="Responses shown"
-        aria-valuetext={`${step} of ${total} responses. ${label}`}
-        data-testid="timeline-slider"
-        oninput={(e) => {
-          playing = false;
-          onstep(Number(e.currentTarget.value));
-        }}
-      />
+      <div class="relative min-w-0 flex-1">
+        <!-- How many responses came in at each time: the shape behind the slider. -->
+        <svg class="absolute inset-x-2 bottom-1/2 h-3 w-[calc(100%-1rem)] text-[var(--fc-control)] opacity-50" viewBox={`0 0 ${shape.length} 1`} preserveAspectRatio="none" aria-hidden="true">{#each shape as h, i (i)}<rect x={i} y={1 - h} width="0.8" height={h} fill="currentColor" />{/each}</svg>
+        <input
+          type="range"
+          class="relative w-full"
+          min="0"
+          max={total}
+          step="1"
+          value={step}
+          aria-label="Responses shown"
+          aria-valuetext={`${step} of ${total} responses. ${label}`}
+          data-testid="timeline-slider"
+          oninput={(e) => {
+            playing = false;
+            onstep(Number(e.currentTarget.value));
+          }}
+        />
+      </div>
+      <p class="px-1 text-end tabular-nums" data-testid="timeline-label" title="Times are UTC. A time with no zone counts as UTC.">
+        <span class="block">{step} of {total}&#32;<span class="sr-only">responses</span></span>
+        <span class="fc-muted block text-xs whitespace-nowrap">{label}</span>
+      </p>
+      {#if !reduceMotion}<button type="button" class="fc-icon text-xs font-semibold tabular-nums" aria-label={`Speed ${speed}x. Change`} data-tip="Speed" onclick={() => (speed = speed === 1 ? 2 : speed === 2 ? 4 : 1)}>{speed}×</button>{/if}
+      <IconButton icon="close" label="Close the replay" tip="top" data-testid="timeline-close" onclick={onclose} />
     </div>
-    <p class="flex flex-wrap justify-between gap-x-3 tabular-nums" data-testid="timeline-label">
-      <span>{step} of {total} responses</span>
-      <span>{label}</span>
-    </p>
-    <p class="fc-muted">Times are UTC. A time with no zone counts as UTC.</p>
   {/if}
   {#if timeline.unparsed > 0}
-    <p class="text-pretty" data-testid="timeline-unparsed">
-      {timeline.unparsed} {timeline.unparsed === 1 ? 'response has' : 'responses have'} no readable time and {timeline.unparsed === 1 ? 'is' : 'are'} left out of the replay.
-      Readable times: Google Forms (2026/03/01 10:00:00 AM GMT+2), ISO 8601 (2026-03-01 10:00), and Excel date numbers.
+    <p class="flex items-start gap-1 px-3 py-1 text-pretty" data-testid="timeline-unparsed">
+      <span class="flex-1">{timeline.unparsed} {timeline.unparsed === 1 ? 'response has' : 'responses have'} no readable time and {timeline.unparsed === 1 ? 'is' : 'are'} left out of the replay.
+      Readable times: Google Forms (2026/03/01 10:00:00 AM GMT+2), ISO 8601 (2026-03-01 10:00), and Excel date numbers.</span>
+      {#if total === 0}<IconButton icon="close" label="Close the replay" tip="top" onclick={onclose} />{/if}
     </p>
   {/if}
 </section>

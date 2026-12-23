@@ -1,34 +1,55 @@
 <script lang="ts">
   import { Canvas } from '@threlte/core';
+  import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
+  import { createRenderer } from '../../lib/city/renderer';
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { resolve as route } from '$app/paths';
+  import { buildTimeline } from '@form-city/core';
+  import { FAMILY_OF, generateCity, type ScaleMode } from '@form-city/city';
   import City, { type Hover } from '../../lib/city/City.svelte';
   import Stats from '../../lib/city/Stats.svelte';
-  import Palette from '../../lib/palette/Palette.svelte';
-  import { buildItems, type PaletteItem } from '../../lib/palette/palette';
+  import { hslToHex, huesOf, slotsOf } from '../../lib/city/boxes';
+  import type { ModeId } from '../../lib/city/camera/types';
+  import { OTHER_COLOR, type AnswerInfo } from '../../lib/city/dress';
   import Breadcrumbs from '../../lib/explorer/Breadcrumbs.svelte';
   import Sheet from '../../lib/explorer/Sheet.svelte';
   import TableView from '../../lib/explorer/TableView.svelte';
-  import { crumbs, detailOf, fromHash, optionInfo, parentOf, step, toHash, type Selection } from '../../lib/explorer/explorer';
-  import { buildTimeline } from '@form-city/core';
+  import { crumbs, detailOf, fromHash, optionInfo, parentOf, selectBuilding, step, toHash, type Selection } from '../../lib/explorer/explorer';
+  import ExploreHud from '../../lib/hud/ExploreHud.svelte';
+  import Hints from '../../lib/hud/Hints.svelte';
+  import Legend from '../../lib/hud/Legend.svelte';
+  import Library from '../../lib/hud/Library.svelte';
+  import Photo from '../../lib/hud/Photo.svelte';
+  import Present from '../../lib/hud/Present.svelte';
+  import SettingsDialog from '../../lib/hud/SettingsDialog.svelte';
+  import { DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from '../../lib/hud/prefs';
+  import { createSound } from '../../lib/hud/sound';
+  import Palette from '../../lib/palette/Palette.svelte';
+  import { buildItems, type PaletteItem } from '../../lib/palette/palette';
   import { sampleProject } from '../../lib/sample';
+  import ShareDialog from '../../lib/sharing/ShareDialog.svelte';
+  import { loadProject, putCity, saveProject, type StoredCity } from '../../lib/storage/idb';
+  import { savedOf, toFile, type SavedProject } from '../../lib/storage/saved';
+  import { bucketRows, telemetry } from '../../lib/telemetry';
+  import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../../lib/theme/theme';
   import Timeline from '../../lib/timeline/Timeline.svelte';
   import { createCityReplay, totalFloors } from '../../lib/timeline/replay';
-  import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../../lib/theme/theme';
-  import { loadProject, saveProject } from '../../lib/storage/idb';
-  import { bucketRows, telemetry } from '../../lib/telemetry';
-  import ShareDialog from '../../lib/sharing/ShareDialog.svelte';
-  import { savedOf, toFile } from '../../lib/storage/saved';
+  import Icon from '../../lib/ui/Icon.svelte';
+  import IconButton from '../../lib/ui/IconButton.svelte';
+  import Menu, { type MenuItem } from '../../lib/ui/Menu.svelte';
   import { createPipeline } from '../../lib/wizard/pipeline';
   import Wizard from '../../lib/wizard/Wizard.svelte';
-  import Icon from '../../lib/ui/Icon.svelte';
   import type { Project } from '../../lib/wizard/wizard';
 
-  let project = $state<Project>(sampleProject());
+  // ── The data ──
+  let project = $state.raw<Project>(sampleProject());
+  let cityId = $state<string | null>(null); // the entry in "My cities". The sample has none.
   // Timeline replay: null shows every response. A number shows the first responses in time order.
   const timeline = $derived(buildTimeline(project.dataset, project.table));
+  const hasTimeline = $derived(!!timeline && (timeline.times.length > 0 || timeline.unparsed > 0));
   let replayStep = $state<number | null>(null);
+  let replaying = $state(false); // the bar is open
   // The replayer is built on the first step and kept while the project stays the same: it adds only new responses.
   let replayer: { for: Project; at: ReturnType<typeof createCityReplay>['at'] } | null = null;
   const replay = $derived.by(() => {
@@ -40,31 +61,60 @@
   const dataset = $derived(project.dataset);
   const aggregates = $derived(replay?.aggregates ?? project.aggregates);
   const units = $derived(city.buildings.reduce((n, b) => n + b.units.length, 0));
-  let importing = $state(false);
-  let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle');
-  let tables = $state(false);
-  let sharing = $state(false);
+  const info = $derived(new Map<string, AnswerInfo>(aggregates.questions.flatMap((q) => [...q.options, ...(q.themes ?? [])].map((o) => [`${q.questionId}|${o.id}`, o] as const))));
+  const infoOf = $derived.by(() => {
+    const m = info;
+    return (questionId: string, optionId: string) => m.get(`${questionId}|${optionId}`);
+  });
+  const titles = $derived(new Map(dataset.questions.map((q) => [q.id, q.title])));
+  const titleOf = $derived.by(() => {
+    const m = titles;
+    return (id: string) => m.get(id) ?? id;
+  });
+  const allAnswers = $derived(project.aggregates.questions.reduce((n, q) => n + [...(q.options.length ? q.options : (q.themes ?? []))].reduce((m, o) => m + o.count, 0), 0));
+  const answeredOf = (id: string) => ({ answered: aggregates.questions.find((q) => q.questionId === id)?.answered ?? 0, responses: aggregates.responseCount });
+
+  // ── What is open. One thing at a time. ──
+  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table';
+  let panel = $state<Panel | null>(null);
+  const close = () => (panel = null);
   let openMode = $state<'file' | 'saved'>('file'); // the first choice in the wizard
   let dropped = $state<File | null>(null); // a file dropped on the page, read by the wizard
   let dragging = $state(false);
-  let palette = $state(false);
+  let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle');
 
   let selection = $state<Selection>({});
+  let compareId = $state('');
   let hover = $state<Hover | null>(null);
+  let pointed = $state<string | null>(null); // the answer that the pointer is on in the sheet
+  const highlight = $derived(pointed && selection.questionId ? { questionId: selection.questionId, optionId: pointed } : hover ? { questionId: hover.questionId, optionId: hover.optionId } : null);
+
+  // ── The camera ──
+  let mode = $state<ModeId>('orbit');
+  let view = $state<'city' | 'top'>('city');
+  let inside = $state<string | null>(null);
+  let place = $state<{ x: number; z: number; yaw: number; near: string | null } | null>(null);
+  let scene = $state<ReturnType<typeof City>>();
+  let no3d = $state(false);
+  let lost = $state(false);
+  let opening = $state(0);
+  let perPerson = $state(0);
   let drawCalls = $state(0);
+  let frames = $state(0);
+
+  let prefs = $state.raw<Prefs>(DEFAULT_PREFS);
+  let hints = $state({ turned: false, entered: false, searched: false });
+  const sound = createSound();
 
   // Day and night: one setting for the page theme and the sky (PLAN 7.3).
-  let mode = $state<Mode>('system');
+  let theme = $state<Mode>('system');
   let prefersDark = $state(false);
   let phase = $state(0); // 0 day, 1 night; moves between them as dusk
-  const resolved = $derived(resolve(mode, prefersDark));
+  const resolved = $derived(resolve(theme, prefersDark));
   const atmo = $derived(atmosphere(phase));
-  const stars = 'radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 27% 9%,#fff,transparent),radial-gradient(1.5px 1.5px at 41% 24%,#fff,transparent),radial-gradient(1px 1px at 58% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 73% 21%,#fff,transparent),radial-gradient(1px 1px at 86% 8%,#fff,transparent),radial-gradient(1px 1px at 93% 30%,#fff,transparent),radial-gradient(1px 1px at 6% 36%,#fff,transparent),radial-gradient(1.5px 1.5px at 66% 36%,#fff,transparent),radial-gradient(1px 1px at 34% 38%,#fff,transparent)';
-
   $effect(() => {
     document.documentElement.dataset.theme = resolved;
   });
-
   // Dusk: move the phase toward day or night. The loop runs only while moving, and jumps with reduced motion.
   $effect(() => {
     const target = resolved === 'night' ? 1 : 0;
@@ -79,21 +129,31 @@
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   });
-
-  function cycleMode() {
-    mode = nextMode(mode);
+  function setTheme(m: Mode) {
+    theme = m;
     try {
-      localStorage.setItem(STORAGE_KEY, mode);
+      localStorage.setItem(STORAGE_KEY, m);
     } catch {
       // Storage can be blocked. The choice then lasts for this visit only.
     }
   }
-  let frames = $state(0);
+  const cycleTheme = () => setTheme(nextMode(theme));
+
   let ready = false;
   let hydrated = $state(false); // tests wait for this: a click before it has no handler yet
 
   const detail = $derived(detailOf(selection, city, dataset, aggregates));
-  const tip = $derived(hover && optionInfo(hover.box.questionId, hover.box.optionId, dataset, aggregates));
+  const compared = $derived.by(() => {
+    if (!compareId || compareId === selection.questionId) return null;
+    const d = detailOf(selectBuilding(compareId, city), city, dataset, aggregates);
+    return d.level === 'question' ? d : null;
+  });
+  const colors = $derived.by(() => {
+    const b = project.city.buildings.find((x) => x.questionId === selection.questionId);
+    return new Map(b ? slotsOf(b, huesOf(project.city).get(b.districtId) ?? 0).map((s) => [s.optionId, infoOf(b.questionId, s.optionId)?.isOther ? OTHER_COLOR : s.color]) : []);
+  });
+  const tip = $derived(hover && optionInfo(hover.questionId, hover.optionId, dataset, aggregates));
+  const legend = $derived(`${city.legend.text}${resolved === 'night' ? ' Lit windows show the same share.' : ''}`);
 
   onMount(() => {
     const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -101,39 +161,147 @@
     const follow = (e: MediaQueryListEvent) => (prefersDark = e.matches);
     dark.addEventListener('change', follow);
     try {
-      mode = readMode(localStorage.getItem(STORAGE_KEY));
+      theme = readMode(localStorage.getItem(STORAGE_KEY));
     } catch {
-      mode = 'system';
+      theme = 'system';
     }
-    phase = resolve(mode, prefersDark) === 'night' ? 1 : 0; // start in the right light, no dusk on load
+    prefs = loadPrefs(innerWidth < 768);
+    phase = resolve(theme, prefersDark) === 'night' ? 1 : 0; // start in the right light, no dusk on load
     selection = fromHash(location.hash, city);
     ready = true;
     hydrated = true;
-    restore();
-    return () => dark.removeEventListener('change', follow);
+    void restore();
+    return () => {
+      dark.removeEventListener('change', follow);
+      sound.close();
+    };
   });
+  $effect(() => sound.set(prefs.sound, resolved === 'night'));
+  function setPrefs(p: Prefs) {
+    prefs = p;
+    savePrefs(p);
+  }
 
-  // The last project survives a reload. It is analyzed again from the stored table, in the worker.
-  async function restore() {
-    const saved = await loadProject();
-    if (!saved) return;
+  // ── Saved cities ──
+  const ID_KEY = 'formcity.cityId';
+  const remember = (id: string | null) => {
+    cityId = id;
+    try {
+      if (id) localStorage.setItem(ID_KEY, id);
+    } catch { /* the list still has it */ }
+  };
+  async function analyzeSaved(saved: SavedProject): Promise<boolean> {
     const pipeline = createPipeline();
     try {
       project = await pipeline.analyze(saved.table, { ...saved });
       replayStep = null;
-      selection = fromHash(location.hash, project.city);
+      replaying = false;
+      return true;
     } catch {
-      // A damaged or unreadable project is ignored. The sample stays.
+      return false; // a damaged project is ignored
     } finally {
       pipeline.terminate();
     }
   }
-
+  // The last project survives a reload. It is analyzed again from the stored table, in the worker.
+  async function restore() {
+    const saved = await loadProject();
+    if (!saved || !(await analyzeSaved(saved))) return;
+    selection = fromHash(location.hash, project.city);
+    let id: string | null = null;
+    try {
+      id = localStorage.getItem(ID_KEY);
+    } catch { /* no id: make one */ }
+    remember(id ?? crypto.randomUUID());
+    if (!id) void putCity({ id: cityId!, savedAt: Date.now(), saved }).catch(() => {}); // saved before the list existed
+  }
+  function save(p: Project) {
+    saveState = 'saving';
+    const saved = savedOf(p);
+    const id = cityId ?? crypto.randomUUID();
+    remember(id);
+    Promise.all([saveProject(saved), putCity({ id, savedAt: Date.now(), saved })]) // kept on this device only
+      .then(() => {
+        saveState = 'saved';
+        setTimeout(() => saveState === 'saved' && (saveState = 'idle'), 4000);
+      })
+      .catch(() => (saveState = 'failed'));
+  }
+  async function openCity(c: StoredCity) {
+    close();
+    if (!(await analyzeSaved(c.saved))) return;
+    show({});
+    leave();
+    remember(c.id);
+    void saveProject(c.saved).catch(() => {});
+    opening++;
+  }
+  function built(p: Project) {
+    telemetry.track('city_built', { rows_bucket: bucketRows(p.dataset.responseCount), questions: p.dataset.questions.length });
+    project = p;
+    replayStep = null;
+    replaying = false;
+    leave();
+    show({});
+    close();
+    dropped = null;
+    cityId = null; // a new import is a new city: it never replaces a saved one
+    save(p);
+    opening++;
+  }
+  /** Change how the same data becomes a city. */
+  function rebuild(change: { seed?: number; scaleMode?: ScaleMode }) {
+    const next = { ...project, ...change };
+    replayStep = null;
+    project = { ...next, city: generateCity(next.aggregates, next.dataset, { seed: next.seed, scaleMode: next.scaleMode, tiers: next.tiers }) };
+    if (cityId) save(project);
+  }
   function download() {
     const url = URL.createObjectURL(new Blob([toFile(savedOf(project))], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: `${project.name.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}_-]+/gu, '-')}.formcity` });
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  // The browser can take the graphics card away. The events do not bubble, so listen on the way down.
+  const watchCanvas = (el: HTMLElement) => {
+    const off = new AbortController();
+    el.addEventListener('webglcontextlost', () => (lost = true), { capture: true, signal: off.signal });
+    el.addEventListener('webglcontextrestored', () => (lost = false), { capture: true, signal: off.signal });
+    return () => off.abort();
+  };
+
+  // ── Moving about ──
+  function show(s: Selection) {
+    selection = s;
+    view = 'city';
+    hover = null;
+    pointed = null;
+    if (s.questionId) {
+      hints.entered = true;
+      sound.click();
+      if (mode !== 'orbit') scene?.travel(s.questionId);
+    }
+  }
+  function leave() {
+    inside = null;
+    mode = 'orbit';
+    place = null;
+  }
+  function go(m: ModeId) {
+    inside = null;
+    hover = null;
+    panel = null;
+    mode = m;
+    if (m === 'orbit') {
+      view = 'city';
+      place = null;
+    }
+  }
+  function enter(id: string) {
+    selection = selectBuilding(id, city);
+    if (mode === 'orbit') mode = 'walk';
+    inside = id;
   }
 
   // Each level has its own URL fragment, so a link can point at one building.
@@ -143,83 +311,99 @@
     if (ready && location.hash !== hash) replaceState(location.pathname + location.search + hash, {});
   });
 
-  function built(p: Project) {
-    telemetry.track('city_built', { rows_bucket: bucketRows(p.dataset.responseCount), questions: p.dataset.questions.length });
-    project = p;
-    replayStep = null;
-    selection = {};
-    hover = null;
-    importing = false;
+  // ── Actions: the menu, the search, and the keys use the same list ──
+  function openWizard(first: 'file' | 'saved') {
+    openMode = first;
     dropped = null;
-    saveState = 'saving';
-    saveProject(savedOf(p)) // kept on this device only
-      .then(() => (saveState = 'saved'))
-      .catch(() => (saveState = 'failed'));
+    panel = 'import';
   }
-
-  const actions: PaletteItem[] = [
-    { id: 'x:import', kind: 'action', label: 'Import data' },
-    { id: 'x:save', kind: 'action', label: 'Save file' },
-    { id: 'x:open', kind: 'action', label: 'Open file' },
-    { id: 'x:share', kind: 'action', label: 'Share' },
-    { id: 'x:table', kind: 'action', label: 'Table view' },
-    { id: 'x:theme', kind: 'action', label: 'Change theme' }
+  const menu = $derived<MenuItem[]>([
+    { id: 'import', label: 'Import data', icon: 'add', run: () => openWizard('file') },
+    { id: 'library-open', label: 'My cities', icon: 'library', run: () => (panel = 'library') },
+    { id: 'open-file', label: 'Open file', icon: 'open', run: () => openWizard('saved') },
+    { id: 'save-file', label: 'Save file', icon: 'save', run: download },
+    { id: 'share-button', label: 'Share', icon: 'share', run: () => (panel = 'share') },
+    ...(no3d ? [] : [{ id: 'photo-open', label: 'Save image', icon: 'photo' as const, apart: true, run: () => { leave(); panel = 'photo'; } }, { id: 'present-open', label: 'Present', icon: 'present' as const, run: () => { leave(); panel = 'present'; } }]),
+    { id: 'settings-open', label: 'Settings', icon: 'settings', apart: true, run: () => (panel = 'settings') },
+    { id: 'whats-new', label: 'What’s new', icon: 'news', href: route('/changelog') }
+  ]);
+  const ways: MenuItem[] = [
+    { id: 'mode-drone', label: 'Drone', icon: 'drone', run: () => go('drone') },
+    { id: 'mode-bird', label: 'Bird', icon: 'bird', run: () => go('bird') },
+    { id: 'mode-car', label: 'Car', icon: 'car', run: () => go('car') },
+    { id: 'mode-bike', label: 'Bike', icon: 'bike', run: () => go('bike') }
   ];
+  const actions = $derived<(PaletteItem & { run: () => void })[]>([
+    ...menu.flatMap((m) => (m.run ? [{ id: `x:${m.id}`, kind: 'action' as const, label: m.label, run: m.run }] : [])),
+    { id: 'x:table', kind: 'action', label: 'Table view', run: () => (panel = 'table') },
+    { id: 'x:theme', kind: 'action', label: 'Change theme', run: cycleTheme },
+    ...(no3d ? [] : [{ id: 'x:walk', kind: 'action' as const, label: 'Walk', run: () => go('walk') }, ...ways.map((w) => ({ id: `x:${w.id}`, kind: 'action' as const, label: w.label, run: w.run! }))]),
+    ...(hasTimeline ? [{ id: 'x:replay', kind: 'action' as const, label: 'Replay', run: () => (replaying = true) }] : [])
+  ]);
   const paletteItems = $derived([...actions, ...buildItems(city, dataset, aggregates)]);
-
   function runPalette(item: PaletteItem) {
     if (item.sel) {
-      selection = item.sel; // the camera follows the selection, and the URL fragment is updated by the effect above
-      tables = false;
-    } else if (item.id === 'x:import') openWizard('file');
-    else if (item.id === 'x:save') download();
-    else if (item.id === 'x:open') openFile();
-    else if (item.id === 'x:share') sharing = true;
-    else if (item.id === 'x:table') tables = true;
-    else if (item.id === 'x:theme') cycleMode();
+      if (inside) inside = null;
+      show(item.sel); // the camera follows the selection, and the URL fragment is updated by the effect above
+    } else actions.find((a) => a.id === item.id)?.run();
   }
-
-  function openWizard(mode: 'file' | 'saved') {
-    openMode = mode;
-    dropped = null;
-    importing = true;
-  }
-  const openFile = () => openWizard('saved');
+  const search = () => {
+    panel = 'palette';
+    hints.searched = true;
+  };
 
   const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
   function ondragover(e: DragEvent) {
     if (!hasFiles(e)) return;
     e.preventDefault(); // allow the drop
-    dragging = !importing && !sharing && !palette;
+    dragging = !panel;
   }
   function ondrop(e: DragEvent) {
     if (!hasFiles(e)) return;
     e.preventDefault(); // never let the browser navigate to the file
     dragging = false;
     const file = e.dataTransfer?.files[0];
-    if (!file || importing || sharing || palette) return;
+    if (!file || panel) return;
     dropped = file;
     openMode = 'file';
-    importing = true;
+    panel = 'import';
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (importing || sharing || palette) return; // a dialog owns the keys
+    if (panel && panel !== 'table' && panel !== 'photo') return; // a dialog owns the keys
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      palette = true;
+      search();
       return;
     }
-    // The timeline slider owns the arrow keys. Escape still climbs.
-    if (e.target instanceof HTMLInputElement && e.target.type === 'range' && e.key.startsWith('Arrow')) return;
-    if (tables) {
-      if (e.key === 'Escape') tables = false;
+    if (panel) {
+      if (e.key === 'Escape') close();
       return;
     }
-    if (e.key === 'Escape') selection = parentOf(selection);
-    else if (e.key === 'ArrowRight') selection = step(selection, city, 1);
-    else if (e.key === 'ArrowLeft') selection = step(selection, city, -1);
+    const field = e.target instanceof HTMLElement && e.target.closest('input, select, textarea');
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (mode !== 'orbit') {
+      if (e.key === 'Escape') {
+        // The browser uses the first Escape to free the pointer. Inside a building, it then goes outside, and then up.
+        if (inside) inside = null;
+        else leave();
+      } else if (e.key.toLowerCase() === 'v') scene?.toggleThird();
+      else if (e.key.toLowerCase() === 'f' && !inside && place?.near) enter(place.near);
+      return;
+    }
+    // A slider or a list owns the arrow keys. Escape still climbs.
+    if (field && e.key !== 'Escape') return;
+    if (e.key === 'Escape') show(parentOf(selection));
+    else if (e.key === 'ArrowRight') show(step(selection, city, 1));
+    else if (e.key === 'ArrowLeft') show(step(selection, city, -1));
+    else if (e.key === '+' || e.key === '=') scene?.zoom(0.75);
+    else if (e.key === '-') scene?.zoom(1.33);
+    else if (e.key === ',') scene?.turn(-0.4);
+    else if (e.key === '.') scene?.turn(0.4);
+    else if (e.key === '0') { view = 'city'; scene?.resetView(); }
   }
+  const bare = $derived(panel === 'photo' || panel === 'present'); // only the picture
+  const loose = $derived(mode === 'orbit' && !bare);
 </script>
 
 <svelte:head>
@@ -229,78 +413,126 @@
 
 <svelte:window {onkeydown} {ondragover} {ondrop} ondragleave={(e) => (e.relatedTarget === null ? (dragging = false) : undefined)} onhashchange={() => (selection = fromHash(location.hash, city))} />
 
-<main tabindex="-1" class="relative outline-none h-dvh w-screen overflow-hidden bg-gradient-to-b from-sky-100 to-stone-50 text-[var(--fc-text)] dark:from-stone-950 dark:to-stone-800" data-hydrated={hydrated}>
-  <!-- The sky: a gradient and stars, from the same phase that lights the scene. -->
-  <div class="pointer-events-none absolute inset-0" style:background={hydrated ? `linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})` : undefined} data-testid="sky"></div>
-  <div class="pointer-events-none absolute inset-0" style:background-image={stars} style:opacity={atmo.stars} aria-hidden="true"></div>
-  <svelte:boundary>
-    <Canvas>
-      <City {city} {atmo} {selection} onselect={(s) => (selection = s)} onhover={(h) => (hover = h)} />
-      <Stats bind:calls={drawCalls} bind:frames />
-    </Canvas>
-    {#snippet failed()}
-      <p class="fc-panel absolute inset-x-4 top-1/3 mx-auto flex w-fit max-w-md items-start gap-2 p-4" role="status" data-testid="no-3d"><span class="mt-0.5 shrink-0"><Icon name="info" /></span>The 3D view does not work on this device. Use Table view to read all results.</p>
-    {/snippet}
-  </svelte:boundary>
+<main tabindex="-1" class="relative h-dvh w-full overflow-hidden text-[var(--fc-text)] outline-none" data-hydrated={hydrated} data-camera={mode}>
+  <!-- The sky behind the canvas: it shows while the 3D view loads, and when a browser has none. -->
+  <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-100 to-stone-50 dark:from-stone-950 dark:to-stone-800" style:background={hydrated ? `linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})` : undefined} data-testid="sky"></div>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="absolute inset-0 touch-none" onpointerdown={() => (hints.turned = true)} {@attach watchCanvas}>
+    <svelte:boundary onerror={() => (no3d = true)}>
+      <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap} {createRenderer}>
+        <City
+          bind:this={scene}
+          {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {opening}
+          alive={prefs.alive} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers}
+          onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)}
+        />
+        <Stats bind:calls={drawCalls} bind:frames />
+      </Canvas>
+      {#snippet failed()}
+        <p class="fc-panel absolute inset-x-4 top-1/3 mx-auto flex w-fit max-w-md items-start gap-2 p-4" role="status" data-testid="no-3d"><Icon name="info" />The 3D view does not work on this device. Use Table view to read all results.</p>
+      {/snippet}
+    </svelte:boundary>
+  </div>
+  {#if lost}<p class="fc-panel absolute inset-x-4 top-1/3 mx-auto w-fit max-w-md p-4" role="status" data-testid="lost-3d">The 3D view stopped. It comes back by itself in a moment, or when you reload the page.</p>{/if}
 
-  <!-- Chrome over the scene. On narrow screens the status row and the sheet stack at the bottom, so nothing hides behind the sheet. -->
-  <div class="pointer-events-none absolute inset-0 flex flex-col justify-between">
-    <div class="flex flex-wrap items-start gap-2 p-4">
-      <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={(s) => (selection = s)} />
-      <button type="button" class="fc-btn fc-btn-primary pointer-events-auto shadow-md" data-testid="import" onclick={() => openWizard('file')}>Import data</button>
-      <button type="button" class="fc-btn fc-btn-hud" data-testid="save-file" onclick={download}>Save file</button>
-      <button type="button" class="fc-btn fc-btn-hud" data-testid="open-file" onclick={openFile}>Open file</button>
-      <button type="button" class="fc-btn fc-btn-hud" data-testid="share-button" onclick={() => (sharing = true)}>Share</button>
-      <button type="button" aria-pressed={tables} class="fc-btn fc-btn-hud" data-testid="table-toggle" onclick={() => (tables = true)}>Table view</button>
-      <button type="button" aria-label={`Theme: ${mode}. Change`} class="fc-btn fc-btn-hud" data-testid="theme-toggle" data-mode={mode} data-resolved={resolved} onclick={cycleMode}>Theme: {mode}</button>
-    </div>
-    <div class="flex flex-col">
-      <div class="flex flex-col items-stretch justify-between gap-2 px-4 pb-3 md:flex-row md:items-end md:gap-3 md:pb-4 md:pe-[22rem]">
-        <p class="fc-panel pointer-events-auto w-fit text-pretty" data-testid="legend">{city.legend.text}</p>
-        <a href={route('/changelog')} class="fc-panel pointer-events-auto w-fit whitespace-nowrap underline underline-offset-2" data-testid="whats-new">What’s new</a>
-        {#if timeline && (timeline.times.length > 0 || timeline.unparsed > 0)}
-          {#key timeline}
-            <Timeline {timeline} step={replayStep ?? timeline.times.length} onstep={(n) => (replayStep = n >= timeline.times.length && timeline.unparsed === 0 ? null : n)} />
-          {/key}
-        {/if}
-        {#if saveState !== 'idle'}
-          <p role="status" class="fc-panel pointer-events-auto flex w-fit items-center gap-2" data-testid="save-status" data-state={saveState}>
-            {#if saveState === 'saved'}<Icon name="check" />{:else if saveState === 'failed'}<Icon name="alert" />{/if}
+  {#if loose}
+    <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
+      <div class="flex items-start justify-between gap-2">
+        <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={show} />
+        <div class="flex shrink-0 flex-col items-end gap-2">
+          <div class="fc-bar" role="toolbar" aria-label="Tools">
+            <IconButton icon="search" label="Search" data-testid="search" onclick={search} />
+            <IconButton icon="table" label="Table view" aria-pressed={panel === 'table'} data-testid="table-toggle" onclick={() => (panel = 'table')} />
+            <IconButton icon={theme === 'system' ? 'system' : theme === 'day' ? 'sun' : 'moon'} label={`Theme: ${theme}. Change`} data-testid="theme-toggle" data-mode={theme} data-resolved={resolved} onclick={cycleTheme} />
+            <Menu id="menu" label="Menu" items={menu}>{#snippet trigger()}<Icon name="more" />{/snippet}</Menu>
+          </div>
+        </div>
+      </div>
+
+      <div class={['flex flex-col items-center gap-2', selection.districtId && replayStep === null && 'max-md:hidden']}>
+        {#if saveState === 'saving' || saveState === 'saved' || saveState === 'failed'}
+          <p role="status" class="fc-panel pointer-events-auto flex items-center gap-2" data-testid="save-status" data-state={saveState}>
+            {#if saveState === 'saved'}<Icon name="check" size={16} />{:else if saveState === 'failed'}<Icon name="alert" size={16} />{/if}
             {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved on this device' : 'Could not save on this device'}
           </p>
+        {:else}
+          <Hints {...hints} />
         {/if}
-      </div>
-      <div class="pointer-events-none flex md:absolute md:inset-y-4 md:end-4 md:items-start">
-        <Sheet {detail} {city} onselect={(s) => (selection = s)} />
+        {#if replaying && timeline}
+          {#key timeline}
+            <Timeline {timeline} step={replayStep ?? timeline.times.length} onstep={(n) => (replayStep = n >= timeline.times.length && timeline.unparsed === 0 ? null : n)} onclose={() => { replaying = false; replayStep = null; }} />
+          {/key}
+        {/if}
+        <div class="flex w-full items-end justify-between gap-2 max-md:flex-col-reverse max-md:items-center md:grid md:grid-cols-[1fr_auto_1fr]">
+          <Legend text={city.legend.text} {perPerson} night={resolved === 'night'} families={[...new Set(city.buildings.map((b) => FAMILY_OF[b.kind]))]} class="max-md:hidden" />
+          {#if !no3d}
+            <div class="fc-bar" role="toolbar" aria-label="Ways to look" data-dock data-testid="dock">
+              <button type="button" class="fc-tab" aria-pressed={view === 'city'} data-testid="view-city" onclick={() => { view = 'city'; scene?.resetView(); }}><Icon name="city" size={18} />City</button>
+              <button type="button" class="fc-tab" aria-pressed={view === 'top'} data-testid="view-top" onclick={() => { selection = {}; view = 'top'; }}><Icon name="map" size={18} />Map</button>
+              <button type="button" class="fc-tab" data-testid="mode-walk" onclick={() => go('walk')}><Icon name="walk" size={18} />Walk</button>
+              <Menu id="ways" label="Fly or drive" items={ways} up>{#snippet trigger()}<Icon name="up" size={18} />{/snippet}</Menu>
+              {#if hasTimeline && !replaying}<IconButton icon="replay" label="Replay the responses" tip="top" data-testid="replay-open" onclick={() => (replaying = true)} />{/if}
+            </div>
+          {:else if hasTimeline && !replaying}
+            <IconButton icon="replay" label="Replay the responses" tip="top" class="fc-bar" data-testid="replay-open" onclick={() => (replaying = true)} />
+          {/if}
+        </div>
       </div>
     </div>
-  </div>
 
-  {#if hover && tip}
-    <div class="fc-tip pointer-events-none fixed z-10 max-w-64" style:left="{hover.x + 14}px" style:top="{hover.y + 14}px" data-testid="tooltip" dir="auto">
-      <div class="font-semibold">{tip.question}</div>
-      <div>{tip.label}: {tip.count} ({Math.round(tip.share * 1000) / 10}%)</div>
+    {#if detail.level !== 'city'}
+      <div class="pointer-events-none absolute inset-0 md:inset-auto md:end-3 md:top-[4.5rem] md:[--sheet-top:4.5rem]">
+        {#key selection.districtId + (selection.questionId ? ':q' : '')}
+          <Sheet
+            {detail} {city} compare={compared} canEnter={!no3d && detail.level === 'question'} highlighted={highlight?.questionId === selection.questionId ? (highlight?.optionId ?? null) : null}
+            others={city.buildings.filter((b) => b.questionId !== selection.questionId).map((b) => ({ id: b.questionId, title: titleOf(b.questionId) }))}
+            colorOf={(id) => colors.get(id) ?? hslToHex(0, 0, 60)}
+            onselect={show} onhighlight={(id) => (pointed = id)} oncompare={(id) => (compareId = id)} onenter={() => selection.questionId && enter(selection.questionId)} onclose={() => show({})}
+          />
+        {/key}
+      </div>
+    {/if}
+  {:else if mode !== 'orbit'}
+    <ExploreHud {mode} city={project.city} {place} {inside} near={place?.near ?? null} {titleOf} onexit={leave} onenter={enter} onleave={() => (inside = null)} onview={() => scene?.toggleThird()} onup={(v) => scene?.setUp(v)} ontravel={(id) => scene?.travel(id)} />
+  {/if}
+
+  {#if hover && tip && loose}
+    <div class="fc-tip pointer-events-none fixed z-10 max-w-64" style:left="{Math.min(hover.x + 14, innerWidth - 270)}px" style:top="{hover.y + 14}px" data-testid="tooltip" dir="auto">
+      {#if hover.person}
+        <div>{hover.person} {hover.person === 1 ? 'answer' : 'answers'}: {tip.label}</div>
+      {:else}
+        <div class="font-semibold">{tip.question}</div>
+        <div>{tip.label}: {tip.count} ({Math.round(tip.share * 1000) / 10}%)</div>
+      {/if}
     </div>
   {/if}
 
-  {#if tables}
-    <TableView {city} {dataset} {aggregates} onselect={(s) => { selection = s; tables = false; }} onclose={() => (tables = false)} />
+  {#if panel === 'table'}
+    <TableView {city} {dataset} {aggregates} onselect={(s) => { show(s); close(); }} onclose={close} />
+  {:else if panel === 'share'}
+    <ShareDialog ondownload={download} onclose={close} />
+  {:else if panel === 'palette'}
+    <Palette items={paletteItems} onrun={runPalette} onclose={() => panel === 'palette' && close()} />
+  {:else if panel === 'import'}
+    <Wizard initialFile={dropped} initialMode={openMode} onclose={() => panel === 'import' && close()} onbuilt={built} />
+  {:else if panel === 'settings'}
+    <SettingsDialog {prefs} scale={project.scaleMode ?? 'share'} onprefs={setPrefs} onscale={(scaleMode) => rebuild({ scaleMode })} onshuffle={() => rebuild({ seed: (project.seed % 100000) + 1 })} onclose={close} />
+  {:else if panel === 'library'}
+    <Library currentId={cityId} onopen={openCity} onrename={(id, name) => id === cityId && (project = { ...project, name, dataset: { ...project.dataset, title: name } })} onnew={() => openWizard('file')} onclose={() => panel === 'library' && close()} />
+  {:else if panel === 'photo' && scene}
+    <Photo shoot={() => scene!.snapshot(2)} title={dataset.title} {legend} night={resolved === 'night'} ontheme={() => setTheme(resolved === 'night' ? 'day' : 'night')} onclose={close} />
+  {:else if panel === 'present'}
+    <Present stops={city.buildings.flatMap((b) => { const agg = aggregates.questions.find((q) => q.questionId === b.questionId); return agg ? [{ id: b.questionId, title: titleOf(b.questionId), agg }] : []; })} onshow={(id) => show(id ? selectBuilding(id, city) : {})} onclose={() => { close(); show({}); }} />
   {/if}
-
-  {#if sharing}<ShareDialog ondownload={download} onclose={() => (sharing = false)} />{/if}
-
-  {#if palette}<Palette items={paletteItems} onrun={runPalette} onclose={() => (palette = false)} />{/if}
-
-  {#if importing}<Wizard initialFile={dropped} initialMode={openMode} onclose={() => (importing = false)} onbuilt={built} />{/if}
 
   {#if dragging}
-    <div class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6" role="status" data-testid="drop-hint">
+    <div class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[var(--fc-scrim)] p-6" role="status" data-testid="drop-hint">
       <p class="fc-panel text-base font-semibold">Drop a .formcity, CSV, or XLSX file to open it</p>
     </div>
   {/if}
 
   <!-- Text summary for screen readers: the canvas itself is not readable. -->
   <p class="sr-only" data-testid="city-summary" dir="auto" data-draw-calls={drawCalls} data-frames={frames} data-floors={totalFloors(city)}>
-    {dataset.title}: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {city.legend.text}
+    {dataset.title}: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {legend}
   </p>
 </main>

@@ -1,0 +1,6 @@
+{
+  "path": ["packages/core/src", "packages/city/src", "apps/web/src"],
+  "ignore": ["**/*.test.ts", "**/lib/landing/**"],
+  "reporters": ["console"],
+  "threshold": 1
+}

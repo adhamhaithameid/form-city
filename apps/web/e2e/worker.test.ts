@@ -1,4 +1,4 @@
-import { open } from './helpers';
+import { fromMenu, open } from './helpers';
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
@@ -15,7 +15,7 @@ test('the 10,000-row import leaves the main thread free', async ({ page }) => {
   await page.waitForTimeout(1500); // let the page settle: its own long tasks are not what we measure
   await page.evaluate(() => ((window as unknown as { __long: number[] }).__long.length = 0));
 
-  await page.getByTestId('import').click();
+  await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   const reset = () => page.evaluate(() => ((window as unknown as { __long: number[] }).__long.length = 0));
   const read = () => page.evaluate(() => (window as unknown as { __long: number[] }).__long);
