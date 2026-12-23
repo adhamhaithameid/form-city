@@ -32,8 +32,11 @@ test('a pasted table becomes a city, with fingers only', async ({ page }) => {
 });
 
 test('the replay and an open question fit together', async ({ page }) => {
-  await open(page, '/app#district-1/question-2');
-  await openReplay(page);
+  await open(page);
+  await openReplay(page); // the bar at the bottom makes room for an open question, so the replay starts first
+  await page.getByRole('slider', { name: /respon/i }).fill('60'); // in progress: it stays
+  await page.evaluate(() => (location.hash = '#district-1/question-2'));
+  await expect(page.getByTestId('sheet')).toHaveAttribute('data-stop');
   const [line, screen] = [(await page.getByTestId('timeline').boundingBox())!, page.viewportSize()!];
   expect(line.x).toBeGreaterThanOrEqual(0);
   expect(line.x + line.width).toBeLessThanOrEqual(screen.width);
@@ -59,6 +62,7 @@ test('the sheet follows a finger, stops at three heights, and has a button for t
   await expect(sheet).toHaveAttribute('data-stop', '1');
   const grab = sheet.locator('.fc-grab');
   const drag = async (by: number) => {
+    await grab.hover(); // waits until the sheet has stopped moving
     const b = (await grab.boundingBox())!;
     const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
     await page.mouse.move(x, y);

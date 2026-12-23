@@ -26,7 +26,7 @@ One command runs every local gate: `pnpm check`. CI runs the same scripts, so CI
 | CRAP | `pnpm check:crap` | `scripts/crap.mjs` | 30 at most for each function |
 | Size of the site | `pnpm check:size` | `scripts/check-size.mjs` | 900 kB of JavaScript, gzip |
 | Browsers and phones | `pnpm test:e2e` | Playwright, axe | All pass: Chrome, Firefox, Safari, Pixel 7, iPhone 15 |
-| Mutation tests | `pnpm test:mutation` | Stryker, `core` and `city` only | `break` in each `stryker.config.json` |
+| Mutation tests | `pnpm test:mutation` | Stryker, `core` and `city` only | 78% in `core` (80% now), 95% in `city` (99% now) |
 | Workflow files | CI only | actionlint, zizmor | 0 findings |
 | Known security problems | CI only, weekly | `pnpm audit` | None of level high |
 
