@@ -4,6 +4,17 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-23
+
+### Added
+- Graphics like a game: soft shade in every corner, light rays in the air, reflections in wet streets, water, and glass, and a glow round lamps at night.
+- Sharp shadows close to you. The shadows follow the place that you look at.
+- A setting for the graphics: automatic, best, or simple. Automatic turns the extra work off on a slow computer.
+
+### Changed
+- The sun stands lower, so shadows are longer. Nights show more of the city.
+- The site has 180 kB less code: two decoders that no page used are gone.
+
 ## [0.1.5] - 2026-12-23
 
 ### Added

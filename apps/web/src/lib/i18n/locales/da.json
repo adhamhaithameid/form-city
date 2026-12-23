@@ -382,5 +382,9 @@
  "{n} answer options": {
   "one": "{n} svarmulighed",
   "other": "{n} svarmuligheder"
- }
+ },
+ "Graphics": "Grafik",
+ "Automatic|graphics": "Automatisk",
+ "Best|graphics": "Bedst",
+ "Simple|graphics": "Enkel"
 }

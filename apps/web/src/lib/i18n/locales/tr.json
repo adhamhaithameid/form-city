@@ -382,5 +382,9 @@
  "{n} answer options": {
   "one": "{n} yanıt seçeneği",
   "other": "{n} yanıt seçeneği"
- }
+ },
+ "Graphics": "Grafikler",
+ "Automatic|graphics": "Otomatik",
+ "Best|graphics": "En iyi",
+ "Simple|graphics": "Basit"
 }

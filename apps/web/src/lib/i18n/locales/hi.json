@@ -382,5 +382,9 @@
  "{n} answer options": {
   "one": "{n} जवाब विकल्प",
   "other": "{n} जवाब विकल्प"
- }
+ },
+ "Graphics": "ग्राफ़िक्स",
+ "Automatic|graphics": "स्वचालित",
+ "Best|graphics": "सबसे अच्छा",
+ "Simple|graphics": "साधारण"
 }

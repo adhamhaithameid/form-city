@@ -450,5 +450,9 @@
   "few": "{n} خيارات إجابة",
   "many": "{n} خيار إجابة",
   "other": "{n} خيار إجابة"
- }
+ },
+ "Graphics": "الرسوميات",
+ "Automatic|graphics": "تلقائي",
+ "Best|graphics": "الأفضل",
+ "Simple|graphics": "بسيط"
 }

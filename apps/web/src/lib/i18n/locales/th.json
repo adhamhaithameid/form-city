@@ -365,5 +365,9 @@
  },
  "{n} answer options": {
   "other": "{n} ตัวเลือก"
- }
+ },
+ "Graphics": "กราฟิก",
+ "Automatic|graphics": "อัตโนมัติ",
+ "Best|graphics": "ดีที่สุด",
+ "Simple|graphics": "เรียบง่าย"
 }

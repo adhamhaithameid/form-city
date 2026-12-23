@@ -86,7 +86,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   const u = makeUniforms(0);
   u.uFogNear.value = Math.max(520, o.reach * 1.9);
   u.uFogFar.value = Math.max(1100, o.reach * 3.8);
-  u.uLightDir.value.set(-0.5, 0.74, 0.5).normalize();
+  u.uLightDir.value.set(-0.62, 0.62, 0.46).normalize();
   u.uDpr.value = renderer.getPixelRatio();
   const root = new Group();
   const props = propMaterial(u);
@@ -195,7 +195,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     u.uSkyTop.value.copy(NIGHT_TOP).lerp(DAY_TOP, d).lerp(RAIN_FOG, 0.6 * grey * d);
     // Warm sun, cool moon. The shade gets its light from the sky. Clouds take the hard light away.
     sun.color.setRGB(0.55 + 0.45 * d, 0.68 + 0.24 * d, 1 - 0.2 * d);
-    sun.intensity = (1.1 + 2.7 * d) * (1 - 0.72 * grey);
+    sun.intensity = (1.1 + 2.9 * d) * (1 - 0.72 * grey * (0.4 + 0.6 * d));
     scene.environmentIntensity = 5.5 - 4.2 * d + 0.35 * grey * d; // the night sky is dark, but people must still read the city
     renderer.toneMappingExposure = 1.12;
     // Making the sky light takes a few milliseconds: at dusk, do it in steps.
@@ -241,6 +241,24 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       sun.shadow.mapSize.setScalar(1024);
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
+    },
+    /**
+     * Put the shadow map round the place that you look at. A small area gives sharp shadows: a walk sees 45 units, and the
+     * overview of a big city sees it all. Returns true when the shadows must be drawn again.
+     */
+    aim(x: number, z: number, reach: number): boolean {
+      // Sizes and places move in steps, so a small move of the camera does not draw the shadows again.
+      let r = half;
+      while (r * 0.72 > Math.max(45, reach)) r *= 0.72;
+      const cell = r / 5;
+      const [cx, cz] = r === half ? [centre.x, centre.z] : [Math.round(x / cell) * cell, Math.round(z / cell) * cell];
+      if (r === sun.shadow.camera.right && cx === sun.target.position.x && cz === sun.target.position.z) return false;
+      sun.target.position.set(cx, 0, cz);
+      sun.position.copy(sun.target.position).addScaledVector(u.uLightDir.value, half + 80);
+      Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r });
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.normalBias = 0.05 * Math.max(0.35, r / half);
+      return true;
     },
     setProps(items: Placed[]) {
       scenery.fill(items);

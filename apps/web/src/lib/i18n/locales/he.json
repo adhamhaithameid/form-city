@@ -399,5 +399,9 @@
   "one": "אפשרות תשובה אחת",
   "two": "שתי אפשרויות תשובה",
   "other": "{n} אפשרויות תשובה"
- }
+ },
+ "Graphics": "גרפיקה",
+ "Automatic|graphics": "אוטומטי",
+ "Best|graphics": "הכי טובה",
+ "Simple|graphics": "פשוטה"
 }

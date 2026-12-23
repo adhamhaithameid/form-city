@@ -32,6 +32,7 @@
   import { buildInside, planInside } from './interior';
   import { isWeak } from './renderer';
   import { LEVELS, calmStep, measure, startCalm, startQuality, stillPixels } from './quality';
+  import { makePost, type Post } from '../world/post';
   import { makeAnswers, makeStage } from './stage';
   import type { Weather } from '../world/weather';
   import { BUILT, planWorld, type Density } from './world';
@@ -53,6 +54,7 @@
     alive,
     weather = 'clear',
     print = false,
+    graphics = 'auto',
     settings,
     density = 'normal',
     crowdSize = 'normal',
@@ -87,6 +89,8 @@
     weather?: Weather;
     /** For paper: white ground, clear colours, no shadows, no sky. */
     print?: boolean;
+    /** Soft shade, light rays, reflections, and glow. "auto" stops them on a computer that is too slow. */
+    graphics?: 'auto' | 'full' | 'simple';
     settings: Settings;
     density?: Density;
     crowdSize?: Density;
@@ -101,7 +105,7 @@
     onplace?: (p: { x: number; z: number; yaw: number; near: string | null }) => void;
   } = $props();
 
-  const { size, invalidate, renderer, scene, dpr } = useThrelte();
+  const { size, invalidate, renderer, scene, dpr, autoRender, renderStage } = useThrelte();
   interactivity({ filter: (hits) => (mode === 'orbit' && !inside ? hits.slice(0, 1) : []) });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -291,7 +295,7 @@
   export const snapshot = (scale: number): HTMLCanvasElement => {
     const r = renderer.getPixelRatio();
     renderer.setPixelRatio(scale);
-    if (camera) renderer.render(scene, camera);
+    draw();
     const copy = document.createElement('canvas');
     copy.width = renderer.domElement.width;
     copy.height = renderer.domElement.height;
@@ -424,6 +428,24 @@
   };
   setPixels(stillPixels(quality));
   const calm = startCalm();
+
+  // ── The picture: plain, or with the passes of post.ts. ──
+  let post: Post | null = null;
+  let tooSlow = $state(isSmall); // "auto" gave up, for this visit
+  const rich = $derived(!weak && !print && graphics !== 'simple' && (graphics === 'full' || !tooSlow));
+  function draw() {
+    if (!camera) return;
+    if (!rich) return renderer.render(scene, camera);
+    post ??= makePost(renderer);
+    post.render(scene, camera, room ? room.uniforms : stage.uniforms, room ? null : stage.sun);
+  }
+  autoRender.set(false);
+  useTask(draw, { stage: renderStage, autoInvalidate: false });
+  $effect(() => {
+    if (!rich) { post?.dispose(); post = null; }
+    redraw();
+  });
+  onMount(() => () => post?.dispose());
   const lastView = new Matrix4();
   let still = 0; // seconds since the camera moved
   let time = 0;
@@ -489,6 +511,13 @@
         }
       }
       stage.sky.position.copy(camera.position);
+      if (!room) {
+        const t = mode === 'orbit' && controls && !film ? controls.target : null;
+        const far = t ? camera.position.distanceTo(t) : 0;
+        // On foot, the middle of the shadows is a little in front of you. A film sees the whole city.
+        const moved = t ? stage.aim(t.x, t.z, far * 0.95) : film ? stage.aim(0, 0, 1e9) : stage.aim(camera.position.x - Math.sin(body.yaw) * 22, camera.position.z - Math.cos(body.yaw) * 22, 45 + body.y * 1.6);
+        if (moved) { renderer.shadowMap.needsUpdate = true; invalidate(); }
+      }
       camera.updateMatrixWorld();
       still = lastView.equals(camera.matrixWorld) ? still + real : 0;
       lastView.copy(camera.matrixWorld);
@@ -522,7 +551,10 @@
         if (a || b) { renderer.shadowMap.needsUpdate = true; busy = true; }
       }
       if (busy) {
-        if (flowing && measure(quality, real) && quality.level === LEVELS.length - 1) stage.lighten();
+        if (flowing && measure(quality, real)) {
+          if (quality.level >= 3) tooSlow = true;
+          if (quality.level === LEVELS.length - 1) stage.lighten();
+        }
         flowing = true;
         const level = LEVELS[quality.level]!;
         setPixels(level.pixels);

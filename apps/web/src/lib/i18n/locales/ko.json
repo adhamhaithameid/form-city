@@ -365,5 +365,9 @@
  },
  "{n} answer options": {
   "other": "선택지 {n}개"
- }
+ },
+ "Graphics": "그래픽",
+ "Automatic|graphics": "자동",
+ "Best|graphics": "최고",
+ "Simple|graphics": "단순"
 }

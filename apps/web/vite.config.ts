@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
       __POSTHOG_KEY__: JSON.stringify(pub('PUBLIC_POSTHOG_KEY')),
       __POSTHOG_HOST__: JSON.stringify(pub('PUBLIC_POSTHOG_HOST'))
     },
+    // @threlte/extras brings two decoders for packed models, 180 kB in all. This app makes its models in code, so it has no use for them.
+    resolve: { alias: [{ find: /^three\/(addons|examples\/jsm)\/loaders\/(DRACOLoader|KTX2Loader)\.js$/, replacement: new URL('./src/lib/world/no-loader.ts', import.meta.url).pathname }] },
     plugins: [
       tailwindcss(),
       sveltekit({

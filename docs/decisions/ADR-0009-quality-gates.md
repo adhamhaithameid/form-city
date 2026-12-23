@@ -24,7 +24,7 @@ One command runs every local gate: `pnpm check`. CI runs the same scripts, so CI
 | Unit, snapshot, and speed tests | `pnpm test` | Vitest | All pass |
 | Coverage | `pnpm test:coverage` | Vitest with V8 | Floors in each `vitest.config.ts` |
 | CRAP | `pnpm check:crap` | `scripts/crap.mjs` | 30 at most for each function |
-| Size of the site | `pnpm check:size` | `scripts/check-size.mjs` | 900 kB of JavaScript, gzip |
+| Size of the site | `pnpm check:size` | `scripts/check-size.mjs` | 800 kB of JavaScript, gzip. It was 900 kB until 0.1.6, with 180 kB of decoders that no page used |
 | Browsers and phones | `pnpm test:e2e` | Playwright, axe | All pass: Chrome, Firefox, Safari, Pixel 7, iPhone 15 |
 | Mutation tests | `pnpm test:mutation` | Stryker, `core` and `city` only | 78% in `core` (80% now), 95% in `city` (99% now) |
 | Workflow files | CI only | actionlint, zizmor | 0 findings |

@@ -6,8 +6,6 @@ export function makeLake(uniforms: Uniforms, x: number, z: number, r: number) {
   const mesh = new Mesh(
     new CircleGeometry(r * 1.25, 72),
     new ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
       uniforms: { ...uniforms },
       vertexShader: /* glsl */ `
         varying vec3 vWorld;
@@ -23,6 +21,7 @@ export function makeLake(uniforms: Uniforms, x: number, z: number, r: number) {
         uniform float uTime;
         uniform float uFogNear;
         uniform float uFogFar;
+        uniform float uPost;
         varying vec3 vWorld;
         varying vec2 vP;
         ${GLSL_COMMON}
@@ -40,8 +39,9 @@ export function makeLake(uniforms: Uniforms, x: number, z: number, r: number) {
           col += vec3(0.55, 0.62, 0.66) * smoothstep(1.02, 1.32, ripple) * 0.16 * near * (0.25 + 0.75 * uDay);
           vec3 sand = mix(vec3(0.12, 0.12, 0.12), vec3(0.86, 0.79, 0.62), uDay);
           col = mix(col, sand, smoothstep(0.985, 1.0, d));
-          float edge = 1.0 - smoothstep(1.03, 1.07, d);
-          gl_FragColor = vec4(fogged(col, vWorld, uFogColor, uFogNear, uFogFar), edge);
+          if (d > 1.03 + 0.04 * hash(floor(p * 9.0))) discard; // the sand ends in grains
+          float water = 1.0 - smoothstep(0.96, 0.985, d);
+          gl_FragColor = vec4(fogged(col, vWorld, uFogColor, uFogNear, uFogFar), 1.0 - uPost * water * 0.85);
         }`
     })
   );

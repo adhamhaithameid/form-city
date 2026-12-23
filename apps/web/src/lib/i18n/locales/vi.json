@@ -365,5 +365,9 @@
  },
  "{n} answer options": {
   "other": "{n} lựa chọn"
- }
+ },
+ "Graphics": "Đồ họa",
+ "Automatic|graphics": "Tự động",
+ "Best|graphics": "Tốt nhất",
+ "Simple|graphics": "Đơn giản"
 }

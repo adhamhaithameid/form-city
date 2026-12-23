@@ -416,5 +416,9 @@
   "few": "{n} варианта ответа",
   "many": "{n} вариантов ответа",
   "other": "{n} варианта ответа"
- }
+ },
+ "Graphics": "Графика",
+ "Automatic|graphics": "Авто",
+ "Best|graphics": "Лучшая",
+ "Simple|graphics": "Простая"
 }

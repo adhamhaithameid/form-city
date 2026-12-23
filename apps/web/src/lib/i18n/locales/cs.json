@@ -416,5 +416,9 @@
   "few": "{n} možnosti odpovědi",
   "many": "{n} možnosti odpovědi",
   "other": "{n} možností odpovědi"
- }
+ },
+ "Graphics": "Grafika",
+ "Automatic|graphics": "Automaticky",
+ "Best|graphics": "Nejlepší",
+ "Simple|graphics": "Jednoduchá"
 }

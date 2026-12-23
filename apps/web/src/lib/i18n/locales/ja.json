@@ -365,5 +365,9 @@
  },
  "{n} answer options": {
   "other": "{n}個の選択肢"
- }
+ },
+ "Graphics": "グラフィック",
+ "Automatic|graphics": "自動",
+ "Best|graphics": "最高",
+ "Simple|graphics": "シンプル"
 }
