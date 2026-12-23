@@ -50,7 +50,7 @@ export interface OptionAggregate {
   hiddenReason?: 'small' | 'complement';
 }
 
-/** A group of text answers. Raw words: never published (see buildSnapshot). */
+/** A group of text answers: a common word, or a theme that an AI or the owner made. Never published (see buildSnapshot). */
 export interface ThemeAggregate {
   id: string;
   label: string;
@@ -58,7 +58,7 @@ export interface ThemeAggregate {
   count: number;
   /** count / answered, rounded to 4 places. */
   share: number;
-  source: 'keywords';
+  source: 'keywords' | 'ai';
 }
 
 export interface QuestionAggregate {

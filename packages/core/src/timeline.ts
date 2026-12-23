@@ -3,6 +3,7 @@ import { datePeriods, parseTimestamp } from './dates';
 import { keywordsOf } from './keywords';
 import { hash, round4, splitMulti, toNumber } from './text';
 export { parseTimestamp } from './dates';
+import type { SavedThemes } from './themes';
 import type { Aggregates, Dataset, QuestionAggregate, RawTable } from './types';
 
 /** Responses in time order. `order[i]` is the table row of step i + 1, `times[i]` its instant. */
@@ -57,7 +58,7 @@ export interface Replay {
  * A replay of `table` in time order. `full` is `aggregate(dataset, table)`.
  * The work per response is done once here. Moving forward adds only the new responses, and a jump back starts again from zero.
  */
-export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeline, full: Aggregates): Replay {
+export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeline, full: Aggregates, saved: Record<number, SavedThemes> = {}): Replay {
   const tracks: Track[] = dataset.questions.map((q) => {
     const fullQ = full.questions.find((a) => a.questionId === q.id) as QuestionAggregate;
     const numeric = (q.kind === 'scale' || q.kind === 'number') && fullQ.options.length > 0 && !!fullQ.stats;
@@ -79,6 +80,9 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
           if (i >= 0) hit.add(i);
         }
         c.opts = [...hit];
+      } else if (themes && saved[q.columnIndex]) {
+        const ids = saved[q.columnIndex]!.rows[row] ?? [];
+        themes.forEach((t, i) => ids.includes(t.id) && c.opts.push(i));
       } else if (themes) {
         const words = new Set(keywordsOf(cell));
         themes.forEach((w, i) => words.has(w.label) && c.opts.push(i));
