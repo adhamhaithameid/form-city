@@ -1,0 +1,51 @@
+/** A calm lake with a sandy shore. It lies just over the ground. The ripples are soft: it is water, not a mirror. */
+import { CircleGeometry, Mesh, ShaderMaterial } from 'three';
+import { GLSL_COMMON, type Uniforms } from './units';
+
+export function makeLake(uniforms: Uniforms, x: number, z: number, r: number) {
+  const mesh = new Mesh(
+    new CircleGeometry(r * 1.25, 72),
+    new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { ...uniforms },
+      vertexShader: /* glsl */ `
+        varying vec3 vWorld;
+        varying vec2 vP;
+        void main() {
+          vP = position.xy;
+          vec4 w = modelMatrix * vec4(position, 1.0);
+          vWorld = w.xyz;
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform float uTime;
+        uniform float uFogNear;
+        uniform float uFogFar;
+        varying vec3 vWorld;
+        varying vec2 vP;
+        ${GLSL_COMMON}
+        void main() {
+          float a = atan(vP.y, vP.x);
+          float d = length(vP * vec2(1.0, 1.15)) / ${r.toFixed(1)} * (1.0 + 0.05 * sin(a * 3.0 + 1.0) + 0.035 * sin(a * 5.0 + 2.0));
+          if (d > 1.07) discard;
+          vec2 p = vWorld.xz;
+          float ripple = vnoise(p * 0.55 + vec2(uTime * 0.25, uTime * 0.12)) + 0.5 * vnoise(p * 1.7 - vec2(uTime * 0.2, 0.0));
+          float near = 1.0 - smoothstep(80.0, 320.0, length(cameraPosition - vWorld));
+          vec3 deep = mix(vec3(0.03, 0.07, 0.12), vec3(0.24, 0.5, 0.6), uDay);
+          vec3 shallow = mix(vec3(0.05, 0.1, 0.14), vec3(0.5, 0.74, 0.74), uDay);
+          vec3 col = mix(deep, shallow, smoothstep(0.55, 1.0, d));
+          col *= 0.94 + 0.1 * ripple * (0.35 + 0.65 * near);
+          col += vec3(0.55, 0.62, 0.66) * smoothstep(1.02, 1.32, ripple) * 0.16 * near * (0.25 + 0.75 * uDay);
+          vec3 sand = mix(vec3(0.12, 0.12, 0.12), vec3(0.86, 0.79, 0.62), uDay);
+          col = mix(col, sand, smoothstep(0.985, 1.0, d));
+          float edge = 1.0 - smoothstep(1.03, 1.07, d);
+          gl_FragColor = vec4(fogged(col, vWorld, uFogColor, uFogNear, uFogFar), edge);
+        }`
+    })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(x, 0.03, z);
+  return mesh;
+}
