@@ -546,7 +546,7 @@ Answer each item. Then this plan moves to Draft 2.
 | Q6 | Is the game a separate product mode, or features inside the explorer? | **Decided 2026-12-23:** features inside the explorer |
 | Q7 | App name and domain: "Form City" or another name? | Form City (default taken 2026-12-23). The domain needs the owner. |
 | Q8 | Arabic UI at launch, or English first? | **Decided 2026-12-18:** English UI first. Arabic UI comes in a later release. Arabic data support stays. |
-| Q9 | AI provider for milestone 6? | One provider, BYO key first |
+| Q9 | AI provider for milestone 6? | One provider, BYO key first (default taken 2026-12-23: Claude, ADR-0011) |
 | Q10 | Low-poly art style: flat colors (like v0.0.1) or textured? | **Decided 2026-12-23:** the style of the home page, with simpler colors. All models are real 3D geometry. |
 | Q11 | May the app show buildings that carry no data? | **Decided 2026-12-23:** no. Streets, parks, and trees fill the space. |
 | Q12 | How far inside a building does the first-person view go? | **Decided 2026-12-23:** one lobby per question and one room per answer |

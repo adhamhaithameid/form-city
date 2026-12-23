@@ -29,6 +29,7 @@ const groundPars = (land: Land) => /* glsl */ `
   uniform float uFogFar;
   uniform float uWet;
   uniform float uSnow;
+  uniform float uPrint;
   varying vec3 vWorldP;
   const float vFade = 0.0;
   ${GLSL_COMMON}
@@ -265,6 +266,7 @@ const groundPars = (land: Land) => /* glsl */ `
       float age = fract(uTime * 0.9 + hash(cell));
       bump += uWet * puddle * near * 0.01 * (1.0 - age) * (1.0 - smoothstep(0.02, 0.07, abs(length(pf - (hash(cell + 7.0) - 0.5) * 0.4) - age * 0.4)));
     }
+    if (uPrint > 0.5) { col = vec3(drive > 0.5 ? 0.8 : (water > 0.5 ? 0.88 : 0.97)); rough = 1.0; bump = 0.0; }
     // Lamp light on the ground at night: pools along both sides of every road that is there.
     float along = abs(mod(p.y, ${N(LAMP_GAP)}) - ${N(LAMP_GAP / 2)}), across = abs(abs(u) - ${N(LAMP_OFF)});
     float along2 = abs(mod(p.x, ${N(LAMP_GAP)}) - ${N(LAMP_GAP / 2)}), across2 = abs(abs(v) - ${N(LAMP_OFF)});

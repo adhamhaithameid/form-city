@@ -155,6 +155,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   root.add(ground.mesh, lake, sun, sun.target, scenery.mesh, lights.points, sky, hills, moving.mesh, towed, weather.root);
 
   let clock = 0;
+  let flies = true;
   const planeAt = (t: number) => {
     const a = t * 0.05 + 2.4;
     const r = half + 26;
@@ -162,7 +163,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   };
   const fly = () => {
     const p = planeAt(clock);
-    moving.move(1, { ...air[1], x: p.x, z: p.z, ry: p.yaw });
+    moving.move(1, { ...air[1], x: p.x, y: flies ? air[1].y : -200, z: p.z, ry: p.yaw });
     // The banner hangs behind, on the same circle. The sign shader places its own text, so the group only moves.
     const q = planeAt(clock - 16 / ((half + 26) * 0.05));
     for (const m of banner.meshes) {
@@ -185,6 +186,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   fly();
 
   let day = 0;
+  let printed = false;
   const setDay = (d: number) => {
     day = d;
     const grey = u.uCloud.value;
@@ -218,6 +220,20 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       weather.set(w);
       lit = -1;
       setDay(day);
+    },
+    /** The look for paper. The numbers and the heights are the same. */
+    setPrint(on: boolean) {
+      u.uPrint.value = on ? 1 : 0;
+      sun.castShadow = !on;
+      sky.visible = hills.visible = lights.points.visible = moving.mesh.visible = lake.visible = !on;
+      printed = on;
+      towed.visible = !on && flies;
+    },
+    /** With reduced motion there is no plane: a plane that hangs in the air looks wrong. */
+    setPlane(on: boolean) {
+      flies = on;
+      towed.visible = on && !printed;
+      fly();
     },
     /** The computer turned out to be very slow: a small shadow map from now on. */
     lighten() {

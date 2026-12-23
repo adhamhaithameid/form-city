@@ -109,7 +109,8 @@ const WALLS: Record<Family, (h: Shell) => void> = {
   civic(h) {
     const { s, add, wide } = h;
     if (wide) add({ model: 'columns', ...onWall(h, 0, s.width), s: [s.width * 0.96, FLOOR_H / 1.29, 1] });
-    if (wide && s.floors <= 3 && s.roof === 'parapet') add({ model: 'pediment', x: s.x, y: h.top, z: s.z + h.topW / 2 - 0.72, s: [h.topW * 0.96, 1.6, 1], tint: h.dark });
+    // The pediment lies on the columns, as on a temple front. It covers no window at the sides, so people can still count.
+    if (wide && s.floors <= 3) add({ model: 'pediment', x: s.x, y: FLOOR_H * 0.98, z: s.z + s.width / 2 - 0.02, s: [s.width * 0.94, 1.15, 1], tint: h.dark });
   },
   industrial(h) {
     const { s, add, wide } = h;
@@ -132,10 +133,8 @@ const topScale = (s: Slot, topW: number) => (topW * (s.roof === 'roof.rim' ? 0.7
 function clearance(family: Family, s: Slot): number {
   const parts = segments(s.floors, styleOf(s.model).growth);
   const topW = s.width * (parts.at(-1)?.[2] ?? 1);
-  return hasTop(s, topW) && !lowPediment(family, s) ? Math.max(ROOF_H[s.roof], TOP_H[topOf(family, s.floors, s.turn)] * topScale(s, topW)) : ROOF_H[s.roof];
+  return hasTop(s, topW) ? Math.max(ROOF_H[s.roof], TOP_H[topOf(family, s.floors, s.turn)] * topScale(s, topW)) : ROOF_H[s.roof];
 }
-/** A small hall with a pediment has nothing else on its roof. */
-const lowPediment = (family: Family, s: Slot) => family === 'civic' && s.floors <= 3 && s.roof === 'parapet';
 
 /** The roof, and what people put on a flat one. */
 function dressRoof(family: Family, h: Shell) {
@@ -146,7 +145,7 @@ function dressRoof(family: Family, h: Shell) {
     if (s.roof === 'parapet') add({ model: 'cornice', x: s.x, y: top - 0.2, z: s.z, s: [topW, 0.8, topW] });
     if (s.floors > 2) add({ model: 'band', x: s.x, y: FLOOR_H, z: s.z, s: [s.width, 1, s.width] });
   }
-  if (!isFlat(s.roof) || lowPediment(family, s)) return;
+  if (!isFlat(s.roof)) return;
   if (!hasTop(s, topW)) {
     if (topW > 1) add({ model: 'ac', x: s.x, y: top, z: s.z, s: topW * 0.35, ry: Math.floor(rand() * 4) * (Math.PI / 2) });
     return;

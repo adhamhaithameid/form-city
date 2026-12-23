@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | **Waits for the owner.** Built on branch `feat/app-world`. |
+| Status | **Approved by the owner on 2026-12-23**, with the three removals at the end. |
 | Date | 2026-12-23 |
 | Scope | The app at `/app`. Not the home page. |
 
@@ -19,7 +19,6 @@ Mark each line: keep, remove, or change.
 | 5 | Menu (three dots) | Top right | Holds everything in section 2 |
 | 6 | Legend: "1 floor = 4% of answers" | Bottom left | A click shows the full legend. Hidden on a phone. |
 | 7 | City | Bottom bar | The normal view. A click resets the camera. |
-| 8 | Map | Bottom bar | The view from above |
 | 9 | Walk | Bottom bar | Walk through the streets |
 | 10 | Arrow: drone, bird, car, bike | Bottom bar | Other ways to move |
 | 11 | Replay | Bottom bar | Shows only when the data has times |
@@ -28,12 +27,10 @@ Mark each line: keep, remove, or change.
 
 | # | Item | What it does |
 | --- | --- | --- |
-| 12 | Import data | CSV, Excel, or pasted cells |
+| 12 | Import data | CSV, Excel, a `.formcity` file, or pasted cells |
 | 13 | My cities | All saved cities: open, rename, copy, delete with undo |
-| 14 | Open file | Opens a `.formcity` file |
-| 15 | Save file | Downloads a `.formcity` file |
-| 16 | Share | Explains how to send the file |
-| 17 | Save image | A PNG with the title and the scale |
+| 16 | Share | A file with only the results, or with every response |
+| 17 | Save image | A PNG with the title and the scale, or a film of 14 seconds |
 | 18 | Present | A tour of the questions for a talk |
 | 19 | Settings | Section 5 |
 | 20 | What's new | The list of changes |
@@ -45,7 +42,8 @@ Mark each line: keep, remove, or change.
 | 21 | Panel: question, one sentence with the top answer, bars | The bars have the colors of the towers |
 | 22 | Close | Goes back to the city |
 | 23 | Go inside | Opens the lobby and the rooms |
-| 24 | Compare with | Shows a second question below, on the same scale |
+| 24 | Compare with | Shows a second question below, on the same scale, and both in one table |
+| 24b | Group into themes | Only for written answers. Opens the consent dialog (ADR-0011) |
 | 25 | Handle, on a phone | Drag to three heights |
 
 ## 4. Only while you walk, fly, or drive
@@ -60,8 +58,8 @@ Mark each line: keep, remove, or change.
 
 ## 5. In the settings
 
-Height shows (share, count), trees, people, top share on roofs, moving city, sound, look speed, field of view, invert look, always run.
-Three buttons: shuffle details, plain look (for reports), reset.
+Look (full, minimal, night city, print), height shows (share, count), trees, people, weather (clear, rain, snow, autumn), top share on roofs, moving city, sound, flat map, look speed, field of view.
+Two buttons: shuffle details, reset.
 
 ## 6. Signs in the 3D city
 
@@ -84,14 +82,12 @@ First-use hints (three, one at a time), "Saved on this device" for 4 seconds, a 
 | The note about UTC under the timeline | A tooltip on the time |
 | The long legend | One short line that opens |
 
-## What I would remove next
+## Removed with the approval of 2026-12-23
 
-These are suggestions. Nothing is removed without your word.
+1. **Save file** and **Open file**: Share saves the file, and Import opens it.
+2. **Map** in the bottom bar. The key M and the search ("View from above") still show it.
+3. **Invert look** and **Always run**.
 
-1. **Save file** and **Open file**: Share already saves the file, and Import can open it. The menu gets two lines shorter.
-2. **Map** in the bottom bar: the City view turned to the top shows the same.
-3. **Invert look** and **Always run**: few people change them.
+## Decided
 
-## What waits for a decision
-
-- **Moving city** is off, because the question about constant movement is on hold (Q13). While you walk, fly, or drive, the city already moves.
+- **Moving city** is on (Q13). Reduced motion stops it, and the settings have a switch.

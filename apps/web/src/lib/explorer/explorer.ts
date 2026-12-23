@@ -81,6 +81,8 @@ export type Detail =
       stats?: { mean: number; median?: number; min?: number; max?: number };
       /** Text questions only. `undefined` = not available (a published city never has themes); `[]` = none repeat. */
       themes?: { id: string; label: string; count: number; share: number }[];
+      /** The themes come from an AI or from the owner, and are not common words. */
+      grouped?: boolean;
     };
 
 /** Everything the detail sheet shows. Labels come from Aggregates, floors from the city; counts are exact. */
@@ -97,7 +99,7 @@ export function detailOf(sel: Selection, city: CitySpec, dataset: Dataset, aggre
       responses: aggregates.responseCount,
       options: (agg?.options ?? []).map(({ id, label, count, share }) => ({ id, label, count, share })),
       ...(agg?.stats ? { stats: agg.stats } : {}),
-      ...(question.kind === 'text' && agg?.themes ? { themes: agg.themes } : {})
+      ...(question.kind === 'text' && agg?.themes ? { themes: agg.themes, grouped: agg.themes.some((t) => t.source === 'ai') } : {})
     };
   }
   if (district) {

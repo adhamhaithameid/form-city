@@ -1,0 +1,25 @@
+{
+  "name": "@form-city/ai",
+  "version": "0.0.5",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./anthropic": "./src/anthropic.ts",
+    "./price": "./src/price.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "test:coverage": "vitest run --coverage",
+    "eval": "vitest run --config eval/vitest.config.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.21.0",
+    "@form-city/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -25,6 +25,8 @@ const TALL_DIR: Vec3 = (() => {
 })();
 const PAD = 1.08; // a little air around what we frame
 const MIN_DISTANCE = 30;
+/** Room over a building for what stands on its roof, and for the sign of the answer over that. */
+const HEADROOM = 5;
 
 /** Fractions of the view height that panels cover. */
 export interface Cover {
@@ -58,7 +60,9 @@ function fitBox(box: Box3, aspect: number, insetRight = 0, cover: Cover = NO_COV
   const up: Vec3 = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]];
   const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const high = Math.max(0.2, 1 - cover.top - cover.bottom); // half-height of the free band, in NDC units
-  let distance = MIN_DISTANCE;
+  // Near corners look larger, so the middle of the box is not the middle of its picture. Keep each side apart, and
+  // move the camera until both sides need the same distance.
+  const need = { right: -Infinity, left: -Infinity, above: -Infinity, below: -Infinity };
   for (const x of [box.min[0], box.max[0]])
     for (const y of [box.min[1], box.max[1]])
       for (const z of [box.min[2], box.max[2]]) {
@@ -66,16 +70,20 @@ function fitBox(box: Box3, aspect: number, insetRight = 0, cover: Cover = NO_COV
         // A corner at depth d from the camera needs |side| <= d * tan * share. Depth is distance + dot(p, f).
         const q = dot(p, f);
         const u = dot(p, up) / tanV;
-        const side = Math.abs(dot(p, right)) / (tanH * usable) - q;
-        const above = (u - (1 - 2 * cover.top) * q) / high;
-        const below = (-u - (1 - 2 * cover.bottom) * q) / high;
-        distance = Math.max(distance, Math.max(side, above, below) * PAD);
+        const s = dot(p, right) / (tanH * usable);
+        need.right = Math.max(need.right, s - q);
+        need.left = Math.max(need.left, -s - q);
+        need.above = Math.max(need.above, (u - (1 - 2 * cover.top) * q) / high);
+        need.below = Math.max(need.below, (-u - (1 - 2 * cover.bottom) * q) / high);
       }
+  const distance = Math.max(MIN_DISTANCE, Math.max(need.right + need.left, need.above + need.below) * 0.5 * PAD);
+  const across = ((need.right - need.left) / 2) * tanH * usable;
+  const upward = ((need.above - need.below) / 2) * high * tanV;
   // Shift the look-at point right, so the box sits in the free area, left of the panel.
-  const shift = insetRight * distance * tanH;
+  const shift = insetRight * distance * tanH + across;
   // Move the view down by `drop`, so the box sits in the free band. Then slide the look-at point along the view ray
   // back to the height of the box: the picture is the same, and the camera turns around the city, not around a point under it.
-  const drop = (cover.bottom - cover.top) * distance * tanV;
+  const drop = (cover.bottom - cover.top) * distance * tanV - upward;
   const slide = (up[1] * drop) / f[1];
   return {
     target: [center[0] + right[0] * shift - up[0] * drop + f[0] * slide, center[1], center[2] + right[2] * shift - up[2] * drop + f[2] * slide],
@@ -96,6 +104,7 @@ export function contentBox(city: CitySpec): Box3 {
       max[i] = Math.max(max[i], b.position[i] + b.scale[i] / 2 + 0.5);
     }
   min[1] = 0;
+  max[1] += HEADROOM / 2; // from far away only the sign of the top answer shows, and it is small
   return { min, max };
 }
 
@@ -109,7 +118,7 @@ export function focusFrame(city: CitySpec, sel: Selection, aspect: number, inset
   const building = city.buildings.find((b) => b.questionId === sel.questionId);
   if (building) {
     const h = heightOf(city, (b) => b === building);
-    return fitBox({ min: [(building.x - 0.4) * LOT, 0, (building.z - 0.4) * LOT], max: [(building.x + 0.4) * LOT, h, (building.z + 0.4) * LOT] }, aspect, insetRight, cover);
+    return fitBox({ min: [(building.x - 0.4) * LOT, 0, (building.z - 0.4) * LOT], max: [(building.x + 0.4) * LOT, h + HEADROOM, (building.z + 0.4) * LOT] }, aspect, insetRight, cover);
   }
   const district = city.districts.find((d) => d.id === sel.districtId);
   if (district) {
@@ -127,3 +136,13 @@ export const topFrame = (city: CitySpec, aspect: number, cover?: Cover): Frame =
 
 /** Camera position for a frame. */
 export const eyeOf = (f: Frame): Vec3 => [f.target[0] + f.dir[0] * f.distance, f.target[1] + f.dir[1] * f.distance, f.target[2] + f.dir[2] * f.distance];
+
+/** The path of a film: once round the city, down over the roofs in the middle, and back up. `t` goes from 0 to 1. `tall` is the highest roof. */
+export function flyover(whole: Frame, tall: number, t: number): { eye: Vec3; target: Vec3 } {
+  const dip = 0.5 - 0.5 * Math.cos(2 * Math.PI * t);
+  const angle = Math.atan2(whole.dir[0], whole.dir[2]) + 2 * Math.PI * t;
+  const flat = Math.hypot(whole.dir[0], whole.dir[2]) * whole.distance;
+  const r = flat * (1 - 0.42 * dip);
+  const y = Math.max(tall + 5, whole.dir[1] * whole.distance * (1 - 0.6 * dip));
+  return { eye: [whole.target[0] + Math.sin(angle) * r, y, whole.target[2] + Math.cos(angle) * r], target: [whole.target[0], tall * 0.3 * dip, whole.target[2]] };
+}

@@ -26,7 +26,7 @@ const buildings = (Object.keys(KIND) as Family[]).flatMap((family) =>
 const person = (name: string, has: number, pose = 1, seed = 3): Asset => ({ type: 'person', id: `person/${name.replaceAll(' ', '-')}`, name, group: 'People', has, pose, seed });
 const people = [
   person('short hair', HAS.shortHair), person('long hair', HAS.longHair, 1, 5), person('bun', HAS.bun, 1, 8), person('headscarf', HAS.scarf | HAS.skirt, 1, 12), person('cap', HAS.shortHair | HAS.cap, 1, 15),
-  person('beard and glasses', HAS.shortHair | HAS.beard | HAS.glasses, 1, 18), person('tie', HAS.shortHair | HAS.tie, 1, 21), person('rucksack', HAS.longHair | HAS.bag, 1, 24), person('wheelchair', HAS.shortHair | HAS.chair, 1, 27),
+  person('beard and glasses', HAS.shortHair | HAS.beard | HAS.glasses, 1, 18), person('tie', HAS.shortHair | HAS.tie | HAS.shirt, 1, 21), person('open collar', HAS.shortHair | HAS.shirt, 1, 41), person('rucksack', HAS.longHair | HAS.bag, 1, 24), person('wheelchair', HAS.shortHair | HAS.chair, 1, 27),
   person('walking', HAS.shortHair, 0, 30), person('sitting', HAS.longHair, 2, 33), person('talking', HAS.bun, 3, 36)
 ];
 

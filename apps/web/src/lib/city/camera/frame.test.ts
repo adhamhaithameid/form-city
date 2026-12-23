@@ -78,3 +78,21 @@ for (const [shape, c] of shapes)
     // The camera turns around the city itself, not around a point under the ground.
     expect(f.target[1]).toBeCloseTo((box.min[1] + box.max[1]) / 2);
   });
+
+test.each([1, 2, 6])('the first view: a survey with %i districts fills 60 percent of a wide screen, and reaches both sides of a phone', (n) => {
+  // The real layout: three districts in a row, each 2 lots wide, with one lot of park between them.
+  const districts = Array.from({ length: n }, (_, i) => ({ id: `d${i}`, title: 'D', x: (i % 3) * 3, z: Math.floor(i / 3) * 3, w: 2, d: 2 }));
+  const c: CitySpec = {
+    ...city(1, 1), districts, bounds: { w: Math.max(...districts.map((d) => d.x + 2)), d: Math.max(...districts.map((d) => d.z + 2)) },
+    buildings: districts.flatMap((d) => [0, 1, 2, 3].map((k) => ({ questionId: `${d.id}${k}`, districtId: d.id, kind: 'single' as const, archetype: 'residential.apartment', x: d.x + (k % 2), z: d.z + (k >> 1), seed: k, units: [{ optionId: 'o', floors: 9 }] })))
+  };
+  const box = contentBox(c);
+  for (const aspect of [16 / 9, 390 / 844]) {
+    const ndc = project(focusFrame(c, {}, aspect), aspect, box.min, box.max);
+    const span = (v: number[]) => (Math.max(...v) - Math.min(...v)) / 2;
+    const [w, h] = [span(ndc.map((p) => p.x)), span(ndc.map((p) => p.y))];
+    expect(Math.max(w, h), `aspect ${aspect}`).toBeGreaterThan(0.85);
+    // A phone is tall and a city is not, so there the sides count.
+    if (aspect > 1) expect(w * h).toBeGreaterThan(0.6);
+  }
+});

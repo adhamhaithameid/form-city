@@ -4,13 +4,10 @@ import type { Drive } from './explore';
 export interface Settings {
   /** Look speed, 1 is normal. */
   look: number;
-  invert: boolean;
-  /** Run without holding a key. */
-  alwaysRun: boolean;
   /** Field of view, in degrees. */
   fov: number;
 }
-export const DEFAULT_SETTINGS: Settings = { look: 1, invert: false, alwaysRun: false, fov: 65 };
+export const DEFAULT_SETTINGS: Settings = { look: 1, fov: 65 };
 
 const KEYS: Record<string, [axis: 'forward' | 'side' | 'up', value: number]> = {
   KeyW: ['forward', 1], ArrowUp: ['forward', 1], KeyS: ['forward', -1], ArrowDown: ['forward', -1],
@@ -27,7 +24,7 @@ export function createInput(settings: () => Settings, onlook: (dx: number, dy: n
   let detach = () => {};
   const turn = (dx: number, dy: number, k: number) => {
     const s = settings();
-    onlook(dx * k * s.look, dy * k * s.look * (s.invert ? -1 : 1));
+    onlook(dx * k * s.look, dy * k * s.look);
   };
   return {
     /** Read the wishes of the player. */
@@ -35,7 +32,7 @@ export function createInput(settings: () => Settings, onlook: (dx: number, dy: n
       const d = { forward: stick.forward, side: stick.side, up };
       for (const k of held) if (KEYS[k]) d[KEYS[k][0]] += KEYS[k][1];
       const clamp = (v: number) => Math.max(-1, Math.min(1, v));
-      return { forward: clamp(d.forward), side: clamp(d.side), up: clamp(d.up), run: settings().alwaysRun !== (held.has('ShiftLeft') || held.has('ShiftRight')) };
+      return { forward: clamp(d.forward), side: clamp(d.side), up: clamp(d.up), run: held.has('ShiftLeft') || held.has('ShiftRight') };
     },
     setUp: (v: number) => void (up = v),
     attach(el: HTMLElement) {

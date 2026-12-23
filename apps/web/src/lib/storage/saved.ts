@@ -1,8 +1,8 @@
-import { MAX_CELL_CHARS, type QuestionKind, type RawTable, type SourceKind } from '@form-city/core';
+import { MAX_CELL_CHARS, buildSnapshot, checkPublishable, detectPersonalColumns, parseSnapshot, parseThemes, type QuestionKind, type RawTable, type SavedThemes, type Snapshot, type SnapshotReport, type SourceKind } from '@form-city/core';
 import { KINDS, MAX_COLUMNS, MAX_ROWS, type Project } from '../wizard/wizard';
 
 const FILE_FORMAT = 'formcity';
-export const FILE_VERSION = 1;
+export const FILE_VERSION = 2;
 const SOURCES: SourceKind[] = ['csv', 'xlsx', 'paste', 'sheet'];
 
 /** What we keep: the raw table and the user's choices. Aggregates and the city are recomputed, so they never go stale. */
@@ -15,6 +15,10 @@ export interface SavedProject {
   seed: number;
   /** What height shows. Left out: the share. */
   scaleMode?: 'share' | 'count';
+  /** Themes for the written answers of a column. Made one time, and never again when the project opens. */
+  themes?: Record<number, SavedThemes>;
+  /** Only the results: the table is empty, and nobody can get the answers of one person back. */
+  results?: Snapshot;
 }
 
 export const savedOf = (p: Project): SavedProject => ({
@@ -24,11 +28,29 @@ export const savedOf = (p: Project): SavedProject => ({
   overrides: p.overrides,
   sectionSize: p.sectionSize,
   seed: p.seed,
-  ...(p.scaleMode ? { scaleMode: p.scaleMode } : {})
+  ...(p.scaleMode ? { scaleMode: p.scaleMode } : {}),
+  ...(p.themes && Object.keys(p.themes).length ? { themes: p.themes } : {}),
+  ...(p.results ? { results: p.results } : {})
 });
 
-/** The record we store and the .formcity file hold: plain JSON, versioned. */
-export const toRecord = (s: SavedProject) => ({ format: FILE_FORMAT, version: FILE_VERSION, ...s });
+/**
+ * The record we store and the .formcity file hold: plain JSON, versioned. A file with every response stays version 1, so an
+ * older app opens it too. Only a file with results alone needs version 2.
+ */
+export const toRecord = (s: SavedProject) => ({ format: FILE_FORMAT, version: s.results ? FILE_VERSION : 1, ...s });
+
+const NO_TABLE: RawTable = { header: ['Results only'], rows: [] };
+/**
+ * A copy for other people: counts and shares, with no table. It leaves out written answers, dates, columns that look like
+ * names or contact details, and answers that fewer than 3 people gave (the rules of buildSnapshot).
+ */
+export function resultsOf(p: Project): { ok: true; saved: SavedProject; report: SnapshotReport } | { ok: false; error: string } {
+  if (p.results) return { ok: true, saved: savedOf(p), report: { removedColumns: [], hiddenOptions: 0, hiddenInQuestions: [], countOnlyQuestions: [] } };
+  const { snapshot, report } = buildSnapshot({ dataset: p.dataset, aggregates: p.aggregates, city: { seed: p.seed, ...(p.scaleMode ? { scaleMode: p.scaleMode } : {}), ...(p.tiers ? { tiers: p.tiers } : {}) }, theme: 'system' }, { personalColumns: detectPersonalColumns(p.table) });
+  const check = checkPublishable(snapshot);
+  if (!check.ok) return { ok: false, error: `This survey cannot be shared as results only: ${check.error}.` };
+  return { ok: true, report, saved: { name: p.name, source: p.source, table: NO_TABLE, overrides: {}, sectionSize: p.sectionSize, seed: p.seed, ...(p.scaleMode ? { scaleMode: p.scaleMode } : {}), results: snapshot } };
+}
 export const toFile = (s: SavedProject): string => JSON.stringify(toRecord(s));
 
 const isStrings = (x: unknown): x is string[] => Array.isArray(x) && x.every((v: unknown) => typeof v === 'string');
@@ -54,6 +76,28 @@ function parseOverrides(value: unknown, width: number): Record<number, QuestionK
   return out;
 }
 
+/** The themes of each column, or null when one set is wrong. */
+function parseAllThemes(value: unknown, table: RawTable): Record<number, SavedThemes> | null {
+  const out: Record<number, SavedThemes> = {};
+  if (typeof value !== 'object') return null;
+  for (const [k, set] of Object.entries((value ?? {}) as Record<string, unknown>)) {
+    const col = Number(k);
+    const themes = parseThemes(set, table.rows.length);
+    if (!Number.isInteger(col) || col < 0 || col >= table.header.length || !themes) return null;
+    out[col] = themes;
+  }
+  return out;
+}
+
+/** The results of a file that has no table, or what is wrong with them. */
+function parseResults(value: unknown): Snapshot | string | undefined {
+  if (value === undefined) return undefined;
+  const parsed = parseSnapshot(value);
+  if (!parsed.ok) return 'The results in the file are not valid.';
+  // A file that breaks a privacy rule was changed by hand. Do not show it.
+  return checkPublishable(parsed.snapshot).ok ? parsed.snapshot : 'The results in the file break a privacy rule.';
+}
+
 /** Check data from a file or from storage. It is untrusted: a shared file can hold anything. */
 export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | { ok: false; error: string } {
   const bad = (error: string) => ({ ok: false as const, error });
@@ -61,7 +105,9 @@ export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | 
   const v = value as Record<string, unknown>;
   if (v.format !== FILE_FORMAT) return bad('This is not a Form City file.');
   if (typeof v.version !== 'number' || v.version > FILE_VERSION) return bad('This file was made by a newer version of Form City.');
-  const table = parseRawTable(v.table);
+  const results = parseResults(v.results);
+  if (typeof results === 'string') return bad(results);
+  const table = results ? NO_TABLE : parseRawTable(v.table);
   if (typeof table === 'string') return bad(table);
   const width = table.header.length;
   if (typeof v.name !== 'string' || v.name === '' || v.name.length > 200) return bad('The file has no valid name.');
@@ -72,7 +118,9 @@ export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | 
   if (v.scaleMode !== undefined && v.scaleMode !== 'share' && v.scaleMode !== 'count') return bad('The file has an unknown scale.');
   const overrides = parseOverrides(v.overrides, width);
   if (!overrides) return bad('The file has an invalid type setting.');
-  return { ok: true, saved: { name: v.name, source: v.source as SourceKind, table, overrides, sectionSize, seed, ...(v.scaleMode ? { scaleMode: v.scaleMode } : {}) } };
+  const themes = parseAllThemes(v.themes ?? {}, table);
+  if (!themes) return bad('The themes in the file are not valid.');
+  return { ok: true, saved: { name: v.name, source: v.source as SourceKind, table, overrides, sectionSize, seed, ...(v.scaleMode ? { scaleMode: v.scaleMode } : {}), ...(Object.keys(themes).length ? { themes } : {}), ...(results ? { results } : {}) } };
 }
 
 const tooLong = (cells: string[]) => cells.some((c) => c.length > MAX_CELL_CHARS);

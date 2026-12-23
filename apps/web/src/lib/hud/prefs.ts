@@ -8,14 +8,23 @@ export interface Prefs {
   people: Density;
   numbers: boolean;
   weather: Weather;
+  /** For paper: white ground, clear colours, and no shadows. */
+  print: boolean;
   /** The city moves in the overview (Q13: yes). Reduced motion always stops it. */
   alive: boolean;
   sound: boolean;
+  /** A flat drawing in place of the 3D city: for a weak battery or a slow computer. */
+  flat: boolean;
   move: Settings;
 }
-export const DEFAULT_PREFS: Prefs = { trees: 'normal', people: 'normal', numbers: true, weather: 'clear', alive: true, sound: false, move: DEFAULT_SETTINGS };
-/** For screenshots in a report: only the data. */
-export const PRINT: Partial<Prefs> = { trees: 'off', people: 'off', numbers: true, weather: 'clear', alive: false };
+export const DEFAULT_PREFS: Prefs = { trees: 'normal', people: 'normal', numbers: true, weather: 'clear', print: false, alive: true, sound: false, flat: false, move: DEFAULT_SETTINGS };
+/** Looks with one click (PLAN 6.4). `theme` is the time of day that the look needs. */
+export const LOOKS = {
+  full: { name: 'Full', theme: null, prefs: { trees: 'normal', people: 'normal', numbers: true, print: false, alive: true } },
+  minimal: { name: 'Minimal', theme: null, prefs: { trees: 'off', people: 'off', numbers: true, weather: 'clear', print: false, alive: false } },
+  night: { name: 'Night city', theme: 'night', prefs: { trees: 'normal', people: 'normal', numbers: false, weather: 'clear', print: false, alive: true } },
+  print: { name: 'Print', theme: 'day', prefs: { trees: 'off', people: 'off', numbers: true, weather: 'clear', print: true, alive: false } }
+} as const satisfies Record<string, { name: string; theme: 'day' | 'night' | null; prefs: Partial<Prefs> }>;
 
 const KEY = 'formcity.prefs';
 const isDensity = (v: unknown): v is Density => v === 'off' || v === 'low' || v === 'normal';
@@ -33,9 +42,11 @@ export function parsePrefs(raw: string | null, small = false): Prefs {
       people: isDensity(v.people) ? v.people : d.people,
       numbers: flag(v.numbers, d.numbers),
       weather: WEATHER.find((w) => w === v.weather) ?? d.weather,
+      print: flag(v.print, d.print),
       alive: flag(v.alive, d.alive),
       sound: flag(v.sound, d.sound),
-      move: { look: between(m.look, 0.3, 3, 1), invert: flag(m.invert, false), alwaysRun: flag(m.alwaysRun, false), fov: between(m.fov, 45, 95, 65) }
+      flat: flag(v.flat, d.flat),
+      move: { look: between(m.look, 0.3, 3, 1), fov: between(m.fov, 45, 95, 65) }
     };
   } catch {
     return d;

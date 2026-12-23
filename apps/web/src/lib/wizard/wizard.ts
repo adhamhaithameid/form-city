@@ -1,5 +1,5 @@
-import { MAX_CELL_CHARS, ParseError, aggregate, buildDataset, parseTable } from '@form-city/core';
-import type { Aggregates, Dataset, QuestionKind, RawTable, SnapshotCityConfig, SourceKind } from '@form-city/core';
+import { MAX_CELL_CHARS, ParseError, aggregate, applyThemes, buildDataset, parseTable } from '@form-city/core';
+import type { Aggregates, Dataset, QuestionKind, RawTable, SavedThemes, Snapshot, SnapshotCityConfig, SourceKind } from '@form-city/core';
 import { generateCity, type CitySpec } from '@form-city/city';
 
 /** Browser limit from PLAN 7.4: 10,000 rows are about 1 MB, so 10 MB leaves room. A file counts bytes, text counts characters. */
@@ -69,6 +69,10 @@ export interface Project {
   /** Set when the owner changed the city scale or tiers. Published with the city. */
   scaleMode?: SnapshotCityConfig['scaleMode'];
   tiers?: SnapshotCityConfig['tiers'];
+  /** Themes for the written answers of a column. */
+  themes?: Record<number, SavedThemes>;
+  /** Someone sent only the results: there is no table. */
+  results?: Snapshot;
 }
 
 export interface AnalyzeOptions {
@@ -79,6 +83,8 @@ export interface AnalyzeOptions {
   seed?: number;
   scaleMode?: SnapshotCityConfig['scaleMode'];
   tiers?: SnapshotCityConfig['tiers'];
+  themes?: Record<number, SavedThemes>;
+  results?: Snapshot;
 }
 
 /** RawTable in, a whole project out. Re-run it after every user fix; nothing is parsed again. */
@@ -86,8 +92,14 @@ export function analyze(table: RawTable, opts: AnalyzeOptions): Project {
   const overrides = opts.overrides ?? {};
   const sectionSize = opts.sectionSize ?? 4;
   const seed = opts.seed ?? 1;
+  if (opts.results) {
+    const { dataset, aggregates } = opts.results;
+    const scaleMode = opts.scaleMode ?? opts.results.city.scaleMode;
+    return { name: opts.name, source: opts.source, table, dataset, aggregates, city: generateCity(aggregates, dataset, { ...opts.results.city, seed, scaleMode }), overrides, sectionSize, seed, ...(scaleMode && { scaleMode }), results: opts.results };
+  }
   const dataset = buildDataset(table, { name: opts.name, kind: opts.source, overrides, sectionSize });
-  const aggregates = aggregate(dataset, table);
+  const counted = aggregate(dataset, table);
+  const aggregates = opts.themes ? applyThemes(counted, dataset, opts.themes) : counted;
   return {
     name: opts.name,
     source: opts.source,
@@ -99,6 +111,7 @@ export function analyze(table: RawTable, opts: AnalyzeOptions): Project {
     sectionSize,
     seed,
     ...(opts.scaleMode && { scaleMode: opts.scaleMode }),
-    ...(opts.tiers && { tiers: opts.tiers })
+    ...(opts.tiers && { tiers: opts.tiers }),
+    ...(opts.themes && { themes: opts.themes })
   };
 }

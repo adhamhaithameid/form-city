@@ -6,7 +6,7 @@
   import { NO_THEMES, THEMES_NOT_SHARED, leadOf, rowsOf, selectBuilding, type Detail, type Selection } from './explorer';
 
   let {
-    detail, city, others, compare, colorOf, highlighted, canEnter, onselect, onhighlight, oncompare, onenter, onclose
+    detail, city, others, compare, colorOf, highlighted, canEnter, onselect, onhighlight, oncompare, onenter, onthemes, onclose
   }: {
     detail: Exclude<Detail, { level: 'city' }>;
     city: CitySpec;
@@ -21,6 +21,8 @@
     onhighlight: (optionId: string | null) => void;
     oncompare: (questionId: string) => void;
     onenter: () => void;
+    /** Group the written answers. Not there when the answers cannot be grouped, as in a shared city. */
+    onthemes?: () => void;
     onclose: () => void;
   } = $props();
 
@@ -99,6 +101,7 @@
         <p class="fc-muted">Mean {detail.stats.mean}{#if detail.stats.median !== undefined}, median {detail.stats.median}{/if}{#if detail.stats.min !== undefined && detail.stats.max !== undefined}, range {detail.stats.min} to {detail.stats.max}{/if}.</p>
       {/if}
       {@render bars(detail, true)}
+      {#if detail.kind === 'text' && onthemes}<button type="button" class="fc-link mt-2 inline-flex min-h-8 items-center text-start max-sm:min-h-11" data-testid="themes-open" onclick={onthemes}>{detail.grouped ? 'Edit the themes' : 'These are common words. Group into themes'}</button>{/if}
       <div class="mt-3 flex items-center gap-2">
         {#if canEnter}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid="enter-building" onclick={onenter}><Icon name="enter" size={16} />Go inside</button>{/if}
         {#if others.length}
@@ -113,6 +116,18 @@
           <h3 class="font-semibold break-words" dir="auto">{compare.title}</h3>
           <p class="fc-muted">{compare.answered} of {compare.responses} answered. Same scale: the full bar is 100%.</p>
           {@render bars(compare, false)}
+          <details class="mt-2" data-testid="compare-table">
+            <summary class="fc-link w-fit cursor-pointer py-1">See both as one table</summary>
+            <table class="fc-table mt-1 w-full">
+              <thead><tr><th scope="col">Answer</th><th scope="col" class="fc-num">Count</th><th scope="col" class="fc-num">Share</th></tr></thead>
+              {#each [detail, compare] as d, n (n)}
+                <tbody>
+                  <tr><th scope="rowgroup" colspan="3" class="text-start" dir="auto">{d.title}</th></tr>
+                  {#each rowsOf(d) as o (o.id)}<tr><th scope="row" class="font-normal" dir="auto">{o.label}</th><td class="fc-num" dir="ltr">{o.count}</td><td class="fc-num" dir="ltr">{pct(o.share)}</td></tr>{/each}
+                </tbody>
+              {/each}
+            </table>
+          </details>
         </section>
       {/if}
     {/if}

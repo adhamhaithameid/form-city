@@ -16,17 +16,19 @@
 - Sharing is manual: the owner downloads a `.formcity` file and sends it (owner decision, 2026-12-18). Do not build server sharing on `main`.
 - The Cloudflare share engine (Worker, D1, link previews) is parked on branch `production`. History and return steps: `docs/history/cloudflare-sharing.md`.
 - Branch `production` holds production sites, production databases, and deploy configuration.
-- Not done: Figma tokens, M3 presets, M4 life layer, M6 AI text theming, M7 explore modes.
+- Also done: life layer, explore modes, presets, AI text themes (`packages/ai`, ADR-0011), results-only sharing, flat map, weather, and the land around the city (ADR-0010).
+- Not done: Figma tokens, the 10 interviews, accounts, gallery, hosted AI, payments, Google Sheets link, Arabic interface.
 - The 3D look is decided (ADR-0008, owner decision, 2026-12-23). The app has its own 3D library in `apps/web/src/lib/world` (see it at `/studio`). Do not change the home page for the app. Screen inventory: `docs/specs/app-ui.md`. Words: `CONTEXT.md`. Models: `docs/specs/world-models.md`.
 - License: PolyForm Noncommercial 1.0.0 (`LICENSE`).
 
 ## Rules
 
 - `prototype/` is frozen. Read it for ideas. Do not edit it.
-- `packages/core` and `packages/city` are pure TypeScript. No Three.js, Svelte, DOM, or `window` imports there.
+- `packages/core`, `packages/city`, and `packages/ai` are pure TypeScript. No Three.js, Svelte, DOM, or `window` imports there.
 - City generation must be deterministic. Use the seeded RNG in `packages/city`. Never use `Math.random()` in generation code.
 - Data encodings use one global scale (`docs/PLAN.md` section 5.4). Models change shape, never the floors-per-percent value.
 - Treat every imported cell as untrusted text. Render with text nodes. No `{@html}` with user data.
+- Only `packages/ai/src/anthropic.ts` may send survey text, and only after the consent dialog (ADR-0011).
 - Never log or send dataset contents, answers, share tokens, or API keys to Sentry, PostHog, or the console in production.
 - Secrets live only in Cloudflare Worker secrets. Never in `apps/web`.
 

@@ -5,6 +5,8 @@ All important changes to this project are in this file. Versions follow `0.MILES
 ## [Unreleased]
 
 ### Fixed
+- A long detail panel ends at the edge of the screen, and it no longer moves the page.
+- A `.formcity` file keeps its count scale when someone opens it.
 - During a replay, one person always stands for the same number of answers.
 - Escape leaves present mode in full screen. The browser takes the key there, so the page now listens for the end of full screen.
 - On a phone, an open building no longer hides the city behind panels. The camera keeps the building in the free part of the screen.
@@ -12,6 +14,12 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - The arrow keys work from the city and from a district. They enter the first or the last building.
 
 ### Added
+- Themes for written answers: Claude groups them into 3 to 8 themes, with your own key. The app shows the exact text first, takes out contact details, and sends nothing before you agree. You can rename, merge, and split themes.
+- Share only the results: a file with counts and shares, and no response, name, or written answer. It is now the first choice.
+- Save video: the camera flies round the city and the film goes into a file.
+- Flat map: the same city as a drawing, for a browser with no 3D or a weak battery.
+- Looks with one click: full, minimal, night city, and print.
+- One table with both questions of a comparison.
 - Roofs of real buildings: a helicopter landing place, a pool, a bar, a farm, solar panels, water tanks, a sport court, a running track, a cinema, a park, a phone mast, an observatory, a clock tower, and more. Neighbours never have the same one.
 - New roof shapes: a Paris mansard, a Dutch stepped gable, and a New York spire.
 - New walls: glass curtain walls, concrete with ribbon windows, painted render, and limestone. Fire escapes, planted balconies, and round stairs.
@@ -29,6 +37,8 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - A 3D studio for the developer at `/studio`: one asset at a time, with day, night, colours, wireframe, and a person for scale.
 
 ### Changed
+- Import opens every kind of file, also a `.formcity` file. "Open file" and "Save file" are gone from the menu, because Import and Share do the same.
+- "Map", "Invert look", and "Always run" are gone from the screen. The key M shows the city from above.
 - The city moves all the time: cars, people, the tram, and the train. A switch in the settings stops it, and reduced motion always does.
 - A computer with no graphics card gets a light city: small shadows, fewer people and trees, and no opening animation.
 - The screen shows four icons and one bar for the camera. Everything else is in one menu.

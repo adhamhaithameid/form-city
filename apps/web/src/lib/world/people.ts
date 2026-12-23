@@ -17,7 +17,7 @@ const ELBOW = 0.437;
 /** Colour slots of a person. 0 keeps the colour of the part. */
 const SLOT = { own: 0, skin: 1, top: 2, legs: 3, hair: 4 };
 /** Things a person may have. A person is a sum of these. */
-export const HAS = { shortHair: 1, longHair: 2, scarf: 4, cap: 8, bag: 16, skirt: 32, chair: 64, beard: 128, glasses: 256, bun: 512, tie: 1024 } as const;
+export const HAS = { shortHair: 1, longHair: 2, scarf: 4, cap: 8, bag: 16, skirt: 32, chair: 64, beard: 128, glasses: 256, bun: 512, tie: 1024, shirt: 2048 } as const;
 
 const PALETTE: RGB[] = [
   // skin 0-5
@@ -48,7 +48,8 @@ export function randomLook(rand: () => number): Look {
   if (rand() < 0.16) has |= HAS.glasses;
   if ((hair & (HAS.longHair | HAS.scarf | HAS.bun)) !== 0 && rand() < 0.45) has |= HAS.skirt;
   if (hair === HAS.shortHair && rand() < 0.25) has |= HAS.beard;
-  if (hair === HAS.shortHair && rand() < 0.12) has |= HAS.tie;
+  if (hair === HAS.shortHair && rand() < 0.12) has |= HAS.tie | HAS.shirt;
+  if ((hair & HAS.scarf) === 0 && rand() < 0.38) has |= HAS.shirt;
   if (rand() < 0.03) has = (has | HAS.chair) & ~HAS.skirt;
   const child = rand() < 0.1 && (has & (HAS.beard | HAS.chair | HAS.tie)) === 0;
   return { skin: pick(0, 6), top: pick(6, 12), legs: pick(18, 6), hair: pick(24, 7), has, size: child ? 0.7 : 0.94 + rand() * 0.14 };
@@ -125,11 +126,15 @@ function personGeometry(far: boolean) {
     b(loft(rows([[0.603, 0.013, 0.012, 0.04], [0.612, 0.0235, -0.012, 0.0465], [0.628, 0.0305, -0.012, 0.0475], [0.64, 0.0345, -0.012, 0.035]]), 'y', strand, 12), none, HAS.beard, hair),
     ...[1, -1].flatMap((s) => [b(geo.ring(0.0098, 0.0012, s * 0.0138, 0.6545, 0.0465, P.black, 'z'), none, HAS.glasses, own), b(tube([[s * 0.0235, 0.6555, 0.0455], [s * 0.036, 0.6555, 0.0]], 0.001, 0.001, P.black, 4), none, HAS.glasses, own)]),
     b(rod(0.001, 0.009, 0, 0.6555, 0.0475, 'x', P.black, 5), none, HAS.glasses, own),
-    b(loft(rows([[0.445, 0.002, 0.051, 0.056], [0.455, 0.012, 0.051, 0.057], [0.56, 0.0065, 0.052, 0.0575], [0.575, 0.0085, 0.04, 0.05]]), 'y', { ...cloth, c: [0.5, 0.12, 0.14] }, 8), none, HAS.tie, own),
+    b(loft(rows([[0.405, 0.002, 0.052, 0.058], [0.42, 0.0125, 0.053, 0.0595], [0.47, 0.0115, 0.058, 0.065], [0.51, 0.0095, 0.062, 0.0685], [0.548, 0.0065, 0.058, 0.065], [0.572, 0.0065, 0.046, 0.0555], [0.588, 0.0095, 0.031, 0.043]]), 'y', { ...cloth, c: [0.5, 0.12, 0.14] }, 8), none, HAS.tie, own),
+    // An open collar with a white shirt under it, two lapels, and buttons.
+    b(loft(rows([[0.36, 0.006, 0.05, 0.0555], [0.44, 0.009, 0.048, 0.055], [0.5, 0.014, 0.056, 0.0635], [0.545, 0.021, 0.05, 0.0595], [0.575, 0.023, 0.034, 0.047], [0.597, 0.021, 0.012, 0.028]]), 'y', { ...cloth, c: [0.93, 0.93, 0.91] }, 10), none, HAS.shirt, own),
+    ...[1, -1].map((s) => b(loft([{ at: 0, w: 0.002, lo: 0, hi: 0.004 }, { at: 0.055, w: 0.0135, lo: 0, hi: 0.004 }, { at: 0.075, w: 0.008, lo: 0, hi: 0.004 }, { at: 0.1, w: 0.0095, lo: 0, hi: 0.004 }], 'y', { ...cloth, c: [0.74, 0.74, 0.74] }, 8).rotateX(-0.13).rotateZ(s * -0.17).translate(s * 0.009, 0.486, 0.0625), none, HAS.shirt, top)),
+    ...[0.385, 0.415, 0.445].map((y) => b(ball(0.0026, 0.0075, y, 0.0555, P.black, 1, 6), none, HAS.shirt, own)),
     // A rucksack with a pocket and straps.
     b(loft(rows([[0.392, 0.052, -0.1, -0.046], [0.402, 0.06, -0.112, -0.046], [0.5, 0.058, -0.104, -0.046], [0.545, 0.044, -0.088, -0.046]], 4), 'y', { ...cloth, c: [0.72, 0.36, 0.14] }, 14), none, HAS.bag, own),
     b(box(0.082, 0.055, 0.022, 0, 0.435, -0.112, { ...cloth, c: [0.6, 0.29, 0.11] }), none, HAS.bag, own),
-    ...[1, -1].map((s) => b(tube([[s * 0.045, 0.405, -0.06], [s * 0.072, 0.45, 0.052], [s * 0.055, 0.55, 0.054], [s * 0.048, 0.59, 0.0], [s * 0.042, 0.54, -0.055]], 0.0068, 0.0068, { ...cloth, c: [0.36, 0.18, 0.08] }, 5), none, HAS.bag, own)),
+    ...[1, -1].map((s) => b(tube([[s * 0.05, 0.405, -0.06], [s * 0.078, 0.425, 0.0], [s * 0.066, 0.455, 0.05], [s * 0.056, 0.51, 0.0625], [s * 0.052, 0.558, 0.053], [s * 0.05, 0.592, 0.008], [s * 0.046, 0.56, -0.05]], 0.0068, 0.0068, { ...cloth, c: [0.36, 0.18, 0.08] }, 5), none, HAS.bag, own)),
     b(loft(rows([[0.085, 0.108, -0.1, 0.1], [0.09, 0.11, -0.102, 0.102], [0.2, 0.092, -0.082, 0.082], [0.31, 0.087, -0.068, 0.063], [0.355, 0.087, -0.066, 0.061], [0.405, 0.077, -0.054, 0.054]]), 'y', cloth, 18), none, HAS.skirt, legs),
     // A wheelchair: hand rims, spokes, casters, footrest, a seat, a back.
     ...[1, -1].flatMap((s) => [

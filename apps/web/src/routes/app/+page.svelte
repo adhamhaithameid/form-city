@@ -1,13 +1,14 @@
 <script lang="ts">
   import { Canvas } from '@threlte/core';
   import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
-  import { createRenderer } from '../../lib/city/renderer';
+  import { createRenderer, isWeak } from '../../lib/city/renderer';
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { resolve as route } from '$app/paths';
-  import { buildTimeline } from '@form-city/core';
+  import { buildTimeline, type SavedThemes } from '@form-city/core';
   import { FAMILY_OF, generateCity, type ScaleMode } from '@form-city/city';
   import City, { type Hover } from '../../lib/city/City.svelte';
+  import FlatMap from '../../lib/city/FlatMap.svelte';
   import Stats from '../../lib/city/Stats.svelte';
   import { hslToHex, huesOf, slotsOf } from '../../lib/city/boxes';
   import type { ModeId } from '../../lib/city/camera/types';
@@ -33,6 +34,7 @@
   import { savedOf, toFile, type SavedProject } from '../../lib/storage/saved';
   import { bucketRows, telemetry } from '../../lib/telemetry';
   import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../../lib/theme/theme';
+  import ThemesDialog from '../../lib/themes/ThemesDialog.svelte';
   import Timeline from '../../lib/timeline/Timeline.svelte';
   import { createCityReplay, totalFloors } from '../../lib/timeline/replay';
   import Icon from '../../lib/ui/Icon.svelte';
@@ -75,10 +77,9 @@
   const answeredOf = (id: string) => ({ answered: aggregates.questions.find((q) => q.questionId === id)?.answered ?? 0, responses: aggregates.responseCount });
 
   // ── What is open. One thing at a time. ──
-  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table';
+  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes';
   let panel = $state<Panel | null>(null);
   const close = () => (panel = null);
-  let openMode = $state<'file' | 'saved'>('file'); // the first choice in the wizard
   let dropped = $state<File | null>(null); // a file dropped on the page, read by the wizard
   let dragging = $state(false);
   let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle');
@@ -95,7 +96,8 @@
   let inside = $state<string | null>(null);
   let place = $state<{ x: number; z: number; yaw: number; near: string | null } | null>(null);
   let scene = $state<ReturnType<typeof City>>();
-  let no3d = $state(false);
+  let broken = $state(false); // this browser has no 3D
+
   let lost = $state(false);
   let opening = $state(0);
   let perPerson = $state(0);
@@ -103,6 +105,7 @@
   let frames = $state(0);
 
   let prefs = $state.raw<Prefs>(DEFAULT_PREFS);
+  const no3d = $derived(broken || prefs.flat); // the flat map takes its place
   let hints = $state({ turned: false, entered: false, searched: false });
   const sound = createSound();
 
@@ -115,10 +118,11 @@
   $effect(() => {
     document.documentElement.dataset.theme = resolved;
   });
-  // Dusk: move the phase toward day or night. The loop runs only while moving, and jumps with reduced motion.
+  // Dusk: move the phase toward day or night. The loop runs only while moving, and jumps with reduced motion or on a very slow computer.
   $effect(() => {
     const target = resolved === 'night' ? 1 : 0;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // With no graphics card, each step of the dusk takes seconds. The sky jumps there too.
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || isWeak();
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -256,8 +260,20 @@
     project = { ...next, city: generateCity(next.aggregates, next.dataset, { seed: next.seed, scaleMode: next.scaleMode, tiers: next.tiers }) };
     if (cityId) save(project);
   }
-  function download() {
-    const url = URL.createObjectURL(new Blob([toFile(savedOf(project))], { type: 'application/json' }));
+  /** New themes for one column, or none: count everything again from the same table. */
+  async function setThemes(column: number, set: SavedThemes | null) {
+    const rest = Object.fromEntries(Object.entries(project.themes ?? {}).filter(([c]) => Number(c) !== column));
+    const pipeline = createPipeline();
+    try {
+      project = await pipeline.analyze(project.table, { ...savedOf(project), tiers: project.tiers, themes: set ? { ...rest, [column]: set } : rest });
+      replayStep = null;
+      if (cityId) save(project);
+    } finally {
+      pipeline.terminate();
+    }
+  }
+  function download(saved: SavedProject) {
+    const url = URL.createObjectURL(new Blob([toFile(saved)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: `${project.name.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}_-]+/gu, '-')}.formcity` });
     a.click();
     URL.revokeObjectURL(url);
@@ -312,16 +328,13 @@
   });
 
   // ── Actions: the menu, the search, and the keys use the same list ──
-  function openWizard(first: 'file' | 'saved') {
-    openMode = first;
+  function openWizard() {
     dropped = null;
     panel = 'import';
   }
   const menu = $derived<MenuItem[]>([
-    { id: 'import', label: 'Import data', icon: 'add', run: () => openWizard('file') },
+    { id: 'import', label: 'Import data', icon: 'add', run: openWizard },
     { id: 'library-open', label: 'My cities', icon: 'library', run: () => (panel = 'library') },
-    { id: 'open-file', label: 'Open file', icon: 'open', run: () => openWizard('saved') },
-    { id: 'save-file', label: 'Save file', icon: 'save', run: download },
     { id: 'share-button', label: 'Share', icon: 'share', run: () => (panel = 'share') },
     ...(no3d ? [] : [{ id: 'photo-open', label: 'Save image', icon: 'photo' as const, apart: true, run: () => { leave(); panel = 'photo'; } }, { id: 'present-open', label: 'Present', icon: 'present' as const, run: () => { leave(); panel = 'present'; } }]),
     { id: 'settings-open', label: 'Settings', icon: 'settings', apart: true, run: () => (panel = 'settings') },
@@ -335,6 +348,7 @@
   ];
   const actions = $derived<(PaletteItem & { run: () => void })[]>([
     ...menu.flatMap((m) => (m.run ? [{ id: `x:${m.id}`, kind: 'action' as const, label: m.label, run: m.run }] : [])),
+    { id: 'x:top', kind: 'action', label: 'View from above (M)', run: fromAbove },
     { id: 'x:table', kind: 'action', label: 'Table view', run: () => (panel = 'table') },
     { id: 'x:theme', kind: 'action', label: 'Change theme', run: cycleTheme },
     ...(no3d ? [] : [{ id: 'x:walk', kind: 'action' as const, label: 'Walk', run: () => go('walk') }, ...ways.map((w) => ({ id: `x:${w.id}`, kind: 'action' as const, label: w.label, run: w.run! }))]),
@@ -346,6 +360,12 @@
       if (inside) inside = null;
       show(item.sel); // the camera follows the selection, and the URL fragment is updated by the effect above
     } else actions.find((a) => a.id === item.id)?.run();
+  }
+  /** The city from straight above, like a map. */
+  function fromAbove() {
+    if (mode !== 'orbit') leave();
+    selection = {};
+    view = view === 'top' ? 'city' : 'top';
   }
   const search = () => {
     panel = 'palette';
@@ -365,7 +385,6 @@
     const file = e.dataTransfer?.files[0];
     if (!file || panel) return;
     dropped = file;
-    openMode = 'file';
     panel = 'import';
   }
 
@@ -400,6 +419,7 @@
     else if (e.key === '-') scene?.zoom(1.33);
     else if (e.key === ',') scene?.turn(-0.4);
     else if (e.key === '.') scene?.turn(0.4);
+    else if (e.key.toLowerCase() === 'm') fromAbove();
     else if (e.key === '0') { view = 'city'; scene?.resetView(); }
   }
   const bare = $derived(panel === 'photo' || panel === 'present'); // only the picture
@@ -413,25 +433,30 @@
 
 <svelte:window {onkeydown} {ondragover} {ondrop} ondragleave={(e) => (e.relatedTarget === null ? (dragging = false) : undefined)} onhashchange={() => (selection = fromHash(location.hash, city))} />
 
-<main tabindex="-1" class="relative h-dvh w-full overflow-hidden text-[var(--fc-text)] outline-none" data-hydrated={hydrated} data-camera={mode}>
+<main tabindex="-1" class="relative h-dvh w-full overflow-clip text-[var(--fc-text)] outline-none" data-hydrated={hydrated} data-camera={mode}>
   <!-- The sky behind the canvas: it shows while the 3D view loads, and when a browser has none. -->
   <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-100 to-stone-50 dark:from-stone-950 dark:to-stone-800" style:background={hydrated ? `linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})` : undefined} data-testid="sky"></div>
+  {#if no3d}
+    <FlatMap {city} {selection} highlighted={highlight?.optionId ?? null} {infoOf} {titleOf} onselect={show} onhighlight={(h) => (hover = h)} />
+  {/if}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="absolute inset-0 touch-none" onpointerdown={() => (hints.turned = true)} {@attach watchCanvas}>
-    <svelte:boundary onerror={() => (no3d = true)}>
+  <div class={['absolute inset-0 touch-none', no3d && 'pointer-events-none']} onpointerdown={() => (hints.turned = true)} {@attach watchCanvas}>
+    {#if !prefs.flat}
+    <svelte:boundary onerror={() => (broken = true)}>
       <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap} {createRenderer}>
         <City
           bind:this={scene}
           {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {opening}
-          alive={prefs.alive} weather={prefs.weather} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers}
+          alive={prefs.alive} weather={prefs.weather} print={prefs.print} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers}
           onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)}
         />
         <Stats bind:calls={drawCalls} bind:frames />
       </Canvas>
       {#snippet failed()}
-        <p class="fc-panel absolute inset-x-4 top-1/3 mx-auto flex w-fit max-w-md items-start gap-2 p-4" role="status" data-testid="no-3d"><Icon name="info" />The 3D view does not work on this device. Use Table view to read all results.</p>
+        <p class="fc-panel absolute inset-x-4 top-16 z-10 mx-auto flex w-fit max-w-md items-center gap-2" role="status" data-testid="no-3d"><Icon name="info" size={18} />The 3D view does not work on this device. This is the flat map.</p>
       {/snippet}
     </svelte:boundary>
+    {/if}
   </div>
   {#if lost}<p class="fc-panel absolute inset-x-4 top-1/3 mx-auto w-fit max-w-md p-4" role="status" data-testid="lost-3d">The 3D view stopped. It comes back by itself in a moment, or when you reload the page.</p>{/if}
 
@@ -455,7 +480,7 @@
             {#if saveState === 'saved'}<Icon name="check" size={16} />{:else if saveState === 'failed'}<Icon name="alert" size={16} />{/if}
             {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved on this device' : 'Could not save on this device'}
           </p>
-        {:else}
+        {:else if !no3d}
           <Hints {...hints} />
         {/if}
         {#if replaying && timeline}
@@ -468,7 +493,6 @@
           {#if !no3d}
             <div class="fc-bar" role="toolbar" aria-label="Ways to look" data-dock data-testid="dock">
               <button type="button" class="fc-tab" aria-pressed={view === 'city'} data-testid="view-city" onclick={() => { view = 'city'; scene?.resetView(); }}><Icon name="city" size={18} />City</button>
-              <button type="button" class="fc-tab" aria-pressed={view === 'top'} data-testid="view-top" onclick={() => { selection = {}; view = 'top'; }}><Icon name="map" size={18} />Map</button>
               <button type="button" class="fc-tab" data-testid="mode-walk" onclick={() => go('walk')}><Icon name="walk" size={18} />Walk</button>
               <Menu id="ways" label="Fly or drive" items={ways} up>{#snippet trigger()}<Icon name="up" size={18} />{/snippet}</Menu>
               {#if hasTimeline && !replaying}<IconButton icon="replay" label="Replay the responses" tip="top" data-testid="replay-open" onclick={() => (replaying = true)} />{/if}
@@ -487,7 +511,7 @@
             {detail} {city} compare={compared} canEnter={!no3d && detail.level === 'question'} highlighted={highlight?.questionId === selection.questionId ? (highlight?.optionId ?? null) : null}
             others={city.buildings.filter((b) => b.questionId !== selection.questionId).map((b) => ({ id: b.questionId, title: titleOf(b.questionId) }))}
             colorOf={(id) => colors.get(id) ?? hslToHex(0, 0, 60)}
-            onselect={show} onhighlight={(id) => (pointed = id)} oncompare={(id) => (compareId = id)} onenter={() => selection.questionId && enter(selection.questionId)} onclose={() => show({})}
+            onselect={show} onhighlight={(id) => (pointed = id)} oncompare={(id) => (compareId = id)} onenter={() => selection.questionId && enter(selection.questionId)} onthemes={project.results ? undefined : () => (panel = 'themes')} onclose={() => show({})}
           />
         {/key}
       </div>
@@ -510,17 +534,19 @@
   {#if panel === 'table'}
     <TableView {city} {dataset} {aggregates} onselect={(s) => { show(s); close(); }} onclose={close} />
   {:else if panel === 'share'}
-    <ShareDialog ondownload={download} onclose={close} />
+    <ShareDialog {project} ondownload={download} onclose={close} />
   {:else if panel === 'palette'}
     <Palette items={paletteItems} onrun={runPalette} onclose={() => panel === 'palette' && close()} />
   {:else if panel === 'import'}
-    <Wizard initialFile={dropped} initialMode={openMode} onclose={() => panel === 'import' && close()} onbuilt={built} />
+    <Wizard initialFile={dropped} onclose={() => panel === 'import' && close()} onbuilt={built} />
   {:else if panel === 'settings'}
-    <SettingsDialog {prefs} scale={project.scaleMode ?? 'share'} onprefs={setPrefs} onscale={(scaleMode) => rebuild({ scaleMode })} onshuffle={() => rebuild({ seed: (project.seed % 100000) + 1 })} onclose={close} />
+    <SettingsDialog {prefs} scale={project.scaleMode ?? 'share'} onprefs={setPrefs} onscale={(scaleMode) => rebuild({ scaleMode })} onshuffle={() => rebuild({ seed: (project.seed % 100000) + 1 })} ontheme={setTheme} onclose={close} />
+  {:else if panel === 'themes' && selection.questionId}
+    <ThemesDialog {project} questionId={selection.questionId} onchange={setThemes} onclose={() => panel === 'themes' && close()} />
   {:else if panel === 'library'}
-    <Library currentId={cityId} onopen={openCity} onrename={(id, name) => id === cityId && (project = { ...project, name, dataset: { ...project.dataset, title: name } })} onnew={() => openWizard('file')} onclose={() => panel === 'library' && close()} />
+    <Library currentId={cityId} onopen={openCity} onrename={(id, name) => id === cityId && (project = { ...project, name, dataset: { ...project.dataset, title: name } })} onnew={openWizard} onclose={() => panel === 'library' && close()} />
   {:else if panel === 'photo' && scene}
-    <Photo shoot={() => scene!.snapshot(2)} title={dataset.title} {legend} night={resolved === 'night'} ontheme={() => setTheme(resolved === 'night' ? 'day' : 'night')} onclose={close} />
+    <Photo shoot={() => scene!.snapshot(2)} film={(s, start) => scene!.flyRound(s, start)} title={dataset.title} {legend} night={resolved === 'night'} ontheme={() => setTheme(resolved === 'night' ? 'day' : 'night')} onclose={close} />
   {:else if panel === 'present'}
     <Present stops={city.buildings.flatMap((b) => { const agg = aggregates.questions.find((q) => q.questionId === b.questionId); return agg ? [{ id: b.questionId, title: titleOf(b.questionId), agg }] : []; })} onshow={(id) => show(id ? selectBuilding(id, city) : {})} onclose={() => { close(); show({}); }} />
   {/if}

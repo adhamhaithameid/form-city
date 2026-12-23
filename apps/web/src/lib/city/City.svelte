@@ -22,7 +22,7 @@
   import { makePeople, POSE, randomLook } from '../world/people';
   import { INNER, LOT, PODIUM_H, boxesOf } from './boxes';
   import { createOrbit } from './camera/orbit';
-  import { FOV, eyeOf, fitFrame, focusFrame, topFrame } from './camera/frame';
+  import { FOV, contentBox, eyeOf, fitFrame, flyover, focusFrame, topFrame } from './camera/frame';
   import { MODES, clearBehind, look, move, startBody, type Body, type Place, type Solid } from './camera/explore';
   import { createInput, type Settings } from './camera/input';
   import type { ExploreId, ModeId } from './camera/types';
@@ -51,6 +51,7 @@
     inside,
     alive,
     weather = 'clear',
+    print = false,
     settings,
     density = 'normal',
     crowdSize = 'normal',
@@ -83,6 +84,8 @@
     /** The city moves: people walk and cars drive. */
     alive: boolean;
     weather?: Weather;
+    /** For paper: white ground, clear colours, no shadows, no sky. */
+    print?: boolean;
     settings: Settings;
     density?: Density;
     crowdSize?: Density;
@@ -121,7 +124,7 @@
   const small = $derived($size.width < 768);
   // The side panel is 20rem wide with a 1rem margin on wide screens. Below that it sits at the bottom.
   const inset = $derived(!small && selection.questionId ? 336 / $size.width : 0);
-  const cover = $derived(small ? { top: 0.1, bottom: selection.districtId ? 0.44 : 0.12 } : { top: 0.06, bottom: 0.07 });
+  const cover = $derived(small ? { top: 0.1, bottom: selection.districtId ? 0.44 : 0.12 } : { top: 0.085, bottom: 0.08 });
   const aspect = $derived($size.width > 0 && $size.height > 0 ? $size.width / $size.height : 16 / 9);
   const goal = $derived(view === 'top' ? topFrame(city, aspect, cover) : focusFrame(city, selection, aspect, inset, cover));
   const whole = $derived(fitFrame(city, aspect, 0));
@@ -151,6 +154,14 @@
   });
   $effect(() => {
     stage.setWeather(weather);
+    redraw();
+  });
+  $effect(() => {
+    stage.setPrint(print);
+    redraw();
+  });
+  $effect(() => {
+    stage.setPlane(!reduced);
     redraw();
   });
   $effect(() => {
@@ -289,6 +300,16 @@
     return copy;
   };
 
+  /** Fly once round the city for a film. `onstart` gets the canvas at the first frame. */
+  let film = $state.raw<{ t: number; seconds: number; tall: number; end: () => void } | null>(null);
+  export const flyRound = (seconds: number, onstart: (c: HTMLCanvasElement) => void) =>
+    new Promise<void>((end) => {
+      orbit.stop();
+      film = { t: 0, seconds, tall: contentBox(city).max[1], end };
+      onstart(renderer.domElement);
+      invalidate();
+    });
+
   // ── Moving through the city ──
   const body: Body = startBody(0, 0, 0, 0);
   const input = createInput(() => settings, (dx, dy) => { look(body, dx, dy); invalidate(); });
@@ -421,7 +442,21 @@
         if (rising > RISE + STAGGER * city.districts.length || quality.level === LEVELS.length - 1) finishOpening();
         else { answers.fill(boxes, infoOf, riseAt); renderer.shadowMap.needsUpdate = true; busy = true; }
       }
-      if (mode === 'orbit') {
+      if (film) {
+        // The film uses the real clock, so a slow computer gives the same path with fewer pictures.
+        film.t = Math.min(1, film.t + Math.min(real, 0.25) / film.seconds);
+        const { eye, target } = flyover(whole, film.tall, film.t);
+        camera.position.set(...eye);
+        camera.lookAt(...target);
+        controls?.target.set(...target);
+        busy = true;
+        if (film.t >= 1) {
+          const { end } = film;
+          film = null;
+          orbit.place(goal);
+          end();
+        }
+      } else if (mode === 'orbit') {
         // A very slow computer needs many seconds for the frames of a flight, so there the camera jumps.
         if (orbit.moving) { orbit.update(dt, { reducedMotion: reduced || quality.level === LEVELS.length - 1 }); busy = true; }
       } else {
@@ -471,7 +506,7 @@
         return;
       }
       // In the explore modes frames are drawn anyway, so the city lives there too.
-      if ((alive || mode !== 'orbit') && !reduced && !quiet) {
+      if ((alive || film || mode !== 'orbit') && !reduced && !quiet) {
         time += dt;
         if (inside && room) room.live(time);
         else { stage.live(dt); answers.walk(time); }
@@ -527,7 +562,7 @@
 
 <T.PerspectiveCamera bind:ref={camera} makeDefault fov={FOV} position={start} near={1} far={Math.max(5000, whole.distance * 14)}>
   {#if mode === 'orbit'}
-    <OrbitControls bind:ref={controls} enableDamping={!reduced} dampingFactor={0.09} zoomToCursor minDistance={9} maxDistance={whole.distance * 1.7} maxPolarAngle={Math.PI / 2.06} screenSpacePanning={false} />
+    <OrbitControls enabled={!film} bind:ref={controls} enableDamping={!reduced} dampingFactor={0.09} zoomToCursor minDistance={9} maxDistance={whole.distance * 1.7} maxPolarAngle={Math.PI / 2.06} screenSpacePanning={false} />
   {/if}
 </T.PerspectiveCamera>
 
