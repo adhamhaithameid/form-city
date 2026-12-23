@@ -1,6 +1,6 @@
 {
   "name": "form-city",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
@@ -25,7 +25,7 @@
     "check:unused": "knip",
     "check:copies": "jscpd",
     "check:crap": "node scripts/crap.mjs 30 packages/core/coverage/coverage-final.json packages/city/coverage/coverage-final.json packages/ai/coverage/coverage-final.json apps/web/coverage/coverage-final.json",
-    "check:size": "node scripts/check-size.mjs apps/web/build/_app/immutable 900"
+    "check:size": "node scripts/check-size.mjs apps/web/build/_app/immutable 800"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
