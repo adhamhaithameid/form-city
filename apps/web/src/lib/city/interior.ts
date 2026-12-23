@@ -78,6 +78,7 @@ export function planInside(q: { title: string; answered: number; responses: numb
     ...[[-7.4, -0.8], [7.4, -0.8], [-7.4, -8.2], [7.4, -8.2]].map(([x, z]): Placed => ({ model: 'plant.pot', x: x, z: z, s: 1.4 })),
     { model: 'rope', x: -1.9, z: -7.4, ry: 0.2 }, { model: 'rope', x: 1.9, z: -7.4, ry: -0.2 },
     { model: 'lamp.ceiling', x: -3.4, y: H - 0.4, z: -4, s: 1.6, tint: [0.3, 0.42, 0.5] }, { model: 'lamp.ceiling', x: 3.4, y: H - 0.4, z: -4, s: 1.6, tint: [0.3, 0.42, 0.5] },
+    { model: 'door', x: 0, z: -T / 2 - 0.02, ry: Math.PI, s: 1.3 },
     { model: 'lift', x: 6, z: -LOBBY + 0.2, s: 1.7 }
   );
   // The directory, on the left wall of the lobby: the first answers in order.
@@ -109,7 +110,7 @@ export function planInside(q: { title: string; answered: number; responses: numb
       walls.push({ x: back - r.side * 0.55, y: 0.22 + h / 2, z, w: 0.3, h, d: 0.3, c: o === r ? c : [0.7, 0.68, 0.64], of: 'smooth' });
     });
     walls.push({ x: back - r.side * 0.55, y: 0.11, z: r.z, w: 0.5, h: 0.22, d: Math.min(9, rooms.length) * 0.46 + 0.2, c: trim, of: 'wood' });
-    props.push({ model: 'rug', x: r.x, z: r.z, s: [3.6, 1, 3.4], tint: c }, { model: 'lamp.ceiling', x: r.x, y: H - 0.4, z: r.z, s: 1.4, tint: c }, { model: 'plant.pot', x: r.x - r.side * 2.2, z: r.z - 2.4 });
+    props.push({ model: 'rug', x: r.x, z: r.z, s: [3.6, 1, 3.4], tint: c }, { model: 'lamp.ceiling', x: r.x, y: H - 0.4, z: r.z, s: 1.4, tint: c }, { model: 'plant.pot', x: r.x - r.side * 2.2, z: r.z - 2.4 }, { model: 'desk', x: r.x - r.side * 0.4, z: r.z + 2.35, ry: Math.PI, s: 1.15 });
   }
   if (rooms.length % 2) wall(HALL / 2, end + LONG / 2, T, LONG); // no room on the right in the last row
 

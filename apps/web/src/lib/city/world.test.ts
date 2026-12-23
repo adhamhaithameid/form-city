@@ -42,7 +42,7 @@ test('there is no road between two green blocks', () => {
 });
 
 test('the same city gets the same surroundings, and the answers never change them', () => {
-  const plain = ({ props, lights, lake }: ReturnType<typeof planWorld>) => ({ props, lights, lake });
+  const plain = ({ props, lights, land }: ReturnType<typeof planWorld>) => ({ props, lights, land });
   expect(plain(planWorld(city()))).toEqual(plain(planWorld(city())));
   expect(plain(planWorld(city(25)))).toEqual(plain(planWorld(city(1))));
 });

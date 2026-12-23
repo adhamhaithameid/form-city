@@ -10,13 +10,25 @@ const LAMP_OFF = 4; // lamp head, from the road centre line
 export const PARK_LAMP: [number, number][] = [[1.7, 8], [-1.7, -8], [8, -1.7], [-8, 1.7]];
 
 const N = (v: number) => v.toFixed(2);
-const GROUND_PARS = /* glsl */ `
+/** Water, road, and rails outside the city, in world units. The plan is in lib/city/outskirts.ts. */
+export interface Land {
+  river: { x: number; half: number };
+  bend: readonly [number, number, number, number];
+  roadZ: number;
+  spurX: number;
+  tram: { z: number; x0: number; x1: number };
+  /** The south-east block of the city. */
+  last: [number, number];
+}
+const groundPars = (land: Land) => /* glsl */ `
   uniform sampler2D uParks;
   uniform vec2 uParkOrg;
   uniform float uParkN;
   uniform float uTime;
   uniform float uFogNear;
   uniform float uFogFar;
+  uniform float uWet;
+  uniform float uSnow;
   varying vec3 vWorldP;
   const float vFade = 0.0;
   ${GLSL_COMMON}
@@ -31,6 +43,79 @@ const GROUND_PARS = /* glsl */ `
     return floor(texture2D(uParks, t).r * 255.0 + 0.5);
   }
   bool green(float i, float j) { return blockAt(vec2(i, j)) > 1.5; }
+
+  // The country road: worn asphalt, white lines, and a gravel edge. d is the distance from its middle, s the way along it.
+  void countryRoad(float d, float s, vec2 p, float near, inout vec3 col, inout float rough, inout float bump) {
+    float stones = vnoise(p * 62.0) * 0.6 + vnoise(p * 150.0) * 0.4;
+    float ad = abs(d);
+    float edge = ${N(ROAD)} + (vnoise(p * 1.3) - 0.5) * 0.12;
+    float gravel = 1.0 - smoothstep(edge + 0.5, edge + 1.1, ad + 0.3 * vnoise(p * 4.0));
+    col = mix(col, vec3(0.52, 0.48, 0.41) * (0.75 + 0.45 * stones), gravel);
+    float on = 1.0 - smoothstep(edge - 0.03, edge + 0.03, ad);
+    vec3 tar = vec3(0.37, 0.37, 0.375) * (0.8 + 0.34 * fbm(p * 0.5)) * mix(1.0, 0.72 + 0.56 * stones, near);
+    tar *= 1.0 - 0.1 * line(abs(ad - 1.6) - 0.36, 0.16);
+    float paint = max(line(ad - 2.95, 0.05), line(d, 0.05) * step(0.42, fract(s / 3.4)));
+    tar = mix(tar, vec3(0.86, 0.86, 0.82), paint * smoothstep(0.24, 0.6, fbm(p * 2.6) + 0.15) * 0.92);
+    col = mix(col, tar, on);
+    rough = mix(rough, 0.9, max(on, gravel));
+    bump = mix(bump, stones * 0.0055 * near, max(on, gravel));
+  }
+  // Fields of a farm, far from the city: rows of a crop, with a hedge round each field.
+  void fields(vec2 p, float near, inout vec3 col, inout float bump) {
+    vec2 c = vec2(${N(land.last[0] * PITCH / 2)}, ${N(land.last[1] * PITCH / 2)});
+    vec2 h = c + ${N(PITCH * 2.3)};
+    vec2 out2 = max(abs(p - c) - h, 0.0);
+    float away = smoothstep(0.0, 26.0, length(out2));
+    if (away <= 0.0) return;
+    vec2 q = mat2(0.966, 0.259, -0.259, 0.966) * p;
+    q.x += 26.0 * floor(q.y / 44.0);
+    vec2 id = floor(q / vec2(68.0, 44.0)), f = fract(q / vec2(68.0, 44.0)) * vec2(68.0, 44.0);
+    float k = hash(id + 3.7);
+    if (k > 0.72) return; // wild meadow
+    float inset = min(min(f.x, 68.0 - f.x), min(f.y, 44.0 - f.y));
+    vec3 crop = k < 0.2 ? vec3(0.68, 0.57, 0.29) : (k < 0.38 ? vec3(0.34, 0.45, 0.16) : (k < 0.52 ? vec3(0.44, 0.33, 0.22) : vec3(0.42, 0.5, 0.22)));
+    float across = hash(id) < 0.5 ? f.x : f.y;
+    float rows = 0.5 + 0.5 * sin(across * 5.2);
+    float seen_ = 1.0 - smoothstep(0.4, 1.2, fwidth(across) * 5.2);
+    crop *= (0.84 + 0.28 * fbm(p * 0.35)) * mix(0.96, 0.8 + 0.34 * rows, seen_);
+    crop *= 1.0 - 0.18 * line(abs(fract(across / 9.0) - 0.5) * 9.0 - 0.5, 0.16); // the tracks of the tractor
+    float in_ = smoothstep(1.6, 2.2, inset) * away;
+    col = mix(col, crop, in_ * 0.92);
+    float hedge = (1.0 - smoothstep(0.7, 1.5, inset + 0.7 * vnoise(p * 0.8))) * away;
+    col = mix(col, vec3(0.13, 0.2, 0.08) * (0.7 + 0.7 * vnoise(p * 2.3)), hedge * 0.85);
+    bump += rows * seen_ * 0.05 * in_ * near;
+  }
+  /** Everything outside the city. Returns 1 on water. */
+  float outside(vec2 p, float near, inout vec3 col, inout float rough, inout float bump, inout float drive) {
+    fields(p, near, col, bump);
+    vec2 c = vec2(${N(land.last[0] * PITCH)}, ${N(land.last[1] * PITCH)});
+    // A dirt path from the first street to the foot bridge, and on into the trees.
+    float pathZ = ${N(PITCH / 2 - 8)} + 1.6 * sin(p.x * 0.09);
+    float path = soft(p.y - pathZ, 0.75, 0.25) * step(p.x, ${N(-PITCH / 2 - WALK)}) * smoothstep(-190.0, -150.0, p.x);
+    col = mix(col, vec3(0.58, 0.49, 0.36) * (0.8 + 0.35 * vnoise(p * 6.0)), path * 0.9);
+    if (abs(p.y - ${N(land.roadZ)}) < 6.0) countryRoad(p.y - ${N(land.roadZ)}, p.x, p, near, col, rough, bump);
+    if (abs(p.x - ${N(land.spurX)}) < 6.0 && p.y < ${N(-PITCH / 2 - ROAD)} && p.y > ${N(land.roadZ + ROAD)}) countryRoad(p.x - ${N(land.spurX)}, p.y, p, near, col, rough, bump);
+    if (abs(p.y - ${N(land.roadZ)}) < ${N(ROAD)} || (abs(p.x - ${N(land.spurX)}) < ${N(ROAD)} && p.y < ${N(-PITCH / 2)} && p.y > ${N(land.roadZ)})) drive = 1.0;
+    // The river: wet mud at the edge, shallow, then deep. The water moves slowly to the south.
+    float d = abs(p.x - (${N(land.river.x)} + ${N(land.bend[0])} * sin(p.y * ${land.bend[1].toFixed(4)} + 1.0) + ${N(land.bend[2])} * sin(p.y * ${land.bend[3].toFixed(4)})));
+    d += (vnoise(p * 0.32) - 0.5) * 1.6;
+    float half_ = ${N(land.river.half)};
+    float bank = 1.0 - smoothstep(half_ + 0.4, half_ + 3.4, d);
+    col = mix(col, vec3(0.5, 0.42, 0.3) * (0.7 + 0.5 * vnoise(p * 5.0)), bank * 0.85);
+    float water = 1.0 - smoothstep(half_ - 0.12, half_ + 0.12, d);
+    if (water > 0.0) {
+      float t = uTime;
+      vec2 flow = p + vec2(0.0, -t * 0.5);
+      float ripple = vnoise(flow * vec2(1.1, 0.55)) + 0.5 * vnoise(flow * vec2(3.1, 1.7) + t * 0.2);
+      vec3 deep = mix(vec3(0.12, 0.22, 0.24), vec3(0.2, 0.33, 0.32), ripple * 0.6);
+      vec3 w = mix(deep, vec3(0.42, 0.43, 0.33), smoothstep(half_ - 2.6, half_, d) * 0.8);
+      w = mix(w, vec3(0.86, 0.9, 0.9), smoothstep(half_ - 0.5, half_ - 0.05, d) * smoothstep(0.75, 1.05, ripple) * 0.4);
+      col = mix(col, w, water);
+      rough = mix(rough, 0.2, water);
+      bump = mix(bump, ripple * 0.035, water);
+    }
+    return water;
+  }
 
   void groundAt(inout vec3 col, inout float rough, inout vec3 emit, inout float bump) {
     vec2 p = vWorldP.xz;
@@ -47,12 +132,17 @@ const GROUND_PARS = /* glsl */ `
     bool avenue = du < ${N(ROAD)}, street = dv < ${N(ROAD)};
     // Between two green blocks there is no road: the grass runs on.
     bool four = green(i0, j0) && green(i0 + 1.0, j0) && green(i0, j0 + 1.0) && green(i0 + 1.0, j0 + 1.0);
+    float water = 0.0; // 1 on the river: rain and snow leave it alone
+    float drive = 0.0; // 1 where cars keep the snow away
     bool goneA = du < ${N(WALK + 0.6)} && (dv < ${N(ROAD)} ? four : (green(i0, bz) && green(i0 + 1.0, bz)));
     bool goneS = dv < ${N(WALK + 0.6)} && (du < ${N(ROAD)} ? four : (green(bx, j0) && green(bx, j0 + 1.0)));
     if (goneA) { avenue = false; du = 99.0; }
     if (goneS) { street = false; dv = 99.0; }
+    // The side road to the country road leaves the city here.
+    if (!street && abs(p.x - ${N(land.spurX)}) < ${N(ROAD)} && p.y < ${N(-PITCH / 2)} && p.y > ${N(-PITCH / 2 - WALK)}) { avenue = true; du = abs(u); }
 
     if (avenue || street) {
+      drive = 1.0;
       // Asphalt: small stones in tar, oil in the middle of a lane, polished wheel tracks, repairs, and sealed cracks.
       float stones = vnoise(p * 62.0) * 0.6 + vnoise(p * 150.0) * 0.4;
       float wear = fbm(p * 0.5);
@@ -134,6 +224,7 @@ const GROUND_PARS = /* glsl */ `
         else col = mix(col, vec3(0.4, 0.31, 0.21), smoothstep(0.66, 0.78, fbm(p * 0.16 + 31.0)) * 0.55); // bare earth
         rough = 0.96;
         bump += (blades * 0.02 + tuft * 0.03) * near;
+        if (blk > 2.5) water = outside(p, near, col, rough, bump, drive);
         // Paths of a park: packed gravel with a stone edge, and a round plaza where they meet.
         vec2 q = p - vec2(bx, bz) * P;
         if (blk < 2.5) {
@@ -158,6 +249,22 @@ const GROUND_PARS = /* glsl */ `
       if (blk > 0.5 && edge < 0.5) col *= 0.72 + 0.28 * smoothstep(0.0, 0.5, edge);
     }
 
+    if (uSnow > 0.0) {
+      float lies = uSnow * (1.0 - water) * mix(0.9 + 0.1 * vnoise(p * 1.7), 0.3 * smoothstep(0.35, 0.65, fbm(p * 0.9)), drive);
+      col = mix(col, vec3(0.92, 0.94, 0.98) * (0.95 + 0.08 * fbm(p * 1.4)), lies);
+      rough = mix(rough, 0.8, lies);
+      bump = mix(bump, fbm(p * 2.2) * 0.03 * near, lies);
+    }
+    if (uWet > 0.0) {
+      float puddle = smoothstep(0.52, 0.62, fbm(p * 0.33 + 17.0)) * max(drive * (1.0 - smoothstep(120.0, 320.0, dist)), 0.35 * mid) * (1.0 - water);
+      col *= 1.0 - 0.34 * uWet * (1.0 - water);
+      rough = mix(rough, mix(rough * 0.62, 0.05, puddle), uWet);
+      bump *= 1.0 - uWet * puddle * 0.9;
+      // Rings where drops fall.
+      vec2 cell = floor(p * 1.6), pf = fract(p * 1.6) - 0.5;
+      float age = fract(uTime * 0.9 + hash(cell));
+      bump += uWet * puddle * near * 0.01 * (1.0 - age) * (1.0 - smoothstep(0.02, 0.07, abs(length(pf - (hash(cell + 7.0) - 0.5) * 0.4) - age * 0.4)));
+    }
     // Lamp light on the ground at night: pools along both sides of every road that is there.
     float along = abs(mod(p.y, ${N(LAMP_GAP)}) - ${N(LAMP_GAP / 2)}), across = abs(abs(u) - ${N(LAMP_OFF)});
     float along2 = abs(mod(p.x, ${N(LAMP_GAP)}) - ${N(LAMP_GAP / 2)}), across2 = abs(abs(v) - ${N(LAMP_OFF)});
@@ -171,7 +278,7 @@ const GROUND_PARS = /* glsl */ `
  * `kinds` is a square map, `n` blocks on each side, whose first block is `org`: 0 built, 2 park, 3 open land.
  * Everything outside the map is open land, so the city has no square edge.
  */
-export function makeGround(uniforms: Uniforms, kinds: Uint8Array, n: number, org: [number, number], size: number) {
+export function makeGround(uniforms: Uniforms, kinds: Uint8Array, n: number, org: [number, number], size: number, land: Land) {
   const data = new Uint8Array(n * n * 4);
   kinds.forEach((k, i) => (data[i * 4] = k));
   const tex = new DataTexture(data, n, n, RGBAFormat);
@@ -182,14 +289,14 @@ export function makeGround(uniforms: Uniforms, kinds: Uint8Array, n: number, org
     Object.assign(shader.uniforms, shared(uniforms), { uParks: { value: tex }, uParkOrg: { value: new Vector2(...org) }, uParkN: { value: n } });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorldP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldP = (modelMatrix * vec4(position, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GROUND_PARS}`)
+      .replace('#include <common>', `#include <common>\n${groundPars(land)}`)
       .replace('#include <color_fragment>', 'vec3 gCol = vec3(0.5), gEmit = vec3(0.0); float gRough = 0.9, gBump = 0.0;\ngroundAt(gCol, gRough, gEmit, gBump);\ndiffuseColor.rgb = pow(max(gCol, 0.0), vec3(2.2));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.05, 1.0);')
       .replace('#include <normal_fragment_maps>', 'if (gBump != 0.0) normal = pressed(normal, -vViewPosition, gBump);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * gEmit * (1.0 - uDay) * 3.4;')
       .replace('#include <fog_fragment>', FINISH);
   };
-  material.customProgramCacheKey = () => 'ground';
+  material.customProgramCacheKey = () => `ground:${JSON.stringify(land)}`;
   const mesh = new Mesh(new CircleGeometry(size, 96), material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.frustumCulled = false;

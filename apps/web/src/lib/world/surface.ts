@@ -72,6 +72,16 @@ export const GLSL_PROP = /* glsl */ `
       albedo *= 0.76 + 0.36 * n1 + 0.12 * n2;
       rough += 0.1 * (n2 - 0.5);
       bump += (n1 * 0.008 + n2 * 0.003) * near;
+    } else if (kind == 11) { // clay roof tiles: rows across the slope, each tile a little round, the lower edge in shadow
+      vec2 t = vec2((abs(n.x) > abs(n.z) ? p.z : p.x) / 0.15, p.y / 0.13);
+      t.x += 0.5 * mod(floor(t.y), 2.0);
+      vec2 f = fract(t);
+      float seen_ = 1.0 - smoothstep(0.25, 0.8, max(fwidth(t.x), fwidth(t.y)));
+      float bow = sin(f.x * 3.14159);
+      float lip = smoothstep(0.0, 0.2, f.y);
+      albedo *= mix(0.86, (0.62 + 0.3 * bow) * (0.55 + 0.45 * lip) + 0.24 * hash(floor(t)), seen_);
+      albedo *= 0.86 + 0.28 * fbm(q * 1.6);
+      bump += (bow * 0.02 + (1.0 - f.y) * 0.014) * near * seen_;
     } else if (kind == 4) { // leaves: a vein and a waxy sheen
       albedo *= 0.92 + 0.16 * vnoise(q * 55.0);
     }

@@ -7,7 +7,7 @@ import { HAS } from '../world/people';
 
 export type Asset = { id: string; name: string; group: string } & (
   | { type: 'model'; model: ModelName }
-  | { type: 'building'; kind: QuestionKind; floors: number }
+  | { type: 'building'; kind: QuestionKind; floors: number; seed: number }
   | { type: 'person'; has: number; pose: number; seed: number }
   | { type: 'material'; paint: keyof typeof P }
 );
@@ -17,7 +17,10 @@ const KIND: Record<Family, QuestionKind> = { residential: 'single', commercial: 
 const FLOORS: Record<Tier, number> = { S: 2, M: 6, L: 12, XL: 20 };
 
 const buildings = (Object.keys(KIND) as Family[]).flatMap((family) =>
-  (Object.keys(FLOORS) as Tier[]).map((tier): Asset => ({ type: 'building', id: `building/${family}.${TIER_NAMES[family][tier]}`, name: TIER_NAMES[family][tier], group: 'Finished buildings', kind: KIND[family], floors: FLOORS[tier] }))
+  (Object.keys(FLOORS) as Tier[]).flatMap((tier) =>
+    // The city gives neighbours different walls and roofs. Three seeds show the usual ones.
+    [0, 1, 2].map((v): Asset => ({ type: 'building', id: `building/${family}.${TIER_NAMES[family][tier]}${v ? `.${v + 1}` : ''}`, name: `${TIER_NAMES[family][tier]} ${v + 1}`, group: 'Finished buildings', kind: KIND[family], floors: FLOORS[tier], seed: 7 + v }))
+  )
 );
 
 const person = (name: string, has: number, pose = 1, seed = 3): Asset => ({ type: 'person', id: `person/${name.replaceAll(' ', '-')}`, name, group: 'People', has, pose, seed });
@@ -27,7 +30,7 @@ const people = [
   person('walking', HAS.shortHair, 0, 30), person('sitting', HAS.longHair, 2, 33), person('talking', HAS.bun, 3, 36)
 ];
 
-const TITLES: Record<keyof typeof CATALOG, string> = { nature: 'Nature', street: 'Street', vehicles: 'Vehicles', buildings: 'Building parts', machines: 'Machines', interior: 'Inside', animals: 'Animals' };
+const TITLES: Record<keyof typeof CATALOG, string> = { nature: 'Nature', street: 'Street', vehicles: 'Vehicles', buildings: 'Building parts', rooftops: 'Rooftops', outskirts: 'Around the city', machines: 'Machines', interior: 'Inside', animals: 'Animals' };
 const models = (Object.keys(CATALOG) as (keyof typeof CATALOG)[]).flatMap((g) => (Object.keys(CATALOG[g]) as ModelName[]).map((m): Asset => ({ type: 'model', id: `model/${m}`, name: m, group: TITLES[g], model: m })));
 const materials = (Object.keys(P) as (keyof typeof P)[]).map((paint): Asset => ({ type: 'material', id: `material/${paint}`, name: paint, group: 'Materials', paint }));
 
@@ -39,7 +42,7 @@ export const oneBuilding = (a: Extract<Asset, { type: 'building' }>): CitySpec =
   bounds: { w: 1, d: 1 },
   legend: { mode: 'share', perFloor: 4, text: '' },
   districts: [],
-  buildings: [{ questionId: 'q', districtId: 'd', kind: a.kind, archetype: '', x: 0, z: 0, seed: 7, units: [{ optionId: 'o', floors: a.floors }] }]
+  buildings: [{ questionId: 'q', districtId: 'd', kind: a.kind, archetype: '', x: 0, z: 0, seed: a.seed, units: [{ optionId: 'o', floors: a.floors }] }]
 });
 
 /** The place in the list after a step. It wraps at the ends. */

@@ -28,6 +28,7 @@
   {@render choice('Height shows', 'scale', scale, [['share', 'Share'], ['count', 'Count']], (v) => onscale(v as ScaleMode))}
   {@render choice('Trees', 'trees', prefs.trees, DENSITY, (v) => set({ trees: v as Prefs['trees'] }))}
   {@render choice('People', 'people', prefs.people, DENSITY, (v) => set({ people: v as Prefs['people'] }))}
+  {@render choice('Weather', 'weather', prefs.weather, [['clear', 'Clear'], ['rain', 'Rain'], ['snow', 'Snow'], ['autumn', 'Autumn']], (v) => set({ weather: v as Prefs['weather'] }))}
   {@render toggle('Top share on roofs', prefs.numbers, (v) => set({ numbers: v }), 'set-numbers')}
   {@render toggle('Moving city', prefs.alive, (v) => set({ alive: v }), 'set-alive')}
   {@render toggle('Sound', prefs.sound, (v) => set({ sound: v }), 'set-sound')}

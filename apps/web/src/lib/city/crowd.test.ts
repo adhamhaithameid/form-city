@@ -4,7 +4,7 @@ import { INNER, LOT, boxesOf } from './boxes';
 import { perPerson, placeOf, planCrowd } from './crowd';
 import { dressCity } from './dress';
 import { planInside } from './interior';
-import { LEVELS, isSoftware, measure, startQuality, stillPixels } from './quality';
+import { LEVELS, calmStep, isSoftware, measure, startCalm, startQuality, stillPixels } from './quality';
 
 const city = (n = 7): CitySpec => ({
   version: 3, bounds: { w: 2, d: 1 }, legend: { mode: 'share', perFloor: 4, text: '' }, districts: [{ id: 'a', title: 'A', x: 0, z: 0, w: 2, d: 1 }],
@@ -124,4 +124,21 @@ test('a computer with no graphics card gets the lowest level after three frames,
   for (let i = 0; i < 5; i++) { measure(loads, 0.6); for (let k = 0; k < 10; k++) measure(loads, 1 / 60); }
   expect(loads.level).toBe(startQuality().level);
   expect(stillPixels(loads)).toBe(1);
+});
+
+test('a calm city draws at most 30 frames each second, and rests when the computer is too slow', () => {
+  const quick = startCalm();
+  let drawn = 0;
+  let moved = 0;
+  for (let i = 0; i < 600; i++) { const s = calmStep(quick, 1 / 60); if (s) drawn++; moved += s; }
+  expect(drawn).toBeGreaterThan(240);
+  expect(drawn).toBeLessThanOrEqual(310);
+  expect(moved).toBeCloseTo(10, 0); // the clock of the city is the real clock
+  const slow = startCalm();
+  for (let i = 0; i < 24; i++) calmStep(slow, 0.2);
+  expect(calmStep(slow, 0.2)).toBe(0); // it rests
+  for (let i = 0; i < 300; i++) calmStep(slow, 0.2);
+  expect(calmStep(slow, 0.2)).toBeGreaterThan(0); // and tries again after a minute
+  const slept = startCalm();
+  expect(calmStep(slept, 500)).toBeLessThanOrEqual(0.1); // a tab that slept does not jump
 });

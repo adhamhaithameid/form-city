@@ -2,7 +2,7 @@
  * The sky: stars that twinkle and dim near the horizon, and a moon with seas and craters made from
  * 3D noise on a sphere (no seam, no image file). In day mode the moon fades out and the page draws the sun as glare.
  */
-import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Mesh, PMREMGenerator, Points, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, DoubleSide, Mesh, PMREMGenerator, Points, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderTarget, type WebGLRenderer } from 'three';
 import { GLSL_SKY, type Uniforms } from './units';
 
 const STAR_VERT = /* glsl */ `
@@ -228,6 +228,37 @@ export function makeMoon(radius: number, uniforms: Uniforms) {
   moon.frustumCulled = false;
   moon.renderOrder = -1;
   return { moon, sunDir: mat.uniforms.uSun.value as Vector3 };
+}
+
+/** Low hills at the edge of the world. They take most of their colour from the haze, as far hills do. */
+export function makeHills(uniforms: Uniforms, radius: number) {
+  const N = 220;
+  const pos: number[] = [];
+  const high: number[] = [];
+  const at = (i: number) => (i / N) * Math.PI * 2;
+  const rise = (a: number, k: number) => 0.5 + 0.28 * Math.sin(a * 3 + k) + 0.2 * Math.sin(a * 7 + k * 2.3) + 0.12 * Math.sin(a * 17 + k * 5.1) + 0.05 * Math.sin(a * 41 + k);
+  // Two rows of hills, one behind the other.
+  for (const [k, r, h] of [[1, 1.12, 0.085], [4, 1, 0.05]] as const)
+    for (let i = 0; i < N; i++) {
+      const [a, b] = [at(i), at(i + 1)];
+      const R = radius * r;
+      const [ha, hb] = [R * h * rise(a, k), R * h * rise(b, k)];
+      const p = (t: number, y: number) => [Math.cos(t) * R, y, Math.sin(t) * R];
+      pos.push(...p(a, -4), ...p(b, -4), ...p(b, hb), ...p(a, -4), ...p(b, hb), ...p(a, ha));
+      high.push(0, 0, 1, 0, 1, 1);
+    }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('high', new BufferAttribute(new Float32Array(high), 1));
+  const hills = new Mesh(g, new ShaderMaterial({
+    side: DoubleSide,
+    uniforms,
+    vertexShader: 'attribute float high;\nvarying float vH;\nvarying vec3 vW;\nvoid main() { vH = high; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `precision highp float;\n${GLSL_SKY}\nuniform float uSnow;\nvarying float vH;\nvarying vec3 vW;\nvoid main() { vec3 haze = skyHaze(normalize(vW - cameraPosition)); vec3 land = mix(vec3(0.05, 0.07, 0.1), mix(vec3(0.33, 0.42, 0.36), vec3(0.8, 0.84, 0.9), uSnow), uDay) * (0.85 + 0.3 * fbm(vW.xz * 0.02 + vW.y * 0.05)); gl_FragColor = vec4(mix(haze, land, 0.34 * smoothstep(0.0, 0.5, vH)), 1.0); }`
+  }));
+  hills.frustumCulled = false;
+  hills.renderOrder = -1;
+  return hills;
 }
 
 // ── The sky itself: a dome whose horizon is the fog colour, so the far end of the city dissolves into it ──

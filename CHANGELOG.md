@@ -12,6 +12,12 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - The arrow keys work from the city and from a district. They enter the first or the last building.
 
 ### Added
+- Roofs of real buildings: a helicopter landing place, a pool, a bar, a farm, solar panels, water tanks, a sport court, a running track, a cinema, a park, a phone mast, an observatory, a clock tower, and more. Neighbours never have the same one.
+- New roof shapes: a Paris mansard, a Dutch stepped gable, and a New York spire.
+- New walls: glass curtain walls, concrete with ribbon windows, painted render, and limestone. Fire escapes, planted balconies, and round stairs.
+- Land around the city: a river with three bridges, a country road, a railway with a train, a tram, a lake with boats and a lighthouse, farm fields, and hills.
+- Weather in the settings: clear, rain, snow, or autumn. It is only a look.
+- You see your own steering wheel or handlebar when you look out of the car or the bike.
 - Walk, fly a drone, fly as a bird, drive a car, or ride a bike through the city. A small map shows where you are.
 - Go inside a building: a lobby with the question, then one room for each answer with its number on the wall.
 - People stand for answers. The legend says how many answers one person is. They walk from the street to the answer they chose.
@@ -23,6 +29,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - A 3D studio for the developer at `/studio`: one asset at a time, with day, night, colours, wireframe, and a person for scale.
 
 ### Changed
+- The city moves all the time: cars, people, the tram, and the train. A switch in the settings stops it, and reduced motion always does.
 - A computer with no graphics card gets a light city: small shadows, fewer people and trees, and no opening animation.
 - The screen shows four icons and one bar for the camera. Everything else is in one menu.
 - Buildings, streets, trees, cars, and people are realistic, with sun shadows, reflections, and rooms behind the windows.

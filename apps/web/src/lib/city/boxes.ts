@@ -1,7 +1,7 @@
 import { modelOf, type BuildingSpec, type CitySpec } from '@form-city/city';
 import type { Selection } from '../explorer/explorer';
 import { FLOOR, PITCH, WALK } from '../world/units';
-import { ROOF_H, styleOf, type Growth, type Style } from './styles';
+import { ROOF_H, lookOf, roofOf, styleOf, type Growth, type Roof, type Style } from './styles';
 
 /**
  * World units, the same as on the home page: 1 unit is about 2.5 m, so every shared model fits (ADR-0008).
@@ -41,7 +41,9 @@ export interface Box {
   /** Window style of a body, from styles.ts. */
   facade: Style['facade'];
   /** The model of a roof, from lib/world. */
-  roof?: keyof typeof ROOF_H;
+  roof?: Roof;
+  /** Which wall of its style: 0, 1, or 2. */
+  look?: number;
   /** Out of focus: another district or building is selected. */
   faded: boolean;
 }
@@ -77,6 +79,9 @@ export interface Slot {
   /** From one answer to the next. Half of it from the centre is a free path between two answers. */
   pitch: number;
   color: string;
+  /** A steady number for the variant. The next answer has the next number, so two neighbours never look the same. */
+  turn: number;
+  roof: Roof;
 }
 
 /** Where the answers of a building stand: a grid in form order, a little to the back so that people have a square in front. */
@@ -90,6 +95,7 @@ export function slotsOf(b: BuildingSpec, hue: number): Slot[] {
   return b.units.map((u, i) => {
     const model = modelOf(b.kind, u.floors);
     const k = n > 1 ? i / (n - 1) : 0;
+    const turn = (b.seed % 997) + i;
     return {
       optionId: u.optionId,
       floors: u.floors,
@@ -98,7 +104,9 @@ export function slotsOf(b: BuildingSpec, hue: number): Slot[] {
       z: b.z * LOT + (Math.floor(i / side) - (rows - 1) / 2) * pitch - Math.max(0, back),
       width: Math.min(styleOf(model).unit, cell - GAP), // clamp: a 7 x 7 grid still fits
       pitch,
-      color: hslToHex(hue, 58 - 12 * k, 52 + 18 * k)
+      color: hslToHex(hue, 58 - 12 * k, 52 + 18 * k),
+      turn,
+      roof: roofOf(model, turn)
     };
   });
 }
@@ -121,7 +129,7 @@ export function boxesOf(city: CitySpec, sel: Selection = {}): Box[] {
     const boxes: Box[] = [{ ...base, key: `${b.questionId}:site`, part: 'podium', optionId: '', position: [b.x * LOT, PODIUM_H / 2, b.z * LOT], scale: [INNER, PODIUM_H, INNER], color: hslToHex(hue, 18, 80) }];
     for (const s of slotsOf(b, hue)) {
       const style = styleOf(s.model);
-      const unit = { ...base, optionId: s.optionId, facade: style.facade, color: s.color };
+      const unit = { ...base, optionId: s.optionId, facade: style.facade, color: s.color, look: lookOf(s.model, s.turn) };
       const key = `${b.questionId}:${s.optionId}`;
       if (s.floors <= 0) {
         // No answers: a thin marker, not a tower.
@@ -134,7 +142,7 @@ export function boxesOf(city: CitySpec, sel: Selection = {}): Box[] {
         w = s.width * share;
         boxes.push({ ...unit, key: `${key}:b${si}`, part: 'body', position: [s.x, from * FLOOR_H + h / 2, s.z], scale: [w, h, w] });
       });
-      const roof = style.roof ?? 'parapet';
+      const roof = s.roof;
       const h = ROOF_H[roof];
       boxes.push({ ...unit, key: `${key}:roof`, part: 'roof', roof, position: [s.x, s.floors * FLOOR_H + h / 2, s.z], scale: [w, h, w] });
     }

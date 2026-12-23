@@ -8,18 +8,21 @@ import { makeLake } from '../world/lake';
 import { propMaterial } from '../world/material';
 import { makePeople, POSE } from '../world/people';
 import { makeSigns, type Label } from '../world/signs';
-import { makeMoon, makeSkyDome, makeSkyLight, makeStars } from '../world/sky';
+import { makeHills, makeMoon, makeSkyDome, makeSkyLight, makeStars } from '../world/sky';
 import { along, makeFleet, stepTraffic, type Car, type Loop } from '../world/traffic';
 import { PITCH, hexToRgb, makeUniforms } from '../world/units';
 import type { Box } from './boxes';
 import { placeOf, type Crowd } from './crowd';
+import { BANK, BEND, BOATS, boatAt, roadCar, roadCount, trainAt, tramAt } from './outskirts';
+import { makeWeather, type Weather } from '../world/weather';
 import { OTHER_COLOR, type InfoOf } from './dress';
-import { FACADE } from './styles';
+import { FACADE, isRound } from './styles';
 import type { World } from './world';
 
 const NIGHT_FOG = new Vector3(0.15, 0.2, 0.31);
 const DAY_FOG = new Vector3(0.78, 0.85, 0.91);
 const NIGHT_TOP = new Vector3(0.025, 0.04, 0.095);
+const RAIN_FOG = new Vector3(0.6, 0.64, 0.69);
 const DAY_TOP = new Vector3(0.2, 0.42, 0.74);
 const PLAIN = 3; // the facade style with no windows: a site
 const MOON_DIST = 800;
@@ -46,6 +49,7 @@ export function bodyOf(b: Box, lit: number | undefined, other = false, rise = 1)
     base: !site && y < 0.01,
     seed: site ? 0 : seedOf(b),
     tint: hexToRgb(other ? OTHER_COLOR : b.color),
+    look: site ? 0 : (b.look ?? 0),
     lit: lit ?? 0, // unknown is dark, never a random look
     fade: b.faded ? 1 : 0
   };
@@ -83,11 +87,14 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   u.uFogNear.value = Math.max(520, o.reach * 1.9);
   u.uFogFar.value = Math.max(1100, o.reach * 3.8);
   u.uLightDir.value.set(-0.5, 0.74, 0.5).normalize();
+  u.uDpr.value = renderer.getPixelRatio();
   const root = new Group();
   const props = propMaterial(u);
 
-  const ground = makeGround(u, world.map.kinds, world.map.n, world.map.org, u.uFogFar.value * 1.5);
-  const lake = makeLake(u, world.lake.x, world.lake.z, world.lake.r);
+  const { land } = world;
+  const ground = makeGround(u, world.map.kinds, world.map.n, world.map.org, u.uFogFar.value * 1.5, { river: land.river, bend: BEND, roadZ: land.road.z, spurX: land.road.spur, tram: land.tram, last: [o.size.w - 1, o.size.d - 1] });
+  const lake = makeLake(u, land.lake.x, land.lake.z, land.lake.r);
+  const weather = makeWeather(u, o.small);
   const skyLight = makeSkyLight(renderer, u, o.weak ? 32 : 256);
   let lit = -1; // the time of day that the sky light was made for
 
@@ -115,6 +122,8 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   moon.lookAt(0, 0, 0);
   sunDir.set(0.62, 0.22, 0.75);
   sky.add(makeSkyDome(u), makeStars(mulberry32(0x57a25), 2600, u), moon);
+  const hills = makeHills(u, u.uFogFar.value * 1.02);
+  hills.position.set(centre.x, 0, centre.z);
 
   // Things that move: cars, a balloon, and a small plane that tows the title of the survey.
   const cars: Car[] = makeFleet(o.loops, o.small ? 24 : 90);
@@ -129,12 +138,21 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     const p = along(o.loops[c.loop], c.s, flight);
     return { model: c.model, x: p.x, z: p.z, ry: p.yaw, tint: c.tint };
   };
-  moving.fill([...air, ...cars.map(carAt)]);
+  // The land around: a train, a tram, boats, and the vehicles of the country road. They follow the clock.
+  const n = roadCount(o.small);
+  const away = (t: number): Placed[] => [
+    { model: 'train', x: trainAt(land, t), y: BANK, z: land.rail.z, ry: Math.PI / 2, tint: [0.16, 0.38, 0.55] },
+    { model: 'tram', x: tramAt(land, t), y: 0.02, z: land.tram.z, ry: Math.PI / 2, tint: [0.78, 0.2, 0.16] },
+    ...Array.from({ length: BOATS }, (_, i) => boatAt(land, i, t)),
+    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t))
+  ];
+  const still = [...air, ...cars.map(carAt)];
+  moving.fill([...still, ...away(0)]);
   const banner = makeSigns([{ text: o.title, x: 0, y: 0, z: 0, width: 24, ink: '#7a2e1d', paper: '#fffaf0', weight: 750 }], u);
   const towed = new Group();
   towed.add(...banner.meshes);
 
-  root.add(ground.mesh, lake, sun, sun.target, scenery.mesh, lights.points, sky, moving.mesh, towed);
+  root.add(ground.mesh, lake, sun, sun.target, scenery.mesh, lights.points, sky, hills, moving.mesh, towed, weather.root);
 
   let clock = 0;
   const planeAt = (t: number) => {
@@ -166,6 +184,26 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   };
   fly();
 
+  let day = 0;
+  const setDay = (d: number) => {
+    day = d;
+    const grey = u.uCloud.value;
+    u.uDay.value = d;
+    u.uFogColor.value.copy(NIGHT_FOG).lerp(DAY_FOG, d).lerp(RAIN_FOG, 0.8 * grey * d);
+    u.uSkyTop.value.copy(NIGHT_TOP).lerp(DAY_TOP, d).lerp(RAIN_FOG, 0.6 * grey * d);
+    // Warm sun, cool moon. The shade gets its light from the sky. Clouds take the hard light away.
+    sun.color.setRGB(0.55 + 0.45 * d, 0.68 + 0.24 * d, 1 - 0.2 * d);
+    sun.intensity = (1.1 + 2.7 * d) * (1 - 0.72 * grey);
+    scene.environmentIntensity = 5.5 - 4.2 * d + 0.35 * grey * d; // the night sky is dark, but people must still read the city
+    renderer.toneMappingExposure = 1.12;
+    // Making the sky light takes a few milliseconds: at dusk, do it in steps.
+    if (lit < 0 || Math.abs(d - lit) > 0.12 || ((d === 0 || d === 1) && d !== lit)) {
+      lit = d;
+      scene.environment = skyLight.update();
+    }
+    moon.visible = d < 1 && grey < 0.5;
+  };
+
   return {
     root,
     sky,
@@ -174,21 +212,12 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     material: props,
     cars,
     /** 0 night, 1 day, and dusk in between. */
-    setDay(d: number) {
-      u.uDay.value = d;
-      u.uFogColor.value.copy(NIGHT_FOG).lerp(DAY_FOG, d);
-      u.uSkyTop.value.copy(NIGHT_TOP).lerp(DAY_TOP, d);
-      // Warm sun, cool moon. The shade gets its light from the sky.
-      sun.color.setRGB(0.55 + 0.45 * d, 0.68 + 0.24 * d, 1 - 0.2 * d);
-      sun.intensity = 1.1 + 2.7 * d;
-      scene.environmentIntensity = 5.5 - 4.2 * d; // the night sky is dark, but people must still read the city
-      renderer.toneMappingExposure = 1.12;
-      // Making the sky light takes a few milliseconds: at dusk, do it in steps.
-      if (lit < 0 || Math.abs(d - lit) > 0.12 || ((d === 0 || d === 1) && d !== lit)) {
-        lit = d;
-        scene.environment = skyLight.update();
-      }
-      moon.visible = d < 1;
+    setDay,
+    /** Rain, snow, or a clear sky. The user picks it. It never carries data. */
+    setWeather(w: Weather) {
+      weather.set(w);
+      lit = -1;
+      setDay(day);
     },
     /** The computer turned out to be very slow: a small shadow map from now on. */
     lighten() {
@@ -208,6 +237,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       u.uTime.value = clock;
       stepTraffic(cars, o.loops, clock, dt);
       cars.forEach((c, i) => moving.move(i + air.length, carAt(c)));
+      away(clock).forEach((p, i) => moving.move(i + still.length, p));
       fly();
     },
     dispose() {
@@ -264,9 +294,9 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material'>, capacit
     far: far.mesh,
     /** `rise` runs from 0 to 1 while the city builds itself. The district order gives the delay. */
     fill(boxes: Box[], infoOf: InfoOf, rise: (districtId: string) => number = () => 1) {
-      const isRound = (b: Box) => b.part === 'body' && b.facade === 'round';
+      const drum = (b: Box) => b.part === 'body' && isRound(b.facade);
       const solid = boxes.filter((b) => b.part !== 'roof');
-      shown = { square: solid.filter((b) => !isRound(b)), round: solid.filter(isRound) };
+      shown = { square: solid.filter((b) => !drum(b)), round: solid.filter(drum) };
       const body = (b: Box) => {
         const info = b.optionId ? infoOf(b.questionId, b.optionId) : undefined;
         return bodyOf(b, info?.share, info?.isOther, rise(b.districtId));

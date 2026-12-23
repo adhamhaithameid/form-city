@@ -2,8 +2,10 @@ import { FAMILY_OF, TIER_NAMES, type CitySpec } from '@form-city/city';
 import type { QuestionKind } from '@form-city/core';
 import { expect, test } from 'vitest';
 import { MODEL_NAMES } from '../world/catalog';
-import { LOT } from './boxes';
+import { FLOOR_H, LOT } from './boxes';
 import { dressCity } from './dress';
+import { TOP_H } from './styles';
+import { model } from '../world/catalog';
 
 const KINDS: QuestionKind[] = ['single', 'multi', 'scale', 'number', 'text', 'date'];
 const city = (kind: QuestionKind, floors: number[], seed: number, tier: 'S' | 'M' | 'L' | 'XL' = 'M'): CitySpec => ({
@@ -38,4 +40,28 @@ test('a replay shows scaffold where an answer still grows, and none at the end',
   const models = (c: CitySpec) => dress(c, full).props.map((p) => p.model);
   expect(models(city('single', [4, 8], 3)).some((m) => m.startsWith('scaffold'))).toBe(true);
   expect(models(full).some((m) => m.startsWith('scaffold'))).toBe(false);
+});
+
+test('a sign stays over what is on the roof, and a set stays inside the roof', () => {
+  for (const kind of KINDS)
+    for (const floors of [4, 6, 9, 12, 20])
+      for (let seed = 0; seed < 6; seed++) {
+        const { props, labels } = dress(city(kind, [floors, 1, 1, 1], seed));
+        const share = labels.find((l) => l.facing)!;
+        const roof = floors * FLOOR_H;
+        for (const p of props.filter((q) => q.model.startsWith('top.') && Math.abs((q.y ?? 0) - roof) < 0.1)) {
+          const h = TOP_H[p.model as keyof typeof TOP_H] * (p.s as number);
+          expect(share.y, `${kind} ${p.model}`).toBeGreaterThan(roof + h);
+          // The written height is the real one. Thin poles may stand a little higher.
+          expect(model(p.model).boundingBox!.max.y, p.model).toBeLessThan(TOP_H[p.model as keyof typeof TOP_H] + 0.6);
+        }
+      }
+});
+
+test('tall answers of one question have different things on their roofs, and a landing place is one of them', () => {
+  const tops = dress(city('multi', [12, 11, 10, 9], 2)).props.filter((p) => p.model.startsWith('top.')).map((p) => p.model);
+  expect(new Set(tops).size).toBe(tops.length);
+  expect(tops.length).toBeGreaterThan(2);
+  const all = Array.from({ length: 6 }, (_, seed) => dress(city('multi', [12], seed)).props.map((p) => p.model)).flat();
+  expect(all).toContain('top.helipad');
 });
