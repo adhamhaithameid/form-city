@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Canvas } from '@threlte/core';
   import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
-  import { createRenderer } from '../../lib/city/renderer';
+  import { createRenderer, isWeak } from '../../lib/city/renderer';
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { resolve as route } from '$app/paths';
@@ -118,10 +118,11 @@
   $effect(() => {
     document.documentElement.dataset.theme = resolved;
   });
-  // Dusk: move the phase toward day or night. The loop runs only while moving, and jumps with reduced motion.
+  // Dusk: move the phase toward day or night. The loop runs only while moving, and jumps with reduced motion or on a very slow computer.
   $effect(() => {
     const target = resolved === 'night' ? 1 : 0;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // With no graphics card, each step of the dusk takes seconds. The sky jumps there too.
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || isWeak();
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
