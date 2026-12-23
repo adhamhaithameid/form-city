@@ -1,7 +1,7 @@
 import { MAX_CELL_CHARS, parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
 import { analyze } from '../wizard/wizard';
-import { FILE_VERSION, fromFile, parseSaved, savedOf, toFile, toRecord } from './saved';
+import { FILE_VERSION, fromFile, parseSaved, resultsOf, savedOf, toFile, toRecord } from './saved';
 
 const table = parseTable('Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4');
 const project = analyze(table, { name: 'Test', source: 'paste', overrides: { 2: 'single' }, sectionSize: 2, seed: 7 });
@@ -68,5 +68,56 @@ describe('untrusted input is rejected with a readable error', () => {
     o.name = '<img src=x onerror=alert(1)>';
     const r = parseSaved(o);
     expect(r.ok && r.saved.name).toBe('<img src=x onerror=alert(1)>'); // kept as text; the UI renders text nodes only
+  });
+});
+
+describe('themes in a saved city', () => {
+  const themes = { 1: { model: 'm', promptVersion: 1, date: '2026-12-23', themes: [{ id: 't1', label: 'Hot', description: '' }], rows: [['t1'], ['t1'], []], edits: { names: {} } } };
+  const themed = analyze(table, { name: 'Test', source: 'paste', overrides: { 1: 'text' }, themes });
+  test('they come back the same, and the city has one tower for each', () => {
+    const r = fromFile(toFile(savedOf(themed)));
+    expect(r.ok && r.saved.themes).toEqual(themes);
+    const drinks = themed.dataset.questions.find((q) => q.columnIndex === 1)!;
+    expect(themed.city.buildings.find((b) => b.questionId === drinks.id)!.units.map((u) => u.optionId)).toEqual(['t1']);
+  });
+  test('a set that does not fit the table is refused', () => {
+    const o = JSON.parse(toFile(savedOf(themed)));
+    for (const bad of [{ 9: themes[1] }, { 1: { ...themes[1], rows: [] } }, { x: themes[1] }, 5]) expect(parseSaved({ ...o, themes: bad }).ok).toBe(false);
+  });
+});
+
+describe('results only', () => {
+  const big = parseTable(['Email,Drink,Comment', ...Array.from({ length: 12 }, (_, i) => `p${i}@example.com,${i < 7 ? 'tea' : i < 11 ? 'latte' : 'mocha'},secret words ${i}`)].join('\n'));
+  const p = analyze(big, { name: 'Club', source: 'csv', overrides: { 2: 'text' }, scaleMode: 'count' });
+  const made = resultsOf(p);
+  if (!made.ok) throw new Error(made.error);
+  const text = toFile(made.saved);
+
+  test('the file holds no row, no address, no written answer, and no small group', () => {
+    expect(text).not.toMatch(/example\.com|secret|mocha/);
+    expect(made.report.removedColumns.map((c) => c.title)).toEqual(['Email']);
+    expect(made.report.hiddenOptions).toBeGreaterThan(0);
+  });
+  test('it opens as the same towers, with the same scale, and it can be shared again', () => {
+    const r = fromFile(text);
+    if (!r.ok) throw new Error(r.error);
+    const again = analyze(r.saved.table, { ...r.saved });
+    const tea = (x: typeof p) => x.city.buildings.flatMap((b) => b.units).find((u) => u.optionId === p.aggregates.questions.find((q) => q.options.length)!.options[0]!.id)!.floors;
+    expect(tea(again)).toBe(tea(p));
+    expect(again.city.legend.mode).toBe('count');
+    expect(toFile(savedOf(again))).toBe(text);
+    const more = resultsOf(again);
+    expect(more.ok && toFile(more.saved)).toBe(text);
+  });
+  test('a file that was changed by hand to show a small group is refused', () => {
+    const o = JSON.parse(text);
+    const q = o.results.aggregates.questions.find((x: { options: unknown[] }) => x.options.length);
+    q.options[0].count = 1;
+    expect(parseSaved(o).ok).toBe(false);
+    expect(parseSaved({ ...o, results: { nope: 1 } }).ok).toBe(false);
+  });
+  test('a file with every response stays version 1, so an older app opens it', () => {
+    expect(JSON.parse(toFile(savedOf(p))).version).toBe(1);
+    expect(JSON.parse(text).version).toBe(2);
   });
 });

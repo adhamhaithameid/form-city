@@ -40,7 +40,7 @@ test('keys add up, opposite keys cancel, and Shift runs', () => {
   fire(page, 'keyup', { code: 'ArrowUp' });
   fire(page, 'keydown', { code: 'KeyS' });
   expect(input.drive().forward).toBe(0);
-  settings.alwaysRun = true; // then Shift walks
+  fire(page, 'keyup', { code: 'ShiftLeft' });
   expect(input.drive().run).toBe(false);
 });
 
@@ -75,13 +75,13 @@ test('touch: the left side is a stick with a limit, the right side looks, and bo
   expect(input.drive()).toMatchObject({ forward: 0, side: 0 });
 });
 
-test('look speed and inverted look come from the settings', () => {
-  settings = { ...settings, look: 2, invert: true };
+test('the look speed comes from the settings', () => {
+  settings = { ...settings, look: 2 };
   const { el } = make();
   fire(el, 'pointerdown', { pointerId: 1, pointerType: 'mouse', button: 2, clientX: 500, clientY: 0 });
   fire(page, 'pointermove', { pointerId: 1, clientX: 510, clientY: 10 });
   expect(looks[0]![0]).toBeCloseTo(0.104);
-  expect(looks[0]![1]).toBeCloseTo(-0.104);
+  expect(looks[0]![1]).toBeCloseTo(0.104);
 });
 
 test('detach stops everything', () => {

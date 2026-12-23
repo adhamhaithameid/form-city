@@ -55,6 +55,7 @@ const FRAG_PARS = /* glsl */ `
   uniform float uFogFar;
   uniform float uSnow;
   uniform float uWet;
+  uniform float uPrint;
   ${GLSL_COMMON}
   ${GLSL_SURFACE}
   struct Surface { vec3 color; float rough; float metal; vec3 emit; float bump; };
@@ -396,7 +397,7 @@ export function makeFacades(uniforms: Uniforms, capacity: number, round = false)
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}`).replace('#include <begin_vertex>', VERT);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
-      .replace('#include <color_fragment>', 'Surface S = facade();\nif (vN.y > 0.5) { float lies = uSnow * (0.8 + 0.2 * vnoise(vWorldP.xz * 2.0)); S.color = mix(S.color, vec3(0.93, 0.95, 0.98), lies * (vKind > 2.5 && vKind < 3.5 ? 0.72 : 0.94)); S.color *= 1.0 - 0.3 * uWet; S.rough = mix(S.rough, S.rough * 0.45, uWet); }\ndiffuseColor.rgb = pow(max(S.color, 0.0), vec3(2.2));')
+      .replace('#include <color_fragment>', 'Surface S = facade();\nif (vN.y > 0.5) { float lies = uSnow * (0.8 + 0.2 * vnoise(vWorldP.xz * 2.0)); S.color = mix(S.color, vec3(0.93, 0.95, 0.98), lies * (vKind > 2.5 && vKind < 3.5 ? 0.72 : 0.94)); S.color *= 1.0 - 0.3 * uWet; S.rough = mix(S.rough, S.rough * 0.45, uWet); }\nif (uPrint > 0.5) { float pane = step(0.5, S.metal); S.color = vN.y > 0.5 ? vec3(vKind > 2.5 && vKind < 3.5 ? 0.96 : 0.86) : mix(vTint, vec3(0.16, 0.18, 0.22), pane); S.emit = vec3(0.0); S.metal = 0.0; S.rough = 1.0; S.bump = 0.0; }\ndiffuseColor.rgb = pow(max(S.color, 0.0), vec3(2.2));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(S.rough, 0.03, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = S.metal;')
       .replace('#include <normal_fragment_maps>', 'if (S.bump != 0.0) normal = pressed(normal, -vViewPosition, S.bump);')

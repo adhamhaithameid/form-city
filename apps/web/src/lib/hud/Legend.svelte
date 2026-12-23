@@ -8,7 +8,7 @@
     commercial: ['Shops', 'choose many'],
     civic: ['Halls', 'ratings'],
     industrial: ['Tanks', 'numbers'],
-    public: ['Towers in a square', 'common words'],
+    public: ['Towers in a square', 'common words or themes'],
     transit: ['Stations', 'dates']
   };
   const [short, rest] = $derived.by(() => {

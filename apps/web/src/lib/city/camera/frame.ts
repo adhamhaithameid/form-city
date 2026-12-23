@@ -127,3 +127,13 @@ export const topFrame = (city: CitySpec, aspect: number, cover?: Cover): Frame =
 
 /** Camera position for a frame. */
 export const eyeOf = (f: Frame): Vec3 => [f.target[0] + f.dir[0] * f.distance, f.target[1] + f.dir[1] * f.distance, f.target[2] + f.dir[2] * f.distance];
+
+/** The path of a film: once round the city, down over the roofs in the middle, and back up. `t` goes from 0 to 1. `tall` is the highest roof. */
+export function flyover(whole: Frame, tall: number, t: number): { eye: Vec3; target: Vec3 } {
+  const dip = 0.5 - 0.5 * Math.cos(2 * Math.PI * t);
+  const angle = Math.atan2(whole.dir[0], whole.dir[2]) + 2 * Math.PI * t;
+  const flat = Math.hypot(whole.dir[0], whole.dir[2]) * whole.distance;
+  const r = flat * (1 - 0.42 * dip);
+  const y = Math.max(tall + 5, whole.dir[1] * whole.distance * (1 - 0.6 * dip));
+  return { eye: [whole.target[0] + Math.sin(angle) * r, y, whole.target[2] + Math.cos(angle) * r], target: [whole.target[0], tall * 0.3 * dip, whole.target[2]] };
+}

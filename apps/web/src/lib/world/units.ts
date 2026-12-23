@@ -41,6 +41,7 @@ export function makeUniforms(motion: number) {
     uCloud: { value: 0 }, // 0 fair weather, 1 a closed grey sky
     uWet: { value: 0 }, // 1 after rain: dark, shiny ground with puddles
     uSnow: { value: 0 }, // 1 snow on everything that looks up
+    uPrint: { value: 0 }, // 1 the look for paper
     uLightDir: { value: new Vector3(0.4, 0.5, -0.75).normalize() }, // towards the moon or the sun
     uHits: { value: [new Vector4(0, -999, 0, 0), new Vector4(0, -999, 0, 0), new Vector4(0, -999, 0, 0)] } // hovered windows: xyz, strength
   };

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fromMenu, open } from './helpers';
+import { fromMenu, open, reload } from './helpers';
 
 const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3\nEd,latte,5';
 
@@ -19,8 +19,9 @@ async function buildFromPaste(page: Page) {
 }
 
 /** The Share dialog: download the file, as the owner would. */
-async function shareFile(page: Page) {
+async function shareFile(page: Page, what: 'all' | 'results' = 'all') {
   await fromMenu(page, 'share-button');
+  if (what === 'all') await page.getByTestId('share-all').check();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('share-download').click()]);
   expect(download.suggestedFilename()).toBe('Pasted-data.formcity');
   const path = join(mkdtempSync(join(tmpdir(), 'fc-')), 'shared.formcity');
@@ -46,7 +47,9 @@ test('the share dialog gives the steps and a warning', async ({ page }) => {
   const dialog = page.getByTestId('share-dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'Share this city' })).toBeVisible();
-  await expect(dialog.getByRole('listitem')).toHaveCount(3);
+  await expect(dialog.locator('ol').getByRole('listitem')).toHaveCount(3);
+  await expect(dialog.getByTestId('share-results')).toBeChecked(); // the safe choice comes first
+  await dialog.getByTestId('share-all').check();
   await expect(dialog.getByTestId('share-warning')).toContainText('The file holds every response');
   await expect(page.getByTestId('share-download')).toHaveText('Download .formcity file');
   await page.keyboard.press('Escape');
@@ -63,9 +66,8 @@ test('a shared file is a valid .formcity and opens in a fresh browser profile', 
 
   const other = await (await browser.newContext()).newPage(); // empty storage: the recipient
   await open(other);
-  await fromMenu(other, 'open-file');
+  await fromMenu(other, 'import');
   const wizard = other.getByTestId('wizard');
-  await expect(wizard.getByLabel('Form City file')).toBeChecked();
   await wizard.getByTestId('file').setInputFiles(path);
   await wizard.getByTestId('next').click();
   await wizard.getByTestId('next').click();
@@ -95,6 +97,36 @@ test('drop a .formcity file on the page to open it', async ({ page, browser }) =
   await wizard.getByTestId('next').click();
   await wizard.getByTestId('build').click();
   await expect(other.getByTestId('city-summary')).toContainText('3 buildings');
+});
+
+test('results only: the file has no row, name, or written answer, and it opens as a city', async ({ page, browser }) => {
+  await open(page);
+  await fromMenu(page, 'import');
+  const wizard = page.getByTestId('wizard');
+  await wizard.getByLabel('Paste cells').check();
+  const drinks = ['tea', 'tea', 'tea', 'tea', 'latte', 'latte', 'latte', 'mocha'];
+  await wizard.getByTestId('paste').fill(['Email,Drink,Comment', ...drinks.map((d, i) => `secret${i}@example.com,${d},private words number ${i}`)].join('\n'));
+  await wizard.getByTestId('next').click();
+  await wizard.getByLabel('Type of Comment').selectOption('text');
+  await wizard.getByTestId('next').click();
+  await wizard.getByTestId('build').click();
+  await expect(wizard).toBeHidden();
+  await fromMenu(page, 'share-button');
+  await expect(page.getByTestId('share-report')).toContainText('“Email”');
+  await page.keyboard.press('Escape');
+  const text = readFileSync(await shareFile(page, 'results'), 'utf8');
+  expect(text).not.toMatch(/secret|private words|mocha/);
+  expect(JSON.parse(text)).toMatchObject({ version: 2, table: { rows: [] } });
+
+  const other = await (await browser.newContext()).newPage();
+  await open(other);
+  await dropFile(other, 'results.formcity', text);
+  await expect(other.getByTestId('breadcrumbs')).toContainText('Pasted data');
+  await other.getByTestId('table-toggle').click();
+  await expect(other.getByTestId('table-view')).toContainText('tea');
+  await expect(other.getByTestId('table-view')).toContainText('50%');
+  await reload(other); // it is saved on the other device too
+  await expect(other.getByTestId('breadcrumbs')).toContainText('Pasted data', { timeout: 20000 });
 });
 
 test('drop a CSV file on the page to open it', async ({ page }) => {

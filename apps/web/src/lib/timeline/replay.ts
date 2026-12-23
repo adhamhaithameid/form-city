@@ -8,7 +8,7 @@ import type { Project } from '../wizard/wizard';
  * so a building never loses a floor. The aggregates stay honest: shares are of the responses so far.
  */
 export function createCityReplay(project: Project, timeline: Timeline) {
-  const replay = createReplay(project.dataset, project.table, timeline, project.aggregates);
+  const replay = createReplay(project.dataset, project.table, timeline, project.aggregates, project.themes);
   const config = { seed: project.seed, scaleMode: project.scaleMode, tiers: project.tiers };
   return {
     at(step: number): { city: CitySpec; aggregates: Aggregates } {

@@ -51,11 +51,11 @@
           {:else}
             <table class="fc-table mt-4 w-full text-start" data-testid="themes-table">
               <caption class="pb-2 text-start font-medium" dir="auto">
-                {d.title}: top words
+                {d.title}: {d.grouped ? 'themes' : 'top words'}
                 <span class="fc-muted font-normal">({d.kind}, {d.answered} of {d.responses} answered)</span>
               </caption>
               <thead>
-                <tr><th scope="col">Word</th><th scope="col" class="fc-num">Answers</th><th scope="col" class="fc-num">Share</th></tr>
+                <tr><th scope="col">{d.grouped ? 'Theme' : 'Word'}</th><th scope="col" class="fc-num">Answers</th><th scope="col" class="fc-num">Share</th></tr>
               </thead>
               <tbody>
                 {#each d.themes ?? [] as t (t.id)}

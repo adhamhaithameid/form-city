@@ -219,6 +219,12 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       lit = -1;
       setDay(day);
     },
+    /** The look for paper. The numbers and the heights are the same. */
+    setPrint(on: boolean) {
+      u.uPrint.value = on ? 1 : 0;
+      sun.castShadow = !on;
+      sky.visible = hills.visible = lights.points.visible = moving.mesh.visible = towed.visible = lake.visible = !on;
+    },
     /** The computer turned out to be very slow: a small shadow map from now on. */
     lighten() {
       if (sun.shadow.mapSize.x <= 1024) return;

@@ -49,7 +49,7 @@ test('bad input shows a readable error and keeps the dialog open', async ({ page
   await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
   await wizard.getByTestId('next').click();
-  await expect(wizard.getByTestId('wizard-error')).toContainText('Choose a CSV or Excel file first');
+  await expect(wizard.getByTestId('wizard-error')).toContainText('Choose a file first');
   await wizard.getByLabel('Paste cells').check();
   await wizard.getByTestId('paste').fill('just one column\nwith rows');
   await wizard.getByTestId('next').click();

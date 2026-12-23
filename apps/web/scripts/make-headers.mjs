@@ -60,8 +60,9 @@ const csp = [
   `style-src 'self' 'unsafe-inline'`,
   `img-src 'self' data:`,
   `font-src 'self'`,
-  // Only the telemetry hosts this build was given. With no DSN and no key, the app talks to nobody else.
-  `connect-src ${["'self'", ...telemetryHosts].join(' ')}`,
+  // The telemetry hosts this build was given, and Anthropic for text themes. The app calls Anthropic only after the
+  // owner agrees and gives a key (ADR-0011). It talks to nobody else.
+  `connect-src ${["'self'", 'https://api.anthropic.com', ...telemetryHosts].join(' ')}`,
   `worker-src 'self'`,
   `frame-ancestors 'none'`,
   // form-action does not fall back to default-src, so it needs its own rule.

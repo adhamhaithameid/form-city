@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { DEFAULT_PREFS, parsePrefs } from './prefs';
 
 test('stored choices come back, and damage falls back to the default', () => {
-  const mine = { ...DEFAULT_PREFS, trees: 'off' as const, weather: 'snow' as const, sound: true, move: { look: 1.5, invert: true, alwaysRun: true, fov: 80 } };
+  const mine = { ...DEFAULT_PREFS, trees: 'off' as const, weather: 'snow' as const, sound: true, move: { look: 1.5, fov: 80 } };
   expect(parsePrefs(JSON.stringify(mine))).toEqual(mine);
   for (const bad of [null, '', '{', '[]', '{"trees":"huge","move":{"fov":900,"look":"x"},"sound":"yes","weather":"hail"}']) expect(parsePrefs(bad)).toEqual(DEFAULT_PREFS);
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fromMenu, open, skipWithoutWebGL, waitForIdleCity, reload } from './helpers';
+import { fromMenu, open, reload, skipWithoutGraphicsCard, skipWithoutWebGL, waitForIdleCity } from './helpers';
 
 /** Where the player is, from the arrow on the small map. */
 const place = async (page: Page) => {
@@ -82,6 +82,81 @@ test('compare shows a second question on the same scale', async ({ page }) => {
   await expect(second.getByTestId('options').locator('li').first()).toContainText(/\d+ · \d+/);
 });
 
+test('compare has one table with the numbers of both questions', async ({ page }) => {
+  await open(page, '/app#district-1/question-2');
+  await page.getByTestId('compare').selectOption({ label: 'How often do you visit the cafe?' });
+  const both = page.getByTestId('compare-table');
+  await both.locator('summary').click();
+  await expect(both.getByRole('rowheader', { name: 'Hot chocolate' })).toBeVisible();
+  await expect(both.getByRole('rowheader', { name: 'Weekly' })).toBeVisible();
+  await expect(both.getByRole('row', { name: /Hot chocolate/ })).toContainText('43.3%');
+});
+
+test('weather and looks change the picture, and never a number', async ({ page }) => {
+  const errors = await ready(page);
+  await waitForIdleCity(page);
+  const floors = () => page.getByTestId('city-summary').getAttribute('data-floors');
+  const before = await floors();
+  const seen = [await page.locator('canvas').screenshot()];
+  await fromMenu(page, 'settings-open');
+  const dialog = page.getByTestId('settings');
+  for (const pick of [() => dialog.getByRole('radio', { name: 'Snow' }).check(), () => dialog.getByRole('radio', { name: 'Rain' }).check(), () => dialog.getByTestId('look-print').click()]) {
+    await pick();
+    await waitForIdleCity(page);
+    seen.push(await page.locator('canvas').screenshot());
+    expect(await floors()).toBe(before);
+  }
+  expect(new Set(seen.map((s) => s.toString('base64'))).size).toBe(seen.length);
+  expect(errors).toEqual([]);
+});
+
+test('the flat map shows the same questions, opens one, and goes back to 3D', async ({ page }) => {
+  await ready(page);
+  await fromMenu(page, 'settings-open');
+  await page.getByTestId('set-flat').check();
+  await page.keyboard.press('Escape');
+  const map = page.getByTestId('flat-map');
+  await expect(map.getByRole('button')).toHaveCount(7);
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await map.getByRole('button', { name: /Which drinks/ }).click();
+  await expect(page.getByTestId('lead')).toContainText('Hot chocolate leads');
+  await page.keyboard.press('Escape');
+  await fromMenu(page, 'settings-open');
+  await page.getByTestId('set-flat').uncheck();
+  await expect(page.locator('canvas')).toBeVisible();
+});
+
+test('save video: a film of the city goes into a file', async ({ page }) => {
+  await ready(page);
+  await fromMenu(page, 'photo-open');
+  const button = page.getByTestId('film-save');
+  test.skip((await button.count()) === 0, 'This browser cannot record a canvas.');
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 90_000 }), button.click()]);
+  expect(file.suggestedFilename()).toMatch(/^Cafe-survey\.(mp4|webm)$/);
+  const size = await file.createReadStream().then(async (s) => { let n = 0; for await (const c of s) n += (c as Buffer).length; return n; });
+  expect(size).toBeGreaterThan(50_000);
+  await expect(page.getByTestId('photo-save')).toBeVisible();
+});
+
+test('the city moves by default, and the switch stops it', async ({ page }) => {
+  await page.goto('/');
+  await skipWithoutWebGL(page);
+  await skipWithoutGraphicsCard(page);
+  await page.goto('/app');
+  await expect(page.locator('main[data-hydrated="true"]')).toBeAttached({ timeout: 30000 });
+  const frames = async () => Number(await page.getByTestId('city-summary').getAttribute('data-frames'));
+  await page.waitForTimeout(4000);
+  const a = await frames();
+  await page.waitForTimeout(3000);
+  const drawn = (await frames()) - a;
+  expect(drawn).toBeGreaterThan(10);
+  expect(drawn).toBeLessThan(110); // at most about 30 each second
+  await fromMenu(page, 'settings-open');
+  await page.getByTestId('set-alive').uncheck();
+  await page.keyboard.press('Escape');
+  await waitForIdleCity(page);
+});
+
 test('settings: count mode changes the legend and survives a reload of a saved city', async ({ page }) => {
   await open(page);
   await fromMenu(page, 'import');
@@ -161,7 +236,7 @@ test('map and city views, and the zoom keys, change the picture', async ({ page 
   await ready(page);
   await waitForIdleCity(page);
   const shots = [await page.locator('canvas').screenshot()];
-  await page.getByTestId('view-top').click();
+  await page.keyboard.press('m');
   await waitForIdleCity(page);
   shots.push(await page.locator('canvas').screenshot());
   await page.getByTestId('view-city').click();

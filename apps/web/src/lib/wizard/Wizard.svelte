@@ -3,17 +3,16 @@
   import type { QuestionKind, RawTable, SourceKind } from '@form-city/core';
   import { sampleProject } from '../sample';
   import { createPipeline } from './pipeline';
-  import { KINDS, MAX_BYTES, TOO_LARGE, importReason, type Project } from './wizard';
+  import { KINDS, MAX_BYTES, TOO_LARGE, importReason, type AnalyzeOptions, type Project } from './wizard';
   import { telemetry } from '../telemetry';
   import { fromFile } from '../storage/saved';
   import Icon from '../ui/Icon.svelte';
 
-  let { onclose, onbuilt, initialFile = null, initialMode = 'file' }: { onclose: () => void; onbuilt: (p: Project) => void; initialFile?: File | null; initialMode?: 'file' | 'saved' } = $props();
+  let { onclose, onbuilt, initialFile = null }: { onclose: () => void; onbuilt: (p: Project) => void; initialFile?: File | null } = $props();
 
   let dialog: HTMLDialogElement;
   let step = $state<1 | 2 | 3>(1);
-  // svelte-ignore state_referenced_locally
-  let mode = $state<'file' | 'paste' | 'saved'>(initialMode);
+  let mode = $state<'file' | 'paste'>('file');
   let pasted = $state('');
   let file = $state<File | null>(null);
   let error = $state('');
@@ -30,6 +29,7 @@
   let overrides = $state<Record<number, QuestionKind>>({});
   let sectionSize = $state(4);
   let seed = 1;
+  let extra: Pick<AnalyzeOptions, 'scaleMode' | 'themes'> = {}; // what a city file adds to the table
   const steps = ['Source', 'Review columns', 'Build'];
 
   const pipeline = createPipeline();
@@ -39,7 +39,6 @@
     // A file dropped on the page: read it now. A bad file shows the same error as a chosen file.
     if (initialFile) {
       file = initialFile;
-      mode = /\.(formcity|json)$/i.test(initialFile.name) ? 'saved' : 'file';
       next();
     }
     return () => pipeline.terminate();
@@ -56,16 +55,19 @@
     const id = ++seq;
     busy = true;
     pipeline
-      .analyze(table, { name, source, overrides: $state.snapshot(overrides), sectionSize, seed })
+      .analyze(table, { name, source, overrides: $state.snapshot(overrides), sectionSize, seed, ...extra })
       .then((p) => id === seq && (preview = p))
       .catch(() => id === seq && (error = 'Could not analyze this file.'))
       .finally(() => id === seq && (busy = false));
   });
 
+  const isCity = (f: File | null) => /\.(formcity|json)$/i.test(f?.name ?? '');
+
   async function next() {
     error = '';
     sheets = [];
     xlsxBytes = null;
+    extra = {};
     if (mode === 'file' && file && /\.xlsx$/i.test(file.name)) return nextXlsx(file);
     // Paste never reads the file: a stale picked file must not block this mode.
     if (mode !== 'paste' && file && file.size > MAX_BYTES) {
@@ -78,18 +80,27 @@
       return;
     }
     if (!text.trim()) {
-      error = mode === 'paste' ? 'Paste your cells first.' : mode === 'saved' ? 'Choose a Form City file first.' : 'Choose a CSV or Excel file first.';
+      error = mode === 'paste' ? 'Paste your cells first.' : file ? 'This file is empty.' : 'Choose a file first.';
       return;
     }
     busy = true;
-    if (mode === 'saved') {
+    if (mode === 'file' && isCity(file)) {
       const opened = fromFile(text);
       if (!opened.ok) {
         error = opened.error;
         busy = false;
         return;
       }
+      // A city that someone made is ready. Results alone have no columns to check, so they open at once.
+      if (opened.saved.results) {
+        const ready = await pipeline.analyze(opened.saved.table, { ...opened.saved }).catch(() => null);
+        busy = false;
+        if (ready) onbuilt(ready);
+        else error = 'Could not analyze this file.';
+        return;
+      }
       ({ name, source, sectionSize, seed } = opened.saved);
+      extra = { ...(opened.saved.scaleMode ? { scaleMode: opened.saved.scaleMode } : {}), ...(opened.saved.themes ? { themes: opened.saved.themes } : {}) };
       overrides = opened.saved.overrides;
       table = opened.saved.table;
       preview = null;
@@ -178,14 +189,13 @@
       {#if step === 1}
         <fieldset class="flex flex-wrap gap-x-6">
           <legend class="sr-only">Where is your data?</legend>
-          <label class="fc-choice"><input type="radio" bind:group={mode} value="file" /> CSV or Excel file</label>
+          <label class="fc-choice"><input type="radio" bind:group={mode} value="file" /> A file</label>
           <label class="fc-choice"><input type="radio" bind:group={mode} value="paste" /> Paste cells</label>
-          <label class="fc-choice"><input type="radio" bind:group={mode} value="saved" /> Form City file</label>
         </fieldset>
-        {#if mode === 'file' || mode === 'saved'}
+        {#if mode === 'file'}
           <label class="mt-3 block">
-            <span class="fc-muted block">{mode === 'saved' ? 'A .formcity file saved from Form City' : 'CSV or TSV exported from Google Forms, Sheets, or Excel, or an .xlsx workbook (up to 10 MB)'}</span>
-            <input type="file" accept={mode === 'saved' ? '.formcity,.json,application/json' : '.csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'} class="fc-field mt-2 block w-full" data-testid="file" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} />
+            <span class="fc-muted block">CSV from Google Forms or Sheets, an Excel workbook, or a .formcity file that someone sent you (up to 10 MB)</span>
+            <input type="file" accept=".csv,.tsv,.txt,.xlsx,.formcity,.json,text/csv,text/plain,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="fc-field mt-2 block w-full" data-testid="file" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} />
           </label>
         {:else}
           <label class="mt-3 block">

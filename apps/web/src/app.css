@@ -293,7 +293,7 @@ html[data-theme='night'] {
   @media (width >= 48rem) {
     .fc-sheet {
       width: 20rem;
-      max-height: calc(100dvh - 1.5rem);
+      max-height: calc(100dvh - var(--sheet-top, 0.75rem) - 0.75rem);
       border-radius: var(--fc-radius-panel);
     }
   }
@@ -360,6 +360,36 @@ html[data-theme='night'] {
   .fc-group {
     margin-top: 0.75rem;
     font-weight: 600;
+  }
+  /* One question on the flat map. */
+  .fc-flat {
+    padding: 0.5rem 0.75rem;
+    background: var(--fc-surface-solid);
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-control);
+    color: var(--fc-text);
+    cursor: pointer;
+  }
+  .fc-flat:hover {
+    background: var(--fc-hover);
+  }
+  .fc-flat[aria-pressed='true'] {
+    border-color: var(--fc-accent);
+  }
+  .fc-flat:focus-visible {
+    outline: 2px solid var(--fc-focus);
+    outline-offset: 2px;
+  }
+  /* Short facts: a name, and one sentence under it. */
+  .fc-facts {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .fc-facts dt {
+    font-weight: 600;
+  }
+  .fc-facts dd {
+    color: var(--fc-muted);
   }
   .fc-setting {
     display: flex;

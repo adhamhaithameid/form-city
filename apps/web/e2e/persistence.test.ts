@@ -30,7 +30,9 @@ test('a project survives a reload', async ({ page }) => {
 test('save a .formcity file and open it in a fresh browser profile', async ({ page, browser }) => {
   await open(page);
   await buildFromPaste(page);
-  const [download] = await Promise.all([page.waitForEvent('download'), fromMenu(page, 'save-file')]);
+  await fromMenu(page, 'share-button');
+  await page.getByTestId('share-all').check();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('share-download').click()]);
   expect(download.suggestedFilename()).toBe('Pasted-data.formcity');
   const path = join(mkdtempSync(join(tmpdir(), 'fc-')), 'saved.formcity');
   await download.saveAs(path);
@@ -40,7 +42,6 @@ test('save a .formcity file and open it in a fresh browser profile', async ({ pa
   await expect(other.getByTestId('breadcrumbs')).toContainText('Cafe survey');
   await fromMenu(other, 'import');
   const wizard = other.getByTestId('wizard');
-  await wizard.getByLabel('Form City file').check();
   await wizard.getByTestId('file').setInputFiles(path);
   await wizard.getByTestId('next').click();
   // The user's type fix came along in the file.
@@ -55,7 +56,6 @@ test('a bad file is refused with a message', async ({ page }) => {
   await open(page);
   await fromMenu(page, 'import');
   const wizard = page.getByTestId('wizard');
-  await wizard.getByLabel('Form City file').check();
   const bad = join(mkdtempSync(join(tmpdir(), 'fc-')), 'bad.formcity');
   writeFileSync(bad, JSON.stringify({ format: 'formcity', version: 1, name: 'x', source: 'csv', table: { header: ['a'], rows: [[1]] }, sectionSize: 4, seed: 1 }));
   await wizard.getByTestId('file').setInputFiles(bad);
