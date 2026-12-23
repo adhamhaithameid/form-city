@@ -4,6 +4,18 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.0.13] - 2026-12-23
+
+### Added
+- The app reads surveys in 35 languages. It leaves out the small words of each language, so the common words of an answer are real subjects. Japanese, Chinese, and Thai have no spaces, and they work too.
+- Titles such as “Marca temporal”, “Correo electrónico”, and “氏名” are known. Columns with an email, a phone number, or a name stay out of a shared file in each of these languages.
+- Dates such as 28/02/2026 and 28.02.2026, with a time in many languages. When a column does not show which number is the day, the app says so and does not guess.
+- Numbers with a decimal comma (4,5), and digits of every script.
+
+### Fixed
+- Words in Hindi and Bengali were cut at their vowel signs.
+- A date question with 28/02/2026 had no bars.
+
 ## [0.0.12] - 2026-12-23
 
 ### Added
