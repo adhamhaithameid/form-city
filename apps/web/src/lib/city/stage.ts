@@ -1,5 +1,5 @@
 /** The Three.js objects of a city: the 3D library (lib/world) placed for one dataset. */
-import { DirectionalLight, Group, HemisphereLight, InstancedMesh, LinearSRGBColorSpace, Vector3, type Material, type Mesh, type Object3D } from 'three';
+import { DirectionalLight, Group, InstancedMesh, Vector3, type Material, type Mesh, type Object3D, type Scene, type WebGLRenderer } from 'three';
 import { mulberry32 } from '@form-city/city';
 import { makeBatch, type Placed } from '../world/batch';
 import { makeFacades, type Body } from '../world/facade';
@@ -8,7 +8,7 @@ import { makeLake } from '../world/lake';
 import { propMaterial } from '../world/material';
 import { makePeople, POSE } from '../world/people';
 import { makeSigns, type Label } from '../world/signs';
-import { makeMoon, makeSkyDome, makeStars } from '../world/sky';
+import { makeMoon, makeSkyDome, makeSkyLight, makeStars } from '../world/sky';
 import { along, makeFleet, stepTraffic, type Car, type Loop } from '../world/traffic';
 import { PITCH, hexToRgb, makeUniforms } from '../world/units';
 import type { Box } from './boxes';
@@ -17,10 +17,10 @@ import { OTHER_COLOR, type InfoOf } from './dress';
 import { FACADE } from './styles';
 import type { World } from './world';
 
-const NIGHT_FOG = new Vector3(0.14, 0.2, 0.32);
-const DAY_FOG = new Vector3(0.8, 0.86, 0.9);
-const NIGHT_TOP = new Vector3(0.02, 0.035, 0.08);
-const DAY_TOP = new Vector3(0.32, 0.55, 0.82);
+const NIGHT_FOG = new Vector3(0.15, 0.2, 0.31);
+const DAY_FOG = new Vector3(0.78, 0.85, 0.91);
+const NIGHT_TOP = new Vector3(0.025, 0.04, 0.095);
+const DAY_TOP = new Vector3(0.2, 0.42, 0.74);
 const PLAIN = 3; // the facade style with no windows: a site
 const MOON_DIST = 800;
 
@@ -73,7 +73,7 @@ export interface StageOptions {
 
 export type Stage = ReturnType<typeof makeStage>;
 
-export function makeStage(world: World, o: StageOptions) {
+export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer, scene: Scene) {
   const u = makeUniforms(0);
   u.uFogNear.value = Math.max(520, o.reach * 1.9);
   u.uFogFar.value = Math.max(1100, o.reach * 3.8);
@@ -83,7 +83,8 @@ export function makeStage(world: World, o: StageOptions) {
 
   const ground = makeGround(u, world.map.kinds, world.map.n, world.map.org, u.uFogFar.value * 1.5);
   const lake = makeLake(u, world.lake.x, world.lake.z, world.lake.r);
-  const hemi = new HemisphereLight();
+  const skyLight = makeSkyLight(renderer, u);
+  let lit = -1; // the time of day that the sky light was made for
 
   // One sun, or one moon. Its shadow map covers the city and a strip of land around it.
   const sun = new DirectionalLight();
@@ -110,16 +111,6 @@ export function makeStage(world: World, o: StageOptions) {
   sunDir.set(0.62, 0.22, 0.75);
   sky.add(makeSkyDome(u), makeStars(mulberry32(0x57a25), 2600, u), moon);
 
-  // Clouds stand far behind the city, so they never come between the camera and a building.
-  const rand = mulberry32(0xc10d);
-  const clouds = makeBatch(props);
-  const ringR = Math.max(420, half + 300);
-  clouds.fill(Array.from({ length: 16 }, (_, i) => {
-    const a = (i / 16) * Math.PI * 2 + rand() * 0.3;
-    return { model: 'cloud' as const, x: centre.x + Math.cos(a) * ringR, y: 105 + rand() * 75, z: centre.z + Math.sin(a) * ringR, ry: rand() * 3, s: 1.3 + rand() * 1.5 };
-  }));
-  clouds.mesh.castShadow = clouds.mesh.receiveShadow = false;
-
   // Things that move: cars, a balloon, and a small plane that tows the title of the survey.
   const cars: Car[] = makeFleet(o.loops, o.small ? 24 : 90);
   const flight = { x: 0, z: 0, yaw: 0 };
@@ -137,7 +128,7 @@ export function makeStage(world: World, o: StageOptions) {
   const towed = new Group();
   towed.add(...banner.meshes);
 
-  root.add(ground.mesh, lake, hemi, sun, sun.target, scenery.mesh, lights.points, sky, clouds.mesh, moving.mesh, towed);
+  root.add(ground.mesh, lake, sun, sun.target, scenery.mesh, lights.points, sky, moving.mesh, towed);
 
   let clock = 0;
   const planeAt = (t: number) => {
@@ -175,16 +166,23 @@ export function makeStage(world: World, o: StageOptions) {
       u.uDay.value = d;
       u.uFogColor.value.copy(NIGHT_FOG).lerp(DAY_FOG, d);
       u.uSkyTop.value.copy(NIGHT_TOP).lerp(DAY_TOP, d);
-      hemi.color.setRGB(0.34 + 0.52 * d, 0.42 + 0.5 * d, 0.66 + 0.34 * d, LinearSRGBColorSpace);
-      hemi.groundColor.setRGB(0.08 + 0.42 * d, 0.07 + 0.38 * d, 0.07 + 0.3 * d, LinearSRGBColorSpace);
-      hemi.intensity = 2 + 0.05 * d;
-      sun.color.setRGB(0.5 + 0.5 * d, 0.62 + 0.32 * d, 0.95 - 0.17 * d, LinearSRGBColorSpace);
-      sun.intensity = 1.2 + 1.2 * d;
+      // Warm sun, cool moon. The shade gets its light from the sky.
+      sun.color.setRGB(0.55 + 0.45 * d, 0.68 + 0.24 * d, 1 - 0.2 * d);
+      sun.intensity = 1.1 + 2.7 * d;
+      scene.environmentIntensity = 5.5 - 4.2 * d; // the night sky is dark, but people must still read the city
+      renderer.toneMappingExposure = 1.12;
+      // Making the sky light takes a few milliseconds: at dusk, do it in steps.
+      if (lit < 0 || Math.abs(d - lit) > 0.12 || ((d === 0 || d === 1) && d !== lit)) {
+        lit = d;
+        scene.environment = skyLight.update();
+      }
       moon.visible = d < 1;
     },
     setProps(items: Placed[]) {
       scenery.fill(items);
     },
+    /** Trees near the camera get all their leaves. */
+    detail: (p: Vector3) => scenery.detail(p.x, p.y, p.z, o.small ? 26 : 48),
     /** Move the traffic and the air by `dt` seconds. */
     live(dt: number) {
       clock += dt;
@@ -195,7 +193,8 @@ export function makeStage(world: World, o: StageOptions) {
     },
     dispose() {
       ground.tex.dispose();
-      for (const b of [scenery, clouds, moving]) b.dispose();
+      for (const b of [scenery, moving]) b.dispose();
+      skyLight.dispose();
       banner.dispose();
       disposeAll(root);
     }
@@ -243,6 +242,7 @@ export function makeAnswers(stage: Stage, capacity: number, maxPeople: number) {
       square.fill(shown.square.map(body));
       round.fill(shown.round.map(body));
     },
+    detail: (p: Vector3) => dressing.detail(p.x, p.y, p.z, 48),
     dress(props: Placed[], labels: Label[]) {
       dressing.fill(props);
       signs?.meshes.forEach((m) => root.remove(m));

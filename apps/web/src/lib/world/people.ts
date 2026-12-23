@@ -3,12 +3,16 @@
  * So a crowd of many different people is one draw call. The shader moves the arms and the legs.
  */
 import { BufferAttribute, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
-import { P, ball, box, cone, cyl, dome, merge, ring, type Paint } from './geo';
+import { P, ball, box, dome, loft, merge, ring, rod, tube, type Paint, type Section } from './geo';
 import { propMaterial } from './material';
 import type { RGB, Uniforms } from './units';
 
-/** Which limb a part belongs to. The shader turns legs at the hip and arms at the shoulder. */
-const LIMB = { none: 0, legL: 1, legR: 2, armL: 3, armR: 4 };
+/** Which limb a part belongs to. The shader turns it at the hip, the knee, the shoulder, and the elbow. */
+const LIMB = { none: 0, legL: 1, legR: 2, armL: 3, armR: 4, shinL: 5, shinR: 6, foreL: 7, foreR: 8 };
+const HIP = 0.352;
+const KNEE = 0.192;
+const SHOULDER = 0.562;
+const ELBOW = 0.437;
 /** Colour slots of a person. 0 keeps the colour of the part. */
 const SLOT = { own: 0, skin: 1, top: 2, legs: 3, hair: 4 };
 /** Things a person may have. A person is a sum of these. */
@@ -18,9 +22,9 @@ const PALETTE: RGB[] = [
   // skin 0-5
   [0.95, 0.79, 0.66], [0.87, 0.67, 0.52], [0.78, 0.57, 0.42], [0.62, 0.43, 0.3], [0.45, 0.31, 0.22], [0.33, 0.23, 0.17],
   // tops 6-17
-  [0.86, 0.3, 0.26], [0.95, 0.66, 0.24], [0.26, 0.5, 0.72], [0.2, 0.3, 0.46], [0.34, 0.58, 0.46], [0.93, 0.92, 0.88], [0.55, 0.38, 0.6], [0.88, 0.55, 0.6], [0.25, 0.26, 0.3], [0.7, 0.62, 0.48], [0.4, 0.66, 0.74], [0.6, 0.2, 0.3],
+  [0.56, 0.2, 0.17], [0.74, 0.55, 0.26], [0.3, 0.42, 0.55], [0.15, 0.2, 0.31], [0.32, 0.42, 0.34], [0.86, 0.84, 0.79], [0.4, 0.32, 0.43], [0.72, 0.52, 0.52], [0.17, 0.17, 0.19], [0.6, 0.52, 0.41], [0.5, 0.6, 0.66], [0.42, 0.15, 0.2],
   // trousers 18-23
-  [0.18, 0.23, 0.36], [0.13, 0.13, 0.15], [0.44, 0.38, 0.3], [0.38, 0.4, 0.44], [0.3, 0.4, 0.58], [0.62, 0.56, 0.46],
+  [0.15, 0.19, 0.28], [0.1, 0.1, 0.11], [0.4, 0.34, 0.26], [0.32, 0.33, 0.35], [0.26, 0.34, 0.46], [0.56, 0.5, 0.4],
   // hair 24-30
   [0.08, 0.06, 0.06], [0.22, 0.14, 0.09], [0.42, 0.27, 0.15], [0.72, 0.56, 0.32], [0.6, 0.6, 0.62], [0.5, 0.22, 0.12], [0.14, 0.11, 0.1]
 ];
@@ -57,50 +61,82 @@ const bone = (g: BufferGeometry, [limb, has, slot]: Bone) => {
   g.setAttribute('bone', new BufferAttribute(a, 3));
   return g;
 };
-const W = P.white;
-const shoe: Paint = { c: [0.16, 0.14, 0.14] };
+const cloth: Paint = { c: [0.92, 0.92, 0.92], rough: 0.95, kind: 'fabric' };
+const flesh: Paint = { c: [0.92, 0.92, 0.92], rough: 0.55, kind: 'skin' };
+const strand: Paint = { c: [0.92, 0.92, 0.92], rough: 0.5, kind: 'wood' };
+const leather: Paint = { c: [0.13, 0.1, 0.085], rough: 0.42 };
+const rows = (list: [y: number, w: number, back: number, front: number][], round = 2.2): Section[] => list.map(([at, w, lo, hi]) => ({ at, w, lo, hi, round }));
 
 function personGeometry() {
   const b = (g: BufferGeometry, limb: number, has: number, slot: number) => bone(g, [limb, has, slot]);
-  const { none, legL, legR, armL, armR } = LIMB;
+  const { none } = LIMB;
   const { own, skin, top, legs, hair } = SLOT;
-  return merge([
-    // body
-    b(cyl(0.1, 0.082, 0.27, 0, 0.3, 0, W, 9).scale(1, 1, 0.68), none, 0, top),
-    b(dome(0.104, 0, 0.57, 0, W, 0.55, 9).scale(1.05, 1, 0.68), none, 0, top),
-    b(cyl(0.083, 0.086, 0.05, 0, 0.27, 0, W, 9).scale(1, 1, 0.72), none, 0, legs),
-    b(cyl(0.03, 0.034, 0.06, 0, 0.6, 0, W, 7), none, 0, skin),
-    b(ball(0.074, 0, 0.705, 0, W, 1.12, 10), none, 0, skin),
-    b(box(0.016, 0.022, 0.02, 0, 0.695, 0.074, W), none, 0, skin),
-    ...[1, -1].flatMap((s) => [b(box(0.013, 0.015, 0.008, s * 0.026, 0.716, 0.07, P.black), none, 0, own), b(ball(0.015, s * 0.072, 0.7, 0, W, 1, 5), none, 0, skin)]),
-    // legs and arms, one of each side
-    ...[[legL, 1], [legR, -1]].flatMap(([l, s]) => [b(cyl(0.044, 0.032, 0.27, s * 0.046, 0.03, 0, W, 7), l, 0, legs), b(box(0.062, 0.045, 0.125, s * 0.046, 0.022, 0.024, shoe), l, 0, own)]),
-    ...[[armL, 1], [armR, -1]].flatMap(([l, s]) => [b(cyl(0.032, 0.024, 0.22, s * 0.128, 0.36, 0, W, 6), l, 0, top), b(ball(0.028, s * 0.128, 0.345, 0, W, 1.1, 5), l, 0, skin)]),
-    // hair and what is on the head
-    b(dome(0.084, 0, 0.71, -0.008, W, 1.05, 10), none, HAS.shortHair, hair),
-    b(box(0.13, 0.07, 0.05, 0, 0.7, -0.055, W), none, HAS.shortHair, hair),
-    b(dome(0.086, 0, 0.71, -0.006, W, 1.08, 10), none, HAS.longHair, hair),
-    b(box(0.15, 0.2, 0.05, 0, 0.64, -0.062, W), none, HAS.longHair, hair),
-    b(dome(0.083, 0, 0.712, -0.006, W, 1.02, 10), none, HAS.bun, hair),
-    b(ball(0.042, 0, 0.79, -0.05, W, 1, 7), none, HAS.bun, hair),
-    b(ball(0.092, 0, 0.71, -0.014, W, 1.12, 10), none, HAS.scarf, hair),
-    b(cone(0.125, 0.16, 0, 0.53, 0, W, 9), none, HAS.scarf, hair),
-    b(ball(0.066, 0, 0.7, 0.024, W, 1.08, 9), none, HAS.scarf, skin),
-    b(dome(0.09, 0, 0.735, 0, P.blue, 0.85, 9), none, HAS.cap, own),
-    b(box(0.1, 0.014, 0.08, 0, 0.742, 0.1, P.blue), none, HAS.cap, own),
-    b(box(0.09, 0.05, 0.03, 0, 0.655, 0.056, W), none, HAS.beard, hair),
-    ...[1, -1].map((s) => b(ring(0.02, 0.004, s * 0.027, 0.716, 0.08, P.black, 'z'), none, HAS.glasses, own)),
-    b(box(0.02, 0.14, 0.012, 0, 0.5, 0.072, P.red), none, HAS.tie, own),
-    // what people carry and wear
-    b(box(0.15, 0.19, 0.085, 0, 0.46, -0.11, P.orange), none, HAS.bag, own),
-    b(box(0.11, 0.075, 0.03, 0, 0.42, -0.162, P.yellow), none, HAS.bag, own),
-    b(cone(0.15, 0.3, 0, 0.07, 0, W, 10), none, HAS.skirt, legs),
-    // a wheelchair
-    ...[1, -1].flatMap((s) => [b(ring(0.16, 0.014, s * 0.16, 0.17, -0.02, P.black, 'x'), none, HAS.chair, own), b(ring(0.05, 0.014, s * 0.13, 0.055, 0.2, P.black, 'x'), none, HAS.chair, own), b(box(0.02, 0.02, 0.24, s * 0.13, 0.36, 0, P.steelDark), none, HAS.chair, own)]),
-    b(box(0.26, 0.035, 0.24, 0, 0.215, 0, P.steelDark), none, HAS.chair, own),
-    b(box(0.26, 0.25, 0.03, 0, 0.35, -0.13, P.blue), none, HAS.chair, own),
-    b(box(0.18, 0.02, 0.08, 0, 0.05, 0.22, P.steelDark), none, HAS.chair, own)
-  ]);
+  const parts = [
+    // A torso with a chest, a waist, and a hem that hangs over the hips.
+    b(loft(rows([[0.335, 0.079, -0.056, 0.05], [0.345, 0.082, -0.06, 0.054], [0.4, 0.073, -0.05, 0.05], [0.44, 0.071, -0.046, 0.051], [0.5, 0.082, -0.051, 0.06], [0.545, 0.092, -0.052, 0.056], [0.575, 0.082, -0.044, 0.042], [0.592, 0.045, -0.032, 0.026], [0.6, 0.03, -0.028, 0.02]]), 'y', cloth, 16), none, 0, top),
+    b(loft(rows([[0.3, 0.05, -0.05, 0.04], [0.325, 0.075, -0.056, 0.048], [0.36, 0.074, -0.053, 0.048]]), 'y', cloth, 14), none, 0, legs),
+    b(ring(0.031, 0.006, 0, 0.598, -0.004, { ...cloth, c: [0.75, 0.75, 0.75] }).scale(1, 1, 0.9), none, 0, top),
+    // Neck and head: a jaw, cheeks, a brow, a nose, ears, eyes with whites, a mouth.
+    b(loft(rows([[0.585, 0.024, -0.026, 0.018], [0.625, 0.021, -0.022, 0.018]]), 'y', flesh, 10), none, 0, skin),
+    b(loft(rows([[0.606, 0.012, 0.012, 0.036], [0.613, 0.021, -0.012, 0.043], [0.627, 0.029, -0.034, 0.045], [0.645, 0.0335, -0.043, 0.044], [0.66, 0.035, -0.046, 0.043], [0.676, 0.0345, -0.045, 0.042], [0.69, 0.029, -0.038, 0.032], [0.7, 0.017, -0.022, 0.014], [0.704, 0.006, -0.01, 0.004]], 2.15), 'y', flesh, 16), none, 0, skin),
+    b(loft(rows([[0.638, 0.0075, 0.038, 0.0545], [0.643, 0.0068, 0.038, 0.0545], [0.658, 0.0035, 0.038, 0.047]]), 'y', flesh, 7), none, 0, skin),
+    b(box(0.02, 0.0035, 0.003, 0, 0.6285, 0.0445, { c: [0.55, 0.22, 0.2], rough: 0.5 }), none, 0, own),
+    b(box(0.013, 0.0275, 0.012, 0, 0, 0, flesh).translate(0, 0, 0), none, 0, skin)
+  ].slice(0, -1);
+  for (const s of [1, -1]) {
+    const L = s > 0;
+    const [thigh, shin, arm, fore] = L ? [LIMB.legL, LIMB.shinL, LIMB.armL, LIMB.foreL] : [LIMB.legR, LIMB.shinR, LIMB.armR, LIMB.foreR];
+    parts.push(
+      b(ball(0.0062, s * 0.0135, 0.6545, 0.0385, { c: [0.94, 0.93, 0.9], rough: 0.2 }, 0.75, 8), none, 0, own),
+      b(ball(0.0033, s * 0.0135, 0.6545, 0.0433, { c: [0.1, 0.07, 0.05], rough: 0.1 }, 1, 6), none, 0, own),
+      b(box(0.0145, 0.0026, 0.004, s * 0.0135, 0.6645, 0.0425, strand, 0, 0, s * -0.12), none, 0, hair),
+      b(ball(0.0085, s * 0.0355, 0.6515, -0.003, flesh, 1.35, 7).scale(1, 1, 1), none, 0, skin),
+      b(tube([[s * 0.041, HIP + 0.005, 0], [s * 0.043, 0.27, 0.005], [s * 0.043, KNEE, 0.003]], 0.0405, 0.0285, cloth, 11), thigh, 0, legs),
+      b(ball(0.0285, s * 0.043, KNEE, 0.003, cloth, 1, 9), thigh, 0, legs),
+      b(tube([[s * 0.043, KNEE + 0.004, 0.002], [s * 0.043, 0.13, -0.004], [s * 0.043, 0.032, -0.002]], 0.029, 0.0235, cloth, 10), shin, 0, legs),
+      // A shoe with a sole and a heel.
+      b(loft([{ at: -0.026, w: 0.014, lo: 0.008, hi: 0.04 }, { at: -0.012, w: 0.018, lo: 0.006, hi: 0.044 }, { at: 0.02, w: 0.019, lo: 0.006, hi: 0.034 }, { at: 0.052, w: 0.02, lo: 0.006, hi: 0.024 }, { at: 0.073, w: 0.011, lo: 0.008, hi: 0.018 }], 'z', leather, 10).translate(s * 0.044, 0, 0), shin, 0, own),
+      b(box(0.038, 0.007, 0.098, s * 0.044, 0.0035, 0.023, { c: [0.72, 0.7, 0.66], rough: 0.8 }), shin, 0, own),
+      b(ball(0.0265, s * 0.0905, SHOULDER, -0.002, cloth, 0.95, 9), arm, 0, top),
+      b(tube([[s * 0.0925, SHOULDER, -0.002], [s * 0.1, 0.5, -0.003], [s * 0.1025, ELBOW, -0.004]], 0.0255, 0.0195, cloth, 9), arm, 0, top),
+      b(tube([[s * 0.1025, ELBOW + 0.004, -0.004], [s * 0.1035, 0.385, 0.002], [s * 0.104, 0.336, 0.006]], 0.02, 0.0155, cloth, 9), fore, 0, top),
+      // A hand: a palm, the fingers, a thumb.
+      b(loft(rows([[0.278, 0.004, 0, 0.012], [0.288, 0.0065, -0.004, 0.018], [0.31, 0.0075, -0.009, 0.021], [0.33, 0.008, -0.006, 0.018], [0.342, 0.0095, -0.004, 0.015]]), 'y', flesh, 8).translate(s * 0.104, 0, 0), fore, 0, skin),
+      b(tube([[s * 0.102, 0.326, 0.016], [s * 0.1, 0.309, 0.028]], 0.0052, 0.004, flesh, 5), fore, 0, skin)
+    );
+  }
+  parts.push(
+    // Hair and what is on the head.
+    b(loft(rows([[0.638, 0.034, -0.05, -0.012], [0.652, 0.0375, -0.052, -0.006], [0.672, 0.0385, -0.052, 0.03], [0.688, 0.0365, -0.049, 0.045], [0.704, 0.027, -0.036, 0.033], [0.713, 0.01, -0.014, 0.012]]), 'y', strand, 14), none, HAS.shortHair, hair),
+    b(loft(rows([[0.505, 0.03, -0.062, -0.036], [0.54, 0.043, -0.066, -0.03], [0.6, 0.0425, -0.06, -0.012], [0.645, 0.041, -0.056, -0.002], [0.672, 0.0405, -0.054, 0.032], [0.69, 0.038, -0.05, 0.046], [0.707, 0.027, -0.036, 0.032], [0.716, 0.01, -0.014, 0.01]]), 'y', strand, 14), none, HAS.longHair, hair),
+    b(loft(rows([[0.632, 0.033, -0.05, -0.016], [0.655, 0.0375, -0.052, 0.0], [0.676, 0.038, -0.052, 0.036], [0.692, 0.035, -0.047, 0.042], [0.706, 0.025, -0.034, 0.028], [0.713, 0.01, -0.014, 0.01]]), 'y', strand, 14), none, HAS.bun, hair),
+    b(ball(0.021, 0, 0.698, -0.055, strand, 0.95, 11), none, HAS.bun, hair),
+    // A headscarf: it goes round the face and falls on the shoulders.
+    b(loft(rows([[0.505, 0.07, -0.062, 0.062], [0.545, 0.082, -0.06, 0.066], [0.585, 0.056, -0.05, 0.05], [0.607, 0.036, -0.045, 0.036]]), 'y', cloth, 16), none, HAS.scarf, hair),
+    b(loft(rows([[0.6, 0.034, -0.046, 0.026], [0.625, 0.04, -0.056, 0.022], [0.655, 0.0425, -0.058, 0.026], [0.682, 0.041, -0.054, 0.043], [0.7, 0.032, -0.044, 0.038], [0.716, 0.012, -0.018, 0.012]]), 'y', cloth, 16), none, HAS.scarf, hair),
+    b(loft(rows([[0.668, 0.0395, -0.051, 0.045], [0.684, 0.0395, -0.05, 0.045], [0.702, 0.031, -0.041, 0.036], [0.715, 0.012, -0.018, 0.012]]), 'y', { ...cloth, c: [0.16, 0.24, 0.4] }, 16), none, HAS.cap, own),
+    b(loft([{ at: 0.03, w: 0.032, lo: 0.667, hi: 0.675 }, { at: 0.06, w: 0.03, lo: 0.666, hi: 0.671 }, { at: 0.082, w: 0.016, lo: 0.662, hi: 0.666 }], 'z', { ...cloth, c: [0.13, 0.2, 0.34] }, 12), none, HAS.cap, own),
+    b(loft(rows([[0.603, 0.013, 0.012, 0.04], [0.612, 0.0235, -0.012, 0.0465], [0.628, 0.0305, -0.012, 0.0475], [0.64, 0.0345, -0.012, 0.035]]), 'y', strand, 12), none, HAS.beard, hair),
+    ...[1, -1].flatMap((s) => [b(ring(0.0098, 0.0012, s * 0.0138, 0.6545, 0.0465, P.black, 'z'), none, HAS.glasses, own), b(tube([[s * 0.0235, 0.6555, 0.0455], [s * 0.036, 0.6555, 0.0]], 0.001, 0.001, P.black, 4), none, HAS.glasses, own)]),
+    b(rod(0.001, 0.009, 0, 0.6555, 0.0475, 'x', P.black, 5), none, HAS.glasses, own),
+    b(loft(rows([[0.445, 0.002, 0.051, 0.056], [0.455, 0.012, 0.051, 0.057], [0.56, 0.0065, 0.052, 0.0575], [0.575, 0.0085, 0.04, 0.05]]), 'y', { ...cloth, c: [0.5, 0.12, 0.14] }, 8), none, HAS.tie, own),
+    // A rucksack with a pocket and straps.
+    b(loft(rows([[0.392, 0.052, -0.1, -0.046], [0.402, 0.06, -0.112, -0.046], [0.5, 0.058, -0.104, -0.046], [0.545, 0.044, -0.088, -0.046]], 4), 'y', { ...cloth, c: [0.72, 0.36, 0.14] }, 14), none, HAS.bag, own),
+    b(box(0.082, 0.055, 0.022, 0, 0.435, -0.112, { ...cloth, c: [0.6, 0.29, 0.11] }), none, HAS.bag, own),
+    ...[1, -1].map((s) => b(tube([[s * 0.045, 0.405, -0.06], [s * 0.072, 0.45, 0.052], [s * 0.055, 0.55, 0.054], [s * 0.048, 0.59, 0.0], [s * 0.042, 0.54, -0.055]], 0.0068, 0.0068, { ...cloth, c: [0.36, 0.18, 0.08] }, 5), none, HAS.bag, own)),
+    b(loft(rows([[0.085, 0.108, -0.1, 0.1], [0.09, 0.11, -0.102, 0.102], [0.2, 0.092, -0.082, 0.082], [0.31, 0.081, -0.062, 0.058], [0.4, 0.074, -0.052, 0.052]]), 'y', cloth, 18), none, HAS.skirt, legs),
+    // A wheelchair: hand rims, spokes, casters, footrest, a seat, a back.
+    ...[1, -1].flatMap((s) => [
+      b(ring(0.118, 0.0085, s * 0.118, 0.126, -0.035, P.rubber, 'x'), none, HAS.chair, own), b(ring(0.104, 0.0035, s * 0.13, 0.126, -0.035, P.chrome, 'x'), none, HAS.chair, own),
+      ...Array.from({ length: 6 }, (_, i) => b(box(0.002, 0.22, 0.002, 0, 0, 0, P.chrome).rotateX((i / 6) * Math.PI).translate(s * 0.118, 0.126, -0.035), none, HAS.chair, own)),
+      b(ring(0.03, 0.0085, s * 0.09, 0.038, 0.15, P.rubber, 'x'), none, HAS.chair, own),
+      b(tube([[s * 0.1, 0.45, -0.1], [s * 0.1, 0.25, -0.08], [s * 0.1, 0.24, 0.1], [s * 0.09, 0.07, 0.15], [s * 0.07, 0.045, 0.22]], 0.0068, 0.0068, P.steelDark, 6), none, HAS.chair, own),
+      b(box(0.022, 0.012, 0.14, s * 0.108, 0.318, 0.0, P.black), none, HAS.chair, own), b(rod(0.009, 0.04, s * 0.1, 0.45, -0.115, 'z', P.rubber, 8), none, HAS.chair, own),
+      b(box(0.05, 0.006, 0.05, s * 0.04, 0.045, 0.235, P.steelDark), none, HAS.chair, own)
+    ]),
+    b(box(0.19, 0.02, 0.19, 0, 0.243, 0.0, { ...cloth, c: [0.08, 0.09, 0.12] }), none, HAS.chair, own), b(box(0.19, 0.19, 0.012, 0, 0.35, -0.09, { ...cloth, c: [0.08, 0.09, 0.12] }), none, HAS.chair, own)
+  );
+  return merge(parts);
 }
 
 export const POSE = { walk: 0, stand: 1, sit: 2, talk: 3 } as const;
@@ -115,15 +151,28 @@ const PARS = /* glsl */ `
     p.y -= y;
     return vec3(p.x, p.y * c - p.z * s + y, p.y * s + p.z * c);
   }
-  float limbAngle() {
-    float pose = iState.y;
-    bool sitting = pose > 1.5 && pose < 2.5 || (int(iState.x) & ${HAS.chair}) != 0;
-    float swing = sin(iState.z) * (pose < 0.5 ? 0.62 : 0.0);
-    if (bone.x < 0.5) return 0.0;
-    if (bone.x < 2.5) return sitting ? -1.45 : (bone.x < 1.5 ? swing : -swing);
-    float arm = bone.x < 3.5 ? -swing : swing;
-    if (pose > 2.5) return bone.x < 3.5 ? -1.1 + 0.35 * sin(iState.z) : -0.25;
-    return sitting ? -0.6 : arm * 0.85;
+  // Turn a point or a direction with its limb. 'origin' is 1 for a point and 0 for a direction.
+  vec3 posed(vec3 p, float origin) {
+    float b = bone.x;
+    if (b < 0.5) return p;
+    float pose = iState.y, t = iState.z;
+    bool chair = (int(iState.x) & ${HAS.chair}) != 0;
+    bool sit = chair || (pose > 1.5 && pose < 2.5);
+    bool left = b == 1.0 || b == 3.0 || b == 5.0 || b == 7.0;
+    float s = left ? 1.0 : -1.0;
+    float go = pose < 0.5 && !sit ? 1.0 : 0.0;
+    if (b == 1.0 || b == 2.0 || b == 5.0 || b == 6.0) {
+      // The knee bends while the leg swings forward, so the foot clears the ground.
+      float hip = sit ? -1.5 : -0.46 * s * sin(t) * go;
+      float knee = sit ? 1.45 : (0.06 + 0.95 * pow(max(0.0, s * cos(t)), 1.4)) * go;
+      if (b > 4.5) p = aboutX(p, ${KNEE.toFixed(3)} * origin, knee);
+      return aboutX(p, ${HIP.toFixed(3)} * origin, hip);
+    }
+    float arm = sit ? -0.55 : 0.42 * s * sin(t) * go;
+    float elbow = sit ? -0.95 : -0.16 - (0.22 + 0.2 * max(0.0, -s * sin(t))) * go;
+    if (pose > 2.5 && !chair) { arm = left ? -0.5 - 0.12 * sin(t) : -0.1; elbow = left ? -1.45 - 0.3 * sin(t * 1.7) : -0.7; }
+    if (b > 6.5) p = aboutX(p, ${ELBOW.toFixed(3)} * origin, elbow);
+    return aboutX(p, ${SHOULDER.toFixed(3)} * origin, arm);
   }
 `;
 const HIDE = `(bone.y > 0.5 && (int(iState.x) & int(bone.y)) == 0)`;
@@ -131,14 +180,13 @@ const HIDE = `(bone.y > 0.5 && (int(iState.x) & int(bone.y)) == 0)`;
 export function makePeople(uniforms: Uniforms, max: number) {
   const material = propMaterial(uniforms, {
     pars: PARS,
-    normal: `if (bone.x > 0.5) objectNormal = aboutX(objectNormal, 0.0, limbAngle());`,
+    normal: `objectNormal = posed(objectNormal, 0.0);`,
     vertex: /* glsl */ `
       if (${HIDE}) transformed = vec3(0.0, 0.3, 0.0);
       else {
-        if (bone.x > 0.5) transformed = aboutX(transformed, bone.x < 2.5 ? 0.3 : 0.55, limbAngle());
-        bool seat = iState.y > 1.5 && iState.y < 2.5;
-        if (seat) transformed.y -= 0.06;
-        if (iState.y < 0.5 && (int(iState.x) & ${HAS.chair}) == 0) transformed.y += abs(cos(iState.z)) * 0.016;
+        transformed = posed(transformed, 1.0);
+        if (iState.y < 0.5 && (int(iState.x) & ${HAS.chair}) == 0) transformed.y += abs(cos(iState.z)) * 0.011 - 0.006;
+        if (bone.y < 0.5 && (int(iState.x) & ${HAS.chair}) != 0) transformed.y -= 0.075; // down into the seat
       }`,
     color: /* glsl */ `
       if (bone.z > 0.5) {

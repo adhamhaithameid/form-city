@@ -53,7 +53,7 @@ const TREES: ModelName[] = ['tree.broadleaf', 'tree.round', 'tree.oak', 'tree.pi
 /** Greens from yellow to blue, all a little muted, so the buildings carry the strong colours. */
 const green = (t: number, model: ModelName): RGB => {
   const deep = model === 'tree.pine' || model === 'tree.cypress';
-  return deep ? [0.2 + 0.08 * t, 0.36 + 0.1 * t, 0.25 + 0.05 * t] : [0.4 + 0.2 * t, 0.56 + 0.1 * t, 0.27 + 0.08 * (1 - t)];
+  return deep ? [0.13 + 0.06 * t, 0.24 + 0.07 * t, 0.13 + 0.03 * t] : [0.27 + 0.14 * t, 0.4 + 0.08 * t, 0.13 + 0.05 * (1 - t)];
 };
 
 export type Density = 'off' | 'low' | 'normal';
@@ -103,7 +103,8 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
           const model = TREES[Math.floor((pick / 0.68) * TREES.length)]!;
           props.push({ model, x, z, ry: tone * 6.3, s: 0.95 + h2(i, j, 102 + t * 4) * 0.7, tint: green(tone, model) });
         } else if (pick < 0.86) props.push({ model: 'bush', x, z, ry: tone * 6.3, s: 0.9 + tone * 0.8, tint: green(tone, 'bush') });
-        else if (pick < 0.95 || kind === PARK) props.push({ model: 'grass', x, z, s: 1.2 + tone });
+        else if (pick < 0.92 || kind === PARK) props.push({ model: 'grass', x, z, s: 1.2 + tone });
+        else if (pick < 0.97) props.push({ model: 'flowers', x, z, ry: tone * 6.3, s: 1.2 + tone * 0.6 });
         else props.push({ model: 'rock', x, z, ry: tone * 6.3, s: 0.6 + tone * 1.3 });
       }
     }
@@ -115,7 +116,7 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
       const palm = h2(k, 2, 31) < 0.35;
       const off = palm ? 4 + h2(k, 3, 32) * 4 : 0.6;
       const [x, z] = [lake.x + Math.cos(a) * (lake.r + off), lake.z + (Math.sin(a) * (lake.r + off)) / 1.15];
-      props.push(palm ? { model: 'tree.palm', x, z, ry: a * 3, s: 1.1 + h2(k, 4, 33) * 0.5, tint: [0.46, 0.6, 0.3] } : { model: 'reeds', x, z, s: 1.4 });
+      props.push(palm ? { model: 'tree.palm', x, z, ry: a * 3, s: 1.1 + h2(k, 4, 33) * 0.5, tint: [0.34, 0.45, 0.17] } : { model: 'reeds', x, z, s: 1.4 });
     }
 
   // Along the streets: small trees, so that a building with one floor still shows, and things that streets have.

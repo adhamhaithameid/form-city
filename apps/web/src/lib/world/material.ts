@@ -1,14 +1,26 @@
-/** The one material of every prop: vertex colours, a tint per instance, night glow, wind, fade, sun shadows, and haze. */
-import { MeshLambertMaterial } from 'three';
-import type { Uniforms } from './units';
+/**
+ * The one material of every prop. It is physically based: roughness and metal come from the model, and the sky lights it.
+ * It adds a tint per instance, grain, night glow, wind, light through leaves, fade, and haze.
+ */
+import { DoubleSide, MeshStandardMaterial } from 'three';
+import { GLSL_PROP, GLSL_SURFACE } from './surface';
+import { GLSL_COMMON, type Uniforms } from './units';
 
-/** `extraVertex` can move the vertices of a special model (the people use it for their limbs). */
+export const FINISH = /* glsl */ `
+  vec3 pale = mix(vec3(0.16, 0.19, 0.26), vec3(0.76, 0.78, 0.8), uDay) * (0.72 + 0.5 * dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, pale, vFade * 0.78);
+  gl_FragColor.rgb = fogged(gl_FragColor.rgb, vWorldP, uFogColor, uFogNear, uFogFar);`;
+
+/** The uniforms that the shared shader code reads. */
+export const shared = (u: Uniforms) => ({ uTime: u.uTime, uDay: u.uDay, uFogColor: u.uFogColor, uSkyTop: u.uSkyTop, uLightDir: u.uLightDir, uFogNear: u.uFogNear, uFogFar: u.uFogFar });
+
+/** `extra` can move the vertices of a special model (the people use it for their limbs). */
 export function propMaterial(uniforms: Uniforms, extra: { pars?: string; vertex?: string; normal?: string; color?: string } = {}) {
-  const m = new MeshLambertMaterial({ vertexColors: true });
+  const m = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, shadowSide: DoubleSide });
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uTime: uniforms.uTime, uDay: uniforms.uDay, uFogColor: uniforms.uFogColor, uFogNear: uniforms.uFogNear, uFogFar: uniforms.uFogFar });
+    Object.assign(shader.uniforms, shared(uniforms));
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec3 mat;\nuniform float uTime;\nvarying float vGlow;\nvarying float vFade;\n${extra.pars ?? ''}`)
+      .replace('#include <common>', `#include <common>\nattribute vec3 mat;\nattribute vec3 surf;\nuniform float uTime;\nvarying float vGlow;\nvarying float vFade;\nvarying vec3 vObj;\nvarying vec3 vObjN;\nvarying vec3 vWorldP;\nflat varying vec3 vSurf;\n${extra.pars ?? ''}`)
       .replace(
         '#include <color_vertex>',
         /* glsl */ `
@@ -21,29 +33,57 @@ export function propMaterial(uniforms: Uniforms, extra: { pars?: string; vertex?
         vColor = vec4(color * mix(vec3(1.0), tintC.rgb, mat.y), 1.0);
         vGlow = mat.x;
         vFade = 1.0 - tintC.a;
+        vSurf = surf;
         ${extra.color ?? ''}`
       )
-      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${extra.normal ?? ''}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${extra.normal ?? ''}\nvObjN = objectNormal;`)
       .replace(
         '#include <begin_vertex>',
         /* glsl */ `#include <begin_vertex>
+        vObj = position;
         ${extra.vertex ?? ''}
         #ifdef USE_BATCHING
+          // The grain keeps its real size when a part is stretched.
+          vObj *= vec3(length(batchingMatrix[0].xyz), length(batchingMatrix[1].xyz), length(batchingMatrix[2].xyz));
           vec3 root = batchingMatrix[3].xyz;
-          float gust = sin(uTime * 1.4 + root.x * 0.13 + root.z * 0.17) + 0.4 * sin(uTime * 3.1 + root.x * 0.7);
-          transformed.xz += vec2(1.0, 0.6) * gust * mat.z * position.y * 0.012;
+          float gust = sin(uTime * 1.4 + root.x * 0.13 + root.z * 0.17) + 0.4 * sin(uTime * 3.1 + root.x * 0.7 + position.x * 2.0);
+          transformed.xz += vec2(1.0, 0.6) * gust * mat.z * position.y * 0.011;
         #endif`
-      );
+      )
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWorldP = (inverse(viewMatrix) * mvPosition).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vGlow;\nvarying float vFade;\nuniform float uDay;\nuniform vec3 uFogColor;\nuniform float uFogNear;\nuniform float uFogFar;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vGlow * (1.0 - uDay * 0.88);')
       .replace(
-        '#include <fog_fragment>',
+        '#include <common>',
+        `#include <common>\nvarying float vGlow;\nvarying float vFade;\nvarying vec3 vObj;\nvarying vec3 vObjN;\nvarying vec3 vWorldP;\nflat varying vec3 vSurf;\nuniform float uFogNear;\nuniform float uFogFar;\n${GLSL_COMMON}\n${GLSL_SURFACE}\n${GLSL_PROP}`
+      )
+      .replace(
+        '#include <color_fragment>',
         /* glsl */ `
-        vec3 pale = mix(vec3(0.1, 0.12, 0.17), vec3(0.74, 0.76, 0.78), uDay) * (0.75 + 0.5 * dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, pale, vFade * 0.8);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogColor, smoothstep(uFogNear, uFogFar, length(vViewPosition)));`
-      );
+        vec3 sColor = vColor.rgb;
+        float sRough = vSurf.x, sBump = 0.0;
+        float sNear = 1.0 - smoothstep(14.0, 60.0, length(vViewPosition));
+        int sKind = int(vSurf.z + 0.5);
+        if (sNear > 0.0 || sKind == 3) grain(sKind, vObj, vObjN, sNear, sColor, sRough, sBump);
+        diffuseColor.rgb = pow(max(sColor, 0.0), vec3(2.2));`
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(sRough, 0.04, 1.0);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y;')
+      .replace('#include <normal_fragment_maps>', `
+        #ifndef FLAT_SHADED
+          if (sKind == 4) normal = normalize(vNormal); // a leaf is lit the same from both sides
+        #endif
+        if (sBump != 0.0) normal = pressed(normal, -vViewPosition, sBump);`)
+      .replace(
+        '#include <emissivemap_fragment>',
+        /* glsl */ `
+        totalEmissiveRadiance += diffuseColor.rgb * vGlow * (1.0 - uDay * 0.93) * 1.6;
+        if (sKind == 4) {
+          // Light comes through a leaf from behind.
+          float through = max(dot(normalize(vWorldP - cameraPosition), normalize(uLightDir)), 0.0);
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, 1.25, 0.5) * uDay * (0.05 + 0.3 * pow(through, 3.0));
+        }`
+      )
+      .replace('#include <fog_fragment>', FINISH);
   };
   // Two materials with different vertex code must not share one program.
   m.customProgramCacheKey = () => `prop:${Object.values(extra).join('').length}`;

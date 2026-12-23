@@ -28,7 +28,7 @@ export const tierRank = (b: BuildingSpec) => {
 };
 
 const CLOTH: RGB[] = [[0.82, 0.32, 0.26], [0.24, 0.48, 0.66], [0.9, 0.68, 0.28], [0.34, 0.58, 0.44], [0.66, 0.44, 0.62]];
-const LEAVES: RGB = [0.46, 0.62, 0.32];
+const LEAVES: RGB = [0.31, 0.43, 0.15];
 
 /** Free places on a lot: the empty cells of the grid, and the two front corners when the square in front is deep. */
 function freeSpots(b: BuildingSpec, slots: Slot[]): { x: number; z: number; r: number }[] {

@@ -45,27 +45,14 @@ export function makeUniforms(motion: number) {
 }
 
 /**
- * The sky for one view direction: zenith overhead, haze at the horizon, the glow of the city at night and of the sun by day.
- * The sky dome draws exactly this. The haze that fades the far city draws it too, so the two always meet without a seam,
- * whatever shape the ground has. Below the horizon the sky keeps its horizon colour.
+ * The sky for one view direction: deep blue overhead, bright haze at the horizon, the sun with its glow, and clouds.
+ * The dome draws exactly this, and the haze that fades far things uses the same colours, so the two meet without a seam.
  */
 export const GLSL_SKY = /* glsl */ `
   uniform vec3 uFogColor;
   uniform vec3 uSkyTop;
   uniform vec3 uLightDir;
   uniform float uDay;
-  vec3 skyColor(vec3 d) {
-    float h = max(d.y, 0.0);
-    vec3 col = mix(uFogColor, uSkyTop, pow(h, 0.42));
-    float toLight = max(dot(d, normalize(uLightDir)), 0.0);
-    col += mix(vec3(0.5, 0.32, 0.16) * 0.1 * pow(1.0 - h, 6.0), vec3(1.0, 0.85, 0.6) * 0.2 * pow(toLight, 6.0) + vec3(1.0, 0.9, 0.7) * 0.3 * pow(toLight, 40.0) + vec3(1.0, 0.95, 0.82) * 1.1 * pow(toLight, 700.0), uDay);
-    return col;
-  }
-`;
-
-/** Shared GLSL: the sky, hash, fog, and the night-to-day mix. */
-export const GLSL_COMMON = /* glsl */ `
-  ${GLSL_SKY}
   float hash(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
@@ -75,11 +62,41 @@ export const GLSL_COMMON = /* glsl */ `
     vec2 i = floor(x); vec2 f = fract(x); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
   }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 5; i++) { v += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= 0.5; }
+    return v;
+  }
+  vec3 skyHaze(vec3 d) {
+    float h = max(d.y, 0.0);
+    vec3 col = mix(uFogColor, uSkyTop, 1.0 - exp(-h * 4.2));
+    float toLight = max(dot(d, normalize(uLightDir)), 0.0);
+    return col + uDay * vec3(1.0, 0.86, 0.62) * 0.16 * pow(toLight, 5.0) * (1.0 - h * 0.5);
+  }
+  vec3 skyColor(vec3 d) {
+    vec3 col = skyHaze(d);
+    float toLight = max(dot(d, normalize(uLightDir)), 0.0);
+    col += uDay * (vec3(1.0, 0.92, 0.74) * 0.35 * pow(toLight, 90.0) + vec3(1.0, 0.97, 0.88) * 3.0 * smoothstep(0.9994, 0.99975, toLight));
+    if (d.y > 0.015) {
+      // Fair-weather clouds on a flat layer: thick parts are grey underneath, thin edges are bright.
+      vec2 p = d.xz / (d.y + 0.09) * 1.15;
+      float n = fbm(p + 4.0);
+      float body = smoothstep(0.5, 0.74, n);
+      float lit = clamp((n - fbm(p + 4.0 + normalize(uLightDir).xz * 0.12)) * 3.4 + 0.62, 0.0, 1.0);
+      vec3 cloud = mix(mix(vec3(0.05, 0.065, 0.1), vec3(0.62, 0.67, 0.75), uDay), mix(vec3(0.13, 0.16, 0.23), vec3(1.0, 0.985, 0.96), uDay), lit);
+      col = mix(col, cloud, body * smoothstep(0.015, 0.16, d.y) * 0.92);
+    }
+    return col;
+  }
+`;
+
+/** Shared GLSL: the sky and the haze. */
+export const GLSL_COMMON = /* glsl */ `
+  ${GLSL_SKY}
   // Far things fade into the sky that is behind them, so the world has no visible edge, only distance.
   vec3 fogged(vec3 col, vec3 world, vec3 fogColor, float near, float far) {
     vec3 ray = world - cameraPosition;
     float dist = length(ray);
-    float haze = smoothstep(near, far, dist);
-    return mix(col, skyColor(ray / max(dist, 0.001)), haze);
+    return mix(col, skyHaze(ray / max(dist, 0.001)), smoothstep(near, far, dist));
   }
 `;

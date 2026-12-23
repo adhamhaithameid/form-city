@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Canvas } from '@threlte/core';
-  import { LinearSRGBColorSpace, NoToneMapping } from 'three';
+  import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
   import { CATALOG, model, type ModelName } from '../../lib/world/catalog';
   import Gallery from '../../lib/world/Gallery.svelte';
 
@@ -18,7 +18,7 @@
 
 <!-- A page for the people who build the city: every model of lib/world on one floor. -->
 <main class="relative h-dvh w-full overflow-hidden text-[var(--fc-text)]" data-testid="models" data-theme={night ? 'night' : 'day'}>
-  <Canvas colorSpace={LinearSRGBColorSpace} toneMapping={NoToneMapping}>
+  <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap}>
     <Gallery {names} people={group === 'people'} {night} />
   </Canvas>
   <div class="absolute start-3 top-3 flex flex-wrap gap-1" role="group" aria-label="Model groups">

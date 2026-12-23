@@ -18,6 +18,11 @@ export const VIEW_DIR: Vec3 = (() => {
   const n = Math.hypot(...v);
   return [v[0] / n, v[1] / n, v[2] / n];
 })();
+const TALL_DIR: Vec3 = (() => {
+  const v: Vec3 = [1, 1.02, 0.5];
+  const n = Math.hypot(...v);
+  return [v[0] / n, v[1] / n, v[2] / n];
+})();
 const PAD = 1.08; // a little air around what we frame
 const MIN_DISTANCE = 30;
 
@@ -112,7 +117,8 @@ export function focusFrame(city: CitySpec, sel: Selection, aspect: number, inset
     const count = city.buildings.filter((b) => b.districtId === district.id).length || 1; // a short row does not reach the last lot
     return fitBox({ min: [(district.x - 0.5) * LOT, 0, (district.z - 0.5) * LOT], max: [(district.x + Math.min(district.w, count) - 0.5) * LOT, h, (district.z + district.d - 0.5) * LOT] }, aspect, insetRight, cover);
   }
-  return fitFrame(city, aspect, insetRight, cover);
+  // On a tall screen, look along the city, so that its long side runs up the screen.
+  return aspect < 0.8 ? fitBox(contentBox(city), aspect, insetRight, cover, TALL_DIR) : fitFrame(city, aspect, insetRight, cover);
 }
 
 /** From straight above, like a map. A little tilt keeps "north" up. */

@@ -127,7 +127,7 @@
     return untrack(() => {
       const world = planWorld(city, density);
       const loops = city.buildings.map((b) => ({ x: b.x * LOT, z: b.z * LOT, i: b.x, j: b.z }));
-      return { ...makeStage(world, { reach: whole.distance, size: city.bounds, small: isSmall, title, loops }), world };
+      return { ...makeStage(world, { reach: whole.distance, size: city.bounds, small: isSmall, title, loops }, renderer, scene), world };
     });
   });
   $effect(() => {
@@ -136,6 +136,7 @@
   });
   $effect(() => {
     stage.setProps(planWorld(untrack(() => city), density).props);
+    seen.setX(1e9);
     redraw();
   });
   $effect(() => {
@@ -160,6 +161,7 @@
   $effect(() => {
     const { props, labels } = dressCity(city, selection, infoOf, titleOf, { numbers, full: building ? full : undefined });
     answers.dress(props, labels);
+    seen.setX(1e9);
     redraw();
     // The signs use the page font. Draw them again when it has loaded.
     if (document.fonts.status !== 'loaded') void document.fonts.ready.then(() => { answers.dress(props, labels); redraw(); });
@@ -215,7 +217,7 @@
       outline.scale.set(w + 0.34, top + 0.34, w + 0.34);
     }
     const open = city.buildings.find((b) => b.questionId === selection.questionId);
-    plinth.visible = !!open;
+    plinth.visible = !!open && mode === 'orbit';
     if (open) {
       plinth.position.set(open.x * LOT, PODIUM_H * 0.45, open.z * LOT);
       plinth.scale.set(INNER + 0.5, PODIUM_H * 0.9, INNER + 0.5);
@@ -283,7 +285,7 @@
   export function travel(questionId: string) {
     const b = city.buildings.find((x) => x.questionId === questionId);
     if (!b) return;
-    Object.assign(body, startBody(b.x * LOT + 5.6, Math.max(body.y, 0.72), b.z * LOT + LOT / 2 - 1.6, 0.12));
+    Object.assign(body, startBody(b.x * LOT + 5.4, Math.max(body.y, 0.72), b.z * LOT + INNER / 2 - 0.9, 0.2));
     invalidate();
   }
 
@@ -332,7 +334,7 @@
       const [cx, cz] = b ? [b.x * LOT, b.z * LOT] : [0, 0];
       if (m === 'drone' || m === 'bird') Object.assign(body, startBody(from.x, Math.min(from.y, 60), from.z, cam.rotation.y || 0), { pitch: -0.35 });
       else if (m === 'car' || m === 'bike') Object.assign(body, startBody(cx, spec.eye!, cz + LOT / 2 - 1.6, Math.PI / 2));
-      else Object.assign(body, startBody(cx + 5.8, spec.eye!, cz + LOT / 2 - 3.9, 0.14));
+      else Object.assign(body, startBody(cx + 5.4, spec.eye!, cz + INNER / 2 - 0.9, 0.2));
       if (m === 'drone' || m === 'bird') {
         const d = cam.getWorldDirection(new Vector3());
         body.yaw = Math.atan2(-d.x, -d.z);
@@ -352,6 +354,12 @@
     });
   });
   $effect(() => {
+    // Rooms have their own lamps. Little of the sky reaches them.
+    if (room) scene.environmentIntensity = 0.32;
+    else stage.setDay(1 - phase);
+    redraw();
+  });
+  $effect(() => {
     if (inside && room) {
       last ??= { ...body };
       const s = room.plan.start;
@@ -366,6 +374,7 @@
   // ── One loop. It asks for a frame only while something moves. ──
   let time = 0;
   let told = 0;
+  const seen = new Vector3(1e9, 0, 0);
   useTask(
     (delta) => {
       if (!camera) return;
@@ -407,11 +416,18 @@
       // In the explore modes frames are drawn anyway, so the city lives there too.
       if ((alive || mode !== 'orbit') && !reduced) {
         time += dt;
-        if (inside && room) room.live(time);
+        if (inside && room) { room.live(time); renderer.shadowMap.needsUpdate = true; }
         else { stage.live(dt); answers.walk(time); renderer.shadowMap.needsUpdate = true; }
         busy = true;
       }
       stage.sky.position.copy(camera.position);
+      // More leaves on the trees that you come near.
+      if (!room && seen.distanceTo(camera.position) > 3) {
+        seen.copy(camera.position);
+        const a = stage.detail(seen);
+        const b = answers.detail(seen);
+        if (a || b) { renderer.shadowMap.needsUpdate = true; busy = true; }
+      }
       if (busy) invalidate();
     },
     { autoInvalidate: false }

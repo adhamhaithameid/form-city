@@ -2,7 +2,7 @@
  * The sky: stars that twinkle and dim near the horizon, and a moon with seas and craters made from
  * 3D noise on a sphere (no seam, no image file). In day mode the moon fades out and the page draws the sun as glare.
  */
-import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Mesh, Points, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Mesh, PMREMGenerator, Points, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderTarget, type WebGLRenderer } from 'three';
 import { GLSL_SKY, type Uniforms } from './units';
 
 const STAR_VERT = /* glsl */ `
@@ -243,17 +243,51 @@ const DOME_FRAG = /* glsl */ `
   precision highp float;
   ${GLSL_SKY}
   varying vec3 vDir;
-  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   void main() {
-    vec3 col = skyColor(normalize(vDir));
-    col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
-    gl_FragColor = vec4(col, 1.0);
+    vec3 d = normalize(vDir);
+    #ifdef LIGHT_ONLY
+      // The version that lights the city: linear light, a soft sun, and the ground below the horizon.
+      vec3 c = d.y > 0.0 ? min(skyColor(d), vec3(1.6)) : mix(uFogColor, mix(vec3(0.1, 0.11, 0.13), vec3(0.42, 0.43, 0.38), uDay), smoothstep(0.0, 0.25, -d.y));
+      c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.42 * uDay); // white balance: shade is cool, not blue
+      gl_FragColor = vec4(pow(c, vec3(2.2)), 1.0);
+    #else
+      vec3 col = skyColor(d) + (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+      gl_FragColor = vec4(col, 1.0);
+    #endif
   }
 `;
 
-export function makeSkyDome(uniforms: Uniforms) {
-  const dome = new Mesh(new SphereGeometry(1800, 32, 16), new ShaderMaterial({ vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms, side: BackSide, depthWrite: false, depthTest: false }));
+export function makeSkyDome(uniforms: Uniforms, lightOnly = false) {
+  const material = new ShaderMaterial({ vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms, side: BackSide, depthWrite: false, depthTest: false, defines: lightOnly ? { LIGHT_ONLY: 1 } : {} });
+  const dome = new Mesh(new SphereGeometry(lightOnly ? 50 : 1800, 48, 24), material);
   dome.frustumCulled = false;
   dome.renderOrder = -3;
   return dome;
+}
+
+/** The light of the sky for every surface: reflections in glass, water, and metal, and soft light in the shade. */
+export function makeSkyLight(renderer: WebGLRenderer, uniforms: Uniforms) {
+  const scene = new Scene();
+  scene.add(makeSkyDome(uniforms, true));
+  let target: WebGLRenderTarget | undefined;
+  return {
+    /** Make the light again after the time of day changed. */
+    update() {
+      const pmrem = new PMREMGenerator(renderer);
+      const next = pmrem.fromScene(scene, 0, 0.1, 100);
+      pmrem.dispose();
+      target?.dispose();
+      target = next;
+      return next.texture;
+    },
+    dispose() {
+      target?.dispose();
+      scene.traverse((o) => {
+        if (o instanceof Mesh) {
+          o.geometry.dispose();
+          (o.material as ShaderMaterial).dispose();
+        }
+      });
+    }
+  };
 }

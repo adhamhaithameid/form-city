@@ -98,7 +98,7 @@ export function slotsOf(b: BuildingSpec, hue: number): Slot[] {
       z: b.z * LOT + (Math.floor(i / side) - (rows - 1) / 2) * pitch - Math.max(0, back),
       width: Math.min(styleOf(model).unit, cell - GAP), // clamp: a 7 x 7 grid still fits
       pitch,
-      color: hslToHex(hue, 60 - 14 * k, 50 + 20 * k)
+      color: hslToHex(hue, 58 - 12 * k, 52 + 18 * k)
     };
   });
 }
