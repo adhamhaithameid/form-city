@@ -1,6 +1,6 @@
 import { aggregate, buildDataset, parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
-import { DEFAULT_THRESHOLDS, FAMILY_OF, TIER_NAMES, archetypeOf, tierOf } from './archetype';
+import { DEFAULT_THRESHOLDS, FAMILY_OF, TIER_NAMES, archetypeOf, modelOf, tierOf } from './archetype';
 import { generateCity } from './generate';
 
 describe('tierOf', () => {
@@ -34,6 +34,17 @@ describe('archetypeOf', () => {
     expect(archetypeOf('number', 60, 6)).toBe('industrial.warehouse');
     expect(archetypeOf('text', 400, 0)).toBe('public.market');
     expect(archetypeOf('date', 5, 0)).toBe('transit.busstop');
+  });
+});
+
+describe('modelOf (ADR-0008)', () => {
+  test.each([
+    [0, 'house'], [1, 'house'], [3, 'house'], [4, 'apartment'], [8, 'apartment'], [9, 'tower'], [16, 'tower'], [17, 'skyscraper'], [25, 'skyscraper']
+  ])('an answer with %i floors is a residential %s', (floors, name) => expect(modelOf('single', floors)).toBe(`residential.${name}`));
+
+  test('the question kind picks the family at every height', () => {
+    expect([1, 5, 12, 20].map((f) => modelOf('multi', f))).toEqual(['commercial.kiosk', 'commercial.store', 'commercial.street', 'commercial.mall']);
+    expect(modelOf('scale', 20)).toBe('civic.stadium');
   });
 });
 

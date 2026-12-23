@@ -1,38 +1,9 @@
 import { answerKeys, binner } from './aggregate';
+import { datePeriods, parseTimestamp } from './dates';
+import { keywordsOf } from './keywords';
 import { hash, round4, splitMulti, toNumber } from './text';
+export { parseTimestamp } from './dates';
 import type { Aggregates, Dataset, QuestionAggregate, RawTable } from './types';
-
-const MAX_OFFSET = 14 * 60; // minutes: the largest real UTC offset
-
-/**
- * One timestamp cell to a UTC instant in milliseconds, or null when it cannot be read.
- * Reads Google Forms text ("2026/11/02 9:06:04 AM GMT+2"), ISO 8601 ("2026-03-01T10:00:00Z"), and Excel serial numbers.
- * A cell with no time zone counts as UTC, so the result never depends on the machine.
- * A zone is read only after a time. A bare date has no zone.
- */
-export function parseTimestamp(cell: string): number | null {
-  const s = cell.trim();
-  if (!s) return null;
-  if (/^\d+(\.\d+)?$/.test(s)) {
-    const n = Number(s); // Excel serial day: days since 1899-12-30. Only a plausible range counts (1954 to 2119).
-    return n >= 20000 && n <= 80000 ? Math.round((n - 25569) * 86400000) : null;
-  }
-  const m = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp][Mm])?\s*(Z|z|(?:GMT|UTC)?\s*(?:([+-])(\d{1,2})(?::?(\d{2}))?)?)?)?$/.exec(s);
-  if (!m) return null;
-  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  let hour = Number(m[4] ?? 0);
-  const [minute, second] = [Number(m[5] ?? 0), Number(m[6] ?? 0)];
-  if (m[7]) {
-    if (hour < 1 || hour > 12) return null;
-    hour = (hour % 12) + (m[7].toLowerCase() === 'pm' ? 12 : 0);
-  }
-  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) return null;
-  const minutes = m[9] ? Number(m[10]) * 60 + Number(m[11] ?? 0) : 0;
-  if (Number(m[11] ?? 0) > 59 || minutes > MAX_OFFSET) return null;
-  const t = Date.UTC(year, month - 1, day, hour, minute, second);
-  if (new Date(t).getUTCDate() !== day) return null; // 31 February and the like
-  return t - (m[9] === '-' ? -minutes : minutes) * 60000;
-}
 
 /** Responses in time order. `order[i]` is the table row of step i + 1, `times[i]` its instant. */
 export interface Timeline {
@@ -91,6 +62,8 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
     const choice = q.kind === 'single' || q.kind === 'multi';
     const index = new Map(fullQ.options.map((o, i) => [o.id, i]));
     const other = fullQ.options.findIndex((o) => o.isOther);
+    const themes = q.kind === 'text' ? fullQ.themes : undefined;
+    const periods = q.kind === 'date' ? datePeriods(table.rows.map((r) => parseTimestamp(r[q.columnIndex] ?? '')).filter((x) => x !== null)) : undefined;
     const bins = numeric ? binner(q.kind as 'scale' | 'number', fullQ.stats!.min as number, fullQ.stats!.max as number) : undefined;
     const cells = timeline.order.map((row): Cell => {
       const cell = (table.rows[row]?.[q.columnIndex] ?? '').trim();
@@ -104,6 +77,12 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
           if (i >= 0) hit.add(i);
         }
         c.opts = [...hit];
+      } else if (themes) {
+        const words = new Set(keywordsOf(cell));
+        themes.forEach((w, i) => words.has(w.label) && c.opts.push(i));
+      } else if (periods) {
+        const at = parseTimestamp(cell);
+        if (at !== null) c.opts.push(periods.indexOf(at));
       } else if (bins) {
         const v = toNumber(cell);
         if (Number.isFinite(v)) {
@@ -113,7 +92,7 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
       }
       return c;
     });
-    return { full: fullQ, numeric, cells, counts: fullQ.options.map(() => 0), answered: 0, sum: 0, sorted: [] };
+    return { full: fullQ, numeric, cells, counts: (themes ?? fullQ.options).map(() => 0), answered: 0, sum: 0, sorted: [] };
   });
 
   let cursor = 0;
@@ -165,7 +144,7 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
             questionId: t.full.questionId,
             answered: t.answered,
             options: t.full.options.map((o, i) => ({ ...o, count: t.counts[i] as number, share: t.answered ? round4((t.counts[i] as number) / t.answered) : 0 })),
-            ...(t.full.themes ? { themes: t.full.themes } : {}),
+            ...(t.full.themes ? { themes: t.full.themes.map((w, i) => ({ ...w, count: t.counts[i] as number, share: t.answered ? round4((t.counts[i] as number) / t.answered) : 0 })) } : {}),
             ...(t.numeric && sorted.length
               ? {
                   stats: {
@@ -192,7 +171,8 @@ export function onFullScale(part: Aggregates, full: Aggregates): Aggregates {
     ...part,
     questions: part.questions.map((q, i) => {
       const answered = (full.questions[i] as QuestionAggregate).answered;
-      return { ...q, options: q.options.map((o) => ({ ...o, share: answered ? round4(o.count / answered) : 0 })) };
+      const onFull = <T extends { count: number }>(o: T) => ({ ...o, share: answered ? round4(o.count / answered) : 0 });
+      return { ...q, options: q.options.map(onFull), ...(q.themes ? { themes: q.themes.map(onFull) } : {}) };
     })
   };
 }

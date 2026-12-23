@@ -1,6 +1,6 @@
 import { aggregate, buildDataset, buildTimeline, createReplay, onFullScale, parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
-import { LOTS_PER_ROW, MAX_FLOORS, generateCity, replayCity } from './generate';
+import { DISTRICTS_PER_ROW, LOTS_PER_ROW, MAX_FLOORS, generateCity, replayCity } from './generate';
 import type { CitySpec } from './types';
 
 /** n questions, 10 responses. Question k has answers "a".."c" with a fixed spread. */
@@ -33,19 +33,24 @@ describe('determinism (M2 criterion 1)', () => {
 
   test('every number in the JSON is a whole number', () => {
     const spec = city(9);
-    const all = [spec.bounds.w, spec.bounds.d, ...spec.districts.flatMap((d) => [d.x, d.w, d.d]), ...spec.buildings.flatMap((b) => [b.x, b.z, b.seed, ...b.units.map((u) => u.floors)])];
+    const all = [spec.bounds.w, spec.bounds.d, ...spec.districts.flatMap((d) => [d.x, d.z, d.w, d.d]), ...spec.buildings.flatMap((b) => [b.x, b.z, b.seed, ...b.units.map((u) => u.floors)])];
     expect(all.every(Number.isInteger)).toBe(true);
   });
 });
 
 describe('appending moves nothing (M2 criterion 2)', () => {
-  // 3 -> 4 fills a district row; 4 -> 5 starts a district; 8 -> 9 starts another; 5 -> 6 grows the district.
-  test.each([[3], [4], [5], [8]])('%i questions plus one more', (n) => {
+  // Sections hold 4 questions. 2 -> 3 starts a row in the district; 4 -> 5 starts a district; 12 -> 13 starts a row of districts.
+  test.each([[2], [3], [4], [5], [8], [12], [13], [14], [25]])('%i questions plus one more', (n) => {
     const before = city(n);
     const after = city(n + 1);
     const find = (c: CitySpec, id: string) => c.buildings.find((b) => b.questionId === id)!;
     for (const b of before.buildings) expect(find(after, b.questionId)).toEqual(b);
-    for (const d of before.districts) expect(after.districts.find((x) => x.id === d.id)).toEqual(d);
+    before.districts.forEach((d, i) => {
+      const now = after.districts.find((x) => x.id === d.id)!;
+      const last = i === before.districts.length - 1; // only the last district can get a new row, at its front
+      expect(now).toEqual(last ? { ...d, d: now.d } : d);
+      expect(now.d).toBeGreaterThanOrEqual(d.d);
+    });
     expect(after.buildings).toHaveLength(n + 1);
   });
 
@@ -54,15 +59,27 @@ describe('appending moves nothing (M2 criterion 2)', () => {
     const first = c.districts[0]!;
     expect(first.w).toBe(LOTS_PER_ROW);
     expect(c.districts[1]!.x).toBe(first.x + LOTS_PER_ROW + 1);
-    expect(c.buildings.filter((b) => b.districtId === first.id).map((b) => [b.x, b.z])).toEqual([[0, 0], [1, 0], [2, 0], [3, 0]]);
+    expect(c.buildings.filter((b) => b.districtId === first.id).map((b) => [b.x, b.z])).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]]);
   });
 
-  test('five questions in one section wrap to a second row', () => {
+  test('districts wrap into rows, and no two buildings or districts share a lot', () => {
+    const c = city(30);
+    const fourth = c.districts[DISTRICTS_PER_ROW]!;
+    expect([fourth.x, fourth.z]).toEqual([0, 3]); // two rows of buildings, then one lot of park
+    expect(new Set(c.buildings.map((b) => `${b.x},${b.z}`)).size).toBe(30);
+    for (const b of c.buildings) {
+      const d = c.districts.find((x) => x.id === b.districtId)!;
+      expect(b.x >= d.x && b.x < d.x + d.w && b.z >= d.z && b.z < d.z + d.d).toBe(true);
+      expect(b.x < c.bounds.w && b.z < c.bounds.d).toBe(true);
+    }
+  });
+
+  test('five questions in one section take three rows', () => {
     const table = parseTable(csv(5));
     const dataset = buildDataset(table, { name: 'x', sectionSize: 5 });
     const c = generateCity(aggregate(dataset, table), dataset, { seed: 1 });
-    expect(c.districts[0]!.d).toBe(2);
-    expect(c.buildings[4]).toMatchObject({ x: 0, z: 1 });
+    expect(c.districts[0]!.d).toBe(3);
+    expect(c.buildings[4]).toMatchObject({ x: 0, z: 2 });
   });
 });
 

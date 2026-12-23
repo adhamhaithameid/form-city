@@ -65,7 +65,7 @@ export interface QuestionAggregate {
   questionId: string;
   /** Non-empty cells. */
   answered: number;
-  /** Empty for text and date questions. */
+  /** Empty for text questions, which have themes. Dates have one option for each period, in time order. */
   options: OptionAggregate[];
   /** min and max are exact answers of single people. A published snapshot leaves them out. */
   stats?: { mean: number; median?: number; min?: number; max?: number };

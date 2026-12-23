@@ -6,8 +6,10 @@ import { CITY_VERSION } from './types';
 
 /** Floors for a 100 percent share. 25 floors makes 1 floor = 4 percent. */
 export const MAX_FLOORS = 25;
-/** Buildings per row in a district. Fixed, so adding a question never resizes a district. */
-export const LOTS_PER_ROW = 4;
+/** Buildings per row in a district. Fixed, so adding a question never makes a district wider. */
+export const LOTS_PER_ROW = 2;
+/** Districts per row. Fixed, so adding a section never moves another one. */
+export const DISTRICTS_PER_ROW = 3;
 
 function legendFor(config: CityConfig, responseCount: number): LegendSpec {
   const note = ' Any answer shows at least 1 floor.';
@@ -21,7 +23,8 @@ function legendFor(config: CityConfig, responseCount: number): LegendSpec {
 
 /**
  * Turn aggregates into a city. Pure and deterministic.
- * Layout is fixed-size lots in form order, so appending a question or a section moves no other building.
+ * Layout is fixed-size lots in form order, so appending a question or a section moves no other building: only the last
+ * district can grow, and nothing stands behind it.
  * Inserting a question shifts the later ones in its district (and changes their ids in core).
  */
 export function generateCity(aggregates: Aggregates, dataset: Dataset, config: CityConfig): CitySpec {
@@ -37,12 +40,17 @@ export function generateCity(aggregates: Aggregates, dataset: Dataset, config: C
   const districts: DistrictSpec[] = [];
   const buildings: BuildingSpec[] = [];
 
+  const depthOf = (count: number) => Math.max(1, Math.ceil(count / LOTS_PER_ROW));
+  let z0 = 0;
   dataset.sections.forEach((section, i) => {
-    const x0 = i * (LOTS_PER_ROW + 1); // one lot of street between districts
+    const column = i % DISTRICTS_PER_ROW;
+    if (i > 0 && column === 0) z0 += Math.max(...districts.slice(-DISTRICTS_PER_ROW).map((d) => d.d)) + 1; // below the deepest district of the last row
+    const x0 = column * (LOTS_PER_ROW + 1); // one lot of park between districts
     section.questionIds.forEach((questionId, slot) => {
       const agg = byId.get(questionId);
       const kind = kindOf.get(questionId) ?? 'text';
-      const units: UnitSpec[] = (agg?.options ?? []).map((o) => ({
+      // A text question has no options: its most common words stand in their place.
+      const units: UnitSpec[] = (agg?.options.length ? agg.options : (agg?.themes ?? [])).map((o) => ({
         optionId: o.id,
         floors: floorsFor(o.count, o.share)
       }));
@@ -52,7 +60,7 @@ export function generateCity(aggregates: Aggregates, dataset: Dataset, config: C
         kind,
         archetype: archetypeOf(kind, agg?.answered ?? 0, units.length, config.tiers),
         x: x0 + (slot % LOTS_PER_ROW),
-        z: Math.floor(slot / LOTS_PER_ROW),
+        z: z0 + Math.floor(slot / LOTS_PER_ROW),
         seed: childSeed(config.seed, section.id, questionId),
         units
       });
@@ -61,14 +69,15 @@ export function generateCity(aggregates: Aggregates, dataset: Dataset, config: C
       id: section.id,
       title: section.title,
       x: x0,
+      z: z0,
       w: LOTS_PER_ROW,
-      d: Math.max(1, Math.ceil(section.questionIds.length / LOTS_PER_ROW))
+      d: depthOf(section.questionIds.length)
     });
   });
 
   return {
     version: CITY_VERSION,
-    bounds: { w: Math.max(0, districts.length * (LOTS_PER_ROW + 1) - 1), d: Math.max(0, ...districts.map((d) => d.d)) },
+    bounds: { w: Math.max(0, ...districts.map((d) => d.x + d.w)), d: Math.max(0, ...districts.map((d) => d.z + d.d)) },
     legend,
     districts,
     buildings
