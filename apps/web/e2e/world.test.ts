@@ -138,7 +138,7 @@ test('save video: a film of the city goes into a file', async ({ page }) => {
   await expect(page.getByTestId('photo-save')).toBeVisible();
 });
 
-test('the city moves by default, and the switch stops it', async ({ page }) => {
+test('the city moves by default, and the switch stops it', async ({ page, browserName }) => {
   await page.goto('/');
   await skipWithoutWebGL(page);
   await skipWithoutGraphicsCard(page);
@@ -149,7 +149,9 @@ test('the city moves by default, and the switch stops it', async ({ page }) => {
   const a = await frames();
   await page.waitForTimeout(3000);
   const drawn = (await frames()) - a;
-  expect(drawn).toBeGreaterThan(10);
+  // WebKit hides the name of the renderer, so the check above cannot see that a CI computer has no graphics card. There the
+  // frames are too slow, and the city rests for a minute (ADR-0010). The unit test of `calmStep` covers that rule.
+  if (!(process.env.CI && browserName === 'webkit')) expect(drawn).toBeGreaterThan(10);
   expect(drawn).toBeLessThan(110); // at most about 30 each second
   await fromMenu(page, 'settings-open');
   await page.getByTestId('set-alive').uncheck();
