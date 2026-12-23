@@ -85,7 +85,8 @@
   const close = () => (panel = null);
   let dropped = $state<File | null>(null); // a file dropped on the page, read by the wizard
   let dragging = $state(false);
-  let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle'); // the message, which leaves after some seconds
+  let kept = $state(false); // the last change is on this device
 
   let selection = $state<Selection>({});
   let compareId = $state('');
@@ -229,12 +230,14 @@
   }
   function save(p: Project) {
     saveState = 'saving';
+    kept = false;
     const saved = savedOf(p);
     const id = cityId ?? crypto.randomUUID();
     remember(id);
     Promise.all([saveProject(saved), putCity({ id, savedAt: Date.now(), saved })]) // kept on this device only
       .then(() => {
         saveState = 'saved';
+        kept = true;
         setTimeout(() => saveState === 'saved' && (saveState = 'idle'), 4000);
       })
       .catch(() => (saveState = 'failed'));
@@ -444,7 +447,7 @@
 
 <svelte:window {onkeydown} {ondragover} {ondrop} ondragleave={(e) => (e.relatedTarget === null ? (dragging = false) : undefined)} onhashchange={() => (selection = fromHash(location.hash, city))} />
 
-<main tabindex="-1" class="relative h-dvh w-full overflow-clip text-[var(--fc-text)] outline-none" data-hydrated={hydrated} data-camera={mode}>
+<main tabindex="-1" class="relative h-dvh w-full overflow-clip text-[var(--fc-text)] outline-none" data-hydrated={hydrated} data-camera={mode} data-kept={kept}>
   <!-- The sky behind the canvas: it shows while the 3D view loads, and when a browser has none. -->
   <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-100 to-stone-50 dark:from-stone-950 dark:to-stone-800" style:background={hydrated ? `linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})` : undefined} data-testid="sky"></div>
   {#if no3d}
