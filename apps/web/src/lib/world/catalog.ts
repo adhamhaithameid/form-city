@@ -10,9 +10,10 @@ import { rooftops } from './models/rooftops';
 import { street } from './models/street';
 import { structures } from './models/structures';
 import { vehicles } from './models/vehicles';
+import { works } from './models/works';
 
-export const CATALOG = { nature, street, vehicles, buildings, rooftops, outskirts, machines, interior, animals, structures };
-const ALL = { ...nature, ...street, ...vehicles, ...buildings, ...rooftops, ...outskirts, ...machines, ...interior, ...animals, ...structures };
+export const CATALOG = { nature, street, vehicles, buildings, rooftops, outskirts, machines, interior, animals, structures, works };
+const ALL = { ...nature, ...street, ...vehicles, ...buildings, ...rooftops, ...outskirts, ...machines, ...interior, ...animals, ...structures, ...works };
 export type ModelName = keyof typeof ALL;
 export const MODEL_NAMES = Object.keys(ALL) as ModelName[];
 

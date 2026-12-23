@@ -18,6 +18,7 @@ import { BANK, BEND, BOATS, boatAt, roadCar, roadCount, trainAt, tramAt } from '
 import { makeWeather, type Weather } from '../world/weather';
 import { OTHER_COLOR, type InfoOf } from './dress';
 import { FACADE, isRound } from './styles';
+import { worksAt } from './works';
 import type { World } from './world';
 
 const NIGHT_FOG = new Vector3(0.15, 0.2, 0.31);
@@ -148,6 +149,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     ...Array.from({ length: BOATS }, (_, i) => boatAt(land, i, t)),
     ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t)),
     ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t, true)),
+    ...worksAt(land.works, t).placed,
     ...land.spinning.map((p, i) => ({ ...p, rz: t * (p.model === 'mill.sails' ? 0.5 : 0.8) + i }))
   ];
   const still = [...air, ...cars.map(carAt)];
@@ -307,6 +309,8 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material'>, capacit
   const eye = new Vector3(0, 1e6, 0);
   const who: { near: number[]; far: number[] } = { near: [], far: [] };
   let clock = 0;
+  /** Cranes and scaffold of the opening. */
+  const machines = makeBatch(stage.material);
   const root = new Group();
   root.add(dressing.mesh);
   let signs: ReturnType<typeof makeSigns> | undefined;
@@ -349,6 +353,9 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material'>, capacit
       square.fill(shown.square.map(body));
       round.fill(shown.round.map(body));
     },
+    machines: machines.mesh,
+    /** Show the machines that build the city now. An empty list takes them away. */
+    raise: (items: Placed[]) => machines.fill(items),
     detail(p: Vector3) {
       eye.copy(p);
       walk(clock);
@@ -372,6 +379,7 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material'>, capacit
     dispose() {
       signs?.dispose();
       dressing.dispose();
+      machines.dispose();
       for (const m of [square.mesh, round.mesh, near.mesh, far.mesh]) disposeAll(m);
     }
   };

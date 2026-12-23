@@ -17,6 +17,8 @@ In the city, a building is a question and its height is data. The owner wants ma
 - Every lot has a way to a road, and the road to the south joins the streets of the city. `apps/web/src/lib/world/ways.ts` draws all this ground in one mesh.
 - A thing far from the camera uses a light version (`*.far`): trees, cars, and lamps.
 
+- The building site (`works.ts`) is a function of the clock. It has the same models in the same order at every time, so one batch can move them.
+
 ## Consequences
 
 - The Red Cross sign is protected by law, so the hospital has a blue cross.

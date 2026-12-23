@@ -35,6 +35,7 @@
   import { makePost, type Post } from '../world/post';
   import { makeAnswers, makeStage } from './stage';
   import type { Weather } from '../world/weather';
+  import { raising } from './works';
   import { BUILT, planWorld, type Density } from './world';
 
   let {
@@ -206,13 +207,13 @@
 
   // The opening: buildings rise, one district after the other.
   let rising = -1;
-  const RISE = 1.1;
-  const STAGGER = 0.28;
+  const RISE = 3.4;
+  const STAGGER = 0.7;
   function riseAt(districtId: string) {
     if (rising < 0) return 1;
     const i = city.districts.findIndex((d) => d.id === districtId);
     const t = Math.min(1, Math.max(0, (rising - i * STAGGER) / RISE));
-    return 1 - (1 - t) ** 4;
+    return 1 - (1 - t) ** 1.6;
   }
   const showDressing = (on: boolean) => {
     answers.root.visible = on;
@@ -222,6 +223,7 @@
     if (rising < 0) return;
     rising = -1;
     answers.fill(boxes, infoOf, riseAt);
+    answers.raise([]);
     showDressing(true);
     redraw();
   }
@@ -463,7 +465,7 @@
       if (rising >= 0) {
         rising += dt;
         if (rising > RISE + STAGGER * city.districts.length || quality.level === LEVELS.length - 1) finishOpening();
-        else { answers.fill(boxes, infoOf, riseAt); renderer.shadowMap.needsUpdate = true; busy = true; }
+        else { answers.fill(boxes, infoOf, riseAt); answers.raise(raising(boxes, riseAt, rising)); renderer.shadowMap.needsUpdate = true; busy = true; }
       }
       if (film) {
         // The film uses the real clock, so a slow computer gives the same path with fewer pictures.
@@ -609,6 +611,7 @@
   <T is={avatar.mesh} dispose={false} />
   {#key answers}
     <T is={answers.root} dispose={false} />
+    <T is={answers.machines} dispose={false} />
     <T is={answers.square} dispose={false} onclick={click('square')} onpointermove={over('square')} onpointerleave={leave} />
     <T is={answers.round} dispose={false} onclick={click('round')} onpointermove={over('round')} onpointerleave={leave} />
     <T is={answers.near} dispose={false} onpointermove={overPerson('near')} onpointerleave={leave} />
