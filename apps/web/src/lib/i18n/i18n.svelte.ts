@@ -52,7 +52,7 @@ export async function setLanguage(next: Language): Promise<void> {
   let words: Catalog = {};
   if (next !== 'en') {
     try {
-      const url = await FILES[`./locales/${next}.json`]();
+      const reply = await fetch(FILES[`./locales/${next}.json`]);
       if (!reply.ok) return;
       words = (await reply.json()) as Catalog;
     } catch {
