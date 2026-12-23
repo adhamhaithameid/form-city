@@ -58,6 +58,8 @@ Sources: [Polar countries](https://polar.sh/docs/merchant-of-record/supported-co
 - The plans page, the "Enter your key" dialog, the check of the key, and the Pro functions. They are in the app and they stay hidden until your four values are there.
 - A test purchase in the Polar sandbox with you, before the real one.
 
+The app is ready for the four values. I put them in the build as `PUBLIC_POLAR_ORG`, `PUBLIC_POLAR_BENEFIT`, `PUBLIC_POLAR_MONTH`, and `PUBLIC_POLAR_YEAR`, and the donation page as `PUBLIC_DONATE_URL`. Then "Plans" and "Support Form City" show in the menu.
+
 ### 2.4 What we do together
 
 - Choose the prices. My proposal: **6 US dollars a month, or 48 a year.** Polar takes 80 cents of a 6 dollar payment, and 2.90 of a 48 dollar payment. So a yearly plan is much better for both sides.
@@ -146,7 +148,7 @@ Each pull request is one release. The number is a counter with one digit in each
 | 0.1.8 | Machines that build a house, and cranes that build a new city |
 | 0.1.9 | A sound system with places in 3D |
 | 0.2.0 | Offline use, install, privacy, terms, and an icon |
-| next | Plans, licence key, donations, logo and colour, the report, and more demos |
+| 0.2.1 | Plans, licence key, donations, logo and colour, the report, and more demos |
 | **1.0.0** | Last checks, then the public deploy |
 
 The deploy does not need your accounts. If Polar or GitHub Sponsors is not ready on that day, those buttons stay hidden, and 1.0.1 turns them on.

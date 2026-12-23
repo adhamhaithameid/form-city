@@ -6,6 +6,8 @@ Test files for the importers (milestone 1). **All data here is synthetic.** `gen
 | --- | --- | --- |
 | `cafe-survey.csv` | 120 rows in the Google Forms export shape: CRLF lines, `Timestamp` column, comma-separated checkbox answers, 1–5 scales, one free-text "Other" drink, one free-text column with about 100 distinct answers | Type detection, multi choice split, meta columns |
 | `cafe-survey.xlsx` | 60 rows on sheet 1, a note on sheet 2 | XLSX import, sheet picker |
+| `course-survey.csv` | 140 rows about a course, English | A sample in the app |
+| `event-survey.csv` | 180 rows about an event, English | A sample in the app |
 | `arabic-club-survey.csv` | 80 rows, Arabic headers and answers, UTF-8 with BOM, Arabic-Indic digits in a header | RTL text, BOM, Arabic keywords |
 | `large-10000-rows.csv` | 10,000 rows, same shape as the cafe survey | Worker parsing, time to first city |
 

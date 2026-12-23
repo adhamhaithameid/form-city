@@ -425,6 +425,52 @@ html[data-theme='night'] {
   .fc-facts dd {
     color: var(--fc-muted);
   }
+  .fc-plan {
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-panel);
+  }
+  /* The report: paper on the screen, and only the paper in print. */
+  .fc-report {
+    --fc-paper-muted: #57534e;
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    overflow-y: auto;
+    background: var(--fc-sunken);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .fc-report-bar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem max(0.75rem, calc(50% - 25rem));
+    background: var(--fc-surface-solid);
+    border-bottom: 1px solid var(--fc-border);
+  }
+  .fc-paper {
+    max-width: 50rem;
+    margin: 1rem auto 3rem;
+    padding: clamp(1.25rem, 5vw, 3rem);
+    background: #fff;
+    color: #1c1917;
+  }
+  .fc-paper-question {
+    margin-top: 1rem;
+    break-inside: avoid;
+  }
+  .fc-paper-bar {
+    display: block;
+    block-size: 0.625rem;
+    min-inline-size: 2px;
+    border-radius: 2px;
+    background: var(--brand);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
   .fc-setting {
     display: flex;
     min-height: 2.75rem;
@@ -819,5 +865,28 @@ html[data-theme='night'] {
   .fc-table .fc-num {
     text-align: end;
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@media print {
+  html,
+  body,
+  main {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  main:has(.fc-report) > *:not(.fc-report),
+  .fc-report-bar {
+    display: none !important;
+  }
+  .fc-report {
+    position: static;
+    overflow: visible;
+    background: none;
+  }
+  .fc-paper {
+    max-width: none;
+    margin: 0;
+    padding: 0;
   }
 }

@@ -64,6 +64,50 @@ def english_rows(n, seed):
     return head, rows
 
 
+def course_rows(n, seed):
+    """A course at the end of a term. A sample in the app."""
+    rng = random.Random(seed)
+    head = ["Timestamp", "Which year are you in?", "How clear were the lectures? (1-5)", "How useful was the homework? (1-5)",
+            "What helped you most? (select all)", "How many hours did you study each week?", "Would you recommend this course?",
+            "What should we change?"]
+    helped = ["Lectures", "Slides", "Lab sessions", "Homework", "Study group", "Recordings", "Office hours"]
+    openers = ["More", "Please add", "Shorter", "Earlier", "Better", "We need", "Fewer"]
+    topics = ["lab time", "worked examples", "homework feedback", "deadlines", "slides", "past exams", "group projects", "recordings", "reading"]
+    tails = ["before the exam", "each week", "for beginners", "in the first month", "", ""]
+    rows = []
+    for i in range(n):
+        clear = weighted(rng, [(1, 4), (2, 9), (3, 22), (4, 38), (5, 27)])
+        rows.append([
+            stamp(rng, i), weighted(rng, [("First year", 34), ("Second year", 30), ("Third year", 21), ("Fourth year", 15)]), clear,
+            weighted(rng, [(1, 6), (2, 12), (3, 26), (4, 34), (5, 22)]), ", ".join(rng.sample(helped, rng.randint(1, 3))),
+            max(1, min(20, int(rng.gauss(6, 3)))),
+            weighted(rng, [("Yes", 30 + clear * 12), ("Maybe", 30), ("No", 26 - clear * 4)]),
+            "" if rng.random() < 0.15 else " ".join(x for x in (rng.choice(openers), rng.choice(topics), rng.choice(tails)) if x),
+        ])
+    return head, rows
+
+
+def event_rows(n, seed):
+    """People after a one-day event. A sample in the app."""
+    rng = random.Random(seed)
+    head = ["Timestamp", "How did you hear about the event?", "Which sessions did you attend? (select all)", "How would you rate the talks? (1-5)",
+            "How would you rate the food? (1-5)", "How far did you travel? (km)", "Will you come next year?", "What did you like most?"]
+    sessions = ["Opening talk", "Workshop A", "Workshop B", "Panel", "Poster hall", "Closing party"]
+    openers = ["Loved", "Great", "The", "Really good", "Enjoyed", "Best part:"]
+    topics = ["the speakers", "the workshops", "meeting people", "the food", "the venue", "the panel", "the music", "the posters"]
+    tails = ["after lunch", "in the main hall", "this year", "", "", "with friends"]
+    rows = []
+    for i in range(n):
+        talks = weighted(rng, [(1, 2), (2, 6), (3, 18), (4, 40), (5, 34)])
+        rows.append([
+            stamp(rng, i), weighted(rng, [("A friend", 36), ("Instagram", 26), ("Email", 16), ("Poster", 12), ("University", 10)]),
+            ", ".join(rng.sample(sessions, rng.randint(2, 4))), talks, weighted(rng, [(1, 9), (2, 16), (3, 32), (4, 28), (5, 15)]),
+            max(1, min(180, int(rng.expovariate(1 / 28)))), weighted(rng, [("Yes", 20 + talks * 12), ("Not sure", 34), ("No", 22 - talks * 3)]),
+            "" if rng.random() < 0.2 else " ".join(x for x in (rng.choice(openers), rng.choice(topics), rng.choice(tails)) if x),
+        ])
+    return head, rows
+
+
 def arabic_rows(n, seed):
     rng = random.Random(seed)
     head = ["الطابع الزمني", "ما هي كليتك؟", "ما الأنشطة التي تشارك فيها؟ (اختر كل ما ينطبق)",
@@ -153,4 +197,9 @@ h, r = arabic_rows(80, 3)
 
 h, r = english_rows(10000, 4)
 (OUT / "large-10000-rows.csv").write_text(csv_text(h, r), encoding="utf-8", newline="")
+h, r = course_rows(140, 5)
+(OUT / "course-survey.csv").write_text(csv_text(h, r), encoding="utf-8", newline="")
+
+h, r = event_rows(180, 6)
+(OUT / "event-survey.csv").write_text(csv_text(h, r), encoding="utf-8", newline="")
 print("fixtures written to", OUT)

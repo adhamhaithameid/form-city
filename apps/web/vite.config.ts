@@ -13,6 +13,13 @@ export default defineConfig(({ mode }) => {
     // PUBLIC_SENTRY_DSN, PUBLIC_POSTHOG_KEY, PUBLIC_POSTHOG_HOST: monitoring. Empty means fully off (docs/ops/monitoring.md).
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
+      // Payments and donations (docs/OWNER-GUIDE.md). None is a secret. Empty means that nothing about them shows.
+      __POLAR_ORG__: JSON.stringify(pub('PUBLIC_POLAR_ORG')),
+      __POLAR_BENEFIT__: JSON.stringify(pub('PUBLIC_POLAR_BENEFIT')),
+      __POLAR_MONTH__: JSON.stringify(pub('PUBLIC_POLAR_MONTH')),
+      __POLAR_YEAR__: JSON.stringify(pub('PUBLIC_POLAR_YEAR')),
+      __POLAR_API__: JSON.stringify(pub('PUBLIC_POLAR_API')),
+      __DONATE_URL__: JSON.stringify(pub('PUBLIC_DONATE_URL')),
       __SENTRY_DSN__: JSON.stringify(pub('PUBLIC_SENTRY_DSN')),
       __POSTHOG_KEY__: JSON.stringify(pub('PUBLIC_POSTHOG_KEY')),
       __POSTHOG_HOST__: JSON.stringify(pub('PUBLIC_POSTHOG_HOST'))

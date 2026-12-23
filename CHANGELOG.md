@@ -4,6 +4,16 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
+### Added
+- A report to print or to save as a PDF: the city, and one block for each question with its numbers.
+- Two more samples to try: a course and an event.
+- The parts for a Pro plan are ready: a licence key, your own logo and colour, pictures in 4K, and longer videos. They show when the shop opens. Everything that was free stays free.
+
+### Changed
+- The samples are in the first step of the import.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

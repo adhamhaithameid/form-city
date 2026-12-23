@@ -312,6 +312,9 @@
     return copy;
   };
 
+  /** Put the camera at its goal at once: for a picture that cannot wait for a flight. */
+  export const settle = () => { orbit.place(goal); };
+
   /** Fly once round the city for a film. `onstart` gets the canvas at the first frame. */
   let film = $state.raw<{ t: number; seconds: number; tall: number; end: () => void } | null>(null);
   export const flyRound = (seconds: number, onstart: (c: HTMLCanvasElement) => void) =>

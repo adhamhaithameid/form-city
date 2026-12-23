@@ -19,6 +19,9 @@ const telemetryHosts = [];
 if (pub('PUBLIC_SENTRY_DSN')) telemetryHosts.push(new URL(pub('PUBLIC_SENTRY_DSN')).origin);
 if (pub('PUBLIC_POSTHOG_KEY')) telemetryHosts.push(new URL(pub('PUBLIC_POSTHOG_HOST') || 'https://eu.i.posthog.com').origin);
 
+// The shop checks a licence key. The page talks to it only when Pro is for sale.
+const shop = pub('PUBLIC_POLAR_ORG') ? [new URL(pub('PUBLIC_POLAR_API') || 'https://api.polar.sh').origin] : [];
+
 const htmlFiles = [];
 const walk = (dir) => {
   for (const name of readdirSync(dir, { withFileTypes: true })) {
@@ -62,7 +65,7 @@ const csp = [
   `font-src 'self'`,
   // The telemetry hosts this build was given, and Anthropic for text themes. The app calls Anthropic only after the
   // owner agrees and gives a key (ADR-0011). It talks to nobody else.
-  `connect-src ${["'self'", 'https://api.anthropic.com', ...telemetryHosts].join(' ')}`,
+  `connect-src ${["'self'", 'https://api.anthropic.com', ...shop, ...telemetryHosts].join(' ')}`,
   `worker-src 'self'`,
   `frame-ancestors 'none'`,
   // form-action does not fall back to default-src, so it needs its own rule.

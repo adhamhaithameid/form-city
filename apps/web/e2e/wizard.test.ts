@@ -93,7 +93,7 @@ test('cancel, Escape, and the sample button', async ({ page }) => {
   await expect(page.getByTestId('breadcrumbs').locator('li')).toHaveCount(1); // Esc did not also move the explorer
 
   await fromMenu(page, 'import');
-  await page.getByRole('button', { name: 'Use the sample' }).click();
+  await page.getByTestId('sample-cafe').click();
   await expect(page.getByTestId('breadcrumbs')).toContainText('Cafe survey');
 });
 
