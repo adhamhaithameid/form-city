@@ -29,6 +29,7 @@
   import { planCrowd } from './crowd';
   import { dressCity, type InfoOf } from './dress';
   import { buildInside, planInside } from './interior';
+  import { LEVELS, measure, startQuality } from './quality';
   import { makeAnswers, makeStage } from './stage';
   import { BUILT, planWorld, type Density } from './world';
 
@@ -89,7 +90,7 @@
     onplace?: (p: { x: number; z: number; yaw: number; near: string | null }) => void;
   } = $props();
 
-  const { size, invalidate, renderer, scene } = useThrelte();
+  const { size, invalidate, renderer, scene, dpr } = useThrelte();
   interactivity({ filter: (hits) => (mode === 'orbit' && !inside ? hits.slice(0, 1) : []) });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -186,7 +187,7 @@
   }
   const showDressing = (on: boolean) => {
     answers.root.visible = on;
-    answers.people.visible = on;
+    answers.near.visible = answers.far.visible = on;
   };
   function finishOpening() {
     if (rising < 0) return;
@@ -372,6 +373,16 @@
   });
 
   // ── One loop. It asks for a frame only while something moves. ──
+  const quality = startQuality(isSmall ? 2 : 1);
+  const fullPixels = Math.min(devicePixelRatio, isSmall ? 1.75 : 2);
+  let pixels = 1;
+  let shot = 0;
+  /** A moving picture may have fewer pixels. A still one has all of them. */
+  const setPixels = (k: number) => {
+    if (k === pixels) return;
+    pixels = k;
+    dpr.set(fullPixels * k);
+  };
   let time = 0;
   let told = 0;
   const seen = new Vector3(1e9, 0, 0);
@@ -380,6 +391,7 @@
       if (!camera) return;
       const dt = Math.min(delta, 0.1);
       let busy = false;
+      let shadows = false;
       if (rising >= 0) {
         rising += dt;
         if (rising > RISE + STAGGER * city.districts.length) finishOpening();
@@ -416,8 +428,9 @@
       // In the explore modes frames are drawn anyway, so the city lives there too.
       if ((alive || mode !== 'orbit') && !reduced) {
         time += dt;
-        if (inside && room) { room.live(time); renderer.shadowMap.needsUpdate = true; }
-        else { stage.live(dt); answers.walk(time); renderer.shadowMap.needsUpdate = true; }
+        if (inside && room) room.live(time);
+        else { stage.live(dt); answers.walk(time); }
+        shadows = true;
         busy = true;
       }
       stage.sky.position.copy(camera.position);
@@ -428,7 +441,16 @@
         const b = answers.detail(seen);
         if (a || b) { renderer.shadowMap.needsUpdate = true; busy = true; }
       }
-      if (busy) invalidate();
+      if (busy) {
+        if (mode !== 'orbit' || alive) measure(quality, delta);
+        const level = LEVELS[quality.level]!;
+        setPixels(mode !== 'orbit' || alive ? level.pixels : 1);
+        if (shadows && ++shot % level.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
+        invalidate();
+      } else if (pixels !== 1) {
+        setPixels(1);
+        redraw();
+      }
     },
     { autoInvalidate: false }
   );
@@ -445,8 +467,8 @@
     renderer.domElement.style.cursor = b ? 'pointer' : '';
     onhover(b && b.optionId ? { questionId: b.questionId, optionId: b.optionId, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } : null);
   };
-  const overPerson = (e: Pointer) => {
-    const p = answers.personAt(e.instanceId);
+  const overPerson = (layer: 'near' | 'far') => (e: Pointer) => {
+    const p = answers.personAt(layer, e.instanceId);
     if (p) onhover({ questionId: p.questionId, optionId: p.optionId, person: crowd.k, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY });
   };
   const leave = () => {
@@ -473,6 +495,7 @@
     <T is={answers.root} dispose={false} />
     <T is={answers.square} dispose={false} onclick={click('square')} onpointermove={over('square')} onpointerleave={leave} />
     <T is={answers.round} dispose={false} onclick={click('round')} onpointermove={over('round')} onpointerleave={leave} />
-    <T is={answers.people} dispose={false} onpointermove={overPerson} onpointerleave={leave} />
+    <T is={answers.near} dispose={false} onpointermove={overPerson('near')} onpointerleave={leave} />
+    <T is={answers.far} dispose={false} onpointermove={overPerson('far')} onpointerleave={leave} />
   {/key}
 {/if}

@@ -3,7 +3,8 @@
  * So a crowd of many different people is one draw call. The shader moves the arms and the legs.
  */
 import { BufferAttribute, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
-import { P, ball, box, dome, loft, merge, ring, rod, tube, type Paint, type Section } from './geo';
+import * as geo from './geo';
+import { P, box, merge, rod, type Paint, type Section } from './geo';
 import { propMaterial } from './material';
 import type { RGB, Uniforms } from './units';
 
@@ -67,7 +68,13 @@ const strand: Paint = { c: [0.92, 0.92, 0.92], rough: 0.5, kind: 'wood' };
 const leather: Paint = { c: [0.13, 0.1, 0.085], rough: 0.42 };
 const rows = (list: [y: number, w: number, back: number, front: number][], round = 2.2): Section[] => list.map(([at, w, lo, hi]) => ({ at, w, lo, hi, round }));
 
-function personGeometry() {
+/** The parts of a person. `far` is for someone who is a few pixels tall: the same body with few sides, and no small parts. */
+function personGeometry(far: boolean) {
+  const few = (n: number, least: number) => (far ? Math.max(least, Math.round(n * 0.4)) : n);
+  const loft = (rows: Section[], axis: 'z' | 'y', p: Paint, seg: number) => geo.loft(far && rows.length > 5 ? rows.filter((_, i) => i % 2 === 0 || i === rows.length - 1) : rows, axis, p, few(seg, 5));
+  const tube = (points: [number, number, number][], r0: number, r1: number, p: Paint, seg: number) => geo.tube(points, r0, r1, p, few(seg, 4));
+  const ball = (r: number, x: number, y: number, z: number, p: Paint, sy: number, seg: number) => geo.ball(r, x, y, z, p, sy, few(seg, 5));
+  const ring = (r: number, t: number, x: number, y: number, z: number, p: Paint, axis?: 'x' | 'y' | 'z') => (far ? geo.rod(r, t, x, y, z, 'x', p, 8) : geo.ring(r, t, x, y, z, p, axis));
   const b = (g: BufferGeometry, limb: number, has: number, slot: number) => bone(g, [limb, has, slot]);
   const { none } = LIMB;
   const { own, skin, top, legs, hair } = SLOT;
@@ -75,7 +82,7 @@ function personGeometry() {
     // A torso with a chest, a waist, and a hem that hangs over the hips.
     b(loft(rows([[0.335, 0.079, -0.056, 0.05], [0.345, 0.082, -0.06, 0.054], [0.4, 0.073, -0.05, 0.05], [0.44, 0.071, -0.046, 0.051], [0.5, 0.082, -0.051, 0.06], [0.545, 0.092, -0.052, 0.056], [0.575, 0.082, -0.044, 0.042], [0.592, 0.045, -0.032, 0.026], [0.6, 0.03, -0.028, 0.02]]), 'y', cloth, 16), none, 0, top),
     b(loft(rows([[0.3, 0.05, -0.05, 0.04], [0.325, 0.075, -0.056, 0.048], [0.36, 0.074, -0.053, 0.048]]), 'y', cloth, 14), none, 0, legs),
-    b(ring(0.031, 0.006, 0, 0.598, -0.004, { ...cloth, c: [0.75, 0.75, 0.75] }).scale(1, 1, 0.9), none, 0, top),
+    b(geo.ring(0.031, 0.006, 0, 0.598, -0.004, { ...cloth, c: [0.75, 0.75, 0.75] }).scale(1, 1, 0.9), none, 0, top),
     // Neck and head: a jaw, cheeks, a brow, a nose, ears, eyes with whites, a mouth.
     b(loft(rows([[0.585, 0.024, -0.026, 0.018], [0.625, 0.021, -0.022, 0.018]]), 'y', flesh, 10), none, 0, skin),
     b(loft(rows([[0.606, 0.012, 0.012, 0.036], [0.613, 0.021, -0.012, 0.043], [0.627, 0.029, -0.034, 0.045], [0.645, 0.0335, -0.043, 0.044], [0.66, 0.035, -0.046, 0.043], [0.676, 0.0345, -0.045, 0.042], [0.69, 0.029, -0.038, 0.032], [0.7, 0.017, -0.022, 0.014], [0.704, 0.006, -0.01, 0.004]], 2.15), 'y', flesh, 16), none, 0, skin),
@@ -117,7 +124,7 @@ function personGeometry() {
     b(loft(rows([[0.668, 0.0395, -0.051, 0.045], [0.684, 0.0395, -0.05, 0.045], [0.702, 0.031, -0.041, 0.036], [0.715, 0.012, -0.018, 0.012]]), 'y', { ...cloth, c: [0.16, 0.24, 0.4] }, 16), none, HAS.cap, own),
     b(loft([{ at: 0.03, w: 0.032, lo: 0.667, hi: 0.675 }, { at: 0.06, w: 0.03, lo: 0.666, hi: 0.671 }, { at: 0.082, w: 0.016, lo: 0.662, hi: 0.666 }], 'z', { ...cloth, c: [0.13, 0.2, 0.34] }, 12), none, HAS.cap, own),
     b(loft(rows([[0.603, 0.013, 0.012, 0.04], [0.612, 0.0235, -0.012, 0.0465], [0.628, 0.0305, -0.012, 0.0475], [0.64, 0.0345, -0.012, 0.035]]), 'y', strand, 12), none, HAS.beard, hair),
-    ...[1, -1].flatMap((s) => [b(ring(0.0098, 0.0012, s * 0.0138, 0.6545, 0.0465, P.black, 'z'), none, HAS.glasses, own), b(tube([[s * 0.0235, 0.6555, 0.0455], [s * 0.036, 0.6555, 0.0]], 0.001, 0.001, P.black, 4), none, HAS.glasses, own)]),
+    ...[1, -1].flatMap((s) => [b(geo.ring(0.0098, 0.0012, s * 0.0138, 0.6545, 0.0465, P.black, 'z'), none, HAS.glasses, own), b(tube([[s * 0.0235, 0.6555, 0.0455], [s * 0.036, 0.6555, 0.0]], 0.001, 0.001, P.black, 4), none, HAS.glasses, own)]),
     b(rod(0.001, 0.009, 0, 0.6555, 0.0475, 'x', P.black, 5), none, HAS.glasses, own),
     b(loft(rows([[0.445, 0.002, 0.051, 0.056], [0.455, 0.012, 0.051, 0.057], [0.56, 0.0065, 0.052, 0.0575], [0.575, 0.0085, 0.04, 0.05]]), 'y', { ...cloth, c: [0.5, 0.12, 0.14] }, 8), none, HAS.tie, own),
     // A rucksack with a pocket and straps.
@@ -136,7 +143,9 @@ function personGeometry() {
     ]),
     b(box(0.19, 0.02, 0.19, 0, 0.243, 0.0, { ...cloth, c: [0.08, 0.09, 0.12] }), none, HAS.chair, own), b(box(0.19, 0.19, 0.012, 0, 0.35, -0.09, { ...cloth, c: [0.08, 0.09, 0.12] }), none, HAS.chair, own)
   );
-  return merge(parts);
+  if (!far) return merge(parts);
+  const size = new Vector3();
+  return merge(parts.filter((g) => { g.computeBoundingBox(); g.boundingBox!.getSize(size); return Math.max(size.x, size.y, size.z) > 0.03; }));
 }
 
 export const POSE = { walk: 0, stand: 1, sit: 2, talk: 3 } as const;
@@ -177,7 +186,7 @@ const PARS = /* glsl */ `
 `;
 const HIDE = `(bone.y > 0.5 && (int(iState.x) & int(bone.y)) == 0)`;
 
-export function makePeople(uniforms: Uniforms, max: number) {
+export function makePeople(uniforms: Uniforms, max: number, far = false) {
   const material = propMaterial(uniforms, {
     pars: PARS,
     normal: `objectNormal = posed(objectNormal, 0.0);`,
@@ -200,12 +209,12 @@ export function makePeople(uniforms: Uniforms, max: number) {
     compile.call(material, shader, renderer);
     shader.uniforms.uPalette = { value: PALETTE.map((c) => new Vector3(...c)) };
   };
-  const geo = personGeometry();
+  const body = personGeometry(far);
   const look = new InstancedBufferAttribute(new Float32Array(max * 4), 4);
   const state = new InstancedBufferAttribute(new Float32Array(max * 4), 4);
-  geo.setAttribute('iLook', look);
-  geo.setAttribute('iState', state);
-  const mesh = new InstancedMesh(geo, material, max);
+  body.setAttribute('iLook', look);
+  body.setAttribute('iState', state);
+  const mesh = new InstancedMesh(body, material, max);
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.castShadow = true;

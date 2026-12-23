@@ -71,6 +71,8 @@ export interface StageOptions {
   loops: Loop[];
 }
 
+const NEAR_MAX = 60;
+
 export type Stage = ReturnType<typeof makeStage>;
 
 export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer, scene: Scene) {
@@ -207,7 +209,12 @@ export function makeAnswers(stage: Stage, capacity: number, maxPeople: number) {
   const square = makeFacades(u, capacity);
   const round = makeFacades(u, capacity, true);
   const dressing = makeBatch(stage.material);
-  const people = makePeople(u, maxPeople);
+  // People near the camera have faces and fingers. The others are a light version.
+  const near = makePeople(u, Math.min(NEAR_MAX, maxPeople));
+  const far = makePeople(u, maxPeople, true);
+  const eye = new Vector3(0, 1e6, 0);
+  const who: { near: number[]; far: number[] } = { near: [], far: [] };
+  let clock = 0;
   const root = new Group();
   root.add(dressing.mesh);
   let signs: ReturnType<typeof makeSigns> | undefined;
@@ -217,19 +224,27 @@ export function makeAnswers(stage: Stage, capacity: number, maxPeople: number) {
   const at = { x: 0, z: 0, yaw: 0, y: 0, walked: 0, inside: false };
 
   const walk = (t: number) => {
-    crowd.people.forEach((w, i) => {
+    clock = t;
+    who.near.length = who.far.length = 0;
+    crowd.people.slice(0, maxPeople).forEach((w, i) => {
       placeOf(w, t, at);
       const phase = w.pose === POSE.walk ? w.phase + at.walked * 9 : w.phase + t * 2;
-      people.pose(i, at.x, at.y, at.z, at.yaw, at.inside ? 0 : w.look.size * 1.12, w.pose, phase, fadedOf(w.questionId) ? 1 : 0);
+      const close = who.near.length < NEAR_MAX && Math.hypot(at.x - eye.x, eye.y, at.z - eye.z) < 17;
+      const [mesh, list] = close ? [near, who.near] : [far, who.far];
+      mesh.dress(list.length, w.look);
+      mesh.pose(list.length, at.x, at.y, at.z, at.yaw, at.inside ? 0 : w.look.size * 1.12, w.pose, phase, fadedOf(w.questionId) ? 1 : 0);
+      list.push(i);
     });
-    people.commit(crowd.people.length);
+    near.commit(who.near.length);
+    far.commit(who.far.length);
   };
 
   return {
     root,
     square: square.mesh,
     round: round.mesh,
-    people: people.mesh,
+    near: near.mesh,
+    far: far.mesh,
     /** `rise` runs from 0 to 1 while the city builds itself. The district order gives the delay. */
     fill(boxes: Box[], infoOf: InfoOf, rise: (districtId: string) => number = () => 1) {
       const isRound = (b: Box) => b.part === 'body' && b.facade === 'round';
@@ -242,7 +257,11 @@ export function makeAnswers(stage: Stage, capacity: number, maxPeople: number) {
       square.fill(shown.square.map(body));
       round.fill(shown.round.map(body));
     },
-    detail: (p: Vector3) => dressing.detail(p.x, p.y, p.z, 48),
+    detail(p: Vector3) {
+      eye.copy(p);
+      walk(clock);
+      return dressing.detail(p.x, p.y, p.z, 48);
+    },
     dress(props: Placed[], labels: Label[]) {
       dressing.fill(props);
       signs?.meshes.forEach((m) => root.remove(m));
@@ -253,16 +272,15 @@ export function makeAnswers(stage: Stage, capacity: number, maxPeople: number) {
     setCrowd(c: Crowd, faded: (questionId: string) => boolean, t: number) {
       crowd = c;
       fadedOf = faded;
-      c.people.slice(0, maxPeople).forEach((w, i) => people.dress(i, w.look));
       walk(t);
     },
     walk,
     boxAt: (layer: 'square' | 'round', id: number | undefined) => (id === undefined ? undefined : shown[layer][id]),
-    personAt: (id: number | undefined) => (id === undefined ? undefined : crowd.people[id]),
+    personAt: (layer: 'near' | 'far', id: number | undefined) => (id === undefined ? undefined : crowd.people[who[layer][id] ?? -1]),
     dispose() {
       signs?.dispose();
       dressing.dispose();
-      for (const m of [square.mesh, round.mesh, people.mesh]) disposeAll(m);
+      for (const m of [square.mesh, round.mesh, near.mesh, far.mesh]) disposeAll(m);
     }
   };
 }
