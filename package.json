@@ -19,11 +19,11 @@
     "lint": "eslint . && pnpm check:gates",
     "check": "pnpm lint && pnpm typecheck && pnpm check:types && pnpm check:arch && pnpm check:unused && pnpm check:copies && pnpm test && pnpm test:coverage && pnpm check:crap && pnpm build && pnpm check:size",
     "check:gates": "node scripts/check-gates.mjs",
-    "check:types": "type-coverage -p packages/core --at-least 100 --ignore-files '**/*.test.ts' && type-coverage -p packages/city --at-least 100 --ignore-files '**/*.test.ts' && type-coverage -p apps/web --at-least 99.99 --ignore-files '**/*.test.ts'",
-    "check:arch": "depcruise packages/core/src packages/city/src apps/web/src fixtures",
+    "check:types": "type-coverage -p packages/core --at-least 100 --ignore-files '**/*.test.ts' && type-coverage -p packages/city --at-least 100 --ignore-files '**/*.test.ts' && type-coverage -p packages/ai --at-least 100 --ignore-files '**/*.test.ts' && type-coverage -p apps/web --at-least 99.99 --ignore-files '**/*.test.ts'",
+    "check:arch": "depcruise packages/core/src packages/city/src packages/ai/src packages/ai/eval apps/web/src fixtures",
     "check:unused": "knip",
     "check:copies": "jscpd",
-    "check:crap": "node scripts/crap.mjs 30 packages/core/coverage/coverage-final.json packages/city/coverage/coverage-final.json apps/web/coverage/coverage-final.json",
+    "check:crap": "node scripts/crap.mjs 30 packages/core/coverage/coverage-final.json packages/city/coverage/coverage-final.json packages/ai/coverage/coverage-final.json apps/web/coverage/coverage-final.json",
     "check:size": "node scripts/check-size.mjs apps/web/build/_app/immutable 900"
   },
   "devDependencies": {
