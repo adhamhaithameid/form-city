@@ -25,6 +25,9 @@
   import Present from '../../lib/hud/Present.svelte';
   import SettingsDialog from '../../lib/hud/SettingsDialog.svelte';
   import { DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from '../../lib/hud/prefs';
+  import PlansDialog from '../../lib/plans/PlansDialog.svelte';
+  import { DONATE, SELLS, brand, isPro, loadPro } from '../../lib/plans/pro.svelte';
+  import Report from '../../lib/report/Report.svelte';
   import { createPlayer } from '../../lib/sound/player';
   import Palette from '../../lib/palette/Palette.svelte';
   import { buildItems, type PaletteItem } from '../../lib/palette/palette';
@@ -80,7 +83,7 @@
   const answeredOf = (id: string) => ({ answered: aggregates.questions.find((q) => q.questionId === id)?.answered ?? 0, responses: aggregates.responseCount });
 
   // ── What is open. One thing at a time. ──
-  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort';
+  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort' | 'plans' | 'report';
   let panel = $state<Panel | null>(null);
   const close = () => (panel = null);
   let dropped = $state<File | null>(null); // a file dropped on the page, read by the wizard
@@ -185,6 +188,7 @@
     ready = true;
     void setLanguage(readLanguage()).then(() => (hydrated = true));
     void restore();
+    void loadPro();
     return () => {
       dark.removeEventListener('change', follow);
       sound.close();
@@ -344,11 +348,25 @@
     dropped = null;
     panel = 'import';
   }
+  let picture = $state<string | null>(null); // the city for the report
+  /** The report shows the whole city, so the picture comes after the camera is back. */
+  function openReport() {
+    leave();
+    show({});
+    picture = null;
+    panel = 'report';
+    if (no3d || !scene) return;
+    scene.settle();
+    picture = scene.snapshot(1.5).toDataURL('image/jpeg', 0.86);
+  }
   const menu = $derived<MenuItem[]>([
     { id: 'import', label: t('Import data'), icon: 'add', run: openWizard },
     { id: 'library-open', label: t('My cities'), icon: 'library', run: () => (panel = 'library') },
     { id: 'share-button', label: t('Share|send to people'), icon: 'share', run: () => (panel = 'share') },
     ...(no3d ? [] : [{ id: 'photo-open', label: t('Save image'), icon: 'photo' as const, apart: true, run: () => { leave(); panel = 'photo'; } }, { id: 'present-open', label: t('Present|show to an audience'), icon: 'present' as const, run: () => { leave(); panel = 'present'; } }]),
+    { id: 'report-open', label: t('Report|to print'), icon: 'report', apart: no3d, run: openReport },
+    ...(SELLS ? [{ id: 'plans-open', label: isPro() ? t('Your Pro plan') : t('Plans|free or paid'), icon: 'star' as const, apart: true, run: () => (panel = 'plans') }] : []),
+    ...(DONATE ? [{ id: 'donate', label: t('Support Form City|give money'), icon: 'heart' as const, apart: !SELLS, href: DONATE }] : []),
     { id: 'settings-open', label: t('Settings'), icon: 'settings', apart: true, run: () => (panel = 'settings') },
     { id: 'whats-new', label: t('What’s new'), icon: 'news', href: route('/changelog') }
   ]);
@@ -405,7 +423,7 @@
   const letterOf = (e: KeyboardEvent) => (/^[^\p{ASCII}]$/u.test(e.key) && e.code.startsWith('Key') ? e.code.slice(3) : e.key).toLowerCase();
   function onkeydown(e: KeyboardEvent) {
     const letter = letterOf(e);
-    if (panel && panel !== 'table' && panel !== 'photo') return; // a dialog owns the keys
+    if (panel && panel !== 'table' && panel !== 'photo' && panel !== 'report') return; // a dialog owns the keys
     if ((e.metaKey || e.ctrlKey) && letter === 'k') {
       e.preventDefault();
       search();
@@ -438,7 +456,7 @@
     else if (letter === 'm') fromAbove();
     else if (e.key === '0') { view = 'city'; scene?.resetView(); }
   }
-  const bare = $derived(panel === 'photo' || panel === 'present'); // only the picture
+  const bare = $derived(panel === 'photo' || panel === 'present' || panel === 'report'); // only the picture
   const loose = $derived(mode === 'orbit' && !bare);
 </script>
 
@@ -550,6 +568,10 @@
 
   {#if panel === 'table'}
     <TableView {city} {dataset} {aggregates} themes={project.themes} onselect={(s) => { show(s); close(); }} onclose={close} />
+  {:else if panel === 'report'}
+    <Report {city} {dataset} {aggregates} themes={project.themes} {picture} brand={brand()} pro={isPro()} onclose={close} />
+  {:else if panel === 'plans'}
+    <PlansDialog onclose={() => panel === 'plans' && close()} />
   {:else if panel === 'share'}
     <ShareDialog {project} ondownload={download} onclose={close} />
   {:else if panel === 'palette'}
@@ -565,7 +587,7 @@
   {:else if panel === 'library'}
     <Library currentId={cityId} onopen={openCity} onrename={(id, name) => id === cityId && (project = { ...project, name, dataset: { ...project.dataset, title: name } })} onnew={openWizard} onclose={() => panel === 'library' && close()} />
   {:else if panel === 'photo' && scene}
-    <Photo shoot={() => scene!.snapshot(2)} film={(s, start) => scene!.flyRound(s, start)} title={dataset.title} {legend} night={resolved === 'night'} ontheme={() => setTheme(resolved === 'night' ? 'day' : 'night')} onclose={close} />
+    <Photo shoot={() => scene!.snapshot(isPro() ? 3840 / innerWidth : 2)} film={(s, start) => scene!.flyRound(s, start)} title={dataset.title} {legend} night={resolved === 'night'} ontheme={() => setTheme(resolved === 'night' ? 'day' : 'night')} onclose={close} />
   {:else if panel === 'present'}
     <Present stops={city.buildings.flatMap((b) => { const agg = aggregates.questions.find((q) => q.questionId === b.questionId); return agg ? [{ id: b.questionId, title: titleOf(b.questionId), agg }] : []; })} onshow={(id) => show(id ? selectBuilding(id, city) : {})} onclose={() => { close(); show({}); }} />
   {/if}

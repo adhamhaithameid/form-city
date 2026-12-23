@@ -1,5 +1,6 @@
 /** A short film of the city: the canvas goes into a video file on this device. Nothing is uploaded. */
 export const FILM_SECONDS = 14;
+export const LONG_FILM = 30; // with a Pro plan
 const TYPES = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 
 /** The first video type that this browser can write, or null. */
