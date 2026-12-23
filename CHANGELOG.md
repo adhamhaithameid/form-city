@@ -4,6 +4,16 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-23
+
+### Added
+- The land outside the city is full of life: a village with houses of seven sizes, shops, a school, a hospital, a church, a mosque, a stadium, farms, a mill that turns, wind turbines, solar panels, a factory, and a data centre.
+- A road to the south, a second street, and a way to the door of every building. Traffic drives on both country roads.
+
+### Changed
+- Far trees, cars, and lamps have a light form, so the bigger world stays quick.
+- The legend says that everything outside the city is decoration.
+
 ## [0.1.6] - 2026-12-23
 
 ### Added
