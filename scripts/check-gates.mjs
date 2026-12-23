@@ -16,6 +16,7 @@ for (const [, tag] of read('.github/workflows/ci.yml').matchAll(/mcr\.microsoft\
 const { version } = JSON.parse(read('package.json'));
 for (const f of ['apps/web', ...readdirSync(new URL('../packages', import.meta.url)).map((p) => `packages/${p}`)])
   if (JSON.parse(read(`${f}/package.json`)).version !== version) problems.push(`${f}/package.json is not at version ${version}. Run pnpm release:next.`);
+if (!/^\d+\.\d\.\d$/.test(version)) problems.push(`${version} has two digits in one place. After 0.0.9 comes 0.1.0. Run pnpm release:next.`);
 if (!read('CHANGELOG.md').includes(`## [${version}]`)) problems.push(`CHANGELOG.md has no notes for ${version}.`);
 
 for (const p of problems) console.error(p);
