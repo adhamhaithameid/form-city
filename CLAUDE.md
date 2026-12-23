@@ -16,7 +16,8 @@
 - Sharing is manual: the owner downloads a `.formcity` file and sends it (owner decision, 2026-12-18). Do not build server sharing on `main`.
 - The Cloudflare share engine (Worker, D1, link previews) is parked on branch `production`. History and return steps: `docs/history/cloudflare-sharing.md`.
 - Branch `production` holds production sites, production databases, and deploy configuration.
-- Not done: Figma tokens, M3 presets, M4 life layer, M6 AI text theming, M7 explore modes. The 3D look is decided later (owner decision, 2026-12-15).
+- Not done: Figma tokens, M3 presets, M4 life layer, M6 AI text theming, M7 explore modes.
+- The 3D look is decided (ADR-0008, owner decision, 2026-12-23). The app reuses the models of the home page. Words: `CONTEXT.md`. Models: `docs/specs/world-models.md`.
 - License: PolyForm Noncommercial 1.0.0 (`LICENSE`).
 
 ## Rules
@@ -24,7 +25,7 @@
 - `prototype/` is frozen. Read it for ideas. Do not edit it.
 - `packages/core` and `packages/city` are pure TypeScript. No Three.js, Svelte, DOM, or `window` imports there.
 - City generation must be deterministic. Use the seeded RNG in `packages/city`. Never use `Math.random()` in generation code.
-- Data encodings use one global scale (`docs/PLAN.md` section 5.4). Archetypes change shape, never the floors-per-percent value.
+- Data encodings use one global scale (`docs/PLAN.md` section 5.4). Models change shape, never the floors-per-percent value.
 - Treat every imported cell as untrusted text. Render with text nodes. No `{@html}` with user data.
 - Never log or send dataset contents, answers, share tokens, or API keys to Sentry, PostHog, or the console in production.
 - Secrets live only in Cloudflare Worker secrets. Never in `apps/web`.

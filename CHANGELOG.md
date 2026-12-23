@@ -4,7 +4,18 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ## [Unreleased]
 
+### Fixed
+- On a phone, an open building no longer hides the city behind panels. The camera keeps the building in the free part of the screen.
+- The toolbar no longer runs under the detail sheet. A long question stays on one line in the breadcrumbs.
+- The arrow keys work from the city and from a district. They enter the first or the last building.
+
 ### Changed
+- The app shows a real city. Each question is a block with streets, sidewalks, crossings, lamps, and trees around it.
+- The height of an answer picks its model: a house, an apartment block, a tower, or a skyscraper.
+- One row of windows is one floor. At night, the lit windows show the share of the answer.
+- Districts stand in compact blocks with parks between them, so the city fills the first view.
+- A building that is not in focus turns pale and keeps its shape.
+- The app has the sky, the stars, and the moon of the home page. The ground has no square edge.
 - The home page is a 3D city at night. The camera flies in while the towers rise. Streets have asphalt, lane marks, crossings, tiled sidewalks and street lamps. Cars drive with head and tail lights, and people walk on the sidewalks.
 - Buildings have three facade styles, shops and doors on the ground floor, parapets, set-back crowns, rooftop plant and antennas. Windows show blinds, curtains, plants, screens, people, air conditioners and flower boxes.
 - A tower crane lifts glass panels from a stack and sets them on a tower. After four panels, the tower grows by one floor.

@@ -201,7 +201,7 @@ generateCity(aggregates: Aggregates, dataset: Dataset, config: CityConfig): City
 
 ### 5.3 Layout
 
-- v1: districts side by side in one strip along x, with one lot of street between them. Lots have a **fixed size**, 4 per row, in form order. A district grows along z only. A fixed size is the only way to meet M2 criterion 2: if lots followed the largest building, one tall new building would resize the whole district.
+- v1 (ADR-0008): one lot is one city block with a road on each side. A district is 2 lots wide, in form order, and grows along z only. Three districts stand in a row, with one lot of park between them. Lots have a **fixed size**. A fixed size is the only way to meet M2 criterion 2: if lots followed the largest building, one tall new building would resize the whole district.
 - v2: organic layout. Districts become blocks around a main road. Large districts get more blocks. Use a simple treemap (squarified) for district areas, then roads on the cell borders.
 - The layout never uses data to place buildings at a "better" or "worse" position. Order inside a district follows the form order.
 
@@ -222,11 +222,14 @@ This section answers the owner request: home, store, mall, skyscraper, and more,
 An archetype comes from two independent inputs:
 
 - **Family** = the question kind. It tells the viewer what type of question this is.
-- **Tier** = the question size (answered count and number of options). It tells the viewer how much activity the question has.
+- **Model** = the height of each answer (ADR-0008). In the residential family, 1 to 3 floors is a house, 4 to 8 an apartment block, 9 to 16 a tower, and more is a skyscraper.
+- **Tier** = the question size (answered count and number of options). It changes only the site around the answers.
 
 The answer share stays on the global height scale (section 5.4).
 
-### 6.2 Draft mapping (owner to review: `Q1`)
+### 6.2 Mapping (decided, `Q1`)
+
+The columns S to XL name the four models of each family. The floors of an answer pick the model. The tier table below picks the site.
 
 | Question kind | Family | Unit = one option | Tier S | Tier M | Tier L | Tier XL |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -237,7 +240,7 @@ The answer share stays on the global height scale (section 5.4).
 | text | Public space | One theme = one stall or sculpture | Garden | Plaza | Market | Park |
 | date | Transit | One period = one platform | Bus stop | Station | Terminal | Airport |
 
-Tier thresholds are config, not code. Draft values:
+Tier thresholds are config, not code:
 
 | Tier | Answered count | Options |
 | --- | --- | --- |
@@ -248,7 +251,7 @@ Tier thresholds are config, not code. Draft values:
 
 ### 6.3 Building kit (how you design the presets)
 
-You design parts. The generator assembles them. You do not design one fixed model per height.
+You design parts. The generator assembles them. You do not design one fixed model per floor count.
 
 ```
 BuildingKit
@@ -261,7 +264,7 @@ BuildingKit
 ```
 
 - Phase A (milestone 3): parts are procedural boxes and simple shapes in code. Fast to iterate. The kit is code until phase B (ADR-0005).
-- Phase B (milestone 4): parts are low-poly glTF models that you make in Blender. One `.glb` file per archetype family. Each part has named nodes, for example `body_floor`, `roof_a`, `roof_b`.
+- Phase B (only for special models that code cannot make well, decided 2026-12-23): low-poly glTF models from Cinema 4D. One `.glb` file per archetype family. Each part has named nodes, for example `body_floor`, `roof_a`, `roof_b`.
 - Rendering uses `InstancedMesh` per part type. One draw call per part type, not per building.
 - The kit is a JSON file in `packages/themes`. You can add an archetype without a code change.
 
@@ -514,7 +517,7 @@ Acceptance criteria:
 
 ## 13. Validation plan
 
-Do this between milestone 3 and milestone 4. Do not build the life layer before you have answers.
+Do this between milestone 3 and milestone 4. **Changed 2026-12-23 by the owner:** build the new look first (wave 1), test it with 5 people, then start the life layer.
 
 1. Interview 10 people who make surveys (clubs, researchers, teachers). Ask how they collect, analyze, and present results today. Do not show the city first.
 2. Give 5 of them the v0.4 build with their own data. Watch them. Do not help.
@@ -535,16 +538,19 @@ Answer each item. Then this plan moves to Draft 2.
 
 | ID | Question | Default if no answer |
 | --- | --- | --- |
-| Q1 | Do you accept the archetype mapping in 6.2 (family = question kind, tier = size)? | Yes |
+| Q1 | Do you accept the archetype mapping in 6.2? | **Decided 2026-12-23:** yes, with a change. The answer height picks the model, and the question size picks only the site (ADR-0008). |
 | Q2 | How many focused hours per week can you give Form City? | 8 h |
 | Q3 | Repo visibility: private until v0.4, then public? | **Decided 2026-12-11:** public from the start |
-| Q4 | Do vehicles carry data, or are they decoration only? | Decoration |
+| Q4 | Do vehicles carry data, or are they decoration only? | **Decided 2026-12-23:** decoration only |
 | Q5 | At night, do lit windows show share of answers? | **Decided 2026-12-18:** yes |
-| Q6 | Is the game a separate product mode, or features inside the explorer? | Features inside the explorer |
+| Q6 | Is the game a separate product mode, or features inside the explorer? | **Decided 2026-12-23:** features inside the explorer |
 | Q7 | App name and domain: "Form City" or another name? | Form City |
 | Q8 | Arabic UI at launch, or English first? | **Decided 2026-12-18:** English UI first. Arabic UI comes in a later release. Arabic data support stays. |
 | Q9 | AI provider for milestone 6? | One provider, BYO key first |
-| Q10 | Low-poly art style: flat colors (like v0.0.1) or textured? | Flat colors with soft shadows |
+| Q10 | Low-poly art style: flat colors (like v0.0.1) or textured? | **Decided 2026-12-23:** the style of the home page, with simpler colors. All models are real 3D geometry. |
+| Q11 | May the app show buildings that carry no data? | **Decided 2026-12-23:** no. Streets, parks, and trees fill the space. |
+| Q12 | How far inside a building does the first-person view go? | **Decided 2026-12-23:** one lobby per question and one room per answer |
+| Q13 | May the app draw frames all the time, for people and cars? | **On hold.** Until then, an idle page draws no frames. |
 
 ---
 
