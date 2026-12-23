@@ -29,7 +29,8 @@
   import { planCrowd } from './crowd';
   import { dressCity, type InfoOf } from './dress';
   import { buildInside, planInside } from './interior';
-  import { LEVELS, measure, startQuality } from './quality';
+  import { isWeak } from './renderer';
+  import { LEVELS, measure, startQuality, stillPixels } from './quality';
   import { makeAnswers, makeStage } from './stage';
   import { BUILT, planWorld, type Density } from './world';
 
@@ -122,13 +123,15 @@
 
   // ── The surroundings: built once for a layout. A replay step or a selection changes only the answers. ──
   const layout = $derived(JSON.stringify([city.bounds, city.buildings.map((b) => [b.x, b.z]), title]));
-  const isSmall = untrack(() => small);
+  const weak = isWeak();
+  const isSmall = untrack(() => small) || weak;
+  const trees = $derived(weak && density === 'normal' ? 'low' : density);
   const stage = $derived.by(() => {
     void layout;
     return untrack(() => {
-      const world = planWorld(city, density);
+      const world = planWorld(city, trees);
       const loops = city.buildings.map((b) => ({ x: b.x * LOT, z: b.z * LOT, i: b.x, j: b.z }));
-      return { ...makeStage(world, { reach: whole.distance, size: city.bounds, small: isSmall, title, loops }, renderer, scene), world };
+      return { ...makeStage(world, { reach: whole.distance, size: city.bounds, small: isSmall, weak, title, loops }, renderer, scene), world };
     });
   });
   $effect(() => {
@@ -136,7 +139,7 @@
     return () => s.dispose();
   });
   $effect(() => {
-    stage.setProps(planWorld(untrack(() => city), density).props);
+    stage.setProps(planWorld(untrack(() => city), trees).props);
     seen.setX(1e9);
     redraw();
   });
@@ -146,7 +149,7 @@
   });
 
   // ── The answers ──
-  const PEOPLE = isSmall ? 220 : 700;
+  const PEOPLE = weak ? 90 : isSmall ? 220 : 700;
   const capacity = $derived(city.buildings.reduce((n, b) => n + 1 + b.units.length * 6, 1)); // a site, and up to 6 steps of a tower
   const answers = $derived(makeAnswers(stage, capacity, PEOPLE));
   $effect(() => {
@@ -197,7 +200,7 @@
     redraw();
   }
   $effect(() => {
-    if (opening === 0 || untrack(() => reduced)) return;
+    if (opening === 0 || weak || untrack(() => reduced)) return;
     rising = 0;
     untrack(() => { answers.fill(boxes, infoOf, riseAt); showDressing(false); });
     invalidate();
@@ -373,28 +376,34 @@
   });
 
   // ── One loop. It asks for a frame only while something moves. ──
-  const quality = startQuality(isSmall ? 2 : 1);
+  const quality = startQuality(weak ? LEVELS.length - 1 : isSmall ? 2 : 1);
   const fullPixels = Math.min(devicePixelRatio, isSmall ? 1.75 : 2);
   let pixels = 1;
   let shot = 0;
-  /** A moving picture may have fewer pixels. A still one has all of them. */
+  let flowing = false; // was the last frame also part of a movement?
+  let clock = 0; // Threlte gives at most 0.1 s as `delta`, which hides very slow frames
+  /** A moving picture may have fewer pixels. A still one has all of them, or almost all on a very slow computer. */
   const setPixels = (k: number) => {
     if (k === pixels) return;
     pixels = k;
     dpr.set(fullPixels * k);
   };
+  setPixels(stillPixels(quality));
   let time = 0;
   let told = 0;
   const seen = new Vector3(1e9, 0, 0);
   useTask(
     (delta) => {
+      const now = performance.now();
+      const real = (now - clock) / 1000;
+      clock = now;
       if (!camera) return;
       const dt = Math.min(delta, 0.1);
       let busy = false;
       let shadows = false;
       if (rising >= 0) {
         rising += dt;
-        if (rising > RISE + STAGGER * city.districts.length) finishOpening();
+        if (rising > RISE + STAGGER * city.districts.length || quality.level === LEVELS.length - 1) finishOpening();
         else { answers.fill(boxes, infoOf, riseAt); renderer.shadowMap.needsUpdate = true; busy = true; }
       }
       if (mode === 'orbit') {
@@ -442,13 +451,17 @@
         if (a || b) { renderer.shadowMap.needsUpdate = true; busy = true; }
       }
       if (busy) {
-        if (mode !== 'orbit' || alive) measure(quality, delta);
+        if (flowing && measure(quality, real) && quality.level === LEVELS.length - 1) stage.lighten();
+        flowing = true;
         const level = LEVELS[quality.level]!;
-        setPixels(mode !== 'orbit' || alive ? level.pixels : 1);
+        setPixels(level.pixels);
         if (shadows && ++shot % level.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
         invalidate();
-      } else if (pixels !== 1) {
-        setPixels(1);
+        return;
+      }
+      flowing = false;
+      if (pixels !== stillPixels(quality)) {
+        setPixels(stillPixels(quality));
         redraw();
       }
     },

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Canvas } from '@threlte/core';
   import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
+  import { createRenderer } from '../../lib/city/renderer';
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { resolve as route } from '$app/paths';
@@ -417,7 +418,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="absolute inset-0 touch-none" onpointerdown={() => (hints.turned = true)} {@attach watchCanvas}>
     <svelte:boundary onerror={() => (no3d = true)}>
-      <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap}>
+      <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap} {createRenderer}>
         <City
           bind:this={scene}
           {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {selection} {highlight} {mode} {view} {inside} {opening}

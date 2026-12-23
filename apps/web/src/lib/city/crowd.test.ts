@@ -4,7 +4,7 @@ import { INNER, LOT, boxesOf } from './boxes';
 import { perPerson, placeOf, planCrowd } from './crowd';
 import { dressCity } from './dress';
 import { planInside } from './interior';
-import { LEVELS, measure, startQuality } from './quality';
+import { LEVELS, isSoftware, measure, startQuality, stillPixels } from './quality';
 
 const city = (n = 7): CitySpec => ({
   version: 3, bounds: { w: 2, d: 1 }, legend: { mode: 'share', perFloor: 4, text: '' }, districts: [{ id: 'a', title: 'A', x: 0, z: 0, w: 2, d: 1 }],
@@ -85,4 +85,25 @@ test('quality goes down when frames are slow, comes back when they are fast, and
   expect(q.level).toBe(LEVELS.length - 1);
   expect(run(1 / 60, 2000)).toBe(0);
   expect(measure(startQuality(), 3)).toBe(false); // a sleeping tab is not a slow scene
+});
+
+test('the names of software renderers are known, and real graphics cards are not among them', () => {
+  for (const name of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)', 'llvmpipe (LLVM 17.0.6, 256 bits)', 'Microsoft Basic Render Driver']) expect(isSoftware(name)).toBe(true);
+  for (const name of ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 'Apple GPU', 'Mesa Intel(R) UHD Graphics', '']) expect(isSoftware(name)).toBe(false);
+});
+
+test('a computer with no graphics card gets the lowest level after three frames, and stays there', () => {
+  const q = startQuality();
+  expect([0.6, 0.6, 0.6].map((dt) => measure(q, dt))).toEqual([false, false, true]);
+  expect(q.level).toBe(LEVELS.length - 1);
+  expect(stillPixels(q)).toBeLessThan(1);
+  for (let i = 0; i < 1000; i++) measure(q, 1 / 60);
+  expect(q.level).toBe(LEVELS.length - 1);
+  const software = startQuality(); // measured with SwiftShader: one quick frame after every two long ones
+  for (const dt of [1.4, 1.2, 0.016, 1.5, 1.3]) measure(software, dt);
+  expect(software.level).toBe(LEVELS.length - 1);
+  const loads = startQuality();
+  for (let i = 0; i < 5; i++) { measure(loads, 0.6); for (let k = 0; k < 10; k++) measure(loads, 1 / 60); }
+  expect(loads.level).toBe(startQuality().level);
+  expect(stillPixels(loads)).toBe(1);
 });

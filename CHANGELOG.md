@@ -21,6 +21,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - A 3D studio for the developer at `/studio`: one asset at a time, with day, night, colours, wireframe, and a person for scale.
 
 ### Changed
+- A computer with no graphics card gets a light city: small shadows, fewer people and trees, and no opening animation.
 - The screen shows four icons and one bar for the camera. Everything else is in one menu.
 - Buildings, streets, trees, cars, and people are realistic, with sun shadows, reflections, and rooms behind the windows.
 - Bars in the panel have the colors of the towers. Point at one, and the other lights up.

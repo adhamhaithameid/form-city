@@ -266,7 +266,7 @@ export function makeSkyDome(uniforms: Uniforms, lightOnly = false) {
 }
 
 /** The light of the sky for every surface: reflections in glass, water, and metal, and soft light in the shade. */
-export function makeSkyLight(renderer: WebGLRenderer, uniforms: Uniforms) {
+export function makeSkyLight(renderer: WebGLRenderer, uniforms: Uniforms, size = 256) {
   const scene = new Scene();
   scene.add(makeSkyDome(uniforms, true));
   let target: WebGLRenderTarget | undefined;
@@ -274,7 +274,7 @@ export function makeSkyLight(renderer: WebGLRenderer, uniforms: Uniforms) {
     /** Make the light again after the time of day changed. */
     update() {
       const pmrem = new PMREMGenerator(renderer);
-      const next = pmrem.fromScene(scene, 0, 0.1, 100);
+      const next = pmrem.fromScene(scene, 0, 0.1, 100, { size });
       pmrem.dispose();
       target?.dispose();
       target = next;

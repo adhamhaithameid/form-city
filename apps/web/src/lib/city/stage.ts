@@ -67,6 +67,8 @@ export interface StageOptions {
   size: { w: number; d: number };
   /** A phone: smaller shadow map, fewer people and cars. */
   small: boolean;
+  /** No graphics card: the smallest shadow map. */
+  weak: boolean;
   title: string;
   loops: Loop[];
 }
@@ -86,7 +88,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
 
   const ground = makeGround(u, world.map.kinds, world.map.n, world.map.org, u.uFogFar.value * 1.5);
   const lake = makeLake(u, world.lake.x, world.lake.z, world.lake.r);
-  const skyLight = makeSkyLight(renderer, u);
+  const skyLight = makeSkyLight(renderer, u, o.weak ? 32 : 256);
   let lit = -1; // the time of day that the sky light was made for
 
   // One sun, or one moon. Its shadow map covers the city and a strip of land around it.
@@ -97,7 +99,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   sun.target.position.copy(centre);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: half * 2 + 160 });
-  sun.shadow.mapSize.setScalar(o.small ? 2048 : 4096);
+  sun.shadow.mapSize.setScalar(o.weak ? 1024 : o.small ? 2048 : 4096);
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.05;
   sun.shadow.radius = 2.5;
@@ -188,11 +190,18 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       }
       moon.visible = d < 1;
     },
+    /** The computer turned out to be very slow: a small shadow map from now on. */
+    lighten() {
+      if (sun.shadow.mapSize.x <= 1024) return;
+      sun.shadow.mapSize.setScalar(1024);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    },
     setProps(items: Placed[]) {
       scenery.fill(items);
     },
     /** Trees near the camera get all their leaves. */
-    detail: (p: Vector3) => scenery.detail(p.x, p.y, p.z, o.small ? 26 : 48),
+    detail: (p: Vector3) => scenery.detail(p.x, p.y, p.z, o.weak ? 0 : o.small ? 26 : 48),
     /** Move the traffic and the air by `dt` seconds. */
     live(dt: number) {
       clock += dt;
