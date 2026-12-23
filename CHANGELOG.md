@@ -4,6 +4,12 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-23
+
+### Added
+- A building site beside the country road. A digger digs, a truck takes the earth away, a mixer brings concrete, a bulldozer moves earth, and a crane lifts each floor. Workers with hammers finish the house. Then it comes down, and the next one starts.
+- A new city now builds itself with cranes, scaffold, diggers, and trucks at every site.
+
 ## [0.1.7] - 2026-12-23
 
 ### Added

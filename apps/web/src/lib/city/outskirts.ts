@@ -15,6 +15,8 @@ export interface Outskirts extends Suburbs {
   road: { z: number; spur: number };
   /** The railway runs along x on a bank. Trains stop at `halt`. */
   rail: { z: number; halt: number };
+  /** The middle of the building site (works.ts). */
+  works: { x: number; z: number };
   /** The tram runs along x in front of the city, from one end to the other, and stops at each district. */
   tram: { z: number; x0: number; x1: number; stops: number[] };
 }
@@ -48,7 +50,7 @@ export function planOutskirts(city: CitySpec): Outskirts {
     free: (x, z) => dry(land, x, z, 0) && !(x > -PITCH / 2 - 6 && x < (w - 0.5) * PITCH + 6 && z > -PITCH / 2 - 6 && z < (d - 0.5) * PITCH + 6),
     bridge: (z) => riverAt(river, z)
   });
-  return { ...land, ...suburbs };
+  return { ...land, ...suburbs, works: { x: spur + 21.5, z: north + ROAD + 9 } };
 }
 
 const smooth = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
@@ -64,7 +66,6 @@ export function dry(o: Pick<Outskirts, 'lake' | 'river' | 'road' | 'rail' | 'tra
   if (Math.abs(x - o.road.spur) < ROAD + 1.4 + margin && z < -PITCH / 2 + 5 && z > o.road.z) return false;
   if (Math.abs(z - o.tram.z) < 1.8 + margin && x > o.tram.x0 - 6 && x < o.tram.x1 + 6) return false;
   if (o.taken.some((r) => x > r.x0 - margin && x < r.x1 + margin && z > r.z0 - margin && z < r.z1 + margin)) return false;
-  if (Math.abs(x - o.road.spur - 24) < 14 && Math.abs(z - o.road.z - 11) < 4 + margin) return false;
   return !(Math.abs(x - o.rail.halt) < 14 && Math.abs(z - o.rail.z) < 8);
 }
 
@@ -100,10 +101,6 @@ export function dressOutskirts(o: Outskirts): Placed[] {
 
   // Signs where the side road meets the country road.
   out.push({ model: 'sign.stop', x: o.road.spur - 4, z: o.road.z + 5.2, ry: 0 }, { model: 'sign.way', x: o.road.spur + 5, z: o.road.z + 5.4, s: 1.3, ry: 0.4 });
-
-  // A works site beside the country road: diggers level the ground for the next street.
-  const site = { x: o.road.spur + 26, z: o.road.z + 11 };
-  out.push({ model: 'excavator', x: site.x, z: site.z, ry: 2.2 }, { model: 'truck.dump', x: site.x - 5.4, z: site.z + 0.6, ry: 1.7 }, { model: 'soil', x: site.x + 3.1, z: site.z - 0.6, s: 1.6 }, { model: 'soil', x: site.x + 5.4, z: site.z + 0.9 }, { model: 'containers', x: site.x - 9.6, z: site.z + 0.8, ry: 0.3 }, ...[-2, -1, 0, 1, 2].map((k): Placed => ({ model: 'cone', x: site.x + k * 3.4 - 1, z: site.z - 3.6 })));
 
   // The lake: a pier with rowing boats on the city side, a lighthouse on the far side.
   const { lake } = o;

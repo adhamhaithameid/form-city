@@ -11,6 +11,8 @@ export interface Placed {
   ry?: number;
   /** Turns it round its own front axis: the sails of a mill. */
   rz?: number;
+  /** Tips it forward: the arm of a digger. The order is ry, rx, rz. */
+  rx?: number;
   /** One number, or a size for each axis. */
   s?: number | [number, number, number];
   tint?: RGB;
@@ -19,6 +21,7 @@ export interface Placed {
 
 const FAR_NAMES = new Set(MODEL_NAMES.filter((n) => n.endsWith('.far')));
 const UP = new Vector3(0, 1, 0);
+const SIDE = new Vector3(1, 0, 0);
 const FRONT = new Vector3(0, 0, 1);
 const q = new Quaternion();
 const spin = new Quaternion();
@@ -28,6 +31,7 @@ function matrixOf(p: Placed, out = new Matrix4()) {
   const s = p.s ?? 1;
   scale.set(...(typeof s === 'number' ? ([s, s, s] as const) : s));
   q.setFromAxisAngle(UP, p.ry ?? 0);
+  if (p.rx) q.multiply(spin.setFromAxisAngle(SIDE, p.rx));
   if (p.rz) q.multiply(spin.setFromAxisAngle(FRONT, p.rz));
   return out.compose(pos.set(p.x, p.y ?? 0, p.z), q, scale);
 }
