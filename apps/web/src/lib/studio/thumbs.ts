@@ -42,7 +42,13 @@ export function createThumbs(tint: string) {
     busy = true;
     // Between two pictures the page stays free for a click.
     setTimeout(() => {
-      kit ??= start();
+      try {
+        kit ??= start();
+      } catch {
+        queue.length = 0; // no WebGL: the names stay, without pictures
+        busy = false;
+        return;
+      }
       const { renderer, scene, camera, sun, uniforms } = kit;
       const s = show(job.asset, uniforms, tint);
       scene.add(s.root);

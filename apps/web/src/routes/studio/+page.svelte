@@ -84,9 +84,14 @@
   {/if}
   <div class="relative min-h-0 min-w-0 flex-1">
     {#if ready}
-      <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap}>
-        <Studio bind:this={view} {asset} {tint} {night} {wire} {turning} {person} onfacts={(f) => (triangles = f.triangles)} />
-      </Canvas>
+      <svelte:boundary>
+        <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap}>
+          <Studio bind:this={view} {asset} {tint} {night} {wire} {turning} {person} onfacts={(f) => (triangles = f.triangles)} />
+        </Canvas>
+        {#snippet failed()}
+          <p class="p-4 pt-20 text-sm" data-testid="no-3d">This browser cannot draw 3D (no WebGL). The list still works.</p>
+        {/snippet}
+      </svelte:boundary>
     {/if}
     {#if !bare}
       <p class="pointer-events-none absolute start-4 top-3 text-sm"><strong class="block text-base">{asset.name}</strong><span class="fc-muted tabular-nums" data-testid="facts">{Math.round(triangles).toLocaleString('en-US')} triangles{size ? `, ${size}` : ''}</span></p>
