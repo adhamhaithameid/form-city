@@ -42,6 +42,7 @@
     infoOf,
     titleOf,
     answeredOf,
+    allAnswers,
     selection,
     highlight,
     mode,
@@ -67,6 +68,8 @@
     infoOf: InfoOf;
     titleOf: (questionId: string) => string;
     answeredOf: (questionId: string) => { answered: number; responses: number };
+    /** Answers in the full city, also during a replay. */
+    allAnswers: number;
     selection: Selection;
     /** The answer that the pointer is on, here or in the detail sheet. */
     highlight: { questionId: string; optionId: string } | null;
@@ -170,7 +173,7 @@
     // The signs use the page font. Draw them again when it has loaded.
     if (document.fonts.status !== 'loaded') void document.fonts.ready.then(() => { answers.dress(props, labels); redraw(); });
   });
-  const crowd = $derived(planCrowd(city, (q, o) => infoOf(q, o)?.count ?? 0, crowdSize === 'off' ? 0 : crowdSize === 'low' ? PEOPLE * 0.35 : PEOPLE));
+  const crowd = $derived(planCrowd(city, (q, o) => infoOf(q, o)?.count ?? 0, crowdSize === 'off' ? 0 : crowdSize === 'low' ? PEOPLE * 0.35 : PEOPLE, allAnswers));
   $effect(() => {
     const sel = selection;
     answers.setCrowd(crowd, (q) => (sel.questionId ? q !== sel.questionId : sel.districtId ? !city.buildings.some((b) => b.questionId === q && b.districtId === sel.districtId) : false), untrack(() => time));
@@ -407,7 +410,8 @@
         else { answers.fill(boxes, infoOf, riseAt); renderer.shadowMap.needsUpdate = true; busy = true; }
       }
       if (mode === 'orbit') {
-        if (orbit.moving) { orbit.update(dt, { reducedMotion: reduced }); busy = true; }
+        // A very slow computer needs many seconds for the frames of a flight, so there the camera jumps.
+        if (orbit.moving) { orbit.update(dt, { reducedMotion: reduced || quality.level === LEVELS.length - 1 }); busy = true; }
       } else {
         const place = inside && room ? { solids: room.plan.solids, built: () => false, bounds: room.plan.bounds } : outside;
         const id = inside ? 'walk' : mode;

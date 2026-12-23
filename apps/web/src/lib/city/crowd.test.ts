@@ -87,6 +87,22 @@ test('quality goes down when frames are slow, comes back when they are fast, and
   expect(measure(startQuality(), 3)).toBe(false); // a sleeping tab is not a slow scene
 });
 
+test('one person stands for the same number of answers at every step of a replay', () => {
+  const few = (q: string, o: string) => Math.round(countOf(q, o) / 10);
+  expect(planCrowd(city(), few, 50).k).toBe(1); // its own scale
+  const all = planCrowd(city(), countOf, 50);
+  expect(all.k).toBe(5);
+  const step = planCrowd(city(), few, 50, 218);
+  expect(step.k).toBe(all.k);
+  expect(step.people.length).toBeLessThan(all.people.length);
+});
+
+test('a scene with 6 frames each second goes to the lowest level in one step', () => {
+  const q = startQuality();
+  for (let i = 0; i < 8; i++) measure(q, 0.16);
+  expect(q.level).toBe(LEVELS.length - 1);
+});
+
 test('the names of software renderers are known, and real graphics cards are not among them', () => {
   for (const name of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)', 'llvmpipe (LLVM 17.0.6, 256 bits)', 'Microsoft Basic Render Driver']) expect(isSoftware(name)).toBe(true);
   for (const name of ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 'Apple GPU', 'Mesa Intel(R) UHD Graphics', '']) expect(isSoftware(name)).toBe(false);

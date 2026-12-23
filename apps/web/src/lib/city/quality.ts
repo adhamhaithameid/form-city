@@ -41,9 +41,10 @@ export function measure(q: Quality, dt: number): boolean {
   q.time += dt;
   if (q.frames < 30 && (q.time < 1.2 || q.frames < 6)) return false; // slow frames: decide sooner
   const mean = q.time / q.frames;
+  // Under 10 frames each second, small steps down take too long.
   if (mean > SLOW && q.level < LEVELS.length - 1) {
     if (q.rose) q.settled = true;
-    Object.assign(q, { level: q.level + 1, frames: 0, time: 0, rose: false });
+    Object.assign(q, { level: mean > 0.1 ? LEVELS.length - 1 : q.level + 1, frames: 0, time: 0, rose: false });
     return true;
   }
   if (mean < FAST && q.frames >= 240 && q.level > 0 && !q.settled) {

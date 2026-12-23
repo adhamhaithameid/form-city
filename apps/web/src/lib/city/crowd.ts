@@ -32,10 +32,10 @@ const NICE = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
 /** The smallest round number of responses per person that keeps the crowd inside the budget. */
 export const perPerson = (answers: number, budget: number) => NICE.find((k) => answers / k <= budget) ?? Math.ceil(answers / budget);
 
-export function planCrowd(city: CitySpec, countOf: (questionId: string, optionId: string) => number, budget: number): Crowd {
+/** `all` is the number of answers in the full city. A replay passes it, so one person stands for the same number at every step. */
+export function planCrowd(city: CitySpec, countOf: (questionId: string, optionId: string) => number, budget: number, all?: number): Crowd {
   const counts = city.buildings.map((b) => b.units.map((u) => (u.floors > 0 ? countOf(b.questionId, u.optionId) : 0)));
-  const total = counts.flat().reduce((a, c) => a + c, 0);
-  const k = perPerson(total, budget);
+  const k = perPerson(all ?? counts.flat().reduce((a, c) => a + c, 0), budget);
   const hues = huesOf(city);
   const people: Walker[] = [];
   city.buildings.forEach((b, bi) => {

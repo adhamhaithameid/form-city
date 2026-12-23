@@ -71,6 +71,7 @@
     const m = titles;
     return (id: string) => m.get(id) ?? id;
   });
+  const allAnswers = $derived(project.aggregates.questions.reduce((n, q) => n + [...(q.options.length ? q.options : (q.themes ?? []))].reduce((m, o) => m + o.count, 0), 0));
   const answeredOf = (id: string) => ({ answered: aggregates.questions.find((q) => q.questionId === id)?.answered ?? 0, responses: aggregates.responseCount });
 
   // ── What is open. One thing at a time. ──
@@ -421,7 +422,7 @@
       <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap} {createRenderer}>
         <City
           bind:this={scene}
-          {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {selection} {highlight} {mode} {view} {inside} {opening}
+          {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {opening}
           alive={prefs.alive} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers}
           onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)}
         />

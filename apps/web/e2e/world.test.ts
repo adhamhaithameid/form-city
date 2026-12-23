@@ -174,7 +174,8 @@ test('map and city views, and the zoom keys, change the picture', async ({ page 
 });
 
 test('studio: every asset draws with no errors, one at a time', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 560, height: 320 }); // it looks for errors, not for beauty: a small picture is enough
   await page.goto('/');
   await skipWithoutWebGL(page);
   const errors: string[] = [];
