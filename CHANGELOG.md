@@ -1,8 +1,19 @@
 # Changelog
 
-All important changes to this project are in this file. Every pull request is one release. Before 1.0.0, the last number goes up by one for each of them.
+All important changes to this project are in this file. Every pull request is one release. The version is a counter with one digit in each place: after 0.1.9 comes 0.2.0, and after 0.9.9 comes 1.0.0. This rule starts with 0.1.5, so the numbers from 0.0.14 to 0.1.4 do not exist.
 
 ## [Unreleased]
+
+## [0.1.5] - 2026-12-23
+
+### Added
+- The app has 35 languages, from Arabic to Vietnamese. It starts in the language of the browser, and the settings change it. Every language has every text, the right plural forms, and its own numbers and dates.
+- Arabic, Persian, Urdu, and Hebrew run from the right, and the camera leaves room for the panel on the left.
+- Keys such as M and F work on a keyboard with other letters.
+
+### Changed
+- The import shows the types of a question as words, such as “Several answers each”.
+- Signs in Japanese, Chinese, and Thai break between words.
 
 ## [0.0.13] - 2026-12-23
 

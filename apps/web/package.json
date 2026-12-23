@@ -1,6 +1,6 @@
 {
   "name": "@form-city/web",
-  "version": "0.0.13",
+  "version": "0.1.5",
   "private": true,
   "type": "module",
   "imports": {

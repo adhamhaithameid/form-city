@@ -139,10 +139,13 @@ Each pull request is one release.
 | Release | Content |
 | --- | --- |
 | 0.0.12 | Sorting by hand, automatic releases, and this guide |
-| 0.0.13 | Many languages |
-| 0.0.14 | Plans, licence key, donations, logo and colour, and the report |
-| 0.0.15 | Better models, more speed, and one harmony of light and colour |
-| 0.0.16 | Offline use, privacy and terms, search engines, and more demos |
+| 0.0.13 | The app reads surveys in 35 languages |
+| 0.1.5 | The interface in 35 languages |
+| next | Graphics like a game: shadows, reflections, light rays |
+| next | Data centre, small houses, more structures, and better roads |
+| next | Construction that builds the city, and a sound system with places in 3D |
+| next | Plans, licence key, donations, logo and colour, and the report |
+| next | Offline use, privacy and terms, search engines, and more demos |
 | **1.0.0** | Last checks, then the public deploy |
 
 The deploy does not need your accounts. If Polar or GitHub Sponsors is not ready on that day, those buttons stay hidden, and 1.0.1 turns them on.
