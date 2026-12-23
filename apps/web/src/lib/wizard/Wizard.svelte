@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { msg, t, tn, together } from '../i18n/i18n.svelte';
   import { onMount } from 'svelte';
   import type { QuestionKind, RawTable, SourceKind } from '@form-city/core';
   import { sampleProject } from '../sample';
   import { createPipeline } from './pipeline';
-  import { KINDS, MAX_BYTES, TOO_LARGE, importReason, type AnalyzeOptions, type Project } from './wizard';
+  import { legendLines } from '../i18n/labels';
+  import { KINDS, KIND_NAMES, MAX_BYTES, TOO_LARGE, importReason, type AnalyzeOptions, type Project } from './wizard';
   import { telemetry } from '../telemetry';
   import { fromFile } from '../storage/saved';
   import Icon from '../ui/Icon.svelte';
@@ -30,7 +32,7 @@
   let sectionSize = $state(4);
   let seed = 1;
   let extra: Pick<AnalyzeOptions, 'scaleMode' | 'themes'> = {}; // what a city file adds to the table
-  const steps = ['Source', 'Review columns', 'Build'];
+  const steps = $derived([t('Source|of the data'), t('Review columns'), t('Build|the city')]);
 
   const pipeline = createPipeline();
   let seq = 0;
@@ -57,7 +59,7 @@
     pipeline
       .analyze(table, { name, source, overrides: $state.snapshot(overrides), sectionSize, seed, ...extra })
       .then((p) => id === seq && (preview = p))
-      .catch(() => id === seq && (error = 'Could not analyze this file.'))
+      .catch(() => id === seq && (error = msg('Could not analyze this file.')))
       .finally(() => id === seq && (busy = false));
   });
 
@@ -80,7 +82,7 @@
       return;
     }
     if (!text.trim()) {
-      error = mode === 'paste' ? 'Paste your cells first.' : file ? 'This file is empty.' : 'Choose a file first.';
+      error = mode === 'paste' ? msg('Paste your cells first.') : file ? msg('This file is empty.') : msg('Choose a file first.');
       return;
     }
     busy = true;
@@ -96,7 +98,7 @@
         const ready = await pipeline.analyze(opened.saved.table, { ...opened.saved }).catch(() => null);
         busy = false;
         if (ready) onbuilt(ready);
-        else error = 'Could not analyze this file.';
+        else error = msg('Could not analyze this file.');
         return;
       }
       ({ name, source, sectionSize, seed } = opened.saved);
@@ -107,14 +109,14 @@
       step = 2;
       return;
     }
-    const result = await pipeline.load(text).catch(() => ({ ok: false as const, error: 'Could not read this file.' }));
+    const result = await pipeline.load(text).catch(() => ({ ok: false as const, error: msg('Could not read this file.') }));
     busy = false;
     if (!result.ok) {
       error = result.error;
       return;
     }
     table = result.table;
-    name = mode === 'paste' ? 'Pasted data' : (file?.name ?? 'Imported data');
+    name = mode === 'paste' ? t('Pasted data') : (file?.name ?? t('Imported data'));
     seed = 1;
     source = mode === 'paste' ? 'paste' : 'csv';
     overrides = {};
@@ -132,7 +134,7 @@
     const ok = xlsxBytes ? await readSheet() : false;
     busy = false;
     if (!ok) {
-      error ||= 'Could not read this file.';
+      error ||= msg('Could not read this file.');
       return;
     }
     name = f.name;
@@ -146,7 +148,7 @@
   /** Read one sheet in the worker. Returns false and sets the error when it fails. */
   async function readSheet(chosen?: string) {
     if (!xlsxBytes) return false;
-    const result = await pipeline.loadXlsx(xlsxBytes.slice(0), chosen).catch(() => ({ ok: false as const, error: 'Could not read this file.' }));
+    const result = await pipeline.loadXlsx(xlsxBytes.slice(0), chosen).catch(() => ({ ok: false as const, error: msg('Could not read this file.') }));
     if (!result.ok) {
       error = result.error;
       return false;
@@ -177,7 +179,7 @@
 <dialog bind:this={dialog} {onclose} aria-labelledby="wizard-title" class="fc-dialog w-[min(42rem,calc(100vw-2rem))]" data-testid="wizard">
   <div class="flex max-h-[85dvh] flex-col text-sm">
     <header class="fc-dialog-head">
-      <h2 id="wizard-title" class="text-lg font-semibold">Build your city</h2>
+      <h2 id="wizard-title" class="text-lg font-semibold">{t('Build your city')}</h2>
       <ol class="fc-muted mt-2 flex flex-wrap gap-x-4 gap-y-1">
         {#each steps as label, i (label)}
           <li aria-current={step === i + 1 ? 'step' : undefined} class={step === i + 1 ? 'border-b-2 border-[var(--fc-accent)] font-semibold text-[var(--fc-text)]' : 'border-b-2 border-transparent'}>{i + 1}. {label}</li>
@@ -188,48 +190,48 @@
     <div class="overflow-y-auto p-4">
       {#if step === 1}
         <fieldset class="flex flex-wrap gap-x-6">
-          <legend class="sr-only">Where is your data?</legend>
-          <label class="fc-choice"><input type="radio" bind:group={mode} value="file" /> A file</label>
-          <label class="fc-choice"><input type="radio" bind:group={mode} value="paste" /> Paste cells</label>
+          <legend class="sr-only">{t('Where is your data?')}</legend>
+          <label class="fc-choice"><input type="radio" bind:group={mode} value="file" /> {t('A file')}</label>
+          <label class="fc-choice"><input type="radio" bind:group={mode} value="paste" /> {t('Paste cells')}</label>
         </fieldset>
         {#if mode === 'file'}
           <label class="mt-3 block">
-            <span class="fc-muted block">CSV from Google Forms or Sheets, an Excel workbook, or a .formcity file that someone sent you (up to 10 MB)</span>
+            <span class="fc-muted block">{t('CSV from Google Forms or Sheets, an Excel workbook, or a .formcity file that someone sent you (up to 10 MB)')}</span>
             <input type="file" accept=".csv,.tsv,.txt,.xlsx,.formcity,.json,text/csv,text/plain,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="fc-field mt-2 block w-full" data-testid="file" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} />
           </label>
         {:else}
           <label class="mt-3 block">
-            <span class="fc-muted block">Copy a table from a spreadsheet, including the header row</span>
+            <span class="fc-muted block">{t('Copy a table from a spreadsheet, including the header row')}</span>
             <textarea bind:value={pasted} rows="8" class="fc-field mt-2 block w-full font-mono" data-testid="paste"></textarea>
           </label>
         {/if}
-        <p class="fc-muted mt-3">Your file stays on this device. Nothing is uploaded.</p>
+        <p class="fc-muted mt-3">{t('Your file stays on this device. Nothing is uploaded.')}</p>
       {:else if step === 2 && table && !preview}
-        <div role="status"><p class="fc-muted">Analyzing {table.rows.length} responses…</p><div class="mt-3 space-y-2" aria-hidden="true">{#each [0, 1, 2, 3] as n (n)}<div class="h-5 rounded bg-[var(--fc-sunken)] motion-safe:animate-pulse" style:width="{92 - n * 14}%"></div>{/each}</div></div>
+        <div role="status"><p class="fc-muted">{tn('Analyzing {n} response…', 'Analyzing {n} responses…', table.rows.length)}</p><div class="mt-3 space-y-2" aria-hidden="true">{#each [0, 1, 2, 3] as n (n)}<div class="h-5 rounded bg-[var(--fc-sunken)] motion-safe:animate-pulse" style:width="{92 - n * 14}%"></div>{/each}</div></div>
       {:else if step === 2 && table && preview}
-        <p class="fc-muted">{table.rows.length} responses. Check the type of each question. Change it if the guess is wrong.</p>
+        <p class="fc-muted">{tn('{n} response', '{n} responses', table.rows.length)}. {t('Check the type of each question. Change it if the guess is wrong.')}</p>
         {#if sheets.length > 1}
-          <label class="mt-3 flex flex-wrap items-center gap-2">Sheet
+          <label class="mt-3 flex flex-wrap items-center gap-2">{t('Sheet|of a workbook')}
             <select class="fc-field" data-testid="sheet" value={sheet} disabled={busy} onchange={(e) => pickSheet(e.currentTarget.value)}>
               {#each sheets as s (s)}<option value={s}>{s}</option>{/each}
             </select>
           </label>
         {/if}
-        <label class="mt-3 flex flex-wrap items-center gap-2">Questions per district
+        <label class="mt-3 flex flex-wrap items-center gap-2">{t('Questions per district')}
           <input type="number" min="1" max="20" bind:value={sectionSize} class="fc-field w-20 tabular-nums" />
         </label>
         {#if preview.dataset.questions.length === 0}
-          <p class="fc-alert fc-alert-warn mt-3" role="alert"><Icon name="warn" /><span>No question has any answers. Check the file.</span></p>
+          <p class="fc-alert fc-alert-warn mt-3" role="alert"><Icon name="warn" /><span>{t('No question has any answers. Check the file.')}</span></p>
         {/if}
         <table class="fc-table mt-3 w-full" data-testid="columns">
-          <thead><tr><th scope="col">Question</th><th scope="col">Type</th><th scope="col" class="max-sm:hidden">First answers</th></tr></thead>
+          <thead><tr><th scope="col">{t('Question')}</th><th scope="col">{t('Type|kind of question')}</th><th scope="col" class="max-sm:hidden">{t('First answers')}</th></tr></thead>
           <tbody>
             {#each preview.dataset.questions as q (q.id)}
               <tr>
                 <td><span dir="auto">{q.title}</span><span class="fc-muted mt-1 block sm:hidden" dir="auto">{sample(q.columnIndex).join(' · ')}</span></td>
                 <td>
-                  <select aria-label={`Type of ${q.title}`} class="fc-field" value={q.kind} onchange={(e) => (overrides = { ...overrides, [q.columnIndex]: e.currentTarget.value as QuestionKind })}>
-                    {#each KINDS as k (k)}<option value={k}>{k}{k === q.kind && q.kindSource === 'detected' ? ' (guess)' : ''}</option>{/each}
+                  <select aria-label={t('Type of {name}', { name: q.title })} class="fc-field" value={q.kind} onchange={(e) => (overrides = { ...overrides, [q.columnIndex]: e.currentTarget.value as QuestionKind })}>
+                    {#each KINDS as k (k)}<option value={k}>{k === q.kind && q.kindSource === 'detected' ? t('{name} (guess)', { name: t(KIND_NAMES[k]) }) : t(KIND_NAMES[k])}</option>{/each}
                   </select>
                 </td>
                 <td class="fc-muted max-sm:hidden" dir="auto">{sample(q.columnIndex).join(' · ')}</td>
@@ -238,27 +240,27 @@
           </tbody>
         </table>
       {:else if preview}
-        <p>This will build <strong>{preview.city.buildings.length} buildings</strong> in <strong>{preview.city.districts.length} districts</strong> from <strong>{preview.dataset.responseCount} responses</strong>.</p>
-        <p class="fc-muted mt-2">{preview.city.legend.text}</p>
+        <p data-testid="plan">{t('Your city will have:')} <strong>{together([tn('{n} building', '{n} buildings', preview.city.buildings.length), tn('{n} district', '{n} districts', preview.city.districts.length), tn('{n} response', '{n} responses', preview.dataset.responseCount)])}</strong>.</p>
+        <p class="fc-muted mt-2">{legendLines(preview.city.legend).join('. ')}</p>
       {/if}
 
-      {#if error}<p class="fc-alert fc-alert-danger mt-3" role="alert" data-testid="wizard-error"><Icon name="alert" /><span>{error}</span></p>{/if}
+      {#if error}<p class="fc-alert fc-alert-danger mt-3" role="alert" data-testid="wizard-error"><Icon name="alert" /><span>{t(error)}</span></p>{/if}
     </div>
 
     <footer class="fc-dialog-foot justify-between!">
       <div class="flex gap-2">
-        {#if step === 1}<button type="button" class="fc-link inline-flex min-h-[var(--fc-control-h)] items-center" onclick={useSample}>Use the sample</button>{/if}
-        {#if step > 1}<button type="button" class="fc-btn fc-btn-quiet" onclick={() => (step = (step - 1) as 1 | 2)}>Back</button>{/if}
+        {#if step === 1}<button type="button" class="fc-link inline-flex min-h-[var(--fc-control-h)] items-center" onclick={useSample}>{t('Use the sample')}</button>{/if}
+        {#if step > 1}<button type="button" class="fc-btn fc-btn-quiet" onclick={() => (step = (step - 1) as 1 | 2)}>{t('Back')}</button>{/if}
       </div>
       <div class="flex gap-2">
-        <button type="button" class="fc-btn fc-btn-quiet" onclick={() => dialog.close()}>Cancel</button>
+        <button type="button" class="fc-btn fc-btn-quiet" onclick={() => dialog.close()}>{t('Cancel')}</button>
         {#if step === 1}
-          <button type="button" class="fc-btn fc-btn-primary min-w-24" data-testid="next" disabled={busy} aria-busy={busy} onclick={next}>{busy ? 'Reading…' : 'Next'}</button>
+          <button type="button" class="fc-btn fc-btn-primary min-w-24" data-testid="next" disabled={busy} aria-busy={busy} onclick={next}>{busy ? t('Reading…') : t('Next')}</button>
         {:else if step === 2}
-          <button type="button" class="fc-btn fc-btn-primary min-w-24" data-testid="next" disabled={!preview || preview.dataset.questions.length === 0} onclick={() => (step = 3)}>Next</button>
+          <button type="button" class="fc-btn fc-btn-primary min-w-24" data-testid="next" disabled={!preview || preview.dataset.questions.length === 0} onclick={() => (step = 3)}>{t('Next')}</button>
         {:else if preview}
           {@const ready = preview}
-          <button type="button" class="fc-btn fc-btn-primary" data-testid="build" onclick={() => onbuilt(ready)}>Build my city</button>
+          <button type="button" class="fc-btn fc-btn-primary" data-testid="build" onclick={() => onbuilt(ready)}>{t('Build my city')}</button>
         {/if}
       </div>
     </footer>

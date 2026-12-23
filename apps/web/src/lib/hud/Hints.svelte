@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../i18n/i18n.svelte';
   import { onMount } from 'svelte';
   import IconButton from '../ui/IconButton.svelte';
 
@@ -13,7 +14,7 @@
       done = true;
     }
   });
-  const hint = $derived(!turned ? 'Drag to turn the city.' : !entered ? 'Click a building to open it.' : !searched ? 'Search finds any question or answer.' : null);
+  const hint = $derived(!turned ? t('Drag to turn the city.') : !entered ? t('Click a building to open it.') : !searched ? t('Search finds any question or answer.') : null);
   function finish() {
     done = true;
     try {
@@ -26,5 +27,5 @@
 </script>
 
 {#if !done && hint}
-  <p class="fc-panel pointer-events-auto flex items-center gap-1 py-0.5 pe-0.5" role="status" data-testid="hint">{hint}<IconButton icon="close" label="Hide hints" tip="top" onclick={finish} /></p>
+  <p class="fc-panel pointer-events-auto flex items-center gap-1 py-0.5 pe-0.5" role="status" data-testid="hint">{hint}<IconButton icon="close" label={t('Hide hints')} tip="top" onclick={finish} /></p>
 {/if}

@@ -30,7 +30,7 @@ A large or unclear task: use skill `grilling` first. Found a new task while you 
 - **Starting a session:** the hook runs `bd prime`. Read the task list. Do not re-plan finished work.
 - **Understanding code:** `graphify query`, then `graphify explain "<name>"`. Read files only after that.
 - **Explaining the app to a person:** ask for a floorplan. Use it for onboarding, demos, and "what breaks if I change this?"
-- **Every pull request is one release** (owner decision, 2026-12-23). Run `pnpm release:next <version>` on the branch: the last number goes up by one. Write the notes in `CHANGELOG.md`. The merge makes the tag and the GitHub release (`release.yml`).
+- **Every pull request is one release** (owner decision, 2026-12-23). Run `pnpm release:next` on the branch. It works as a counter with one digit in each place: 0.1.9, 0.2.0, … 0.9.9, 1.0.0. Write the notes in `CHANGELOG.md`. The merge makes the tag and the GitHub release (`release.yml`).
 - **Before a release:** run the Floorplan health check. Fix important issues.
 
 ## Set up a new machine

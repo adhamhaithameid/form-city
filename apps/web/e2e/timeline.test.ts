@@ -153,6 +153,6 @@ test('a timestamp column with no readable time shows the notice and no slider', 
   await expect(page.getByTestId('breadcrumbs')).toContainText('Pasted data');
   await openReplay(page);
   await expect(page.getByTestId('timeline-unparsed')).toContainText('3 responses have no readable time');
-  await expect(page.getByTestId('timeline-unparsed')).toContainText('ISO 8601');
+  await expect(page.getByTestId('timeline-unparsed')).toContainText('28.02.2026 10:00');
   await expect(slider(page)).toHaveCount(0);
 });

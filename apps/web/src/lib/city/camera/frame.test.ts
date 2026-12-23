@@ -1,6 +1,7 @@
 import type { CitySpec } from '@form-city/city';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { expect, test } from 'vitest';
+import { LOT } from '../boxes';
 import { FOV, contentBox, eyeOf, fitFrame, focusFrame, type Frame } from './frame';
 
 const city = (w: number, d: number): CitySpec => ({
@@ -95,4 +96,11 @@ test.each([1, 2, 6])('the first view: a survey with %i districts fills 60 percen
     // A phone is tall and a city is not, so there the sides count.
     if (aspect > 1) expect(w * h).toBeGreaterThan(0.6);
   }
+});
+
+test('a panel on the left moves the picture as much to the right as a panel on the right moves it to the left', () => {
+  const c = city(9, 3);
+  const mid = (inset: number) => { const f = focusFrame(c, { districtId: 'a', questionId: 'q0' }, 16 / 9, inset); const xs = project(f, 16 / 9, [-0.4 * LOT, 0, -0.4 * LOT], [0.4 * LOT, 1, 0.4 * LOT]).map((p) => p.x); return (Math.min(...xs) + Math.max(...xs)) / 2; };
+  expect(mid(0.25)).toBeLessThan(-0.15);
+  expect(mid(-0.25)).toBeGreaterThan(0.15);
 });

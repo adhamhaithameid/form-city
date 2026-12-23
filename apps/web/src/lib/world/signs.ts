@@ -26,11 +26,18 @@ export interface Label {
 }
 
 const PAGE = 2048;
-const FONT = '"Inter Variable", ui-sans-serif, system-ui, "Noto Sans Arabic", "Geeza Pro", sans-serif';
+const FONT = '"Inter Variable", ui-sans-serif, system-ui, "Noto Sans", "Noto Sans Arabic", "Geeza Pro", sans-serif';
+
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+const RIGHT_TO_LEFT = /^[^\p{L}]*[\p{Script=Arabic}\p{Script=Hebrew}]/u;
 
 /** Break text into lines that fit, and end with an ellipsis when it does not. `measure` gives a width in pixels. */
 export function fitLines(text: string, width: number, lines: number, measure: (s: string) => number): string[] {
-  const words = text.replace(/\s+/g, ' ').trim().split(' ');
+  const clean = text.replace(/\s+/g, ' ').trim();
+  // Japanese, Chinese, and Thai have no spaces: the browser knows where a word ends.
+  const spaced = !UNSPACED.test(clean);
+  const words = spaced ? clean.split(' ') : Array.from(new Intl.Segmenter(undefined, { granularity: 'word' }).segment(clean), (w) => w.segment);
+  const glue = spaced ? ' ' : '';
   const cut = (s: string) => {
     if (measure(s) <= width) return s;
     const chars = Array.from(new Intl.Segmenter().segment(s), (c) => c.segment); // an emoji or an Arabic letter with marks stays whole
@@ -40,10 +47,10 @@ export function fitLines(text: string, width: number, lines: number, measure: (s
   const out: string[] = [];
   let line = '';
   for (let i = 0; i < words.length; i++) {
-    const next = line ? `${line} ${words[i]}` : words[i];
+    const next = line ? `${line}${glue}${words[i]}` : words[i];
     if (measure(next) <= width || !line) line = next;
     else {
-      if (out.length === lines - 1) return [...out, cut([line, ...words.slice(i)].join(' '))];
+      if (out.length === lines - 1) return [...out, cut([line, ...words.slice(i)].join(glue))];
       out.push(cut(line));
       line = words[i];
     }
@@ -118,6 +125,7 @@ export function makeSigns(labels: Label[], uniforms: Uniforms): { meshes: Mesh[]
         }
         ctx.fillStyle = l.ink;
         ctx.textAlign = 'center';
+        ctx.direction = RIGHT_TO_LEFT.test(l.text) ? 'rtl' : 'ltr'; // the order of a name and its number
         ctx.textBaseline = 'middle';
         const lines = l.lines ?? 1;
         let size = lines === 2 ? px * 0.86 : px;

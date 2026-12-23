@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { msg, t, tn } from '../i18n/i18n.svelte';
   import IconButton from '../ui/IconButton.svelte';
   import Icon from '../ui/Icon.svelte';
   import { composePhoto } from './photo';
@@ -23,7 +24,7 @@
       await film(FILM_SECONDS, (c) => (end = record(c, type)));
       if (end) give(await end(), filmName(title, type));
     } catch {
-      failed = 'The video could not be saved.';
+      failed = msg('The video could not be saved.');
     }
     filming = false;
   }
@@ -31,7 +32,7 @@
   function save() {
     failed = '';
     composePhoto(shoot(), title, legend, night).toBlob((blob) => {
-      if (!blob) return void (failed = 'The image could not be saved.');
+      if (!blob) return void (failed = msg('The image could not be saved.'));
       give(blob, `${title.replace(/[^\p{L}\p{N}_-]+/gu, '-') || 'city'}.png`);
     }, 'image/png');
   }
@@ -39,12 +40,12 @@
 
 <div class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4" data-testid="photo">
   <div class="fc-bar">
-    {#if failed}<span role="alert" class="px-2 text-sm">{failed}</span>{/if}
-    {#if filming}<span role="status" class="px-3 text-sm" data-testid="filming">Filming for {FILM_SECONDS} seconds…</span>{:else}
-    <IconButton icon={night ? 'sun' : 'moon'} label={night ? 'Day' : 'Night'} tip="top" onclick={ontheme} />
-    <button type="button" class="fc-btn fc-btn-primary fc-btn-sm" data-testid="photo-save" onclick={save}><Icon name="photo" size={18} />Save image</button>
-    {#if type}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid="film-save" onclick={shootFilm}><Icon name="play" size={18} />Save video</button>{/if}
-    <IconButton icon="close" label="Close" tip="top" onclick={onclose} />
+    {#if failed}<span role="alert" class="px-2 text-sm">{t(failed)}</span>{/if}
+    {#if filming}<span role="status" class="px-3 text-sm" data-testid="filming">{tn('Filming for {n} second…', 'Filming for {n} seconds…', FILM_SECONDS)}</span>{:else}
+    <IconButton icon={night ? 'sun' : 'moon'} label={night ? t('Day|light') : t('Night|dark')} tip="top" onclick={ontheme} />
+    <button type="button" class="fc-btn fc-btn-primary fc-btn-sm" data-testid="photo-save" onclick={save}><Icon name="photo" size={18} />{t('Save image')}</button>
+    {#if type}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid="film-save" onclick={shootFilm}><Icon name="play" size={18} />{t('Save video')}</button>{/if}
+    <IconButton icon="close" label={t('Close')} tip="top" onclick={onclose} />
     {/if}
   </div>
 </div>

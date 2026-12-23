@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 import { MAX_CELL_CHARS, ParseError, aggregate, applyThemes, buildDataset, parseTable } from '@form-city/core';
 import type { Aggregates, Dataset, QuestionKind, RawTable, SavedThemes, Snapshot, SnapshotCityConfig, SourceKind } from '@form-city/core';
 import { generateCity, type CitySpec } from '@form-city/city';
@@ -7,9 +8,10 @@ export const MAX_BYTES = 10 * 1024 * 1024;
 /** Table limits for every source. A saved project is checked against the same numbers, so what imports also reopens. */
 export const MAX_ROWS = 100_000;
 export const MAX_COLUMNS = 500;
-export const TOO_LARGE = 'This file is larger than 10 MB. Export fewer columns or rows.';
-const TOO_MANY = `This table has too many rows or columns (over ${MAX_ROWS.toLocaleString('en-US')} rows or ${MAX_COLUMNS} columns). Split it into smaller files.`;
+export const TOO_LARGE = msg('This file is larger than 10 MB. Export fewer columns or rows.');
+const TOO_MANY = msg('This table has too many rows or columns (over 100,000 rows or 500 columns). Split it into smaller files.');
 export const KINDS: QuestionKind[] = ['single', 'multi', 'scale', 'number', 'text', 'date'];
+export const KIND_NAMES: Record<QuestionKind, string> = { single: msg('One answer each'), multi: msg('Several answers each'), scale: msg('Rating'), number: msg('Number'), text: msg('Written answers'), date: msg('Date') };
 
 export type LoadResult = { ok: true; table: RawTable } | { ok: false; error: string };
 export type XlsxResult = { ok: true; table: RawTable; sheets: string[]; sheet: string } | { ok: false; error: string };
@@ -28,8 +30,8 @@ export function importReason(message: string): 'too_large' | 'one_column' | 'no_
 /** Shared checks for every source: at least two columns and at least one response. */
 function checkTable(table: RawTable): LoadResult {
   if (table.header.length > MAX_COLUMNS || table.rows.length > MAX_ROWS) return { ok: false, error: TOO_MANY };
-  if (table.header.length < 2) return { ok: false, error: 'Found only one column. Check that the first row holds the question titles.' };
-  if (table.rows.length === 0) return { ok: false, error: 'Found a header row but no responses.' };
+  if (table.header.length < 2) return { ok: false, error: msg('Found only one column. Check that the first row holds the question titles.') };
+  if (table.rows.length === 0) return { ok: false, error: msg('Found a header row but no responses.') };
   return { ok: true, table };
 }
 
@@ -39,17 +41,17 @@ export function loadText(text: string): LoadResult {
   try {
     return checkTable(parseTable(text));
   } catch (e) {
-    return { ok: false, error: e instanceof ParseError ? e.message : 'No header row found. The first row must hold the question titles.' };
+    return { ok: false, error: e instanceof ParseError ? e.message : msg('No header row found. The first row must hold the question titles.') };
   }
 }
 
 /** Turn a grid of cell strings (first row = header) into a RawTable. Blank rows are dropped, short rows are padded, the header is trimmed. */
 export function gridToTable(grid: string[][]): LoadResult {
   const [header, ...rows] = grid.filter((r) => r.some((c) => c.trim() !== ''));
-  if (!header) return { ok: false, error: 'This sheet is empty. Choose another sheet.' };
+  if (!header) return { ok: false, error: msg('This sheet is empty. Choose another sheet.') };
   const width = header.length;
   if (grid.some((r) => r.some((c) => c.length > MAX_CELL_CHARS)))
-    return { ok: false, error: 'A cell is too long (over 10000 characters). Shorten it or split the file.' };
+    return { ok: false, error: msg('A cell is too long (over 10000 characters). Shorten it or split the file.') };
   return checkTable({
     header: header.map((h) => h.trim()),
     rows: rows.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''))

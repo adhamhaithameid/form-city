@@ -430,10 +430,13 @@ html[data-theme='night'] {
     min-height: 2.75rem;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    flex-wrap: wrap; /* long words of some languages go on their own line */
+    gap: 0.25rem 1rem;
   }
   .fc-segments {
     display: flex;
+    flex-wrap: wrap;
+    max-width: 100%;
     padding: 2px;
     border-radius: var(--fc-radius-control);
     background: var(--fc-sunken);

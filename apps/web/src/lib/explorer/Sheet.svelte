@@ -1,8 +1,9 @@
 <script lang="ts">
-  import type { QuestionKind } from '@form-city/core';
+  import { msg, num, pct, t, together } from '../i18n/i18n.svelte';
   import type { CitySpec } from '@form-city/city';
   import Icon from '../ui/Icon.svelte';
   import IconButton from '../ui/IconButton.svelte';
+  import { KIND_NAMES } from '../wizard/wizard';
   import { NO_THEMES, THEMES_NOT_SHARED, leadOf, rowsOf, selectBuilding, type Detail, type Selection } from './explorer';
 
   let {
@@ -28,8 +29,8 @@
     onclose: () => void;
   } = $props();
 
-  const pct = (share: number) => `${Math.round(share * 1000) / 10}%`;
-  const KIND: Record<QuestionKind, string> = { single: 'One answer each', multi: 'Several answers each', scale: 'Rating', number: 'Number', text: 'Written answers', date: 'Date' };
+  const facts = (s: { mean: number; median?: number; min?: number; max?: number }) =>
+    together([t('mean {n}', { n: s.mean }), ...(s.median === undefined ? [] : [t('median {n}', { n: s.median })]), ...(s.min === undefined || s.max === undefined ? [] : [t('from {min} to {max}', { min: s.min, max: s.max })])], 'unit');
 
   // On a phone the sheet has three stops. A finger drags it, and the button moves it one stop.
   const STOPS = [0.16, 0.44, 0.86]; // share of the screen that it covers
@@ -66,27 +67,27 @@
     {#each rowsOf(d) as o (o.id)}
       <li>
         <button type="button" tabindex={linked ? 0 : -1} class={['fc-bar-row', linked && highlighted === o.id && 'fc-bar-on']} onpointerenter={() => linked && onhighlight(o.id)} onpointerleave={() => linked && onhighlight(null)} onfocus={() => linked && onhighlight(o.id)} onblur={() => linked && onhighlight(null)}>
-          <span class="flex justify-between gap-2"><span dir="auto" class="min-w-0 break-words">{o.label}</span><span class="shrink-0 tabular-nums" dir="ltr">{o.count} · {pct(o.share)}</span></span>
+          <span class="flex justify-between gap-2"><span dir="auto" class="min-w-0 break-words">{o.label}</span><span class="shrink-0 tabular-nums" dir="ltr">{num(o.count)} · {pct(o.share)}</span></span>
           <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-[var(--fc-sunken)]"><span class="block h-full origin-left rounded-full rtl:origin-right" style:transform={`scaleX(${Math.min(1, o.share)})`} style:background={linked ? colorOf(o.id) : 'var(--fc-control)'}></span></span>
         </button>
       </li>
     {:else}
-      <li class="fc-muted" data-testid="rows-empty">{d.kind === 'text' ? (d.themes ? NO_THEMES : THEMES_NOT_SHARED) : 'No answer could be counted.'}</li>
+      <li class="fc-muted" data-testid="rows-empty">{t(d.kind === 'text' ? (d.themes ? NO_THEMES : THEMES_NOT_SHARED) : msg('No answer could be counted.'))}</li>
     {/each}
   </ul>
 {/snippet}
 
 <aside
-  aria-label="Details"
+  aria-label={t('Details')}
   class={['fc-sheet pointer-events-auto', drag === null && 'fc-sheet-rest']}
   style:--cover={cover}
   data-testid="sheet"
   data-stop={stop}
 >
-  <button type="button" class="fc-grab md:hidden" aria-label={['Show more details', 'Show all details', 'Show fewer details'][stop]} onpointerdown={down} onpointermove={moved} onpointerup={up} onpointercancel={() => (drag = null)} onclick={(e) => e.detail === 0 && (stop = (stop + 1) % 3)}><span></span></button>
+  <button type="button" class="fc-grab md:hidden" aria-label={[t('Show more details'), t('Show all details'), t('Show fewer details')][stop]} onpointerdown={down} onpointermove={moved} onpointerup={up} onpointercancel={() => (drag = null)} onclick={(e) => e.detail === 0 && (stop = (stop + 1) % 3)}><span></span></button>
   <header class="flex items-start gap-1 ps-4 pe-2 md:pt-2">
     <h2 class="min-w-0 flex-1 py-1.5 text-base leading-6 font-semibold break-words" dir="auto" aria-live="polite">{detail.title}</h2>
-    <IconButton icon="close" label="Close" data-testid="sheet-close" onclick={onclose} />
+    <IconButton icon="close" label={t('Close')} data-testid="sheet-close" onclick={onclose} />
   </header>
   <div class="fc-sheet-body px-4 pb-4 text-sm">
     {#if detail.level === 'district'}
@@ -97,41 +98,41 @@
       </ul>
     {:else}
       {@const lead = leadOf(detail)}
-      {#if lead}<p class="text-pretty" dir="auto" data-testid="lead">{lead}</p>{/if}
-      <p class="fc-muted">{KIND[detail.kind]}. {detail.answered} of {detail.responses} answered.</p>
+      {#if lead}<p class="text-pretty" data-testid="lead">{lead}</p>{/if}
+      <p class="fc-muted">{t(KIND_NAMES[detail.kind])}. {t('{n} of {all} answered.', { n: detail.answered, all: detail.responses })}</p>
       {#if detail.stats}
-        <p class="fc-muted">Mean {detail.stats.mean}{#if detail.stats.median !== undefined}, median {detail.stats.median}{/if}{#if detail.stats.min !== undefined && detail.stats.max !== undefined}, range {detail.stats.min} to {detail.stats.max}{/if}.</p>
+        <p class="fc-muted" data-testid="stats">{facts(detail.stats)}</p>
       {/if}
       {@render bars(detail, true)}
       {#if detail.kind === 'text' && onsort && onthemes}
-        {#if !detail.grouped}<p class="fc-muted mt-3">These are common words. Group the answers to see what people mean.</p>{/if}
+        {#if !detail.grouped}<p class="fc-muted mt-3">{t('These are common words. Group the answers to see what people mean.')}</p>{/if}
         <div class="mt-2 flex flex-wrap gap-2">
-          {#if detail.grouped !== 'ai'}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid="sort-open" onclick={onsort}>{detail.grouped ? 'Go on sorting' : 'Sort by hand'}</button>{/if}
-          {#if detail.grouped !== 'hand'}<button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" data-testid="themes-open" onclick={onthemes}>{detail.grouped ? 'Edit the themes' : 'Group with Claude'}</button>{/if}
+          {#if detail.grouped !== 'ai'}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid="sort-open" onclick={onsort}>{detail.grouped ? t('Go on sorting') : t('Sort by hand')}</button>{/if}
+          {#if detail.grouped !== 'hand'}<button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" data-testid="themes-open" onclick={onthemes}>{detail.grouped ? t('Edit the themes') : t('Group with Claude')}</button>{/if}
         </div>
       {/if}
       <div class="mt-3 flex items-center gap-2">
-        {#if canEnter}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid="enter-building" onclick={onenter}><Icon name="enter" size={16} />Go inside</button>{/if}
+        {#if canEnter}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid="enter-building" onclick={onenter}><Icon name="enter" size={16} />{t('Go inside')}</button>{/if}
         {#if others.length}
-          <select class="fc-field fc-btn-sm min-w-0 flex-1" aria-label="Compare with another question" value={compare ? (others.find((o) => o.title === compare.title)?.id ?? '') : ''} onchange={(e) => oncompare(e.currentTarget.value)} data-testid="compare">
-            <option value="">Compare with…</option>
+          <select class="fc-field fc-btn-sm min-w-0 flex-1" aria-label={t('Compare with another question')} value={compare ? (others.find((o) => o.title === compare.title)?.id ?? '') : ''} onchange={(e) => oncompare(e.currentTarget.value)} data-testid="compare">
+            <option value="">{t('Compare with…')}</option>
             {#each others as o (o.id)}<option value={o.id}>{o.title}</option>{/each}
           </select>
         {/if}
       </div>
       {#if compare}
-        <section class="mt-4 border-t border-[var(--fc-border)] pt-3" aria-label="Comparison" data-testid="comparison">
+        <section class="mt-4 border-t border-[var(--fc-border)] pt-3" aria-label={t('Comparison')} data-testid="comparison">
           <h3 class="font-semibold break-words" dir="auto">{compare.title}</h3>
-          <p class="fc-muted">{compare.answered} of {compare.responses} answered. Same scale: the full bar is 100%.</p>
+          <p class="fc-muted">{t('{n} of {all} answered.', { n: compare.answered, all: compare.responses })} {t('Same scale: the full bar is 100%.')}</p>
           {@render bars(compare, false)}
           <details class="mt-2" data-testid="compare-table">
-            <summary class="fc-link w-fit cursor-pointer py-1">See both as one table</summary>
+            <summary class="fc-link w-fit cursor-pointer py-1">{t('See both as one table')}</summary>
             <table class="fc-table mt-1 w-full">
-              <thead><tr><th scope="col">Answer</th><th scope="col" class="fc-num">Count</th><th scope="col" class="fc-num">Share</th></tr></thead>
+              <thead><tr><th scope="col">{t('Answer')}</th><th scope="col" class="fc-num">{t('Count|number of answers')}</th><th scope="col" class="fc-num">{t('Share|part of all answers')}</th></tr></thead>
               {#each [detail, compare] as d, n (n)}
                 <tbody>
                   <tr><th scope="rowgroup" colspan="3" class="text-start" dir="auto">{d.title}</th></tr>
-                  {#each rowsOf(d) as o (o.id)}<tr><th scope="row" class="font-normal" dir="auto">{o.label}</th><td class="fc-num" dir="ltr">{o.count}</td><td class="fc-num" dir="ltr">{pct(o.share)}</td></tr>{/each}
+                  {#each rowsOf(d) as o (o.id)}<tr><th scope="row" class="font-normal" dir="auto">{o.label}</th><td class="fc-num" dir="ltr">{num(o.count)}</td><td class="fc-num" dir="ltr">{pct(o.share)}</td></tr>{/each}
                 </tbody>
               {/each}
             </table>

@@ -33,7 +33,7 @@ Not built, and why:
 - M0 Figma tokens: the tokens live in `apps/web/src/app.css`. A Figma file needs the owner.
 - Validation gate: 10 interviews and 5 sessions need people. The guide is `docs/research/interview-guide.md`.
 - M8 accounts, gallery, hosted AI, payments, and Google Sheets: each needs a server, and sharing on `main` stays manual (owner decision, 2026-12-18).
-- M8 Arabic interface: a later release (Q8). Arabic data works.
+- M8 interface in 35 languages, with Arabic (ADR-0013): done in 0.1.5.
 
 ## Order and size
 
@@ -82,7 +82,7 @@ These tickets carry the label `needs-owner`. An agent cannot finish them.
 | When | What |
 | --- | --- |
 | Before M0 ends | Choose a license. Turn on branch protection. Give Cloudflare access for the preview deployment. |
-| Before M2 | Answer Q8 (Arabic UI at launch). |
+| Before M2 | Answer Q8 (Arabic UI at launch): answered, ADR-0013. |
 | Before M3 | Answer Q1 (archetype mapping) and Q10 (art style). Q5 (lit windows) can wait until the day and night ticket. |
 | Validation gate | Recruit 10 people. Run the interviews and sessions. Make the go or change decision. |
 | Before M4 | Answer Q4 (vehicles). Make or hire the Blender art. |

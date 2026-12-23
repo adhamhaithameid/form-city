@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 import { createReplay, onFullScale, type Aggregates, type Timeline } from '@form-city/core';
 import { generateCity, replayCity, type CitySpec } from '@form-city/city';
 import type { Project } from '../wizard/wizard';
@@ -28,7 +29,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** "2026-03-01 08:00" (UTC) for the response at `step` (1 is the first). Step 0 has no response yet. */
 export function stepLabel(timeline: Timeline, step: number): string {
   const t = timeline.times[Math.min(step, timeline.times.length) - 1];
-  if (t === undefined) return 'Before the first response';
+  if (t === undefined) return msg('Before the first response');
   const d = new Date(t);
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }

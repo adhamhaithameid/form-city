@@ -1,4 +1,5 @@
 import { MAX_CELL_CHARS, buildSnapshot, checkPublishable, detectPersonalColumns, parseSnapshot, parseThemes, type QuestionKind, type RawTable, type SavedThemes, type Snapshot, type SnapshotReport, type SourceKind } from '@form-city/core';
+import { msg } from '../i18n/msg';
 import { KINDS, MAX_COLUMNS, MAX_ROWS, type Project } from '../wizard/wizard';
 
 const FILE_FORMAT = 'formcity';
@@ -48,7 +49,7 @@ export function resultsOf(p: Project): { ok: true; saved: SavedProject; report: 
   if (p.results) return { ok: true, saved: savedOf(p), report: { removedColumns: [], hiddenOptions: 0, hiddenInQuestions: [], countOnlyQuestions: [] } };
   const { snapshot, report } = buildSnapshot({ dataset: p.dataset, aggregates: p.aggregates, city: { seed: p.seed, ...(p.scaleMode ? { scaleMode: p.scaleMode } : {}), ...(p.tiers ? { tiers: p.tiers } : {}) }, theme: 'system' }, { personalColumns: detectPersonalColumns(p.table) });
   const check = checkPublishable(snapshot);
-  if (!check.ok) return { ok: false, error: `This survey cannot be shared as results only: ${check.error}.` };
+  if (!check.ok) return { ok: false, error: msg('This survey cannot be shared as results only, because a number could show what one person answered.') };
   return { ok: true, report, saved: { name: p.name, source: p.source, table: NO_TABLE, overrides: {}, sectionSize: p.sectionSize, seed: p.seed, ...(p.scaleMode ? { scaleMode: p.scaleMode } : {}), results: snapshot } };
 }
 export const toFile = (s: SavedProject): string => JSON.stringify(toRecord(s));
@@ -58,10 +59,10 @@ const isStrings = (x: unknown): x is string[] => Array.isArray(x) && x.every((v:
 /** The table, or what is wrong with it. */
 function parseRawTable(value: unknown): RawTable | string {
   const t = value as { header?: unknown; rows?: unknown } | null | undefined;
-  if (!t || !isStrings(t.header) || t.header.length === 0 || t.header.length > MAX_COLUMNS) return 'The file has no valid header row.';
+  if (!t || !isStrings(t.header) || t.header.length === 0 || t.header.length > MAX_COLUMNS) return msg('The file has no valid header row.');
   const { header, rows } = t;
   const valid = (r: unknown): r is string[] => isStrings(r) && r.length === header.length;
-  if (!Array.isArray(rows) || rows.length > MAX_ROWS || !rows.every(valid)) return 'The responses in the file are not valid.';
+  if (!Array.isArray(rows) || rows.length > MAX_ROWS || !rows.every(valid)) return msg('The responses in the file are not valid.');
   return { header, rows };
 }
 
@@ -93,33 +94,33 @@ function parseAllThemes(value: unknown, table: RawTable): Record<number, SavedTh
 function parseResults(value: unknown): Snapshot | string | undefined {
   if (value === undefined) return undefined;
   const parsed = parseSnapshot(value);
-  if (!parsed.ok) return 'The results in the file are not valid.';
+  if (!parsed.ok) return msg('The results in the file are not valid.');
   // A file that breaks a privacy rule was changed by hand. Do not show it.
-  return checkPublishable(parsed.snapshot).ok ? parsed.snapshot : 'The results in the file break a privacy rule.';
+  return checkPublishable(parsed.snapshot).ok ? parsed.snapshot : msg('The results in the file break a privacy rule.');
 }
 
 /** Check data from a file or from storage. It is untrusted: a shared file can hold anything. */
 export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | { ok: false; error: string } {
   const bad = (error: string) => ({ ok: false as const, error });
-  if (typeof value !== 'object' || value === null) return bad('This is not a Form City file.');
+  if (typeof value !== 'object' || value === null) return bad(msg('This is not a Form City file.'));
   const v = value as Record<string, unknown>;
-  if (v.format !== FILE_FORMAT) return bad('This is not a Form City file.');
-  if (typeof v.version !== 'number' || v.version > FILE_VERSION) return bad('This file was made by a newer version of Form City.');
+  if (v.format !== FILE_FORMAT) return bad(msg('This is not a Form City file.'));
+  if (typeof v.version !== 'number' || v.version > FILE_VERSION) return bad(msg('This file was made by a newer version of Form City.'));
   const results = parseResults(v.results);
   if (typeof results === 'string') return bad(results);
   const table = results ? NO_TABLE : parseRawTable(v.table);
   if (typeof table === 'string') return bad(table);
   const width = table.header.length;
-  if (typeof v.name !== 'string' || v.name === '' || v.name.length > 200) return bad('The file has no valid name.');
-  if (!SOURCES.includes(v.source as SourceKind)) return bad('The file has an unknown source.');
+  if (typeof v.name !== 'string' || v.name === '' || v.name.length > 200) return bad(msg('The file has no valid name.'));
+  if (!SOURCES.includes(v.source as SourceKind)) return bad(msg('The file has an unknown source.'));
   const { sectionSize, seed } = v;
-  if (typeof sectionSize !== 'number' || !Number.isInteger(sectionSize) || sectionSize < 1 || sectionSize > 20) return bad('The file has an invalid section size.');
-  if (typeof seed !== 'number' || !Number.isSafeInteger(seed)) return bad('The file has an invalid seed.');
-  if (v.scaleMode !== undefined && v.scaleMode !== 'share' && v.scaleMode !== 'count') return bad('The file has an unknown scale.');
+  if (typeof sectionSize !== 'number' || !Number.isInteger(sectionSize) || sectionSize < 1 || sectionSize > 20) return bad(msg('The file has an invalid section size.'));
+  if (typeof seed !== 'number' || !Number.isSafeInteger(seed)) return bad(msg('The file has an invalid seed.'));
+  if (v.scaleMode !== undefined && v.scaleMode !== 'share' && v.scaleMode !== 'count') return bad(msg('The file has an unknown scale.'));
   const overrides = parseOverrides(v.overrides, width);
-  if (!overrides) return bad('The file has an invalid type setting.');
+  if (!overrides) return bad(msg('The file has an invalid type setting.'));
   const themes = parseAllThemes(v.themes ?? {}, table);
-  if (!themes) return bad('The themes in the file are not valid.');
+  if (!themes) return bad(msg('The themes in the file are not valid.'));
   return { ok: true, saved: { name: v.name, source: v.source as SourceKind, table, overrides, sectionSize, seed, ...(v.scaleMode ? { scaleMode: v.scaleMode } : {}), ...(Object.keys(themes).length ? { themes } : {}), ...(results ? { results } : {}) } };
 }
 
@@ -129,9 +130,9 @@ const tooLong = (cells: string[]) => cells.some((c) => c.length > MAX_CELL_CHARS
 export function fromFile(text: string) {
   try {
     const opened = parseSaved(JSON.parse(text));
-    if (opened.ok && (tooLong(opened.saved.table.header) || opened.saved.table.rows.some(tooLong))) return { ok: false as const, error: 'A cell in the file is too long (over 10000 characters).' };
+    if (opened.ok && (tooLong(opened.saved.table.header) || opened.saved.table.rows.some(tooLong))) return { ok: false as const, error: msg('A cell in the file is too long (over 10000 characters).') };
     return opened;
   } catch {
-    return { ok: false as const, error: 'This is not a Form City file.' };
+    return { ok: false as const, error: msg('This is not a Form City file.') };
   }
 }
