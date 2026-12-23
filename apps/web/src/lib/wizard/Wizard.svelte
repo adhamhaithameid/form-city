@@ -2,7 +2,7 @@
   import { msg, t, tn, together } from '../i18n/i18n.svelte';
   import { onMount } from 'svelte';
   import type { QuestionKind, RawTable, SourceKind } from '@form-city/core';
-  import { sampleProject } from '../sample';
+  import { SAMPLES } from '../sample';
   import { createPipeline } from './pipeline';
   import { legendLines } from '../i18n/labels';
   import { KINDS, KIND_NAMES, MAX_BYTES, TOO_LARGE, importReason, type AnalyzeOptions, type Project } from './wizard';
@@ -171,7 +171,7 @@
     } else sheet = before;
   }
 
-  const useSample = () => onbuilt(sampleProject());
+  const trySample = (load: () => Promise<Project>) => void load().then(onbuilt, () => (error = msg('Could not read this file.')));
   const sample = (columnIndex: number, n = 3) =>
     table ? table.rows.map((r) => r[columnIndex] ?? '').filter(Boolean).slice(0, n) : [];
 </script>
@@ -206,6 +206,10 @@
           </label>
         {/if}
         <p class="fc-muted mt-3">{t('Your file stays on this device. Nothing is uploaded.')}</p>
+        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--fc-border)] pt-3" role="group" aria-labelledby="samples">
+          <span id="samples">{t('No data yet? Try a sample:')}</span>
+          {#each SAMPLES as s (s.id)}<button type="button" class="fc-btn fc-btn-secondary fc-btn-sm" data-testid={`sample-${s.id}`} onclick={() => trySample(s.load)}>{t(s.name)}</button>{/each}
+        </div>
       {:else if step === 2 && table && !preview}
         <div role="status"><p class="fc-muted">{tn('Analyzing {n} response…', 'Analyzing {n} responses…', table.rows.length)}</p><div class="mt-3 space-y-2" aria-hidden="true">{#each [0, 1, 2, 3] as n (n)}<div class="h-5 rounded bg-[var(--fc-sunken)] motion-safe:animate-pulse" style:width="{92 - n * 14}%"></div>{/each}</div></div>
       {:else if step === 2 && table && preview}
@@ -249,7 +253,6 @@
 
     <footer class="fc-dialog-foot justify-between!">
       <div class="flex gap-2">
-        {#if step === 1}<button type="button" class="fc-link inline-flex min-h-[var(--fc-control-h)] items-center" onclick={useSample}>{t('Use the sample')}</button>{/if}
         {#if step > 1}<button type="button" class="fc-btn fc-btn-quiet" onclick={() => (step = (step - 1) as 1 | 2)}>{t('Back')}</button>{/if}
       </div>
       <div class="flex gap-2">

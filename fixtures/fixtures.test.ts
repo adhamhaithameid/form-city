@@ -35,7 +35,7 @@ test('generate.py reproduces the committed files byte for byte', () => {
   const out = mkdtempSync(join(tmpdir(), 'fc-fixtures-'));
   const run = spawnSync('python3', [new URL('./generate.py', import.meta.url).pathname, out]);
   expect(run.status, run.stderr.toString()).toBe(0);
-  for (const name of ['cafe-survey.csv', 'cafe-survey.xlsx', 'arabic-club-survey.csv', 'large-10000-rows.csv']) {
+  for (const name of ['cafe-survey.csv', 'cafe-survey.xlsx', 'arabic-club-survey.csv', 'large-10000-rows.csv', 'course-survey.csv', 'event-survey.csv']) {
     expect(readFileSync(join(out, name)).equals(read(name)), name).toBe(true);
   }
 });

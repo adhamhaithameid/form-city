@@ -59,3 +59,9 @@ describe('real-shaped fixtures go through the whole pipeline', () => {
     }
   });
 });
+
+test('the samples of the app have a good mix of questions', () => {
+  const kinds = (name: string) => load(name).dataset.questions.map((q) => q.kind);
+  expect(kinds('course-survey.csv')).toEqual(['single', 'scale', 'scale', 'multi', 'number', 'single', 'text']);
+  expect(kinds('event-survey.csv')).toEqual(['single', 'multi', 'scale', 'scale', 'number', 'single', 'text']);
+});
