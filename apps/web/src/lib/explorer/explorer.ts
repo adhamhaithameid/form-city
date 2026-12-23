@@ -34,9 +34,16 @@ export function selectBuilding(questionId: string, city: CitySpec): Selection {
   return b ? { districtId: b.districtId, questionId } : {};
 }
 
-/** The next or previous building in form order, or the same selection at the ends. */
+/**
+ * The next or previous building in form order, or the same selection at the ends.
+ * With no building selected, it enters the first (or last) building of the district or the city.
+ */
 export function step(sel: Selection, city: CitySpec, delta: 1 | -1): Selection {
-  if (!sel.questionId) return sel;
+  if (!sel.questionId) {
+    const level = city.buildings.filter((b) => !sel.districtId || b.districtId === sel.districtId);
+    const entry = delta === 1 ? level[0] : level.at(-1);
+    return entry ? selectBuilding(entry.questionId, city) : sel;
+  }
   const i = city.buildings.findIndex((b) => b.questionId === sel.questionId);
   const next = city.buildings[i + delta];
   return next ? { districtId: next.districtId, questionId: next.questionId } : sel;
@@ -109,6 +116,20 @@ export function detailOf(sel: Selection, city: CitySpec, dataset: Dataset, aggre
 
 /** What the hover tooltip shows for one answer option. Counts are exact. */
 export function optionInfo(questionId: string, optionId: string, dataset: Dataset, aggregates: Aggregates) {
-  const option = aggregates.questions.find((a) => a.questionId === questionId)?.options.find((o) => o.id === optionId);
+  const agg = aggregates.questions.find((a) => a.questionId === questionId);
+  const option = agg?.options.find((o) => o.id === optionId) ?? agg?.themes?.find((t) => t.id === optionId);
   return option ? { question: titleOf(dataset, questionId), label: option.label, count: option.count, share: option.share } : undefined;
+}
+
+/** The rows of a question: its answers, or the common words of a text question. */
+export const rowsOf = (d: Extract<Detail, { level: 'question' }>) => (d.kind === 'text' ? (d.themes ?? []) : d.options);
+
+/** One sentence with the top answer. A tie names the first two. Nothing when nobody answered. */
+export function leadOf(d: Extract<Detail, { level: 'question' }>): string | null {
+  const rows = [...rowsOf(d)].sort((a, b) => b.count - a.count);
+  const [first, second] = rows;
+  if (!first || first.count === 0) return null;
+  const share = `${first.count} of ${d.answered}`;
+  if (second && second.count === first.count) return `${first.label} and ${second.label} lead, with ${share} each.`;
+  return d.kind === 'text' ? `“${first.label}” comes up most, in ${share} answers.` : `${first.label} leads, with ${share}.`;
 }

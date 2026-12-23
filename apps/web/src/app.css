@@ -114,6 +114,297 @@ html[data-theme='night'] {
 
 @layer components {
   /* Floating chrome over the 3D scene: toolbar chips, legend, status, timeline, sheet. */
+  /* A row of controls on one surface. */
+  .fc-bar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    min-height: calc(var(--fc-control-h) + 8px);
+    pointer-events: auto;
+    background: var(--fc-surface);
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-panel);
+    box-shadow: var(--fc-shadow-low);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .fc-icon,
+  .fc-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: var(--fc-control-h);
+    min-height: var(--fc-control-h);
+    border-radius: var(--fc-radius-control);
+    color: var(--fc-text);
+    cursor: pointer;
+    transition:
+      background-color var(--fc-fast) var(--fc-ease-out),
+      transform var(--fc-fast) var(--fc-ease-out);
+  }
+  .fc-tab {
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .fc-icon:disabled {
+    color: var(--fc-disabled-text);
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .fc-icon:active:not(:disabled),
+  .fc-tab:active {
+    transform: scale(0.96);
+  }
+  .fc-tab[aria-pressed='true'],
+  .fc-icon[aria-pressed='true'] {
+    background: var(--fc-selected);
+    color: var(--fc-link);
+  }
+  .fc-crumb {
+    display: inline-flex;
+    min-width: 0;
+    min-height: var(--fc-control-h);
+    align-items: center;
+    padding-inline: 0.5rem;
+    border-radius: var(--fc-radius-control);
+    color: var(--fc-muted);
+    cursor: pointer;
+  }
+  /* The name of an icon button. It waits a moment, so it never flashes on the way past. */
+  @media (hover: hover) and (pointer: fine) {
+    .fc-icon:hover:not(:disabled),
+    .fc-tab:hover:not([aria-pressed='true']),
+    .fc-crumb:hover {
+      background: var(--fc-hover);
+      color: var(--fc-text);
+    }
+    [data-tip]::after {
+      content: attr(data-tip);
+      position: absolute;
+      inset-inline-end: 0;
+      top: calc(100% + 8px);
+      z-index: 30;
+      width: max-content;
+      max-width: 14rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: var(--fc-radius-control);
+      background: var(--fc-tip-bg);
+      color: #faf9f7;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      line-height: 1.25rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--fc-fast) var(--fc-ease-out);
+    }
+    .fc-tip-top[data-tip]::after,
+    [data-dock] [data-tip]::after {
+      top: auto;
+      bottom: calc(100% + 8px);
+    }
+    [data-tip]:hover::after {
+      opacity: 1;
+      transition-delay: 350ms;
+    }
+  }
+  [data-tip]:focus-visible::after {
+    opacity: 1;
+  }
+
+  .fc-menu {
+    position: absolute;
+    inset: auto;
+    inset-inline-end: 0;
+    margin: 0;
+    width: max-content;
+    min-width: 11rem;
+    padding: 0.25rem;
+    background: var(--fc-surface-solid);
+    color: var(--fc-text);
+    border: 1px solid var(--fc-border);
+    border-radius: var(--fc-radius-panel);
+    box-shadow: var(--fc-shadow-high);
+    font-size: 0.875rem;
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity 160ms var(--fc-ease-out),
+      transform 160ms var(--fc-ease-out);
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  .fc-menu-down {
+    position: fixed;
+    top: calc(var(--fc-control-h) + 1.75rem);
+    inset-inline-end: 0.75rem;
+    transform-origin: top right;
+  }
+  .fc-menu-up {
+    position: fixed;
+    bottom: calc(var(--fc-control-h) + 1.75rem);
+    inset-inline: 0;
+    margin-inline: auto;
+    transform-origin: bottom center;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fc-menu {
+      transition: none;
+    }
+  }
+
+  /* The detail sheet: a card at the side, or a sheet with three stops on a phone. */
+  .fc-sheet {
+    display: flex;
+    flex-direction: column;
+    background: var(--fc-surface);
+    color: var(--fc-text);
+    border: 1px solid var(--fc-border);
+    box-shadow: var(--fc-shadow-low);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .fc-sheet-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  @media (width < 48rem) {
+    .fc-sheet {
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      height: 90dvh;
+      border-radius: var(--fc-radius-dialog) var(--fc-radius-dialog) 0 0;
+      transform: translateY(calc(90dvh - var(--cover) * 100dvh));
+    }
+    .fc-sheet-rest {
+      transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .fc-sheet-body {
+      /* The part under the edge of the screen must still scroll into view. */
+      padding-bottom: calc(90dvh - var(--cover) * 100dvh + 1.5rem + env(safe-area-inset-bottom));
+    }
+  }
+  @media (width >= 48rem) {
+    .fc-sheet {
+      width: 20rem;
+      max-height: calc(100dvh - 1.5rem);
+      border-radius: var(--fc-radius-panel);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fc-sheet-rest {
+      transition: none;
+    }
+  }
+  .fc-grab {
+    display: flex;
+    width: 100%;
+    height: 1.75rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+  }
+  .fc-grab > span {
+    width: 2.25rem;
+    height: 0.25rem;
+    border-radius: 1rem;
+    background: var(--fc-control);
+  }
+  .fc-bar-row {
+    display: block;
+    width: calc(100% + 1rem);
+    margin-inline: -0.5rem;
+    padding: 0.375rem 0.5rem;
+    border-radius: var(--fc-radius-control);
+    text-align: start;
+  }
+  .fc-bar-on {
+    background: var(--fc-hover);
+  }
+
+  /* Settings */
+  .fc-group {
+    margin-top: 0.75rem;
+    font-weight: 600;
+  }
+  .fc-setting {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .fc-segments {
+    display: flex;
+    padding: 2px;
+    border-radius: var(--fc-radius-control);
+    background: var(--fc-sunken);
+  }
+  .fc-segments label {
+    position: relative;
+    cursor: pointer;
+  }
+  .fc-segments input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .fc-segments span {
+    display: block;
+    padding: 0.25rem 0.75rem;
+    border-radius: calc(var(--fc-radius-control) - 2px);
+  }
+  .fc-segments input:checked + span {
+    background: var(--fc-surface-solid);
+    font-weight: 600;
+  }
+  .fc-switch {
+    appearance: none;
+    position: relative;
+    width: 2.5rem;
+    height: 1.5rem;
+    flex: none;
+    border-radius: 1rem;
+    background: var(--fc-control);
+    cursor: pointer;
+    transition: background-color var(--fc-fast) var(--fc-ease-out);
+  }
+  .fc-switch::after {
+    content: '';
+    position: absolute;
+    inset-block: 3px;
+    inset-inline-start: 3px;
+    width: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform var(--fc-fast) var(--fc-ease-out);
+  }
+  .fc-switch:checked {
+    background: var(--fc-accent);
+  }
+  .fc-switch:checked::after {
+    transform: translateX(1rem);
+    background: var(--fc-on-accent);
+  }
+  [dir='rtl'] .fc-switch:checked::after {
+    transform: translateX(-1rem);
+  }
+  .fc-legend summary {
+    list-style: none;
+  }
+  .fc-legend summary::-webkit-details-marker {
+    display: none;
+  }
+
   .fc-panel {
     background: var(--fc-surface);
     color: var(--fc-text);
@@ -249,6 +540,14 @@ html[data-theme='night'] {
   .fc-link:focus-visible,
   .fc-field:focus-visible,
   .fc-row:focus-visible,
+  .fc-icon:focus-visible,
+  .fc-tab:focus-visible,
+  .fc-crumb:focus-visible,
+  .fc-grab:focus-visible,
+  .fc-bar-row:focus-visible,
+  .fc-legend summary:focus-visible,
+  .fc-switch:focus-visible,
+  .fc-segments input:focus-visible + span,
   .fc-choice input:focus-visible,
   input[type='range']:focus-visible,
   main:focus-visible {

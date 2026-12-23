@@ -37,7 +37,15 @@ describe('selection and URL hash', () => {
     expect(step(selectBuilding(q(4), city), city, 1)).toEqual(selectBuilding(q(5), city));
     expect(step(selectBuilding(q(1), city), city, -1)).toEqual(selectBuilding(q(1), city));
     expect(step(selectBuilding(q(6), city), city, 1)).toEqual(selectBuilding(q(6), city));
-    expect(step({ districtId: 's1' }, city, 1)).toEqual({ districtId: 's1' });
+  });
+
+  test('step with no building selected enters the first or last building of the level', () => {
+    expect(step({}, city, 1)).toEqual(selectBuilding(q(1), city));
+    expect(step({}, city, -1)).toEqual(selectBuilding(q(6), city));
+    const second = city.buildings.filter((b) => b.districtId === 's2').map((b) => b.questionId);
+    expect(step({ districtId: 's2' }, city, 1)).toEqual(selectBuilding(second[0]!, city));
+    expect(step({ districtId: 's2' }, city, -1)).toEqual(selectBuilding(second.at(-1)!, city));
+    expect(step({}, { ...city, buildings: [] }, 1)).toEqual({});
   });
 
   test('selectBuilding with an unknown id gives the whole city', () => {

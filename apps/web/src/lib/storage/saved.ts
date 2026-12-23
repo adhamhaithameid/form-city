@@ -13,6 +13,8 @@ export interface SavedProject {
   overrides: Record<number, QuestionKind>;
   sectionSize: number;
   seed: number;
+  /** What height shows. Left out: the share. */
+  scaleMode?: 'share' | 'count';
 }
 
 export const savedOf = (p: Project): SavedProject => ({
@@ -21,7 +23,8 @@ export const savedOf = (p: Project): SavedProject => ({
   table: p.table,
   overrides: p.overrides,
   sectionSize: p.sectionSize,
-  seed: p.seed
+  seed: p.seed,
+  ...(p.scaleMode ? { scaleMode: p.scaleMode } : {})
 });
 
 /** The record we store and the .formcity file hold: plain JSON, versioned. */
@@ -47,13 +50,14 @@ export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | 
   if (typeof sectionSize !== 'number' || !Number.isInteger(sectionSize) || sectionSize < 1 || sectionSize > 20) return bad('The file has an invalid section size.');
   const seed = v.seed;
   if (typeof seed !== 'number' || !Number.isSafeInteger(seed)) return bad('The file has an invalid seed.');
+  if (v.scaleMode !== undefined && v.scaleMode !== 'share' && v.scaleMode !== 'count') return bad('The file has an unknown scale.');
   const overrides: Record<number, QuestionKind> = {};
   for (const [k, kind] of Object.entries((v.overrides ?? {}) as Record<string, unknown>)) {
     const col = Number(k);
     if (!Number.isInteger(col) || col < 0 || col >= width || !KINDS.includes(kind as QuestionKind)) return bad('The file has an invalid type setting.');
     overrides[col] = kind as QuestionKind;
   }
-  return { ok: true, saved: { name: v.name, source: v.source as SourceKind, table: { header: t.header, rows: t.rows as string[][] }, overrides, sectionSize, seed } };
+  return { ok: true, saved: { name: v.name, source: v.source as SourceKind, table: { header: t.header, rows: t.rows as string[][] }, overrides, sectionSize, seed, ...(v.scaleMode ? { scaleMode: v.scaleMode } : {}) } };
 }
 
 const tooLong = (cells: string[]) => cells.some((c) => c.length > MAX_CELL_CHARS);

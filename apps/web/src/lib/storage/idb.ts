@@ -40,4 +40,27 @@ export async function loadProject(): Promise<SavedProject | null> {
   return parsed.ok ? parsed.saved : null;
 }
 
+/** A city in the list "My cities". */
+export interface StoredCity {
+  id: string;
+  savedAt: number;
+  saved: SavedProject;
+}
+const PREFIX = 'city:';
+
+export const putCity = (c: StoredCity) => run('readwrite', (st) => st.put({ ...toRecord(c.saved), id: c.id, savedAt: c.savedAt }, PREFIX + c.id)).then(() => undefined);
+export const deleteCity = (id: string) => run('readwrite', (st) => st.delete(PREFIX + id)).then(() => undefined);
+
+/** Every saved city, the newest first. A damaged one is left out. */
+export async function listCities(): Promise<StoredCity[]> {
+  const all = await run('readonly', (st) => st.getAll(IDBKeyRange.bound(PREFIX, `${PREFIX}\uffff`)) as IDBRequest<unknown[]>);
+  return all
+    .flatMap((v): StoredCity[] => {
+      const parsed = parseSaved(v);
+      const { id, savedAt } = v as { id?: unknown; savedAt?: unknown };
+      return parsed.ok && typeof id === 'string' && typeof savedAt === 'number' ? [{ id, savedAt, saved: parsed.saved }] : [];
+    })
+    .sort((a, b) => b.savedAt - a.savedAt);
+}
+
 export const clearProject = () => run('readwrite', (st) => st.delete(KEY)).then(() => undefined);

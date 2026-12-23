@@ -1,0 +1,74 @@
+<script lang="ts">
+  import type { CitySpec } from '@form-city/city';
+  import type { ExploreId } from '../city/camera/types';
+  import { LOT, hslToHex, huesOf } from '../city/boxes';
+  import Icon from '../ui/Icon.svelte';
+  import IconButton from '../ui/IconButton.svelte';
+
+  let {
+    mode, city, place, inside, near, titleOf, onexit, onenter, onleave, onview, onup, ontravel
+  }: {
+    mode: ExploreId;
+    city: CitySpec;
+    place: { x: number; z: number; yaw: number } | null;
+    inside: string | null;
+    /** The building beside the player. */
+    near: string | null;
+    titleOf: (id: string) => string;
+    onexit: () => void;
+    onenter: (id: string) => void;
+    onleave: () => void;
+    onview: () => void;
+    onup: (v: number) => void;
+    ontravel: (id: string) => void;
+  } = $props();
+
+  const flies = $derived(mode === 'drone' || mode === 'bird');
+  const hues = $derived(huesOf(city));
+  const box = $derived({ x: -LOT, z: -LOT, w: (city.bounds.w + 1) * LOT, h: (city.bounds.d + 1) * LOT });
+  const KEYS: Record<ExploreId, string> = {
+    walk: 'W A S D to walk, Shift to run, drag to look',
+    bike: 'W and S to ride, A and D to steer',
+    car: 'W and S to drive, A and D to steer',
+    drone: 'W A S D to fly, E and Q for up and down',
+    bird: 'A and D to steer, drag to climb or dive'
+  };
+  let help = $state(true);
+  $effect(() => {
+    void mode;
+    help = true;
+    const t = setTimeout(() => (help = false), 6000);
+    return () => clearTimeout(t);
+  });
+</script>
+
+<div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3" data-testid="explore" data-mode={mode} data-inside={inside ?? ''}>
+  <div class="flex items-start justify-between gap-2">
+    <div class="fc-bar">
+      <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" data-testid="explore-exit" onclick={() => (inside ? onleave() : onexit())}><Icon name="out" size={18} />{inside ? 'Go outside' : 'Leave'}</button>
+      {#if !inside}<IconButton icon="view" label="Change view (V)" data-testid="explore-view" onclick={onview} />{/if}
+    </div>
+    {#if !inside}
+      <!-- The map: districts by colour, you as the arrow. A tap on a block takes you there. -->
+      <svg class="fc-panel pointer-events-auto max-h-36 w-32 p-1.5 max-sm:w-24" viewBox={`${box.x} ${box.z} ${box.w} ${box.h}`} role="group" aria-label="Map" data-testid="minimap">
+        {#each city.buildings as b (b.questionId)}
+          <rect x={b.x * LOT - 12} y={b.z * LOT - 12} width="24" height="24" rx="3" fill={hslToHex(hues.get(b.districtId) ?? 0, 55, near === b.questionId ? 42 : 62)} role="button" tabindex="-1" aria-label={`Go to ${titleOf(b.questionId)}`} class="cursor-pointer" onclick={() => ontravel(b.questionId)} onkeydown={(e) => e.key === 'Enter' && ontravel(b.questionId)}><title>{titleOf(b.questionId)}</title></rect>
+        {/each}
+        {#if place}<path d="M0,-11 L8,9 L0,4 L-8,9 Z" fill="var(--fc-text)" stroke="var(--fc-surface-solid)" stroke-width="2.5" transform={`translate(${place.x} ${place.z}) rotate(${(-place.yaw * 180) / Math.PI})`} />{/if}
+      </svg>
+    {/if}
+  </div>
+  <div class="flex items-end justify-center gap-2">
+    {#if near && !inside && mode === 'walk'}
+      <button type="button" class="fc-btn fc-btn-primary pointer-events-auto max-w-[min(26rem,70vw)] shadow-md" data-testid="go-inside" onclick={() => onenter(near)}><Icon name="enter" size={18} /><span class="truncate" dir="auto">Go inside: {titleOf(near)}</span></button>
+    {:else if help}
+      <p class="fc-panel hidden sm:block" role="status">{inside ? 'Walk down the hall. Each room is one answer.' : KEYS[mode]}</p>
+    {/if}
+    {#if flies}
+      <div class="fc-bar absolute end-3 bottom-3 hidden flex-col pointer-coarse:flex">
+        <IconButton icon="up" label="Up" tip="top" onpointerdown={() => onup(1)} onpointerup={() => onup(0)} onpointerleave={() => onup(0)} />
+        <IconButton icon="up" label="Down" tip="top" class="[&_svg]:rotate-180" onpointerdown={() => onup(-1)} onpointerup={() => onup(0)} onpointerleave={() => onup(0)} />
+      </div>
+    {/if}
+  </div>
+</div>
