@@ -539,18 +539,18 @@ Answer each item. Then this plan moves to Draft 2.
 | ID | Question | Default if no answer |
 | --- | --- | --- |
 | Q1 | Do you accept the archetype mapping in 6.2? | **Decided 2026-12-23:** yes, with a change. The answer height picks the model, and the question size picks only the site (ADR-0008). |
-| Q2 | How many focused hours per week can you give Form City? | 8 h |
+| Q2 | How many focused hours per week can you give Form City? | 8 h (default taken 2026-12-23) |
 | Q3 | Repo visibility: private until v0.4, then public? | **Decided 2026-12-11:** public from the start |
 | Q4 | Do vehicles carry data, or are they decoration only? | **Decided 2026-12-23:** decoration only |
 | Q5 | At night, do lit windows show share of answers? | **Decided 2026-12-18:** yes |
 | Q6 | Is the game a separate product mode, or features inside the explorer? | **Decided 2026-12-23:** features inside the explorer |
-| Q7 | App name and domain: "Form City" or another name? | Form City |
+| Q7 | App name and domain: "Form City" or another name? | Form City (default taken 2026-12-23). The domain needs the owner. |
 | Q8 | Arabic UI at launch, or English first? | **Decided 2026-12-18:** English UI first. Arabic UI comes in a later release. Arabic data support stays. |
 | Q9 | AI provider for milestone 6? | One provider, BYO key first |
 | Q10 | Low-poly art style: flat colors (like v0.0.1) or textured? | **Decided 2026-12-23:** the style of the home page, with simpler colors. All models are real 3D geometry. |
 | Q11 | May the app show buildings that carry no data? | **Decided 2026-12-23:** no. Streets, parks, and trees fill the space. |
 | Q12 | How far inside a building does the first-person view go? | **Decided 2026-12-23:** one lobby per question and one room per answer |
-| Q13 | May the app draw frames all the time, for people and cars? | **On hold.** Until then, an idle page draws no frames. |
+| Q13 | May the app draw frames all the time, for people and cars? | **Decided 2026-12-23:** yes. At most 30 frames each second, and a switch in the settings (ADR-0010). |
 
 ---
 
