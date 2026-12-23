@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 // Pixel snapshots are Chromium only: each engine draws text and WebGL slightly differently, so one baseline set cannot fit all three.
 // The other tests run on every engine. A test that needs something one engine lacks says so in the test file.
 const visual = /visual\.test\.ts/;
+// Real phone settings: touch, a small screen, and a phone browser.
+const phone = /phone\.test\.ts/;
 
 // E2E_PORT moves the server when another app already holds 4173.
 const port = Number(process.env.E2E_PORT ?? 4173);
@@ -13,7 +15,10 @@ export default defineConfig({
   timeout: 60_000,
   // Keep the baseline names as they were before there were projects (only Chromium has baselines).
   snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}-{platform}{ext}',
-  webServer: { command: `pnpm build && pnpm preview --port ${port}`, port, reuseExistingServer: false },
+  // CI merges the blobs of all jobs into one report.
+  reporter: process.env.CI ? [['blob'], ['github']] : 'list',
+  // E2E_BUILT: test the build folder as it is. CI builds the site once and tests that in every browser.
+  webServer: { command: `${process.env.E2E_BUILT ? '' : 'pnpm build && '}pnpm preview --port ${port}`, port, reuseExistingServer: false },
   use: {
     baseURL: `http://localhost:${port}`,
     trace: 'retain-on-failure'
@@ -22,9 +27,12 @@ export default defineConfig({
     {
       name: 'chromium',
       // CI downloads Chromium. Locally, use the installed Chrome so no download is needed.
-      use: { ...devices['Desktop Chrome'], channel: process.env.CI ? undefined : 'chrome' }
+      use: { ...devices['Desktop Chrome'], channel: process.env.CI ? undefined : 'chrome' },
+      testIgnore: phone
     },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: visual },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: visual }
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: [visual, phone] },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: [visual, phone] },
+    { name: 'phone-chrome', use: { ...devices['Pixel 7'], channel: process.env.CI ? undefined : 'chrome' }, testMatch: phone },
+    { name: 'phone-safari', use: { ...devices['iPhone 15'] }, testMatch: phone }
   ]
 });
