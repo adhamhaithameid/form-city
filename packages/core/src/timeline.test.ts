@@ -141,12 +141,16 @@ describe('createReplay', () => {
     expect(replay.at(7)).toEqual(full);
   });
 
-  test('keeps the themes of the text questions', () => {
+  test('counts the words of a text question at each step, and ends at the full counts', () => {
     const table = parseTable(['Timestamp,Drink,Wish', ...Array.from({ length: 12 }, (_, i) => `2026-03-${10 + i},tea,"more seating please ${i}"`)].join('\n'));
     const dataset = buildDataset(table, { name: 'x', overrides: { 2: 'text' } });
     const full = aggregate(dataset, table);
     expect(full.questions[1]!.themes?.length).toBeGreaterThan(0);
-    expect(createReplay(dataset, table, buildTimeline(dataset, table)!, full).at(3).questions[1]!.themes).toEqual(full.questions[1]!.themes);
+    const replay = createReplay(dataset, table, buildTimeline(dataset, table)!, full);
+    const words = replay.at(3).questions[1]!.themes!;
+    expect(words.map((w) => w.label)).toEqual(full.questions[1]!.themes!.map((w) => w.label));
+    expect(words.every((w) => w.count === 3 && w.share === 1)).toBe(true);
+    expect(replay.at(12).questions[1]!.themes).toEqual(full.questions[1]!.themes);
   });
 });
 

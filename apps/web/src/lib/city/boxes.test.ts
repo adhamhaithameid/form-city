@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { FAMILY_OF, modelOf, type CitySpec } from '@form-city/city';
 import type { QuestionKind } from '@form-city/core';
-import { WALK } from '../landing/common';
-import { FLOOR_H, LOT, ROOF_H, boxesOf, hslToHex, segments } from './boxes';
-import { STYLES } from './styles';
+import { WALK } from '../world/units';
+import { FLOOR_H, LOT, boxesOf, hslToHex, segments } from './boxes';
+import { ROOF_H, STYLES } from './styles';
 
 const KINDS = Object.keys(FAMILY_OF) as QuestionKind[];
 
@@ -84,32 +84,31 @@ describe('footprint', () => {
     }
   });
 
-  test('a single answer is centred in its lot, and the next question is one lot away', () => {
+  test('a single answer stands in the middle column of its lot, and the next question is one lot away', () => {
     const [a, b] = bodies(city([[3], [3]]));
-    expect([a!.position[0], a!.position[2]]).toEqual([0, 0]);
+    expect(a!.position[0]).toBeCloseTo(0);
     expect(b!.position[0]).toBeCloseTo(LOT);
   });
 });
 
 describe('models', () => {
-  const partsOf = (floors: number, kind: QuestionKind = 'single') => boxesOf(city([[floors]], kind)).map((b) => b.part);
+  const partsOf = (floors: number, kind: QuestionKind = 'single') => boxesOf(city([[floors]], kind)).map((b) => b.roof ?? b.part);
 
   test('the height of an answer picks its model: house, apartment block, tower, skyscraper', () => {
-    expect(partsOf(2)).toEqual(['podium', 'body', 'roofGable']);
-    expect(partsOf(6)).toEqual(['podium', 'body']);
-    expect(partsOf(12)).toEqual(['podium', 'body', 'body']);
-    expect(partsOf(20)).toEqual(['podium', 'body', 'body', 'body', 'body', 'mast']);
+    expect(partsOf(2)).toEqual(['podium', 'body', 'roof.gable']);
+    expect(partsOf(6)).toEqual(['podium', 'body', 'parapet']);
+    expect(partsOf(12)).toEqual(['podium', 'body', 'body', 'roof.garden']);
+    expect(partsOf(20)).toEqual(['podium', 'body', 'body', 'body', 'body', 'roof.crown']);
   });
 
   test('every model that has answers to show has a style', () => {
-    for (const kind of ['single', 'multi', 'scale', 'number'] as const) for (const f of FLOORS) expect(STYLES).toHaveProperty([modelOf(kind, f)]);
+    for (const kind of KINDS) for (const f of FLOORS) expect(STYLES).toHaveProperty([modelOf(kind, f)]);
   });
 
-  test('a roof or a mast has a constant height and sits on top of the body; an empty option gets none', () => {
-    const c = city([[1, 3, 18, 25, 0]]);
-    const tops = boxesOf(c).filter((b) => b.part === 'roofGable' || b.part === 'mast');
-    expect(tops.map((r) => r.scale[1])).toEqual([ROOF_H.gable, ROOF_H.gable, ROOF_H.mast, ROOF_H.mast]);
-    tops.forEach((r, i) => expect(r.position[1] - r.scale[1] / 2).toBeCloseTo([1, 3, 18, 25][i]! * FLOOR_H));
+  test('a roof has a constant height and sits on top of the body; an empty option gets none', () => {
+    const roofs = boxesOf(city([[1, 3, 18, 25, 0]])).filter((b) => b.part === 'roof');
+    expect(roofs.map((r) => r.scale[1])).toEqual([ROOF_H['roof.gable'], ROOF_H['roof.gable'], ROOF_H['roof.crown'], ROOF_H['roof.crown']]);
+    roofs.forEach((r, i) => expect(r.position[1] - r.scale[1] / 2).toBeCloseTo([1, 3, 18, 25][i]! * FLOOR_H));
   });
 
   test('zero floors is a thin marker, lower than one floor', () => {

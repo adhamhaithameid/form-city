@@ -1,8 +1,8 @@
 import type { CitySpec } from '@form-city/city';
 import { expect, test } from 'vitest';
-import { PITCH, ROAD, WALK } from '../landing/common';
+import { PITCH, ROAD, WALK } from '../world/units';
 import { boxesOf } from './boxes';
-import { facadeOf } from './stage';
+import { bodyOf } from './stage';
 import { BUILT, OPEN, PARK, avenueOpen, blockMap, planWorld, streetOpen } from './world';
 
 /** Seven questions in two districts, as in the sample survey, with one empty lot. */
@@ -42,33 +42,43 @@ test('there is no road between two green blocks', () => {
 });
 
 test('the same city gets the same surroundings, and the answers never change them', () => {
-  const plain = ({ trees, parks, lamps, parkLamps }: ReturnType<typeof planWorld>) => ({ trees, parks, lamps, parkLamps });
+  const plain = ({ props, lights, lake }: ReturnType<typeof planWorld>) => ({ props, lights, lake });
   expect(plain(planWorld(city()))).toEqual(plain(planWorld(city())));
   expect(plain(planWorld(city(25)))).toEqual(plain(planWorld(city(1))));
 });
 
-test('no tree or lamp stands on a road or on the site of a building', () => {
-  const c = city();
-  const w = planWorld(c);
+test('nothing stands on a road or on the site of a building', () => {
+  const w = planWorld(city());
   const at = (v: number) => v - Math.round(v / PITCH) * PITCH; // from the block centre
-  expect(w.trees.length).toBeGreaterThan(100);
-  expect(w.lamps.length).toBeGreaterThan(20);
-  for (const t of [...w.trees, ...w.lamps]) {
+  expect(w.props.length).toBeGreaterThan(300);
+  for (const t of w.props) {
     const i = Math.round(t.x / PITCH), j = Math.round(t.z / PITCH);
     const toAvenue = PITCH / 2 - Math.abs(at(t.x)), toStreet = PITCH / 2 - Math.abs(at(t.z));
-    if (avenueOpen(w.map, at(t.x) > 0 ? i : i - 1, t.z)) expect(toAvenue).toBeGreaterThan(ROAD);
-    if (streetOpen(w.map, at(t.z) > 0 ? j : j - 1, t.x)) expect(toStreet).toBeGreaterThan(ROAD);
-    if (w.map.at(i, j) === BUILT) expect(Math.min(toAvenue, toStreet)).toBeLessThan(WALK); // on the sidewalk, not on the site
+    if (avenueOpen(w.map, at(t.x) > 0 ? i : i - 1, t.z)) expect(toAvenue, t.model).toBeGreaterThan(ROAD);
+    if (streetOpen(w.map, at(t.z) > 0 ? j : j - 1, t.x)) expect(toStreet, t.model).toBeGreaterThan(ROAD);
+    if (w.map.at(i, j) === BUILT) expect(Math.min(toAvenue, toStreet), t.model).toBeLessThan(WALK); // on the sidewalk, not on the site
   }
 });
 
+test('density changes the trees, and never the lamps', () => {
+  const count = (d: 'off' | 'low' | 'normal') => {
+    const w = planWorld(city(), d);
+    return { trees: w.props.filter((p) => p.model.startsWith('tree')).length, lamps: w.props.filter((p) => p.model === 'lamp').length };
+  };
+  const [off, low, normal] = [count('off'), count('low'), count('normal')];
+  expect(off.trees).toBe(0);
+  expect(low.trees).toBeGreaterThan(0);
+  expect(normal.trees).toBeGreaterThan(low.trees);
+  expect([off.lamps, low.lamps]).toEqual([normal.lamps, normal.lamps]);
+});
+
 test('an empty city has no surroundings and does not fail', () => {
-  expect(planWorld({ ...city(), bounds: { w: 0, d: 0 }, districts: [], buildings: [] })).toMatchObject({ trees: [], lamps: [], parks: [] });
+  expect(planWorld({ ...city(), bounds: { w: 0, d: 0 }, districts: [], buildings: [] })).toMatchObject({ props: [], lights: [] });
 });
 
 test('at night the lit share of the windows is the share of the answer', () => {
   const body = boxesOf(city(12)).filter((b) => b.questionId === 'q0' && b.part === 'body');
   expect(body.length).toBeGreaterThan(1);
-  for (const b of body) expect(facadeOf(b, 0.48)).toMatchObject({ lit: 0.48, h: b.scale[1] });
-  expect(facadeOf(body[0]!, undefined).lit).toBe(0); // unknown is dark, never a random look
+  for (const b of body) expect(bodyOf(b, 0.48)).toMatchObject({ lit: 0.48, h: b.scale[1] });
+  expect(bodyOf(body[0]!, undefined).lit).toBe(0); // unknown is dark, never a random look
 });

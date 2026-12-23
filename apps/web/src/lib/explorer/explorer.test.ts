@@ -1,7 +1,7 @@
 import { aggregate, buildDataset, parseTable } from '@form-city/core';
 import { generateCity } from '@form-city/city';
 import { describe, expect, test } from 'vitest';
-import { crumbs, detailOf, fromHash, optionInfo, parentOf, selectBuilding, step, toHash } from './explorer';
+import { crumbs, detailOf, fromHash, leadOf, optionInfo, parentOf, selectBuilding, step, toHash } from './explorer';
 
 // 6 questions, sections of 4: district 1 has q1..q4, district 2 has q5..q6.
 const csv = ['Timestamp,' + [1, 2, 3, 4, 5, 6].map((i) => `Q${i}`).join(','), ...Array.from({ length: 10 }, (_, r) => `2026/11/02 9:0${r}:00 AM GMT+2,` + [1, 2, 3, 4, 5, 6].map((k) => (r < 6 ? 'a' : k % 2 ? 'b' : 'c')).join(','))].join('\n');
@@ -106,4 +106,14 @@ test('optionInfo gives the label, exact count, and share; unknown ids give nothi
   const a = aggregates.questions[0]!.options[0]!;
   expect(optionInfo(q(1), a.id, dataset, aggregates)).toEqual({ question: 'Q1', label: 'a', count: 6, share: 0.6 });
   expect(optionInfo(q(1), 'nope', dataset, aggregates)).toBeUndefined();
+});
+
+describe('leadOf', () => {
+  const d = (rows: [string, number][], kind: 'single' | 'text' = 'single') => ({ level: 'question' as const, title: 'Q', kind, answered: 10, responses: 12, options: kind === 'single' ? rows.map(([label, count], i) => ({ id: `${i}`, label, count, share: count / 10 })) : [], ...(kind === 'text' ? { themes: rows.map(([label, count], i) => ({ id: `${i}`, label, count, share: count / 10 })) } : {}) });
+  test('names the top answer with its count, and both answers of a tie', () => {
+    expect(leadOf(d([['Tea', 3], ['Latte', 6]]))).toBe('Latte leads, with 6 of 10.');
+    expect(leadOf(d([['Tea', 5], ['Latte', 5]]))).toBe('Tea and Latte lead, with 5 of 10 each.');
+    expect(leadOf(d([['coffee', 4]], 'text'))).toBe('“coffee” comes up most, in 4 of 10 answers.');
+  });
+  test('says nothing when nobody answered', () => expect([leadOf(d([])), leadOf(d([['Tea', 0]]))]).toEqual([null, null]));
 });

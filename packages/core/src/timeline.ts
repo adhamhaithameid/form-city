@@ -44,6 +44,8 @@ interface Track {
   answered: number;
   sum: number;
   sorted: number[];
+  /** The steps that have a number, in the order of their numbers. Sorted once, so a jump never sorts. */
+  byValue: number[];
 }
 
 export interface Replay {
@@ -92,7 +94,7 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
       }
       return c;
     });
-    return { full: fullQ, numeric, cells, counts: (themes ?? fullQ.options).map(() => 0), answered: 0, sum: 0, sorted: [] };
+    return { full: fullQ, numeric, cells, counts: (themes ?? fullQ.options).map(() => 0), answered: 0, sum: 0, sorted: [], byValue: numeric ? cells.flatMap((c, i) => (c.bin >= 0 ? [i] : [])).sort((a, b) => (cells[a] as Cell).value - (cells[b] as Cell).value) : [] };
   });
 
   let cursor = 0;
@@ -111,8 +113,7 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
         if (c.bin >= 0) {
           t.counts[c.bin] = (t.counts[c.bin] as number) + 1;
           t.sum += c.value;
-          if (bulk) t.sorted.push(c.value);
-          else {
+          if (!bulk) {
             let lo = 0;
             let hi = t.sorted.length;
             while (lo < hi) {
@@ -124,7 +125,10 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
           }
         }
       }
-      if (bulk && t.numeric) t.sorted.sort((a, b) => a - b);
+      if (bulk && t.numeric) {
+        t.sorted = [];
+        for (const i of t.byValue) if (i < to) t.sorted.push((t.cells[i] as Cell).value);
+      }
     }
     cursor = to;
   };

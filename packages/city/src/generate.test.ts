@@ -116,11 +116,13 @@ describe('scale', () => {
     expect(units.map((u) => u.floors)).toEqual([MAX_FLOORS, 1, 0]);
   });
 
-  test('text questions have no units; a missing aggregate does not crash', () => {
+  test('a text question gets one unit for each common word, on the same scale; a missing aggregate does not crash', () => {
     const t = parseTable('q\n' + Array.from({ length: 60 }, (_, i) => `free answer ${i}`).join('\n'));
     const d = buildDataset(t, { name: 'x' });
     const a = aggregate(d, t);
-    expect(generateCity(a, d, { seed: 1 }).buildings[0]).toMatchObject({ kind: 'text', units: [] });
+    const words = a.questions[0]!.themes!;
+    expect(words.length).toBeGreaterThan(0);
+    expect(generateCity(a, d, { seed: 1 }).buildings[0]).toMatchObject({ kind: 'text', units: words.map((w) => ({ optionId: w.id, floors: Math.max(1, Math.round(w.share * MAX_FLOORS)) })) });
     expect(generateCity({ ...a, questions: [] }, d, { seed: 1 }).buildings[0]!.units).toEqual([]);
   });
 

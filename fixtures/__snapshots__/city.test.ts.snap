@@ -219,7 +219,40 @@ exports[`cafe city matches the snapshot 1`] = `
       "kind": "text",
       "questionId": "8b459e3d",
       "seed": 806288445,
-      "units": [],
+      "units": [
+        {
+          "floors": 4,
+          "optionId": "54f3570f",
+        },
+        {
+          "floors": 4,
+          "optionId": "3553e285",
+        },
+        {
+          "floors": 4,
+          "optionId": "ee4a05ee",
+        },
+        {
+          "floors": 4,
+          "optionId": "a172b7dd",
+        },
+        {
+          "floors": 4,
+          "optionId": "c3b8342f",
+        },
+        {
+          "floors": 4,
+          "optionId": "7b80c780",
+        },
+        {
+          "floors": 4,
+          "optionId": "07286448",
+        },
+        {
+          "floors": 4,
+          "optionId": "a48cad06",
+        },
+      ],
       "x": 3,
       "z": 1,
     },

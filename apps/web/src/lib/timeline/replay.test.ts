@@ -37,14 +37,17 @@ describe('createCityReplay', () => {
     if (mode === 'count') expect(r.at(10).city.legend).toEqual(p.city.legend);
   });
 
-  test('the aggregates stay honest: shares are of the responses so far, and themes are kept', () => {
+  test('the aggregates stay honest: shares are of the responses so far, and words are counted so far', () => {
     const part = replay.at(30).aggregates;
     expect(part.responseCount).toBe(30);
     const q = part.questions[0]!;
     expect(q.options.reduce((n, o) => n + o.count, 0)).toBe(q.answered);
     expect(q.options.reduce((n, o) => n + o.share, 0)).toBeCloseTo(1, 2);
     const text = project.aggregates.questions.find((a) => a.themes);
-    expect(part.questions.find((a) => a.questionId === text?.questionId)?.themes).toEqual(text?.themes);
+    const words = part.questions.find((a) => a.questionId === text?.questionId)!.themes!;
+    expect(words.map((w) => w.label)).toEqual(text!.themes!.map((w) => w.label));
+    words.forEach((w, i) => expect(w.count).toBeLessThanOrEqual(text!.themes![i]!.count));
+    expect(replay.at(timeline.times.length).aggregates.questions.find((a) => a.questionId === text?.questionId)?.themes).toEqual(text?.themes);
   });
 
   test('the sample reads every timestamp', () => {
