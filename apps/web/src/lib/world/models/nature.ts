@@ -204,10 +204,11 @@ export const nature = {
   'tree.cypress.far': () => cypress(true),
   'tree.palm': () => palm(false),
   'tree.palm.far': () => palm(true),
-  bush: () => merge([mound(420, 0.13, 0.52, 0.56, 3), ...[0, 2.1, 4.2].map((a) => tube([[0, 0, 0], [Math.cos(a) * 0.2, 0.25, Math.sin(a) * 0.2]], 0.02, 0.008, P.bark, 4))]),
+  bush: () => merge([lump(0.36, 0, 0.28, 0, { ...P.leafDark, sway: 0.4 }, 0.85, 2, 0.4), mound(520, 0.13, 0.52, 0.56, 3), ...[0, 2.1, 4.2].map((a) => tube([[0, 0, 0], [Math.cos(a) * 0.2, 0.25, Math.sin(a) * 0.2]], 0.02, 0.008, P.bark, 4))]),
   'bush.far': () => mound(60, 0.32, 0.5, 0.5, 3),
   hedge: () =>
-    leaves(1100, 0.1, P.leafTint, (i, q) => {
+    // A dense dark inside, so nobody sees through a clipped hedge.
+    merge([block(1.86, 0.54, 0.34, 0, 0.03, 0, { ...P.leafDark, sway: 0, kind: 'concrete' }), leaves(1300, 0.1, P.leafTint, (i, q) => {
       // Clipped: leaves on five flat sides.
       const f = i % 5;
       const [u, v] = [q() - 0.5, q() - 0.5];
@@ -218,7 +219,7 @@ export const nature = {
         : i % 10 === 4 ? [new Vector3(-1, 0.33 + u * 0.62, v * 0.42), new Vector3(-1, 0.2, 0)]
         : [new Vector3(u * 1.96, 0.62, v * 0.4), new Vector3(0, 1, 0)];
       return { p, dir: n.clone().multiplyScalar(0.4).add(new Vector3(q() - 0.5, q() * 0.7, q() - 0.5)).normalize(), out: n };
-    }, 5, 0.6),
+    }, 5, 0.6)]),
   flowerbed: () =>
     merge([
       ...[-1, 1].flatMap((s) => [block(1.96, 0.16, 0.08, 0, 0, s * 0.33, P.stone), block(0.08, 0.16, 0.6, s * 0.94, 0, 0, P.stone)]),
