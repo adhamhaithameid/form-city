@@ -22,7 +22,7 @@ function messages() {
 }
 
 /** @returns {{ id: string, words: Record<string, string | Record<string, string>> }[]} */
-export const locales = () => readdirSync(LOCALES).filter((f) => f.endsWith('.json')).map((f) => ({ id: basename(f, '.json'), words: JSON.parse(readFileSync(join(LOCALES, f), 'utf8')) }));
+export const locales = () => readdirSync(LOCALES).filter((f) => f.endsWith('.json')).map((f) => ({ id: basename(f, '.json'), words: /** @type {Record<string, string | Record<string, string>>} */ (JSON.parse(readFileSync(join(LOCALES, f), 'utf8'))) }));
 
 /** @param {string} text */
 const holes = (text) => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort().join();

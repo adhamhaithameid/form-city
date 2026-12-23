@@ -8,7 +8,7 @@
  */
 import {
   DepthTexture, LinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, SRGBColorSpace, UnsignedByteType,
-  UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, type DirectionalLight, type IUniform, type PerspectiveCamera, type WebGLRenderer
+  UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, type DirectionalLight, type IUniform, type PerspectiveCamera, type Texture, type WebGLRenderer
 } from 'three';
 import type { Uniforms } from './units';
 
@@ -229,14 +229,16 @@ export function makePost(renderer: WebGLRenderer) {
 
   const depth = { value: picture.depthTexture }, proj = { value: new Matrix4() }, unproj = { value: new Matrix4() }, world = { value: new Matrix4() };
   const sunMatrix = { value: new Matrix4() }, toSun = { value: new Vector3() }, brightStep = { value: new Vector2() }, blurStep = { value: new Vector2() };
+  const sunMap: IUniform<Texture | null> = { value: null }, blurFrom: IUniform<Texture | null> = { value: null };
+  const rays = { value: 0 }, floor = { value: 0.9 }, day = { value: 1 }, time = { value: 0 }, cloud = { value: 0 };
   const half = { value: new Vector2() }, full = { value: new Vector2() };
   const pass = (fragmentShader: string, uniforms: Record<string, IUniform>) => new ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: NoBlending, toneMapped: false });
   const view = { tDepth: depth, uProj: proj, uUnproj: unproj };
-  const shade = pass(SHADE, { ...view, uSize: half, uCamera: world, tSun: { value: null }, uSunMatrix: sunMatrix, uRays: { value: 0 }, uToSun: toSun });
+  const shade = pass(SHADE, { ...view, uSize: half, uCamera: world, tSun: sunMap, uSunMatrix: sunMatrix, uRays: rays, uToSun: toSun });
   const soften = pass(SOFTEN, { ...view, uSize: half, tFrom: { value: shadeA.texture } });
-  const bright = pass(BRIGHT, { tFrom: { value: picture.texture }, uStep: brightStep, uFloor: { value: 0.9 } });
-  const blur = pass(BLUR, { tFrom: { value: null }, uStep: blurStep });
-  const final = pass(FINAL, { ...view, uSize: full, uCamera: world, tColor: { value: picture.texture }, tShade: { value: shadeB.texture }, tGlow: { value: glowA.texture }, uDay: { value: 1 }, uTime: { value: 0 }, uCloud: { value: 0 }, uGrade: { value: 1 } });
+  const bright = pass(BRIGHT, { tFrom: { value: picture.texture }, uStep: brightStep, uFloor: floor });
+  const blur = pass(BLUR, { tFrom: blurFrom, uStep: blurStep });
+  const final = pass(FINAL, { ...view, uSize: full, uCamera: world, tColor: { value: picture.texture }, tShade: { value: shadeB.texture }, tGlow: { value: glowA.texture }, uDay: day, uTime: time, uCloud: cloud, uGrade: { value: 1 } });
 
   const run = (material: ShaderMaterial, to: WebGLRenderTarget | null) => {
     quad.material = material;
@@ -269,28 +271,28 @@ export function makePost(renderer: WebGLRenderer) {
       unproj.value.copy(eye.projectionMatrixInverse);
       world.value.copy(eye.matrixWorld);
       const map = sun?.castShadow ? sun.shadow.map?.depthTexture : undefined;
-      shade.uniforms.uRays.value = map ? 1 : 0;
+      rays.value = map ? 1 : 0;
       if (sun && map) {
-        shade.uniforms.tSun.value = map;
+        sunMap.value = map;
         sunMatrix.value.copy(sun.shadow.matrix);
         toSun.value.copy(u.uLightDir.value).normalize();
       }
       run(shade, shadeA);
       run(soften, shadeB);
       brightStep.value.set(1 / size.x, 1 / size.y).multiplyScalar(1.25);
-      bright.uniforms.uFloor.value = 0.5 + 0.42 * u.uDay.value;
+      floor.value = 0.5 + 0.42 * u.uDay.value;
       run(bright, glowA);
       for (const wide of [1, 2.2]) {
-        blur.uniforms.tFrom.value = glowA.texture;
+        blurFrom.value = glowA.texture;
         blurStep.value.set(wide / glowA.width, 0);
         run(blur, glowB);
-        blur.uniforms.tFrom.value = glowB.texture;
+        blurFrom.value = glowB.texture;
         blurStep.value.set(0, wide / glowA.height);
         run(blur, glowA);
       }
-      final.uniforms.uDay.value = u.uDay.value;
-      final.uniforms.uTime.value = u.uTime.value;
-      final.uniforms.uCloud.value = u.uCloud.value;
+      day.value = u.uDay.value;
+      time.value = u.uTime.value;
+      cloud.value = u.uCloud.value;
       run(final, null);
       Object.assign(info.render, { calls, triangles, frame: frame + 1 });
       info.autoReset = reset;
