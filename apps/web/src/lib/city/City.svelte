@@ -161,6 +161,10 @@
     redraw();
   });
   $effect(() => {
+    stage.setPlane(!reduced);
+    redraw();
+  });
+  $effect(() => {
     stage.setDay(1 - phase);
     redraw();
   });
