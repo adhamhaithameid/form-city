@@ -24,9 +24,16 @@ App world (approved by the owner on 2026-12-23):
 - The 3D look is decided (ADR-0008). Tickets: `bd list --label app-world`. Models: `docs/specs/world-models.md`.
 - Order: wave 1 (looks real), a test with 5 people, wave 2 (alive), wave 3 (walk inside), wave 4 (extras). This replaces the milestone order for M4 and M7.
 
-Deferred:
+Built on 2026-12-23, after the owner asked to finish the product:
 
-- Not done: M0 Figma tokens and preview deploy; M3 presets and visual tests; M4 life layer; M6 AI text theming; M7 explore modes.
+- The app world (waves 1 to 4), M3 presets, the M4 life layer, M6 AI text themes, and the M7 explore modes.
+
+Not built, and why:
+
+- M0 Figma tokens: the tokens live in `apps/web/src/app.css`. A Figma file needs the owner.
+- Validation gate: 10 interviews and 5 sessions need people. The guide is `docs/research/interview-guide.md`.
+- M8 accounts, gallery, hosted AI, payments, and Google Sheets: each needs a server, and sharing on `main` stays manual (owner decision, 2026-12-18).
+- M8 Arabic interface: a later release (Q8). Arabic data works.
 
 ## Order and size
 
