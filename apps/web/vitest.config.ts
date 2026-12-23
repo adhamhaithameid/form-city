@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 // The build-time globals from vite.config.ts. Empty means monitoring is off.
 export default defineConfig({
   plugins: [svelte({ configFile: false })], // runes in .svelte.ts files
-  define: { __APP_VERSION__: '""', __POLAR_ORG__: '""', __POLAR_BENEFIT__: '""', __POLAR_MONTH__: '""', __POLAR_YEAR__: '""', __POLAR_API__: '""', __DONATE_URL__: '""', __SENTRY_DSN__: '""', __POSTHOG_KEY__: '""', __POSTHOG_HOST__: '""' },
+  define: { __APP_VERSION__: '""', __SENTRY_DSN__: '""', __POSTHOG_KEY__: '""', __POSTHOG_HOST__: '""' },
   test: {
     include: ['src/**/*.test.ts'], // e2e/ belongs to Playwright
     testTimeout: 60_000, // three tests calculate for some seconds; a busy computer makes them slow, not wrong

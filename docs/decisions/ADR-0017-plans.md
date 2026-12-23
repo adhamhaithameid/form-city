@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Accepted in part. The owner asked for payments, subscriptions, and donations on 2026-12-23. He must still open the accounts and confirm the prices. |
+| Status | Withdrawn on 2026-12-23. The owner decided that the app sells nothing now. The code is in release 0.2.1 (`apps/web/src/lib/plans`), and it is out of the app since 0.5.4. |
 | Date | 2026-12-23 |
 
 ## Decision
