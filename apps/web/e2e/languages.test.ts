@@ -19,7 +19,7 @@ test('the reader chooses a language: the words, the direction, and the numbers f
   await expect(page.getByRole('dialog', { name: 'الإعدادات' })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.reload();
-  await expect(page.getByTestId('mode-walk')).toHaveText('مشي');
+  await expect(page.getByTestId('search')).toHaveAccessibleName('بحث'); // a browser with no 3D has it too
   await expect(page.getByTestId('city-summary')).toContainText('الطابق الواحد = ‎4%');
   // The home page is in English, and it runs from the left again.
   await fromMenu(page, 'whats-new');
