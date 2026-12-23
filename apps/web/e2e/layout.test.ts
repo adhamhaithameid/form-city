@@ -59,7 +59,9 @@ for (const width of [768, 1024, 1280, 1440, 1920]) {
     await expect(page.getByTestId('sheet').locator('h2')).toHaveText(LONG);
 
     const sheet = (await page.getByTestId('sheet').boundingBox())!;
-    for (const id of ['breadcrumbs', 'search', 'table-toggle', 'theme-toggle', 'menu-button', 'dock']) {
+    // Without WebGL there is no camera, so there is no camera bar (headless Firefox on Linux CI).
+    const dock = (await page.getByTestId('no-3d').count()) ? [] : ['dock'];
+    for (const id of ['breadcrumbs', 'search', 'table-toggle', 'theme-toggle', 'menu-button', ...dock]) {
       const b = (await page.getByTestId(id).boundingBox())!;
       const apart = b.x + b.width <= sheet.x || b.y + b.height <= sheet.y || b.y >= sheet.y + sheet.height;
       expect(apart, `${id} is clear of the sheet`).toBe(true);

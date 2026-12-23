@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fromMenu, open } from './helpers';
+import { fromMenu, open, reload } from './helpers';
 
 const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3\nEd,latte,5';
 
@@ -22,7 +22,7 @@ async function buildFromPaste(page: Page) {
 test('a project survives a reload', async ({ page }) => {
   await open(page);
   await buildFromPaste(page);
-  await page.reload();
+  await reload(page);
   await expect(page.getByTestId('breadcrumbs')).toContainText('Pasted data');
   await expect(page.getByTestId('city-summary')).toContainText('3 buildings');
 });
@@ -77,6 +77,6 @@ test('damaged stored data is ignored and the sample stays', async ({ page }) => 
         };
       })
   );
-  await page.reload();
+  await reload(page);
   await expect(page.getByTestId('breadcrumbs')).toContainText('Cafe survey');
 });

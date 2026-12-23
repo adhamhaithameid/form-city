@@ -9,6 +9,16 @@ export const REACT_BUDGET_MS = 15000;
 /** Open a page and wait until it has hydrated, so the first click has a handler. */
 export async function open(page: Page, path = '/app') {
   await page.goto(path);
+  await hydrated(page);
+}
+
+/** Load the page again, and wait until it works. */
+export async function reload(page: Page) {
+  await page.reload();
+  await hydrated(page);
+}
+
+async function hydrated(page: Page) {
   // Hydration is a one-time cold start: the browser fetches and parses the whole
   // bundle (Three.js included) while the first batch of workers fights for CPU on
   // a small runner, so it can pass 5 s under full-suite load (fc-tbe). The

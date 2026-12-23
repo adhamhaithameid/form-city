@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './helpers';
+import { REACT_BUDGET_MS, open } from './helpers';
 
 const html = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
 const toggle = (page: Page) => page.getByTestId('theme-toggle');
@@ -65,12 +65,12 @@ test('the button cycles system, day, night and changes the page and the sky', as
   await toggle(page).click(); // night
   await expect(toggle(page)).toHaveAttribute('data-resolved', 'night');
   expect(await html(page)).toBe('night');
-  await expect.poll(() => skyBrightness(page), { timeout: 4000 }).toBeLessThan(daySky - 100); // dusk ends in the dark
+  await expect.poll(() => skyBrightness(page), { timeout: REACT_BUDGET_MS }).toBeLessThan(daySky - 100); // dusk ends in the dark
 
   await toggle(page).click(); // back to system
   await expect(toggle(page)).toHaveAttribute('data-mode', 'system');
   await expect(toggle(page)).toHaveAttribute('data-resolved', 'day');
-  await expect.poll(() => skyBrightness(page), { timeout: 4000 }).toBeGreaterThan(daySky - 5);
+  await expect.poll(() => skyBrightness(page), { timeout: REACT_BUDGET_MS }).toBeGreaterThan(daySky - 5);
 });
 
 test('system follows the operating system, also while the page is open', async ({ page }) => {
@@ -104,7 +104,12 @@ test('with reduced motion, dusk is a jump, not an animation', async ({ page }) =
   const day = await skyBrightness(page);
   await toggle(page).click();
   await toggle(page).click(); // night
-  await expect.poll(() => skyBrightness(page), { timeout: 600 }).toBeLessThan(day - 100);
+  // Every picture on the way is day or night, and never dusk. A time limit would fail on a slow computer only.
+  const seen: number[] = [];
+  await expect.poll(async () => { seen.push(await skyBrightness(page)); return seen.at(-1); }, { timeout: REACT_BUDGET_MS, intervals: [0] }).toBeLessThan(day - 100);
+  await page.waitForTimeout(500);
+  const night = await skyBrightness(page);
+  expect(seen.filter((v) => Math.abs(v - day) > 12 && Math.abs(v - night) > 12)).toEqual([]);
 });
 
 for (const scheme of ['light', 'dark'] as const) {

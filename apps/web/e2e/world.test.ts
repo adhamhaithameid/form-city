@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fromMenu, open, skipWithoutWebGL, waitForIdleCity } from './helpers';
+import { fromMenu, open, skipWithoutWebGL, waitForIdleCity, reload } from './helpers';
 
 /** Where the player is, from the arrow on the small map. */
 const place = async (page: Page) => {
@@ -97,7 +97,7 @@ test('settings: count mode changes the legend and survives a reload of a saved c
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('legend')).toContainText('1 floor = 1 answer');
   await expect(page.getByTestId('save-status')).toHaveAttribute('data-state', 'saved');
-  await page.reload();
+  await reload(page);
   await expect(page.getByTestId('legend')).toContainText('1 floor = 1 answer', { timeout: 20000 });
 });
 
