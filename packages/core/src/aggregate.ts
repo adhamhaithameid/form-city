@@ -1,5 +1,5 @@
 import { columnCells } from './dataset';
-import { datePeriods, parseTimestamp } from './dates';
+import { dateReader, datePeriods } from './dates';
 import { keywordThemes } from './keywords';
 import { answerKey, hash, round4, splitMulti, toNumber } from './text';
 import type { Aggregates, Dataset, OptionAggregate, Question, QuestionAggregate, RawTable } from './types';
@@ -87,7 +87,7 @@ function aggregateQuestion(q: Question, table: RawTable, topN: number): Question
 
   if (q.kind === 'text') return { ...base, options: [], themes: keywordThemes(rawCells.filter(Boolean)) };
 
-  const times = rawCells.map(parseTimestamp).filter((t) => t !== null);
+  const times = rawCells.map(dateReader(rawCells)).filter((t) => t !== null);
   const periods = datePeriods(times);
   const counts = periods.labels.map(() => 0);
   for (const t of times) counts[periods.indexOf(t)] = (counts[periods.indexOf(t)] as number) + 1;

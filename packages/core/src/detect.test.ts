@@ -33,6 +33,9 @@ describe('detectKind', () => {
     expect(detectKind(['2026/11/02 9:05:12 AM GMT+2'])).toBe('date');
     expect(detectKind(['2026-11-02', '2026-11-03T10:00'])).toBe('date');
     expect(detectKind(['3/11/2026'])).toBe('date');
+    expect(detectKind(['28.02.2026', '01-03-2026 14:30', '28/02/2026 9:05:00 p. m.'])).toBe('date');
+    expect(detectKind(['2026年3月1日', '2026. 3. 1', '٢٠٢٦-٠٣-٠١'])).toBe('date');
+    expect(detectKind(['1.2.3', '28.02.2026'])).toBe('single');
   });
 
   test('multi: comma-space lists that repeat; one-off "Other" answers are allowed', () => {

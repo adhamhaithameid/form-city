@@ -36,6 +36,7 @@ test('contact details never leave: email, phone, links, and handles, with Englis
     ['call 010 1234 5678 please', 'call [phone] please'],
     ['call +20 (10) 1234-5678', 'call [phone]'],
     ['رقمي ٠١٠١٢٣٤٥٦٧٨ شكرا', 'رقمي [phone] شكرا'],
+    ['मेरा नंबर ९८७६५४३२१० है', 'मेरा नंबर [phone] है'],
     ['ایمیل علي@مثال.مصر', 'ایمیل [email]'],
     ['see https://example.com/a?b=c or www.x.org', 'see [link] or [link]'],
     ['ask @adham_1 about it', 'ask [name] about it']

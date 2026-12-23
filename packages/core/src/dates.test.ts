@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { aggregate, buildDataset, buildTimeline, createReplay, parseTable } from './index';
-import { datePeriods, parseTimestamp } from './dates';
+import { datePeriods, parseTimestamp, dateReader } from './dates';
 
 const at = (s: string) => parseTimestamp(s) as number;
 const of = (...days: string[]) => datePeriods(days.map(at));
@@ -34,4 +34,31 @@ test('a date question counts answers per period, with gaps, and a replay ends at
   expect(replay.at(1).questions[0]!.options.map((o) => o.count)).toEqual([1, 0, 0]);
   expect(replay.at(1).questions[1]!.themes!.map((t) => t.count)).toEqual([1, 1]);
   expect(replay.at(4)).toEqual(full);
+});
+
+describe('dateReader', () => {
+  const read = (cells: string[]) => cells.map(dateReader(cells)).map((t) => t && new Date(t).toISOString().slice(0, 16));
+
+  test('a number over 12 shows which part is the day', () => {
+    expect(read(['28/02/2026 14:30:00', '03/04/2026 09:00:00'])).toEqual(['2026-02-28T14:30', '2026-04-03T09:00']);
+    expect(read(['2/28/2026 14:30:00', '3/4/2026 9:00:00'])).toEqual(['2026-02-28T14:30', '2026-03-04T09:00']);
+  });
+  test('points and dashes are the European order', () => {
+    expect(read(['03.04.2026', '1-2-2026, 08:15'])).toEqual(['2026-04-03T00:00', '2026-02-01T08:15']);
+  });
+  test('responses come in time order, so the order that runs forward is the right one', () => {
+    expect(read(['01/03/2026', '02/03/2026', '01/04/2026'])).toEqual(['2026-03-01T00:00', '2026-03-02T00:00', '2026-04-01T00:00']);
+    expect(read(['03/01/2026', '03/02/2026', '04/01/2026'])).toEqual(['2026-03-01T00:00', '2026-03-02T00:00', '2026-04-01T00:00']);
+  });
+  test('nothing shows the order: the dates stay unread', () => {
+    expect(read(['03/04/2026'])).toEqual([null]);
+    expect(read(['03/04/2026', '05/06/2026', '02/02/2026'])).toEqual([null, null, null]);
+  });
+  test('morning and afternoon in other languages, and other digits', () => {
+    expect(read(['2026/3/1 上午 9:05:00', '2026/3/1 下午 9:05:00', '2026. 3. 1'])).toEqual(['2026-03-01T09:05', '2026-03-01T21:05', '2026-03-01T00:00']);
+    expect(read(['28/02/2026 9:05:00 p. m.', '٢٨/٠٢/٢٠٢٦ ٩:٠٥:٠٠ ص', '2026. 3. 1 오후 1:00', '2026年3月1日'])).toEqual(['2026-02-28T21:05', '2026-02-28T09:05', '2026-03-01T13:00', '2026-03-01T00:00']);
+  });
+  test('the forms of parseTimestamp still work', () => {
+    expect(read(['2026/11/02 9:06:04 AM GMT+2', '2026-03-01T10:00:00Z', 'soon', ''])).toEqual(['2026-11-02T07:06', '2026-03-01T10:00', null, null]);
+  });
 });

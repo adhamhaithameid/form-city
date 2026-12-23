@@ -1,11 +1,12 @@
 /** Small text helpers. Internal to the package. */
 
-const ARABIC_DIGITS = /[٠-٩۰-۹]/g;
+/** The digit zero of each script that surveys use: Arabic, Persian, Hindi, Bengali, and others. The nine digits after it follow in order. */
+const ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xe50, 0xed0, 0x1040, 0x17e0, 0xff10];
 
-/** Arabic-Indic and Persian digits to ASCII; Arabic decimal and thousands marks to . and , */
+/** Digits of any script to ASCII; Arabic decimal and thousands marks to . and , */
 export function normalizeDigits(s: string): string {
   return s
-    .replace(ARABIC_DIGITS, (c) => String(c.charCodeAt(0) & 0xf))
+    .replace(/[^\P{Nd}0-9]/gu, (c) => { const at = c.codePointAt(0)!; const zero = ZEROS.find((z) => at >= z && at < z + 10); return zero === undefined ? c : String(at - zero); })
     .replace(/٫/g, '.')
     .replace(/٬/g, ',');
 }
@@ -23,18 +24,23 @@ export function hash(s: string): string {
 /** Key used to count equal answers: trimmed, single spaces, lower case. */
 export const answerKey = (s: string): string => s.trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** Split a multi-choice cell. Google Forms joins with ", ". Arabic comma is also accepted. */
+/** Split a multi-choice cell. Google Forms joins with ", ". The commas of Arabic, Chinese, and Japanese are also accepted. */
 export const splitMulti = (s: string): string[] =>
   s
-    .split(/[,،]\s+/)
+    .split(/[,،]\s+|[，、]\s*/)
     .map((p) => p.trim())
     .filter(Boolean);
 
-/** Number from a cell, or NaN. Accepts 1,234 and 1234.5. A decimal comma is not supported. */
+/**
+ * Number from a cell, or NaN. Accepts 1,234 and 1234.5, and the forms with a decimal comma: 4,5 and 1.234,5 and 1 234,5.
+ * "1,234" is one thousand and "1.234" is a bit more than one: the two forms that could mean both keep the English reading.
+ */
 export function toNumber(cell: string): number {
   const s = normalizeDigits(cell.trim());
   if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ''));
   if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  if (/^-?\d+,\d{1,2}$/.test(s) || /^-?\d{1,3}([.\s'’]\d{3})+,\d+$/.test(s)) return Number(s.replace(/[.\s'’]/g, '').replace(',', '.'));
+  if (/^-?\d{1,3}(\s\d{3})+$/.test(s)) return Number(s.replace(/\s/g, ''));
   return NaN;
 }
 

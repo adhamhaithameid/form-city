@@ -1,3 +1,5 @@
+import { normalizeDigits } from './text';
+
 const MAX_OFFSET = 14 * 60; // minutes: the largest real UTC offset
 
 /**
@@ -28,6 +30,41 @@ export function parseTimestamp(cell: string): number | null {
   const t = Date.UTC(year, month - 1, day, hour, minute, second);
   if (new Date(t).getUTCDate() !== day) return null; // 31 February and the like
   return t - (m[9] === '-' ? -minutes : minutes) * 60000;
+}
+
+const BEFORE_NOON = 'a\\.?\\s?m\\.?|ص|上午|午前|오전|sáng|πμ|öö|de\\.';
+const AFTER_NOON = 'p\\.?\\s?m\\.?|م|下午|午後|오후|chiều|μμ|ös|du\\.';
+const CLOCK = '(\\d{1,2}:\\d{2}(?::\\d{2})?)';
+const HALVES = ([[BEFORE_NOON, 'AM'], [AFTER_NOON, 'PM']] as const).map(([w, half]) => ({ half, after: new RegExp(`${CLOCK}\\s*(?:${w})(?=\\s|$)`, 'iu'), before: new RegExp(`(?:${w})\\s*${CLOCK}`, 'iu') }));
+/** Day and month in either order, and then the year: 28/02/2026, 28.02.2026, 2/28/2026, with or without a time. */
+const YEAR_LAST = /^(\d{1,2})([./-])\s?(\d{1,2})[./-]\s?(\d{4})(?=\s|,|$),?(.*)$/;
+
+/** Digits, "上午" and "p. m." in the one form that parseTimestamp reads. */
+function plain(cell: string): string {
+  let s = normalizeDigits(cell).replace(/[\u200e\u200f]/g, '').replace(/[\u00a0\u202f]/g, ' ').trim().replace(/^(\d{4})\s?[.年]\s?(\d{1,2})\s?[.月]\s?(\d{1,2})[.日]?(?=\s|$)/, '$1-$2-$3');
+  for (const { half, after, before } of HALVES) s = s.replace(before, `$1 ${half}`).replace(after, `$1 ${half}`);
+  return s;
+}
+
+/**
+ * A reader for the dates of one column. A date such as 03/04/2026 can be March or April, and only the column can tell:
+ * a number over 12 is a day, a point or a dash is the European order, and forms add responses in time order.
+ * When nothing in the column tells the order, those cells stay unread. The app then says so, and does not guess.
+ */
+export function dateReader(cells: string[]): (cell: string) => number | null {
+  const parts = cells.map((c) => YEAR_LAST.exec(plain(c))).filter((m) => m !== null);
+  const as = (dayFirst: boolean) => (m: RegExpExecArray) => parseTimestamp(`${m[4]}-${dayFirst ? m[3] : m[1]}-${dayFirst ? m[1] : m[3]}${m[5] ?? ''}`);
+  const fits = (dayFirst: boolean) => parts.filter((m) => as(dayFirst)(m) !== null).length;
+  const inOrder = (dayFirst: boolean) => parts.length > 2 && parts.map(as(dayFirst)).every((t, i, all) => t !== null && (i === 0 || t >= (all[i - 1] ?? 0)));
+  const [day, month] = [fits(true), fits(false)];
+  const european = parts.some((m) => m[2] !== '/');
+  const [dayRuns, monthRuns] = [inOrder(true), inOrder(false)];
+  const dayFirst = day !== month ? day > month : european ? true : dayRuns !== monthRuns ? dayRuns : null;
+  return (cell) => {
+    const s = plain(cell);
+    const m = YEAR_LAST.exec(s);
+    return m ? (dayFirst === null ? null : as(dayFirst)(m)) : parseTimestamp(s);
+  };
 }
 
 /** The most periods of one date question. More than this, and the next larger period is used. */

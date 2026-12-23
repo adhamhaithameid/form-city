@@ -1,8 +1,8 @@
-/** Take contact details out of an answer before it leaves the device. English and Arabic digits both count. */
+/** Take contact details out of an answer before it leaves the device. Digits of every script count. */
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
 const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 const HANDLE = /(^|[\s(])@[\p{L}\p{N}_.]{2,}/gu;
-const DIGIT = '[0-9\u0660-\u0669\u06f0-\u06f9]';
+const DIGIT = '\\p{Nd}';
 // 8 to 15 digits, with the marks that people put between them. A year, a price, or a rating is shorter.
 const PHONE = new RegExp(`(?:\\+|\\b|(?<!${DIGIT}))${DIGIT}(?:[\\s().\\-/]{0,3}${DIGIT}){7,14}(?!${DIGIT})`, 'gu');
 const MAX = 600;

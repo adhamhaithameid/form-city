@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { keywordsOf, keywordThemes, normalizeWord } from './keywords';
+import { keywordThemes, normalizeWord, wordsOf } from './keywords';
 
 const labels = (cells: string[], o?: { top?: number; minCount?: number }) => keywordThemes(cells, o).map((t) => t.label);
 
@@ -45,11 +45,37 @@ describe('keywordThemes', () => {
     expect(normalizeWord('أنشطــة')).toBe('انشطه');
     const t = keywordThemes(['نتمنى زيادة الأنشطة في النادي', 'الانشطه جيدة جدا', 'زياده الأنشطة']);
     expect(t.map((x) => [x.label, x.count])).toEqual([['الانشطه', 3], ['زياده', 2]]);
-    expect(keywordsOf('في من على')).toEqual([]);
+    expect(labels(['في من على', 'في من على'])).toEqual([]);
   });
 
   test('is deterministic', () => {
     const cells = ['wifi speed', 'wifi at lunch', 'lunch speed', 'wifi'];
     expect(keywordThemes(cells)).toEqual(keywordThemes(cells));
   });
+
+  // One pair of answers per language. The small words must go, and the subject must stay.
+  test.each([
+    ['es', ['más actividades para los estudiantes', 'las actividades son muy caras para nosotros'], ['actividades']],
+    ['fr', ['plus de places pour les étudiants', 'il y a trop peu de places pour nous'], ['places']],
+    ['de', ['mehr Sitzplätze für die Gäste', 'es gibt nicht genug Sitzplätze für alle'], ['sitzplätze']],
+    ['pt', ['mais atividades para os alunos', 'as atividades são muito caras para nós'], ['atividades']],
+    ['ru', ['больше мест для студентов', 'мало мест для всех'], ['мест']],
+    ['tr', ['daha fazla etkinlik için zaman', 'etkinlik için daha büyük salon'], ['etkinlik']],
+    ['hi', ['हमारे लिए और किताबें चाहिए', 'नई किताबें और कुर्सी के लिए जगह'], ['किताबें']],
+    ['ja', ['図書館の席を増やしてほしい', '図書館が狭い'], ['図書館']],
+    ['zh', ['希望有更多座位', '座位太少'], ['座位']],
+    ['ko', ['도서관 자리가 너무 적어요', '도서관 시간이 너무 짧아요'], ['도서관']],
+    ['th', ['ควรมีอาหารเพิ่ม', 'อาหารน้อยมาก'], ['อาหาร']]
+  ])('reads %s', (_, cells, want) => expect(labels(cells).sort()).toEqual([...want].sort()));
+
+  test('a small word of one language is an answer in another', () => {
+    expect(labels(['the car was slow and the car is old', 'a car that would not start'])).toEqual(['car']);
+    expect(labels(['fermé car il pleut dans la rue', 'pas ouvert car il est tard dans la nuit'])).toEqual([]);
+  });
+
+  test('two languages in one column both lose their small words', () => {
+    expect(labels(['the price is not good and the price is high', 'the price for this', 'السعر غالي جدا على الطلاب', 'السعر في هذا المكان على الجميع'])).toEqual(['price', 'السعر']);
+  });
+
+  test('the capital dotted I of Turkish is a plain i', () => expect(wordsOf('İNDİRİM')).toEqual(['indirim']));
 });
