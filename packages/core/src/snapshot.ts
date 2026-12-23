@@ -5,7 +5,7 @@ import type { Aggregates, Dataset, OptionAggregate, Question, QuestionAggregate,
 export const SNAPSHOT_VERSION = 1;
 export const HIDDEN_LABEL = 'Fewer than 3';
 /** A median of fewer answers than this is one person's answer, or close to it. */
-export const MIN_MEDIAN_ANSWERS = 10;
+const MIN_MEDIAN_ANSWERS = 10;
 export const COMPLEMENT_LABEL = 'Hidden for privacy';
 
 /** Limits shared by the builder, the validator, and the Worker. */

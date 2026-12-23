@@ -186,3 +186,50 @@ describe('timeline replay', () => {
     expect(prev).toEqual(floorsOf(wholeCount));
   });
 });
+
+describe('the legend and the rows of districts', () => {
+  test('the legend says the scale in full, and one answer is singular', () => {
+    expect(city(1).legend.text).toBe('1 floor = 4% of answers. Any answer shows at least 1 floor.');
+    expect(city(1, { seed: 1, scaleMode: 'count' }).legend.text).toBe('1 floor = 1 answer. Any answer shows at least 1 floor.');
+    const table = parseTable(['Q', ...Array.from({ length: 60 }, (_, i) => (i % 2 ? 'a' : 'b'))].join('\n'));
+    const dataset = buildDataset(table, { name: 'x' });
+    const legend = generateCity(aggregate(dataset, table), dataset, { seed: 1, scaleMode: 'count' }).legend;
+    expect(legend).toEqual({ mode: 'count', perFloor: 3, text: '1 floor = 3 answers. Any answer shows at least 1 floor.' });
+  });
+
+  test('a row of districts starts below the deepest district of the row before it, and of that row only', () => {
+    const table = parseTable(csv(40));
+    const dataset = buildDataset(table, { name: 'x' });
+    const ids = dataset.questions.map((q) => q.id);
+    // Lots deep: 5, 1, 2 | 1, 3, 1 | 1
+    const sizes = [10, 1, 4, 2, 6, 1, 1];
+    let at = 0;
+    const sections = sizes.map((n, i) => ({ ...dataset.sections[0]!, id: `s${i}`, questionIds: ids.slice(at, (at += n)) }));
+    const c = generateCity(aggregate(dataset, table), { ...dataset, sections }, { seed: 1 });
+    expect(c.districts.map((d) => [d.x, d.z, d.d])).toEqual([[0, 0, 5], [3, 0, 1], [6, 0, 2], [0, 6, 1], [3, 6, 3], [6, 6, 1], [0, 10, 1]]);
+  });
+
+  test('a question that the data does not know becomes an empty text building', () => {
+    const table = parseTable(csv(1));
+    const dataset = buildDataset(table, { name: 'x' });
+    const sections = [{ ...dataset.sections[0]!, questionIds: ['gone'] }];
+    const b = generateCity(aggregate(dataset, table), { ...dataset, sections }, { seed: 1 }).buildings[0]!;
+    expect([b.kind, b.archetype, b.units]).toEqual(['text', 'public.garden', []]);
+  });
+
+  test('the kind and the number of answers of the question pick the archetype', () => {
+    const rows = Array.from({ length: 40 }, (_, i) => String((i * 37) % 1000));
+    const table = parseTable(['Amount', ...rows].join('\n'));
+    const dataset = buildDataset(table, { name: 'x' });
+    const agg = aggregate(dataset, table);
+    const b = generateCity(agg, dataset, { seed: 1, tiers: { m: 40, l: 41, xl: 42, lOptions: 99, xlOptions: 99 } }).buildings[0]!;
+    expect([b.kind, b.archetype]).toEqual(['number', 'industrial.warehouse']);
+  });
+
+  test('a replay step that lacks a whole building shows it with no floors', () => {
+    const full = city(2);
+    const step = replayCity(full, { ...full, buildings: [full.buildings[0]!] });
+    expect(step.buildings[0]).toEqual(full.buildings[0]);
+    expect(step.buildings[1]!.units.every((u) => u.floors === 0)).toBe(true);
+  });
+});

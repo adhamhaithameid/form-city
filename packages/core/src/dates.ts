@@ -73,7 +73,7 @@ export function datePeriods(times: number[]): { labels: string[]; indexOf: (t: n
   for (const unit of UNITS) {
     const starts = [unit.floor(min)];
     while (starts.length <= MAX_PERIODS && unit.next(starts[starts.length - 1] as number) <= max) starts.push(unit.next(starts[starts.length - 1] as number));
-    if (starts.length <= MAX_PERIODS) return { labels: starts.map(unit.label), indexOf: (t) => starts.findLastIndex((s) => s <= t) };
+    if (starts.length <= MAX_PERIODS) return { labels: starts.map((t) => unit.label(t)), indexOf: (t) => starts.findLastIndex((s) => s <= t) };
   }
   return { labels: ['All dates'], indexOf: () => 0 }; // more than 600 years
 }

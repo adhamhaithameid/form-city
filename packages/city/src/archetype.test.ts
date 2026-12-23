@@ -71,3 +71,54 @@ describe('the archetype never changes a value', () => {
     expect(a).not.toBe(b);
   });
 });
+
+test('every family has four names, and each name is used by one family only', () => {
+  // The names are ids in saved cities and in the studio. A change here is a change of the format.
+  expect(TIER_NAMES).toMatchInlineSnapshot(`
+    {
+      "civic": {
+        "L": "amphitheater",
+        "M": "terrace",
+        "S": "steps",
+        "XL": "stadium",
+      },
+      "commercial": {
+        "L": "street",
+        "M": "store",
+        "S": "kiosk",
+        "XL": "mall",
+      },
+      "industrial": {
+        "L": "factory",
+        "M": "warehouse",
+        "S": "shed",
+        "XL": "port",
+      },
+      "public": {
+        "L": "market",
+        "M": "plaza",
+        "S": "garden",
+        "XL": "park",
+      },
+      "residential": {
+        "L": "tower",
+        "M": "apartment",
+        "S": "house",
+        "XL": "skyscraper",
+      },
+      "transit": {
+        "L": "terminal",
+        "M": "station",
+        "S": "busstop",
+        "XL": "airport",
+      },
+    }
+  `);
+  const names = Object.values(TIER_NAMES).flatMap((t) => Object.values(t));
+  expect(new Set(names).size).toBe(24);
+});
+
+test('exactly the most options of a tier is still that tier', () => {
+  const { lOptions, xlOptions } = DEFAULT_THRESHOLDS;
+  expect([lOptions, lOptions + 1, xlOptions, xlOptions + 1].map((n) => tierOf(0, n))).toEqual(['S', 'L', 'L', 'XL']);
+});
