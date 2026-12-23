@@ -1,5 +1,5 @@
 // Small rules that no other tool holds. Runs with `pnpm lint`.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const problems = [];
@@ -11,6 +11,12 @@ if (/minimumReleaseAge/.test(read('pnpm-workspace.yaml'))) problems.push('pnpm-w
 const wanted = /'@playwright\/test@([\d.]+)'/.exec(read('pnpm-lock.yaml'))?.[1];
 for (const [, tag] of read('.github/workflows/ci.yml').matchAll(/mcr\.microsoft\.com\/playwright:v([\d.]+)-/g))
   if (tag !== wanted) problems.push(`ci.yml uses the Playwright ${tag} image, but pnpm-lock.yaml has ${wanted}. Change the tag and the digest.`);
+
+// Every pull request is one release: one version everywhere, with notes.
+const { version } = JSON.parse(read('package.json'));
+for (const f of ['apps/web', ...readdirSync(new URL('../packages', import.meta.url)).map((p) => `packages/${p}`)])
+  if (JSON.parse(read(`${f}/package.json`)).version !== version) problems.push(`${f}/package.json is not at version ${version}. Run pnpm release:next.`);
+if (!read('CHANGELOG.md').includes(`## [${version}]`)) problems.push(`CHANGELOG.md has no notes for ${version}.`);
 
 for (const p of problems) console.error(p);
 process.exitCode = problems.length ? 1 : 0;

@@ -25,3 +25,5 @@ export { HIDDEN_LABEL, LIMITS, SNAPSHOT_VERSION, buildSnapshot, checkPublishable
 export type { Snapshot, SnapshotCityConfig, SnapshotInput, SnapshotOptions, SnapshotReport, SnapshotTheme } from './snapshot';
 export { THEME_LIMITS, applyEdits, applyThemes, cleanLabel, mergeThemes, parseThemes, renameTheme, splitTheme } from './themes';
 export type { SavedThemes, Theme, ThemeEdits } from './themes';
+export { addGroup, groupOf, isByHand, newSort, removeGroup, sortInto, sortItems } from './sorting';
+export type { SortItem } from './sorting';

@@ -1,0 +1,38 @@
+name: Release
+
+# Every pull request is one release. When main has a version with no tag, this makes the tag and the GitHub release.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # the tag and the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version exists. Nothing to do."
+            exit 0
+          fi
+          node scripts/release-notes.mjs "$version" > notes.md
+          flags=()
+          # Below 1.0.0 every release is a preview.
+          case "$version" in 0.*) flags+=(--prerelease) ;; esac
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Form City $version" --notes-file notes.md "${flags[@]}"
