@@ -81,6 +81,18 @@ function car(c: Car, paint: Paint, more: G[] = []): G {
   ]);
 }
 
+/** Every other section is enough for a car that is a few pixels long. */
+const few = <T,>(rows: T[]) => rows.filter((_, i) => i % 3 === 0 || i === rows.length - 1);
+const farWheels = (side: number, zs: number[], r: number, w = 0.1) => both((s) => zs.flatMap((z) => [rod(r, w, s * side, r, z, 'x', P.rubber, 9), rod(r * 0.6, w + 0.01, s * side, r, z, 'x', P.steel, 7)]));
+/** The same car for far away: its shape, glass, lamps, and wheels. */
+const farCar = (c: Car, paint: Paint, more: G[] = []): G =>
+  merge([
+    loft(sec(few(c.body), 4.6, 0.9), 'z', paint, 10), loft(sec(few(c.glass), 4.4, 0.74), 'z', P.glassDark, 8), loft(sec(few(c.roof), 4, 0.86), 'z', paint, 8),
+    ...both((s) => [box(0.13, 0.05, 0.02, s * 0.24, c.lampY, c.front, P.headlight), box(0.13, 0.05, 0.02, s * 0.24, c.tailY, c.back, P.taillight)]), ...farWheels(c.side, [c.axle, -c.axle], c.r), ...more
+  ]);
+const farVan = (paint: Paint, more: G[] = []): G =>
+  merge([loft(sec([[-1.13, 0.4, 0.14, 0.92], [0.44, 0.4, 0.12, 0.92], [0.8, 0.386, 0.12, 0.54], [1.1, 0.35, 0.16, 0.42]], 6, 0.94), 'z', paint, 10), box(0.63, 0.43, 0.02, 0, 0.72, 0.665, P.glassDark, -0.72), ...both((s) => [box(0.02, 0.23, 0.32, s * 0.395, 0.67, 0.36, P.glassDark), box(0.13, 0.075, 0.02, s * 0.27, 0.375, 1.09, P.headlight), box(0.045, 0.17, 0.02, s * 0.33, 0.5, -1.13, P.taillight)]), ...farWheels(0.355, [0.7, -0.72], 0.145), ...more]);
+
 /** A tall body with a sloped front: vans, ambulances. */
 function van(paint: Paint, more: G[] = []): G {
   const body = sec([[-1.13, 0.36, 0.16, 0.86], [-1.1, 0.395, 0.13, 0.92], [-0.6, 0.4, 0.12, 0.94], [0.2, 0.4, 0.12, 0.94], [0.44, 0.396, 0.12, 0.92], [0.62, 0.392, 0.12, 0.74], [0.8, 0.386, 0.12, 0.54], [1.0, 0.365, 0.14, 0.47], [1.1, 0.32, 0.17, 0.4]], 6.5, 0.92);
@@ -170,6 +182,13 @@ const scooter = (): G[] => [
 const carriage = (L: number, z: number, w: number, lo: number, hi: number, p: Paint) => loft(sec([[z - L / 2, w * 0.94, lo + 0.04, hi - 0.04], [z - L / 2 + 0.05, w, lo, hi], [z + L / 2 - 0.05, w, lo, hi], [z + L / 2, w * 0.94, lo + 0.04, hi - 0.04]], 7, 0.92), 'z', p, 28);
 
 export const vehicles = {
+  'car.sedan.far': () => farCar(SEDAN, P.tintPaint),
+  'car.taxi.far': () => farCar(SEDAN, { ...P.yellow, rough: 0.22, metal: 0.2, kind: 'paint' }, [box(0.16, 0.055, 0.07, 0, 0.632, -0.12, P.lampCool)]),
+  'car.suv.far': () => farCar(SUV, P.tintPaint),
+  'car.van.far': () => farVan(P.tintPaint),
+  'car.ambulance.far': () => farVan({ ...P.white, rough: 0.25, kind: 'paint' }, both((s) => box(0.01, 0.09, 1.62, s * 0.402, 0.42, -0.27, P.red))),
+  'bus.far': () => merge([box(0.99, 1.06, 4.7, 0, 0.68, 0, P.tintPaint), ...both((s) => [box(0.02, 0.4, 3.9, s * 0.497, 0.83, -0.25, P.glassLit), box(0.17, 0.09, 0.03, s * 0.34, 0.32, 2.36, P.headlight), box(0.09, 0.2, 0.02, s * 0.4, 0.46, -2.36, P.taillight)]), box(0.88, 0.56, 0.02, 0, 0.8, 2.354, P.glassDark), box(1.01, 0.03, 4.4, 0, 0.42, 0, P.white), ...farWheels(0.45, [1.35, -1.25], 0.19, 0.12)]),
+  'truck.far': () => merge([box(0.98, 1.06, 2.45, 0, 0.98, -0.5, P.white), box(0.985, 0.26, 2.456, 0, 1.04, -0.5, P.tint), box(0.92, 0.9, 0.7, 0, 0.72, 1.18, P.tintPaint), box(0.78, 0.4, 0.02, 0, 0.98, 1.54, P.glassDark), box(0.94, 0.13, 0.07, 0, 0.27, 1.56, P.steelDark), box(0.5, 0.12, 3.2, 0, 0.36, -0.15, P.black), ...both((s) => [box(0.17, 0.08, 0.04, s * 0.32, 0.42, 1.56, P.headlight)]), ...farWheels(0.42, [1.16, -0.95, -1.38], 0.18, 0.12)]),
   'car.sedan': () => car(SEDAN, P.tintPaint),
   'car.taxi': () => car(SEDAN, { ...P.yellow, rough: 0.22, metal: 0.2, kind: 'paint' }, [box(0.16, 0.055, 0.07, 0, 0.632, -0.12, P.lampCool), ...both((s) => Array.from({ length: 18 }, (_, i) => box(0.003, 0.018, 0.034, s * 0.378, 0.3 + (i % 2) * 0.018, -0.6 + i * 0.068, P.black)))]),
   'car.suv': () => car(SUV, P.tintPaint, both((s) => tube([[s * 0.24, 0.735, -0.78], [s * 0.245, 0.768, -0.7], [s * 0.245, 0.768, -0.15], [s * 0.24, 0.735, -0.05]], 0.009, 0.009, P.steel, 6))),

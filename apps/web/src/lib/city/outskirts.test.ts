@@ -68,10 +68,10 @@ test('the train comes, waits at the halt, and leaves', () => {
   expect(Math.min(...places)).toBeGreaterThanOrEqual(-FAR);
 });
 
-test('there is one bridge for the road, one for the rails, and one for people, each over the river', () => {
+test('there is a bridge for each road, one for the rails, and one for people, all over the river', () => {
   const land = planOutskirts(city(4, 3));
   const bridges = dressOutskirts(land).filter((p) => p.model.startsWith('bridge'));
-  expect(bridges.map((b) => b.model).sort()).toEqual(['bridge.foot', 'bridge.rail', 'bridge.road']);
+  expect(bridges.map((b) => b.model).sort()).toEqual(['bridge.foot', 'bridge.rail', 'bridge.road', 'bridge.road']);
   for (const b of bridges) expect(b.x).toBeCloseTo(riverAt(land.river, b.z));
   expect(bridges.find((b) => b.model === 'bridge.rail')!.y).toBe(BANK);
 });

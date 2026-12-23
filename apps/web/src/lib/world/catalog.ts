@@ -8,10 +8,11 @@ import { nature } from './models/nature';
 import { outskirts } from './models/outskirts';
 import { rooftops } from './models/rooftops';
 import { street } from './models/street';
+import { structures } from './models/structures';
 import { vehicles } from './models/vehicles';
 
-export const CATALOG = { nature, street, vehicles, buildings, rooftops, outskirts, machines, interior, animals };
-const ALL = { ...nature, ...street, ...vehicles, ...buildings, ...rooftops, ...outskirts, ...machines, ...interior, ...animals };
+export const CATALOG = { nature, street, vehicles, buildings, rooftops, outskirts, machines, interior, animals, structures };
+const ALL = { ...nature, ...street, ...vehicles, ...buildings, ...rooftops, ...outskirts, ...machines, ...interior, ...animals, ...structures };
 export type ModelName = keyof typeof ALL;
 export const MODEL_NAMES = Object.keys(ALL) as ModelName[];
 
