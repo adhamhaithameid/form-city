@@ -322,3 +322,27 @@ test('graphics: the best picture has shade in the corners, and the simple one do
   expect(Math.abs(rich - plain)).toBeGreaterThan(0.5);
   expect([...errors, ...wrong]).toEqual([]);
 });
+
+test('sound: it starts with one click, the voices follow the place, and it stops', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __sound: { open: number; voices: number; state: () => string } };
+    const all: AudioContext[] = [];
+    w.__sound = { open: 0, voices: 0, state: () => all[0]?.state ?? 'none' };
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real { constructor() { super(); all.push(this); w.__sound.open++; } };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a: [number?, number?, number?]) { w.__sound.voices++; return start.apply(this, a); };
+  });
+  const errors = await ready(page);
+  const sound = () => page.evaluate(() => { const s = (window as unknown as { __sound: { open: number; voices: number; state: () => string } }).__sound; return { open: s.open, voices: s.voices, state: s.state() }; });
+  expect(await sound()).toEqual({ open: 0, voices: 0, state: 'none' }); // silent until the reader asks for it
+  await page.getByTestId('sound-toggle').click();
+  await expect(page.getByTestId('sound-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await sound()).voices, { timeout: 20000 }).toBeGreaterThan(1);
+  const above = (await sound()).voices;
+  await page.getByTestId('mode-walk').click();
+  await expect.poll(async () => (await sound()).voices, { timeout: 20000 }).toBeGreaterThan(above + 2); // the street has voices of its own
+  await page.getByTestId('explore-sound').click();
+  await expect.poll(async () => (await sound()).state, { timeout: 10000 }).toBe('suspended');
+  expect(errors).toEqual([]);
+});

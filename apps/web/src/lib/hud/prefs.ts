@@ -16,11 +16,13 @@ export interface Prefs {
   /** Shade in corners, light rays, reflections, and glow. */
   graphics: 'auto' | 'full' | 'simple';
   sound: boolean;
+  /** 0 to 1. */
+  volume: number;
   /** A flat drawing in place of the 3D city: for a weak battery or a slow computer. */
   flat: boolean;
   move: Settings;
 }
-export const DEFAULT_PREFS: Prefs = { trees: 'normal', people: 'normal', numbers: true, weather: 'clear', print: false, alive: true, graphics: 'auto', sound: false, flat: false, move: DEFAULT_SETTINGS };
+export const DEFAULT_PREFS: Prefs = { trees: 'normal', people: 'normal', numbers: true, weather: 'clear', print: false, alive: true, graphics: 'auto', sound: false, volume: 0.8, flat: false, move: DEFAULT_SETTINGS };
 /** Looks with one click (PLAN 6.4). `theme` is the time of day that the look needs. */
 export const LOOKS = {
   full: { name: msg('Full|style of the city'), theme: null, prefs: { trees: 'normal', people: 'normal', numbers: true, print: false, alive: true } },
@@ -49,6 +51,7 @@ export function parsePrefs(raw: string | null, small = false): Prefs {
       alive: flag(v.alive, d.alive),
       graphics: v.graphics === 'full' || v.graphics === 'simple' ? v.graphics : d.graphics,
       sound: flag(v.sound, d.sound),
+      volume: between(v.volume, 0, 1, d.volume),
       flat: flag(v.flat, d.flat),
       move: { look: between(m.look, 0.3, 3, 1), fov: between(m.fov, 45, 95, 65) }
     };

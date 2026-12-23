@@ -34,6 +34,8 @@
   import { LEVELS, calmStep, measure, startCalm, startQuality, stillPixels } from './quality';
   import { makePost, type Post } from '../world/post';
   import { makeAnswers, makeStage } from './stage';
+  import type { Player } from '../sound/player';
+  import type { Source } from '../sound/scape';
   import type { Weather } from '../world/weather';
   import { raising } from './works';
   import { BUILT, planWorld, type Density } from './world';
@@ -61,6 +63,7 @@
     crowdSize = 'normal',
     numbers = true,
     opening = 0,
+    sound,
     onselect,
     onhover,
     onready,
@@ -98,6 +101,8 @@
     numbers?: boolean;
     /** Raise this number to play the opening. */
     opening?: number;
+    /** Plays the city. It gets the place of the ear and everything that makes noise. */
+    sound?: Player;
     onselect: (s: Selection) => void;
     onhover: (h: Hover | null) => void;
     /** Tells the page how many responses one person stands for. */
@@ -456,6 +461,7 @@
   useTask(
     (delta) => {
       const now = performance.now();
+      hear(now);
       const real = (now - clock) / 1000;
       clock = now;
       if (!camera) return;
@@ -572,6 +578,40 @@
     },
     { autoInvalidate: false }
   );
+
+  // ── The sound. The ear is the camera, in every mode. ──
+  let heardAt = 0;
+  let stepped = 0;
+  const forward = new Vector3();
+  const upward = new Vector3();
+  const lastEar = new Vector3();
+  function hear(now: number) {
+    if (!sound?.on || !camera || now - heardAt < 80) return;
+    const dt = Math.min(0.5, (now - heardAt) / 1000);
+    heardAt = now;
+    const p = camera.position;
+    camera.getWorldDirection(forward);
+    upward.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    const speed = Math.min(60, lastEar.distanceTo(p) / dt);
+    lastEar.copy(p);
+    const lives = alive && !reduced;
+    const around = room || p.y > 40 ? null : answers.beside(p.x, p.z, 15);
+    const sources: Source[] = room
+      ? room.plan.rooms.map((r, i) => ({ id: `room${i}`, kind: 'talk', x: r.x, y: 0.7, z: r.z, level: Math.min(1, 0.25 + r.share) }))
+      : stage.sources(p, lives || mode !== 'orbit');
+    if (around?.talk) sources.push({ id: 'talk', kind: 'talk', y: 0.8, ...around.talk });
+    if (rising >= 0) city.buildings.forEach((b, i) => { if (riseAt(b.districtId) < 1) sources.push({ id: `raise${i}`, kind: i % 3 === 0 ? 'digger' : i % 3 === 1 ? 'hammer' : 'crane', x: b.x * LOT, y: 2, z: b.z * LOT, level: 1 }); });
+    if (mode === 'car') sources.push({ id: 'me', kind: 'car', x: p.x, y: p.y - 0.3, z: p.z, level: 0.7, rate: 0.7 + Math.abs(body.v) * 0.07 });
+    if (mode === 'drone') sources.push({ id: 'me', kind: 'drone', x: p.x, y: p.y - 0.4, z: p.z, level: 0.7, rate: 0.95 + speed * 0.01 });
+    sound.hear({ ear: { x: p.x, y: p.y, z: p.z, ahead: [forward.x, forward.y, forward.z], up: [upward.x, upward.y, upward.z] }, sources, day: 1 - phase, weather, inside: !!room, speed: orbit.moving ? 0 : speed, birds: stage.birds, dogs: stage.dogs, walkers: lives ? (around?.walkers ?? []) : [] }, now / 1000);
+    if (mode === 'walk' && Math.floor(body.walked / 0.62) !== stepped) {
+      stepped = Math.floor(body.walked / 0.62);
+      // Streets and squares are stone. A park and the open land are grass.
+      const toRoad = (v: number) => LOT / 2 - Math.abs(v - Math.round(v / LOT) * LOT);
+      const stone = !!room || stage.world.map.at(Math.round(p.x / LOT), Math.round(p.z / LOT)) === BUILT || Math.min(toRoad(p.x), toRoad(p.z)) < 4.6;
+      sound.step(!stone, stepped);
+    }
+  }
 
   type Pointer = { delta: number; instanceId?: number; stopPropagation: () => void; nativeEvent: PointerEvent };
   const click = (layer: 'square' | 'round') => (e: Pointer) => {

@@ -14,7 +14,9 @@ import { along, makeFleet, stepTraffic, type Car, type Loop } from '../world/tra
 import { PITCH, hexToRgb, makeUniforms } from '../world/units';
 import type { Box } from './boxes';
 import { placeOf, type Crowd } from './crowd';
-import { BANK, BEND, BOATS, boatAt, roadCar, roadCount, trainAt, tramAt } from './outskirts';
+import { BANK, BEND, BOATS, boatAt, riverAt, roadCar, roadCount, trainAt, tramAt } from './outskirts';
+import type { Source } from '../sound/scape';
+import type { LoopKind } from '../sound/synth';
 import { makeWeather, type Weather } from '../world/weather';
 import { OTHER_COLOR, type InfoOf } from './dress';
 import { FACADE, isRound } from './styles';
@@ -65,6 +67,10 @@ function disposeAll(root: Object3D) {
     if (o instanceof InstancedMesh) o.dispose();
   });
 }
+
+/** The sound of each kind of vehicle. A bicycle makes none. */
+const ENGINE: Partial<Record<Placed['model'], [LoopKind, number]>> = { 'car.sedan': ['car', 1], 'car.taxi': ['car', 1.04], 'car.suv': ['car', 0.92], 'car.van': ['car', 0.84], 'car.ambulance': ['car', 0.86], 'scooter.rider': ['car', 1.5], bus: ['truck', 0.9], truck: ['truck', 1] };
+const PLACES: Partial<Record<Placed['model'], LoopKind>> = { fountain: 'water', 'data.center': 'fans', factory: 'factory' };
 
 export interface StageOptions {
   /** How far the overview camera stands. The haze starts behind the city. */
@@ -152,6 +158,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     ...worksAt(land.works, t).placed,
     ...land.spinning.map((p, i) => ({ ...p, rz: t * (p.model === 'mill.sails' ? 0.5 : 0.8) + i }))
   ];
+  const places = world.props.filter((p) => PLACES[p.model]);
   const still = [...air, ...cars.map(carAt)];
   moving.fill([...still, ...away(0)]);
   const banner = makeSigns([{ text: o.title, x: 0, y: 0, z: 0, width: 24, ink: '#7a2e1d', paper: '#fffaf0', weight: 750 }], u);
@@ -287,6 +294,32 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       moving.detail(eye.x, eye.y, eye.z, near * 0.6); // cars drive up to you, too
       fly();
     },
+    /** Where birds sing and dogs bark. */
+    birds: world.props.filter((p) => p.model.startsWith('tree.')),
+    dogs: world.props.filter((p) => p.model === 'dog'),
+    /** Everything out here that makes noise now. `alive` is false in a still city: then only water, wind, and fans go on. */
+    sources(ear: { x: number; z: number }, alive: boolean): Source[] {
+      const out: Source[] = places.map((p, i) => ({ id: `place${i}`, kind: PLACES[p.model]!, x: p.x, y: 1, z: p.z, level: 1 }));
+      out.push({ id: 'river', kind: 'water', x: riverAt(land.river, ear.z), y: 0, z: ear.z, level: 0.9, rate: 0.8 });
+      if (!alive) return out;
+      cars.forEach((c, i) => {
+        const e = ENGINE[c.model];
+        if (!e) return;
+        const p = along(o.loops[c.loop], c.s, flight);
+        out.push({ id: `car${i}`, kind: e[0], x: p.x, y: 0.3, z: p.z, level: 0.35 + Math.min(0.65, c.v / 8), rate: e[1] * (0.75 + c.v * 0.06) });
+      });
+      for (const south of [false, true]) for (let i = 0; i < n; i++) {
+        const p = roadCar(land, i, n, clock, south);
+        const e = ENGINE[p.model];
+        if (e) out.push({ id: `road${south ? 's' : 'n'}${i}`, kind: e[0], x: p.x, y: 0.3, z: p.z, level: 1, rate: e[1] * 1.25 });
+      }
+      const runs = (at: (o: typeof land, t: number) => number) => Math.min(1, Math.abs(at(land, clock) - at(land, clock - 0.2)) * 1.4);
+      out.push({ id: 'train', kind: 'train', x: trainAt(land, clock), y: BANK, z: land.rail.z, level: runs(trainAt) }, { id: 'tram', kind: 'tram', x: tramAt(land, clock), y: 0.5, z: land.tram.z, level: runs(tramAt) });
+      if (flies) { const p = planeAt(clock); out.push({ id: 'plane', kind: 'plane', x: p.x, y: 52, z: p.z, level: 1 }); }
+      land.spinning.forEach((p, i) => out.push({ id: `wind${i}`, kind: 'turbine', x: p.x, y: p.y ?? 0, z: p.z, level: p.model === 'mill.sails' ? 0.4 : 1, rate: p.model === 'mill.sails' ? 0.7 : 1 }));
+      worksAt(land.works, clock).noises.forEach((w, i) => out.push({ id: `work${w.kind}${i}`, ...w }));
+      return out;
+    },
     dispose() {
       ground.tex.dispose();
       for (const b of [scenery, moving]) b.dispose();
@@ -374,6 +407,18 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material'>, capacit
       walk(t);
     },
     walk,
+    /** The people near a place: their steps, and one murmur for all of them together. */
+    beside(x: number, z: number, reach: number) {
+      const walkers: { x: number; z: number; step: number; id: number }[] = [];
+      let [n, sx, sz] = [0, 0, 0];
+      crowd.people.slice(0, maxPeople).forEach((w, id) => {
+        placeOf(w, clock, at);
+        if (at.inside || Math.hypot(at.x - x, at.z - z) > reach) return;
+        n++; sx += at.x; sz += at.z;
+        if (w.pose === POSE.walk) walkers.push({ x: at.x, z: at.z, step: (w.phase + at.walked * 9) / Math.PI, id });
+      });
+      return { walkers, talk: n > 1 ? { x: sx / n, z: sz / n, level: Math.min(1, n / 14) } : null };
+    },
     boxAt: (layer: 'square' | 'round', id: number | undefined) => (id === undefined ? undefined : shown[layer][id]),
     personAt: (layer: 'near' | 'far', id: number | undefined) => (id === undefined ? undefined : crowd.people[who[layer][id] ?? -1]),
     dispose() {

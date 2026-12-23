@@ -25,7 +25,7 @@
   import Present from '../../lib/hud/Present.svelte';
   import SettingsDialog from '../../lib/hud/SettingsDialog.svelte';
   import { DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from '../../lib/hud/prefs';
-  import { createSound } from '../../lib/hud/sound';
+  import { createPlayer } from '../../lib/sound/player';
   import Palette from '../../lib/palette/Palette.svelte';
   import { buildItems, type PaletteItem } from '../../lib/palette/palette';
   import { sampleProject } from '../../lib/sample';
@@ -111,7 +111,8 @@
   let prefs = $state.raw<Prefs>(DEFAULT_PREFS);
   const no3d = $derived(broken || prefs.flat); // the flat map takes its place
   let hints = $state({ turned: false, entered: false, searched: false });
-  const sound = createSound();
+  const sound = createPlayer();
+  const toggleSound = () => setPrefs({ ...prefs, sound: !prefs.sound });
 
   // Day and night: one setting for the page theme and the sky (PLAN 7.3).
   let theme = $state<Mode>('system');
@@ -189,7 +190,7 @@
       sound.close();
     };
   });
-  $effect(() => sound.set(prefs.sound, resolved === 'night'));
+  $effect(() => sound.set(prefs.sound, prefs.volume));
   function setPrefs(p: Prefs) {
     prefs = p;
     savePrefs(p);
@@ -361,6 +362,7 @@
     ...menu.flatMap((m) => (m.run ? [{ id: `x:${m.id}`, kind: 'action' as const, label: m.label, run: m.run }] : [])),
     { id: 'x:top', kind: 'action', label: t('View from above (M)'), run: fromAbove },
     { id: 'x:table', kind: 'action', label: t('Table view'), run: () => (panel = 'table') },
+    { id: 'x:sound', kind: 'action', label: t('Sound'), run: toggleSound },
     { id: 'x:theme', kind: 'action', label: t('Change theme'), run: cycleTheme },
     ...(no3d ? [] : [{ id: 'x:walk', kind: 'action' as const, label: t('Walk'), run: () => go('walk') }, ...ways.map((w) => ({ id: `x:${w.id}`, kind: 'action' as const, label: w.label, run: w.run! }))]),
     ...(hasTimeline ? [{ id: 'x:replay', kind: 'action' as const, label: t('Replay'), run: () => (replaying = true) }] : [])
@@ -461,7 +463,7 @@
         <City
           bind:this={scene}
           {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {opening}
-          alive={prefs.alive} weather={prefs.weather} print={prefs.print} graphics={prefs.graphics} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers}
+          alive={prefs.alive} weather={prefs.weather} print={prefs.print} graphics={prefs.graphics} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers} {sound}
           onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)}
         />
         <Stats bind:calls={drawCalls} bind:frames />
@@ -482,6 +484,7 @@
           <div class="fc-bar" role="toolbar" aria-label={t('Tools')}>
             <IconButton icon="search" label={t('Search')} data-testid="search" onclick={search} />
             <IconButton icon="table" label={t('Table view')} aria-pressed={panel === 'table'} data-testid="table-toggle" onclick={() => (panel = 'table')} />
+            {#if !no3d}<IconButton icon={prefs.sound ? 'sound' : 'mute'} label={t('Sound')} aria-pressed={prefs.sound} data-testid="sound-toggle" onclick={toggleSound} />{/if}
             <IconButton icon={theme === 'system' ? 'system' : theme === 'day' ? 'sun' : 'moon'} label={theme === 'system' ? t('Theme: same as the device. Change') : theme === 'day' ? t('Theme: day. Change') : t('Theme: night. Change')} data-testid="theme-toggle" data-mode={theme} data-resolved={resolved} onclick={cycleTheme} />
             <Menu id="menu" label={t('Menu')} items={menu}>{#snippet trigger()}<Icon name="more" />{/snippet}</Menu>
           </div>
@@ -531,7 +534,7 @@
       </div>
     {/if}
   {:else if mode !== 'orbit'}
-    <ExploreHud {mode} city={project.city} {place} {inside} near={place?.near ?? null} {titleOf} onexit={leave} onenter={enter} onleave={() => (inside = null)} onview={() => scene?.toggleThird()} onup={(v) => scene?.setUp(v)} ontravel={(id) => scene?.travel(id)} />
+    <ExploreHud {mode} sound={prefs.sound} onsound={toggleSound} city={project.city} {place} {inside} near={place?.near ?? null} {titleOf} onexit={leave} onenter={enter} onleave={() => (inside = null)} onview={() => scene?.toggleThird()} onup={(v) => scene?.setUp(v)} ontravel={(id) => scene?.travel(id)} />
   {/if}
 
   {#if hover && tip && loose}
