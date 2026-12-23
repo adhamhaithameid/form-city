@@ -81,7 +81,7 @@ test('themes become towers, the owner can change them, and a reload gives the sa
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('themes')).toContainText('Slow internet');
   await expect(page.getByTestId('themes').getByRole('listitem')).toHaveCount(2);
-  await expect(page.getByTestId('save-status')).toHaveAttribute('data-state', 'saved');
+  await expect(page.locator('main')).toHaveAttribute('data-kept', 'true');
   await reload(page);
   await expect(page.getByTestId('themes')).toContainText('Slow internet', { timeout: 20000 });
   expect(got).toHaveLength(1);
@@ -133,7 +133,7 @@ test('sort by hand: every answer goes into a group with the keys, no request is 
   await expect(bars.getByRole('listitem')).toHaveCount(3);
   await expect(bars.getByRole('listitem').first()).toContainText('Reject');
   await expect(bars.getByRole('listitem').first()).toContainText('50%');
-  await expect(page.getByTestId('save-status')).toHaveAttribute('data-state', 'saved');
+  await expect(page.locator('main')).toHaveAttribute('data-kept', 'true');
   await reload(page);
   await expect(page.getByTestId('themes')).toContainText('Idea', { timeout: 20000 });
   await page.getByTestId('sort-open').click(); // go on, then start again

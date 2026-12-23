@@ -173,7 +173,7 @@ test('settings: count mode changes the legend and survives a reload of a saved c
   await page.getByTestId('settings').getByRole('radio', { name: /^Count/ }).check();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('legend')).toContainText('1 floor = 1 answer');
-  await expect(page.getByTestId('save-status')).toHaveAttribute('data-state', 'saved');
+  await expect(page.locator('main')).toHaveAttribute('data-kept', 'true');
   await reload(page);
   await expect(page.getByTestId('legend')).toContainText('1 floor = 1 answer', { timeout: 20000 });
 });
@@ -189,7 +189,7 @@ test('my cities: an import never replaces another city, and a delete can be undo
     await wizard.getByTestId('next').click();
     await wizard.getByTestId('build').click();
     await expect(wizard).toBeHidden();
-    await expect(page.getByTestId('save-status')).toHaveAttribute('data-state', 'saved');
+    await expect(page.locator('main')).toHaveAttribute('data-kept', 'true');
   }
   await fromMenu(page, 'library-open');
   const items = page.getByTestId('library-item');
