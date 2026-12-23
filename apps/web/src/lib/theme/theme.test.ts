@@ -70,6 +70,7 @@ describe('stepPhase', () => {
 
   test('moves down too, and a big frame time does not overshoot', () => {
     expect(stepPhase(1, 0, 0.1, false)).toBeLessThan(1);
+    expect(stepPhase(1, 0, 0.5, false)).toBe(0); // a frame of half a second: no dusk to show
     expect(stepPhase(0.1, 0, 5, false)).toBe(0);
     expect(stepPhase(0.9, 1, 5, false)).toBe(1);
   });

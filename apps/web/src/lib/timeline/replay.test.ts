@@ -95,7 +95,11 @@ test('stepLabel shows the response time, read as UTC', () => {
 });
 
 test('advance reaches the total in PLAY_SECONDS and never passes it', () => {
-  expect(advance(0, 120, PLAY_SECONDS)).toBe(120);
-  expect(advance(119, 120, 99)).toBe(120);
-  expect(advance(0, 120, 1)).toBeCloseTo(10);
+  let at = 0;
+  for (let t = 0; t < PLAY_SECONDS; t += 0.1) at = advance(at, 120, 0.1);
+  expect(at).toBeCloseTo(120);
+  expect(advance(119.9, 120, 0.2)).toBe(120);
+  expect(advance(0, 120, 0.1)).toBeCloseTo(1);
+  // A slow computer shows the steps, and does not skip to the end.
+  expect(advance(0, 120, 9)).toBeCloseTo(2.5);
 });

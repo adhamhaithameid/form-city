@@ -36,6 +36,10 @@ export function stepLabel(timeline: Timeline, step: number): string {
 
 /** Seconds a full replay takes while playing. */
 export const PLAY_SECONDS = 12;
+const MOST = 0.25; // seconds that one frame can count
 
-/** The step after `dt` seconds of play. A fraction is kept in `at`, so slow replays of few rows still move. */
-export const advance = (at: number, total: number, dt: number): number => Math.min(total, at + (dt * total) / PLAY_SECONDS);
+/**
+ * The step after `dt` seconds of play. A fraction is kept in `at`, so slow replays of few rows still move. A slow frame
+ * counts as a quarter of a second at most: on a slow computer the replay takes longer, and it does not skip to the end.
+ */
+export const advance = (at: number, total: number, dt: number): number => Math.min(total, at + (Math.min(dt, MOST) * total) / PLAY_SECONDS);

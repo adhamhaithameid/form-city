@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LANGUAGES } from '../src/lib/i18n/languages';
-import { fromMenu, open } from './helpers';
+import { fromMenu, open, reload } from './helpers';
 
 const choose = (page: Page, language: string) => page.addInitScript((l) => localStorage.setItem('formcity.language', l), language);
 /** Controls that are wider than the screen, or whose words are cut. */
@@ -18,7 +18,7 @@ test('the reader chooses a language: the words, the direction, and the numbers f
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.getByRole('dialog', { name: 'الإعدادات' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.reload();
+  await reload(page);
   await expect(page.getByTestId('search')).toHaveAccessibleName('بحث'); // a browser with no 3D has it too
   await expect(page.getByTestId('city-summary')).toContainText('الطابق الواحد = ‎4%');
   // The home page is in English, and it runs from the left again.

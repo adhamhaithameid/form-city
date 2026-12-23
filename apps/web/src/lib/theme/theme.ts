@@ -61,9 +61,12 @@ export function atmosphere(phase: number): Atmosphere {
   return out as unknown as Atmosphere;
 }
 
-/** Move `phase` toward its target. `dt` is in seconds. With reduced motion it jumps. Dusk takes about a second. */
+/**
+ * Move `phase` toward its target. `dt` is in seconds. Dusk takes about a second.
+ * It jumps with reduced motion, and after a very slow frame: a computer that needs seconds for each frame has no dusk to show.
+ */
 export function stepPhase(phase: number, target: number, dt: number, reduceMotion: boolean): number {
-  if (reduceMotion || phase === target) return target;
+  if (reduceMotion || dt > 0.4 || phase === target) return target;
   const next = phase + Math.sign(target - phase) * dt * 1.2;
   return Math.abs(next - target) < 0.005 || (target - phase) * (target - next) <= 0 ? target : next;
 }
