@@ -4,6 +4,13 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-23
+
+### Added
+- The city has a full sound system. You hear what is near the camera, from its own direction: cars, the tram, the train, fountains, people who talk and walk, birds, dogs, wind turbines, and the building site with its digger, hammers, crane, and mixer.
+- The sound changes with the place and the movement. High up there is wind and a soft hum. A fast flight has more wind. A room is quiet, and the street stays outside. Nights have crickets, and rain sounds like rain.
+- A button for the sound in the toolbar, and a volume in the settings. Sound is off until you turn it on. It uses no sound files.
+
 ## [0.1.8] - 2026-12-23
 
 ### Added

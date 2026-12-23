@@ -46,6 +46,7 @@
   {@render toggle(msg('Top share on roofs'), prefs.numbers, (v) => set({ numbers: v }), 'set-numbers')}
   {@render toggle(msg('Moving city'), prefs.alive, (v) => set({ alive: v }), 'set-alive')}
   {@render toggle(msg('Sound'), prefs.sound, (v) => set({ sound: v }), 'set-sound')}
+  <label class="fc-setting"><span>{t('Volume')}</span><input type="range" class="w-36" min="0" max="1" step="0.05" value={prefs.volume} data-testid="set-volume" oninput={(e) => set({ volume: Number(e.currentTarget.value), sound: Number(e.currentTarget.value) > 0 })} /></label>
   {@render toggle(msg('Flat map in place of 3D'), prefs.flat, (v) => set({ flat: v }), 'set-flat')}
   <h3 class="fc-group">{t('Walking and flying')}</h3>
   <label class="fc-setting"><span>{t('Look speed')}</span><input type="range" class="w-36" min="0.3" max="3" step="0.1" value={prefs.move.look} oninput={(e) => move({ look: Number(e.currentTarget.value) })} /></label>

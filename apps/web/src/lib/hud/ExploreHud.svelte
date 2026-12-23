@@ -7,9 +7,11 @@
   import IconButton from '../ui/IconButton.svelte';
 
   let {
-    mode, city, place, inside, near, titleOf, onexit, onenter, onleave, onview, onup, ontravel
+    mode, sound, onsound, city, place, inside, near, titleOf, onexit, onenter, onleave, onview, onup, ontravel
   }: {
     mode: ExploreId;
+    sound: boolean;
+    onsound: () => void;
     city: CitySpec;
     place: { x: number; z: number; yaw: number } | null;
     inside: string | null;
@@ -48,6 +50,7 @@
     <div class="fc-bar">
       <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" data-testid="explore-exit" onclick={() => (inside ? onleave() : onexit())}><Icon name="out" size={18} />{inside ? t('Go outside') : t('Leave|back to the whole city')}</button>
       {#if !inside}<IconButton icon="view" label={t('Change view (V)')} data-testid="explore-view" onclick={onview} />{/if}
+      <IconButton icon={sound ? 'sound' : 'mute'} label={t('Sound')} aria-pressed={sound} data-testid="explore-sound" onclick={onsound} />
     </div>
     {#if !inside}
       <!-- The map: districts by colour, you as the arrow. A tap on a block takes you there. -->
