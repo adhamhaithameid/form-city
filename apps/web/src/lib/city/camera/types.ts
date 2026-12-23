@@ -12,9 +12,12 @@ export interface InputState {
   reducedMotion: boolean;
 }
 
-/** PLAN 9.1. Only `orbit` exists in milestone 3. */
+/** PLAN 9.1. `orbit` looks at the city from outside. The others move through it: see explore.ts. */
+export type ModeId = 'orbit' | 'walk' | 'drone' | 'bird' | 'car' | 'bike';
+export type ExploreId = Exclude<ModeId, 'orbit'>;
+
 export interface CameraMode {
-  id: 'orbit' | 'drone' | 'bird' | 'walk' | 'vehicle';
+  id: ModeId;
   enter(ctx: ModeContext): void;
   update(dt: number, input: InputState): void;
   exit(): void;
