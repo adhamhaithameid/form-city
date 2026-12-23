@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": {
+    "interface": true,
+    "type": true
+  },
+  "ignoreIssues": {
+    "apps/web/src/lib/landing/**": [
+      "exports",
+      "types"
+    ]
+  },
+  "workspaces": {
+    "fixtures": {
+      "entry": [
+        "*.test.ts"
+      ]
+    }
+  }
+}

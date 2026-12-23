@@ -6,6 +6,10 @@ dist/
 .wrangler/
 coverage/
 test-results/
+blob-report/
+playwright-report/
+reports/
+.stryker-tmp/
 .DS_Store
 
 # Beads / Dolt files (added by bd init)

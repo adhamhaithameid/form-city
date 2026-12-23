@@ -19,7 +19,7 @@ The prototype can:
 
 ## Develop
 
-Needs Node 22 and pnpm. Run `pnpm install`, then `pnpm dev`. Other commands: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`. See `docs/WORKFLOW.md`.
+Needs Node 24 and pnpm. Run `pnpm install`, then `pnpm dev`. `pnpm check` runs every quality gate. See `docs/WORKFLOW.md`.
 
 ## Documents
 

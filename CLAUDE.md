@@ -32,7 +32,7 @@
 
 ## Workflow
 
-- Package manager: `pnpm`. Commands: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test:e2e`.
+- Package manager: `pnpm`. Commands: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test:e2e`. `pnpm check` runs every local gate (ADR-0009).
 - One feature per branch and pull request. Small pull requests.
 - Agents commit or push only when the owner asks. No tool may commit for you (`bd init` did once; its hooks are off).
 - Commit messages: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
