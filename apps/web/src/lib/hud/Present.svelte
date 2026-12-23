@@ -35,6 +35,8 @@
 </script>
 
 <svelte:window onkeydowncapture={onkeydown} />
+<!-- In full screen, the browser takes Escape for itself: the page gets no key, only this event. -->
+<svelte:document onfullscreenchange={() => { if (at >= 0 && !document.fullscreenElement) onclose(); }} />
 
 {#if at < 0}
   <Dialog title="Present the results" testid="present" {onclose}>

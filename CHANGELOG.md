@@ -6,6 +6,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 
 ### Fixed
 - During a replay, one person always stands for the same number of answers.
+- Escape leaves present mode in full screen. The browser takes the key there, so the page now listens for the end of full screen.
 - On a phone, an open building no longer hides the city behind panels. The camera keeps the building in the free part of the screen.
 - The toolbar no longer runs under the detail sheet. A long question stays on one line in the breadcrumbs.
 - The arrow keys work from the city and from a district. They enter the first or the last building.

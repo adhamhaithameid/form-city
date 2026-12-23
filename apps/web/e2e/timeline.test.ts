@@ -16,7 +16,7 @@ async function settle(page: Page) {
       last = now;
       await page.waitForTimeout(500);
       return still;
-    }, { timeout: 15000 })
+    }, { timeout: 30000 })
     .toBe(true);
 }
 

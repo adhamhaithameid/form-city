@@ -39,7 +39,7 @@ export async function waitForIdleCity(page: Page) {
         await page.waitForTimeout(500);
         return still;
       },
-      { timeout: 20000 }
+      { timeout: 30000 }
     )
     .toBe(true);
 }

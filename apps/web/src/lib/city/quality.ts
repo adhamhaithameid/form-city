@@ -32,7 +32,9 @@ export function measure(q: Quality, dt: number): boolean {
   if (dt > 0.25) {
     // One long frame is a tab that slept, or a load. Many near each other are a computer that cannot draw this.
     // Software drawing gives one quick frame after every two long ones, so a quick frame must not clear the count.
-    if (++q.stuck < 3 || q.level === LEVELS.length - 1) return false;
+    // Frames of more than a second are worse: two are enough.
+    q.stuck += dt > 1 ? 1.5 : 1;
+    if (q.stuck < 3 || q.level === LEVELS.length - 1) return false;
     Object.assign(q, { level: LEVELS.length - 1, frames: 0, time: 0, stuck: 0, settled: true, rose: false });
     return true;
   }

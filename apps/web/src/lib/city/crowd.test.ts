@@ -115,6 +115,8 @@ test('a computer with no graphics card gets the lowest level after three frames,
   expect(stillPixels(q)).toBeLessThan(1);
   for (let i = 0; i < 1000; i++) measure(q, 1 / 60);
   expect(q.level).toBe(LEVELS.length - 1);
+  const crawling = startQuality();
+  expect([2.4, 2.4].map((dt) => measure(crawling, dt))).toEqual([false, true]);
   const software = startQuality(); // measured with SwiftShader: one quick frame after every two long ones
   for (const dt of [1.4, 1.2, 0.016, 1.5, 1.3]) measure(software, dt);
   expect(software.level).toBe(LEVELS.length - 1);
