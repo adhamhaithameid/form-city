@@ -18,7 +18,7 @@ All important changes to this project are in this file. Versions follow `0.MILES
 - Settings: share or count, trees, people, sound, movement, and a plain look for reports.
 - Compare two questions in one panel.
 - Date questions show answers per day, week, month, or year. Text questions show their most common words as buildings.
-- A page with every 3D model at `/models`.
+- A 3D studio for the developer at `/studio`: one asset at a time, with day, night, colours, wireframe, and a person for scale.
 
 ### Changed
 - The screen shows four icons and one bar for the camera. Everything else is in one menu.

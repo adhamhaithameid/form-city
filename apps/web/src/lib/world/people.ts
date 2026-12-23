@@ -2,7 +2,7 @@
  * People. Every person is the same mesh with all the clothes and hair in it, and each instance shows only some of them.
  * So a crowd of many different people is one draw call. The shader moves the arms and the legs.
  */
-import { BufferAttribute, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
+import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshDepthMaterial, Quaternion, Vector3, type BufferGeometry } from 'three';
 import * as geo from './geo';
 import { P, box, merge, rod, type Paint, type Section } from './geo';
 import { propMaterial } from './material';
@@ -87,9 +87,8 @@ function personGeometry(far: boolean) {
     b(loft(rows([[0.585, 0.024, -0.026, 0.018], [0.625, 0.021, -0.022, 0.018]]), 'y', flesh, 10), none, 0, skin),
     b(loft(rows([[0.606, 0.012, 0.012, 0.036], [0.613, 0.021, -0.012, 0.043], [0.627, 0.029, -0.034, 0.045], [0.645, 0.0335, -0.043, 0.044], [0.66, 0.035, -0.046, 0.043], [0.676, 0.0345, -0.045, 0.042], [0.69, 0.029, -0.038, 0.032], [0.7, 0.017, -0.022, 0.014], [0.704, 0.006, -0.01, 0.004]], 2.15), 'y', flesh, 16), none, 0, skin),
     b(loft(rows([[0.638, 0.0075, 0.038, 0.0545], [0.643, 0.0068, 0.038, 0.0545], [0.658, 0.0035, 0.038, 0.047]]), 'y', flesh, 7), none, 0, skin),
-    b(box(0.02, 0.0035, 0.003, 0, 0.6285, 0.0445, { c: [0.55, 0.22, 0.2], rough: 0.5 }), none, 0, own),
-    b(box(0.013, 0.0275, 0.012, 0, 0, 0, flesh).translate(0, 0, 0), none, 0, skin)
-  ].slice(0, -1);
+    b(box(0.02, 0.0035, 0.003, 0, 0.6285, 0.0445, { c: [0.55, 0.22, 0.2], rough: 0.5 }), none, 0, own)
+  ];
   for (const s of [1, -1]) {
     const L = s > 0;
     const [thigh, shin, arm, fore] = L ? [LIMB.legL, LIMB.shinL, LIMB.armL, LIMB.foreL] : [LIMB.legR, LIMB.shinR, LIMB.armR, LIMB.foreR];
@@ -102,8 +101,8 @@ function personGeometry(far: boolean) {
       b(ball(0.0285, s * 0.043, KNEE, 0.003, cloth, 1, 9), thigh, 0, legs),
       b(tube([[s * 0.043, KNEE + 0.004, 0.002], [s * 0.043, 0.13, -0.004], [s * 0.043, 0.032, -0.002]], 0.029, 0.0235, cloth, 10), shin, 0, legs),
       // A shoe with a sole and a heel.
-      b(loft([{ at: -0.026, w: 0.014, lo: 0.008, hi: 0.04 }, { at: -0.012, w: 0.018, lo: 0.006, hi: 0.044 }, { at: 0.02, w: 0.019, lo: 0.006, hi: 0.034 }, { at: 0.052, w: 0.02, lo: 0.006, hi: 0.024 }, { at: 0.073, w: 0.011, lo: 0.008, hi: 0.018 }], 'z', leather, 10).translate(s * 0.044, 0, 0), shin, 0, own),
-      b(box(0.038, 0.007, 0.098, s * 0.044, 0.0035, 0.023, { c: [0.72, 0.7, 0.66], rough: 0.8 }), shin, 0, own),
+      b(loft([{ at: -0.026, w: 0.014, lo: 0.008, hi: 0.04 }, { at: -0.012, w: 0.018, lo: 0.006, hi: 0.044 }, { at: 0.02, w: 0.019, lo: 0.006, hi: 0.034 }, { at: 0.052, w: 0.02, lo: 0.006, hi: 0.024 }, { at: 0.073, w: 0.011, lo: 0.008, hi: 0.018 }], 'z', leather, 10).translate(s * 0.043, 0, 0), shin, 0, own),
+      b(loft([{ at: -0.028, w: 0.013, lo: 0, hi: 0.008 }, { at: -0.013, w: 0.0195, lo: 0, hi: 0.008 }, { at: 0.02, w: 0.02, lo: 0, hi: 0.007 }, { at: 0.052, w: 0.021, lo: 0, hi: 0.007 }, { at: 0.075, w: 0.012, lo: 0, hi: 0.008 }], 'z', { c: [0.42, 0.4, 0.37], rough: 0.85 }, 10).translate(s * 0.043, 0, 0), shin, 0, own),
       b(ball(0.0265, s * 0.0905, SHOULDER, -0.002, cloth, 0.95, 9), arm, 0, top),
       b(tube([[s * 0.0925, SHOULDER, -0.002], [s * 0.1, 0.5, -0.003], [s * 0.1025, ELBOW, -0.004]], 0.0255, 0.0195, cloth, 9), arm, 0, top),
       b(tube([[s * 0.1025, ELBOW + 0.004, -0.004], [s * 0.1035, 0.385, 0.002], [s * 0.104, 0.336, 0.006]], 0.02, 0.0155, cloth, 9), fore, 0, top),
@@ -131,15 +130,15 @@ function personGeometry(far: boolean) {
     b(loft(rows([[0.392, 0.052, -0.1, -0.046], [0.402, 0.06, -0.112, -0.046], [0.5, 0.058, -0.104, -0.046], [0.545, 0.044, -0.088, -0.046]], 4), 'y', { ...cloth, c: [0.72, 0.36, 0.14] }, 14), none, HAS.bag, own),
     b(box(0.082, 0.055, 0.022, 0, 0.435, -0.112, { ...cloth, c: [0.6, 0.29, 0.11] }), none, HAS.bag, own),
     ...[1, -1].map((s) => b(tube([[s * 0.045, 0.405, -0.06], [s * 0.072, 0.45, 0.052], [s * 0.055, 0.55, 0.054], [s * 0.048, 0.59, 0.0], [s * 0.042, 0.54, -0.055]], 0.0068, 0.0068, { ...cloth, c: [0.36, 0.18, 0.08] }, 5), none, HAS.bag, own)),
-    b(loft(rows([[0.085, 0.108, -0.1, 0.1], [0.09, 0.11, -0.102, 0.102], [0.2, 0.092, -0.082, 0.082], [0.31, 0.081, -0.062, 0.058], [0.4, 0.074, -0.052, 0.052]]), 'y', cloth, 18), none, HAS.skirt, legs),
+    b(loft(rows([[0.085, 0.108, -0.1, 0.1], [0.09, 0.11, -0.102, 0.102], [0.2, 0.092, -0.082, 0.082], [0.31, 0.087, -0.068, 0.063], [0.355, 0.087, -0.066, 0.061], [0.405, 0.077, -0.054, 0.054]]), 'y', cloth, 18), none, HAS.skirt, legs),
     // A wheelchair: hand rims, spokes, casters, footrest, a seat, a back.
     ...[1, -1].flatMap((s) => [
       b(ring(0.118, 0.0085, s * 0.118, 0.126, -0.035, P.rubber, 'x'), none, HAS.chair, own), b(ring(0.104, 0.0035, s * 0.13, 0.126, -0.035, P.chrome, 'x'), none, HAS.chair, own),
       ...Array.from({ length: 6 }, (_, i) => b(box(0.002, 0.22, 0.002, 0, 0, 0, P.chrome).rotateX((i / 6) * Math.PI).translate(s * 0.118, 0.126, -0.035), none, HAS.chair, own)),
       b(ring(0.03, 0.0085, s * 0.09, 0.038, 0.15, P.rubber, 'x'), none, HAS.chair, own),
-      b(tube([[s * 0.1, 0.45, -0.1], [s * 0.1, 0.25, -0.08], [s * 0.1, 0.24, 0.1], [s * 0.09, 0.07, 0.15], [s * 0.07, 0.045, 0.22]], 0.0068, 0.0068, P.steelDark, 6), none, HAS.chair, own),
+      b(tube([[s * 0.1, 0.45, -0.1], [s * 0.1, 0.25, -0.08], [s * 0.1, 0.24, 0.1], [s * 0.09, 0.07, 0.15], [s * 0.07, 0.066, 0.22]], 0.0068, 0.0068, P.steelDark, 6), none, HAS.chair, own),
       b(box(0.022, 0.012, 0.14, s * 0.108, 0.318, 0.0, P.black), none, HAS.chair, own), b(rod(0.009, 0.04, s * 0.1, 0.45, -0.115, 'z', P.rubber, 8), none, HAS.chair, own),
-      b(box(0.05, 0.006, 0.05, s * 0.04, 0.045, 0.235, P.steelDark), none, HAS.chair, own)
+      b(box(0.05, 0.006, 0.05, s * 0.043, 0.066, 0.235, P.steelDark), none, HAS.chair, own)
     ]),
     b(box(0.19, 0.02, 0.19, 0, 0.243, 0.0, { ...cloth, c: [0.08, 0.09, 0.12] }), none, HAS.chair, own), b(box(0.19, 0.19, 0.012, 0, 0.35, -0.09, { ...cloth, c: [0.08, 0.09, 0.12] }), none, HAS.chair, own)
   );
@@ -186,17 +185,19 @@ const PARS = /* glsl */ `
 `;
 const HIDE = `(bone.y > 0.5 && (int(iState.x) & int(bone.y)) == 0)`;
 
+const POSED = /* glsl */ `
+    if (${HIDE}) transformed = vec3(0.0, 0.3, 0.0);
+    else {
+      transformed = posed(transformed, 1.0);
+      if (iState.y < 0.5 && (int(iState.x) & ${HAS.chair}) == 0) transformed.y += abs(cos(iState.z)) * 0.011 - 0.006;
+      if (int(bone.y) != ${HAS.chair} && (int(iState.x) & ${HAS.chair}) != 0) transformed.y -= 0.075; // the person, with hair and glasses, sits down into the seat
+    }`;
+
 export function makePeople(uniforms: Uniforms, max: number, far = false) {
   const material = propMaterial(uniforms, {
     pars: PARS,
     normal: `objectNormal = posed(objectNormal, 0.0);`,
-    vertex: /* glsl */ `
-      if (${HIDE}) transformed = vec3(0.0, 0.3, 0.0);
-      else {
-        transformed = posed(transformed, 1.0);
-        if (iState.y < 0.5 && (int(iState.x) & ${HAS.chair}) == 0) transformed.y += abs(cos(iState.z)) * 0.011 - 0.006;
-        if (bone.y < 0.5 && (int(iState.x) & ${HAS.chair}) != 0) transformed.y -= 0.075; // down into the seat
-      }`,
+    vertex: POSED,
     color: /* glsl */ `
       if (bone.z > 0.5) {
         int slot = int(bone.z) - 1;
@@ -218,6 +219,13 @@ export function makePeople(uniforms: Uniforms, max: number, far = false) {
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.castShadow = true;
+  // The shadow must have the same pose and the same hidden parts, or each person casts the shadow of a wheelchair.
+  const shadow = new MeshDepthMaterial({ side: DoubleSide });
+  shadow.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${POSED}`);
+  };
+  mesh.customDepthMaterial = shadow;
+  material.addEventListener('dispose', () => shadow.dispose());
   const m = new Matrix4();
   const q = new Quaternion();
   const up = new Vector3(0, 1, 0);

@@ -114,6 +114,7 @@ describe('leadOf', () => {
     expect(leadOf(d([['Tea', 3], ['Latte', 6]]))).toBe('Latte leads, with 6 of 10.');
     expect(leadOf(d([['Tea', 5], ['Latte', 5]]))).toBe('Tea and Latte lead, with 5 of 10 each.');
     expect(leadOf(d([['coffee', 4]], 'text'))).toBe('“coffee” comes up most, in 4 of 10 answers.');
+    expect(leadOf(d([['coffee', 4], ['tea', 4]], 'text'))).toBe('“coffee” and “tea” come up most, in 4 of 10 answers each.');
   });
   test('says nothing when nobody answered', () => expect([leadOf(d([])), leadOf(d([['Tea', 0]]))]).toEqual([null, null]));
 });

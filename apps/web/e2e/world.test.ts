@@ -93,7 +93,7 @@ test('settings: count mode changes the legend and survives a reload of a saved c
   await wizard.getByTestId('build').click();
   await expect(page.getByTestId('breadcrumbs')).toContainText('Pasted data');
   await fromMenu(page, 'settings-open');
-  await page.getByTestId('settings').getByText('Count', { exact: true }).click();
+  await page.getByTestId('settings').getByRole('radio', { name: /^Count/ }).check();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('legend')).toContainText('1 floor = 1 answer');
   await expect(page.getByTestId('save-status')).toHaveAttribute('data-state', 'saved');
@@ -173,20 +173,43 @@ test('map and city views, and the zoom keys, change the picture', async ({ page 
   expect(shots[2]!.equals(shots[0]!)).toBe(false);
 });
 
-test('every model of the library draws with no errors, day and night', async ({ page }) => {
+test('studio: every asset draws with no errors, one at a time', async ({ page }) => {
+  test.setTimeout(180_000);
   await page.goto('/');
   await skipWithoutWebGL(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && /THREE|shader|WebGL/i.test(m.text()) && errors.push(m.text().slice(0, 300)));
-  await page.goto('/models');
-  for (const g of ['nature', 'street', 'vehicles', 'buildings', 'machines', 'interior', 'animals', 'people']) {
-    await page.getByRole('button', { name: g, exact: true }).click();
-    await expect(page.getByRole('button', { name: g, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/studio');
+  const studio = page.getByTestId('studio');
+  await expect(studio).toHaveAttribute('data-hydrated', 'true');
+  const total = await studio.getByRole('navigation').getByRole('button').count();
+  expect(total).toBeGreaterThan(100);
+  await page.keyboard.press('n'); // night: the harder light
+  const seen = new Set<string>();
+  for (let i = 0; i < total; i++) {
+    seen.add((await studio.getAttribute('data-asset'))!);
+    await expect(page.getByTestId('facts')).not.toHaveText(/^0 triangles/);
+    await page.keyboard.press('ArrowDown');
   }
-  await page.getByRole('button', { name: 'Day', exact: true }).click();
-  await page.waitForTimeout(500);
+  expect(seen.size).toBe(total);
   expect(errors.filter((e) => !/GPU stall|software/i.test(e))).toEqual([]);
+});
+
+test('studio: search, a link to one asset, and only the picture', async ({ page }) => {
+  await page.goto('/studio#model/bench');
+  const studio = page.getByTestId('studio');
+  await expect(studio).toHaveAttribute('data-asset', 'model/bench');
+  await page.getByLabel('Find an asset').fill('no such thing');
+  await expect(studio).toContainText('Nothing matches.');
+  await page.getByLabel('Find an asset').fill('tree');
+  await studio.getByRole('navigation').getByRole('button').first().click();
+  await expect(studio).toHaveAttribute('data-asset', /tree/);
+  expect(decodeURIComponent(new URL(page.url()).hash)).toMatch(/tree/);
+  await page.getByRole('button', { name: /Only the picture/ }).click();
+  await expect(studio.getByRole('navigation')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(studio.getByRole('navigation')).toBeVisible();
 });
 
 test.describe('phone', () => {

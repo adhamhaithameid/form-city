@@ -110,7 +110,7 @@ test('with reduced motion, dusk is a jump, not an animation', async ({ page }) =
 for (const scheme of ['light', 'dark'] as const) {
   test(`text meets WCAG AA contrast in ${scheme === 'light' ? 'day' : 'night'}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await open(page);
+    await open(page, '/#district-1/question-2'); // the sheet opens for a question only
     const backdrop = scheme === 'light' ? 'rgb(246,249,252)' : 'rgb(27,39,69)';
     for (const [id, sel] of [['sheet', 'h2'], ['sheet', 'p'], ['legend', 'self'], ['breadcrumbs', '[aria-current]']] as const) {
       const target = sel === 'self' ? page.getByTestId(id) : page.getByTestId(id).locator(sel).first();

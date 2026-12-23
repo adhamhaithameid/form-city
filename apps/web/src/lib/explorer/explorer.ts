@@ -130,6 +130,7 @@ export function leadOf(d: Extract<Detail, { level: 'question' }>): string | null
   const [first, second] = rows;
   if (!first || first.count === 0) return null;
   const share = `${first.count} of ${d.answered}`;
+  if (second && second.count === first.count && d.kind === 'text') return `“${first.label}” and “${second.label}” come up most, in ${share} answers each.`;
   if (second && second.count === first.count) return `${first.label} and ${second.label} lead, with ${share} each.`;
   return d.kind === 'text' ? `“${first.label}” comes up most, in ${share} answers.` : `${first.label} leads, with ${share}.`;
 }

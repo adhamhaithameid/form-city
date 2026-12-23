@@ -212,7 +212,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
 }
 
 /** The answers and everything that belongs to them: bodies, dressing, signs, and people. */
-export function makeAnswers(stage: Stage, capacity: number, maxPeople: number) {
+export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material'>, capacity: number, maxPeople: number) {
   const u = stage.uniforms;
   const square = makeFacades(u, capacity);
   const round = makeFacades(u, capacity, true);

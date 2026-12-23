@@ -48,7 +48,7 @@ test('the sample text question lists its top words in the sheet and the table vi
   // Coupled to the sample layout: question 7 ("What should we improve?") is the text question.
   await open(page, '/#district-2/question-7');
   const sheet = page.getByTestId('sheet');
-  await expect(sheet.getByTestId('lead')).toContainText('comes up most');
+  await expect(sheet.getByTestId('lead')).toContainText(/comes? up most, in \d+ of \d+ answers/);
   await expect(sheet).not.toContainText('not shared'); // the owner path
   const first = sheet.getByTestId('themes').locator('li').first();
   await expect(first).toContainText(/\d+ · \d+(\.\d)?%/);

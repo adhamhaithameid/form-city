@@ -5,7 +5,7 @@
 | Status | Built. Approved by the owner on 2026-12-23. |
 | Scope | The real app at `/app`. Not the home page. |
 | Code | `apps/web/src/lib/world` |
-| See them | Open `/models` in the app. It shows each model by day and by night. |
+| See them | Open `/studio` in the app. It shows one asset at a time: each finished building, person, model, and material. Keys: arrows step, `n` night, `p` person, `w` wireframe, `t` turn, `f` only the picture, `0` reset. |
 
 ## Rules for every model
 

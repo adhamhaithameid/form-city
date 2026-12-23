@@ -330,6 +330,32 @@ html[data-theme='night'] {
     background: var(--fc-hover);
   }
 
+  /* The studio */
+  .fc-thumb {
+    min-width: 0;
+    padding: 2px;
+    border-radius: var(--fc-radius-control);
+    text-align: center;
+    cursor: pointer;
+  }
+  .fc-thumb[aria-current='true'] {
+    background: var(--fc-selected);
+    color: var(--fc-link);
+    font-weight: 600;
+  }
+  .fc-swatch {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-inline: 2px;
+    border: 1px solid var(--fc-control);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .fc-swatch[aria-pressed='true'] {
+    outline: 2px solid var(--fc-link);
+    outline-offset: 2px;
+  }
+
   /* Settings */
   .fc-group {
     margin-top: 0.75rem;
@@ -544,6 +570,8 @@ html[data-theme='night'] {
   .fc-tab:focus-visible,
   .fc-crumb:focus-visible,
   .fc-grab:focus-visible,
+  .fc-thumb:focus-visible,
+  .fc-swatch:focus-visible,
   .fc-bar-row:focus-visible,
   .fc-legend summary:focus-visible,
   .fc-switch:focus-visible,
