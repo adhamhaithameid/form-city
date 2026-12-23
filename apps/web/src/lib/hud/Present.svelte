@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num, pct, t, together } from '../i18n/i18n.svelte';
   import { onMount } from 'svelte';
   import type { QuestionAggregate } from '@form-city/core';
   import Dialog from '../ui/Dialog.svelte';
@@ -39,26 +40,26 @@
 <svelte:document onfullscreenchange={() => { if (at >= 0 && !document.fullscreenElement) onclose(); }} />
 
 {#if at < 0}
-  <Dialog title="Present the results" testid="present" {onclose}>
-    <p class="fc-muted">Choose the questions to show. Then use the arrow keys.</p>
+  <Dialog title={t('Present the results')} testid="present" {onclose}>
+    <p class="fc-muted">{t('Choose the questions to show. Then use the arrow keys.')}</p>
     <ul class="mt-2">
       {#each stops as s (s.id)}
         <li><label class="fc-choice"><input type="checkbox" value={s.id} bind:group={chosen} /><span dir="auto">{s.title}</span></label></li>
       {/each}
     </ul>
-    {#snippet foot()}<button type="button" class="fc-btn fc-btn-primary" disabled={tour.length === 0} data-testid="present-start" onclick={start}>Start</button>{/snippet}
+    {#snippet foot()}<button type="button" class="fc-btn fc-btn-primary" disabled={tour.length === 0} data-testid="present-start" onclick={start}>{t('Start|the presentation')}</button>{/snippet}
   </Dialog>
 {:else if now}
-  <section class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4" aria-label="Presentation" data-testid="presenting">
+  <section class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4" aria-label={t('Presentation')} data-testid="presenting">
     <div class="fc-panel pointer-events-auto flex w-full max-w-3xl items-center gap-3 p-4">
-      <IconButton icon="left" label="Previous" tip="top" disabled={at === 0} onclick={() => go(at - 1)} />
+      <IconButton icon="left" label={t('Previous')} tip="top" disabled={at === 0} onclick={() => go(at - 1)} />
       <div class="min-w-0 flex-1 text-center" aria-live="polite">
         <p class="fc-muted" dir="auto">{now.title}</p>
-        {#if top}<p class="mt-1 text-2xl font-semibold text-balance" dir="auto">{top.label}, {Math.round(top.share * 100)}%</p>{/if}
+        {#if top}<p class="mt-1 text-2xl font-semibold text-balance" dir="auto">{together([top.label, pct(top.share, 0)], 'unit')}</p>{/if}
       </div>
-      <span class="fc-muted tabular-nums">{at + 1}/{tour.length}</span>
-      <IconButton icon="right" label="Next" tip="top" disabled={at === tour.length - 1} onclick={() => go(at + 1)} />
-      <IconButton icon="close" label="End" tip="top" onclick={onclose} />
+      <span class="fc-muted tabular-nums">{num(at + 1)}/{num(tour.length)}</span>
+      <IconButton icon="right" label={t('Next')} tip="top" disabled={at === tour.length - 1} onclick={() => go(at + 1)} />
+      <IconButton icon="close" label={t('End|the presentation')} tip="top" onclick={onclose} />
     </div>
   </section>
 {/if}

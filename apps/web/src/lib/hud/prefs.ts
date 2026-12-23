@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 /** Choices for this device: how the city looks and how you move. They hold no survey data. */
 import { DEFAULT_SETTINGS, type Settings } from '../city/camera/input';
 import type { Density } from '../city/world';
@@ -20,10 +21,10 @@ export interface Prefs {
 export const DEFAULT_PREFS: Prefs = { trees: 'normal', people: 'normal', numbers: true, weather: 'clear', print: false, alive: true, sound: false, flat: false, move: DEFAULT_SETTINGS };
 /** Looks with one click (PLAN 6.4). `theme` is the time of day that the look needs. */
 export const LOOKS = {
-  full: { name: 'Full', theme: null, prefs: { trees: 'normal', people: 'normal', numbers: true, print: false, alive: true } },
-  minimal: { name: 'Minimal', theme: null, prefs: { trees: 'off', people: 'off', numbers: true, weather: 'clear', print: false, alive: false } },
-  night: { name: 'Night city', theme: 'night', prefs: { trees: 'normal', people: 'normal', numbers: false, weather: 'clear', print: false, alive: true } },
-  print: { name: 'Print', theme: 'day', prefs: { trees: 'off', people: 'off', numbers: true, weather: 'clear', print: true, alive: false } }
+  full: { name: msg('Full|style of the city'), theme: null, prefs: { trees: 'normal', people: 'normal', numbers: true, print: false, alive: true } },
+  minimal: { name: msg('Minimal'), theme: null, prefs: { trees: 'off', people: 'off', numbers: true, weather: 'clear', print: false, alive: false } },
+  night: { name: msg('Night city'), theme: 'night', prefs: { trees: 'normal', people: 'normal', numbers: false, weather: 'clear', print: false, alive: true } },
+  print: { name: msg('Print|style for paper'), theme: 'day', prefs: { trees: 'off', people: 'off', numbers: true, weather: 'clear', print: true, alive: false } }
 } as const satisfies Record<string, { name: string; theme: 'day' | 'night' | null; prefs: Partial<Prefs> }>;
 
 const KEY = 'formcity.prefs';

@@ -29,6 +29,8 @@
   import Palette from '../../lib/palette/Palette.svelte';
   import { buildItems, type PaletteItem } from '../../lib/palette/palette';
   import { sampleProject } from '../../lib/sample';
+  import { currentLanguage, direction, num, pct, readLanguage, setLanguage, t, tn, together } from '../../lib/i18n/i18n.svelte';
+  import { legendLines, localAggregates, localCity } from '../../lib/i18n/labels';
   import ShareDialog from '../../lib/sharing/ShareDialog.svelte';
   import { loadProject, putCity, saveProject, type StoredCity } from '../../lib/storage/idb';
   import { savedOf, toFile, type SavedProject } from '../../lib/storage/saved';
@@ -60,9 +62,9 @@
     if (replayer?.for !== project) replayer = { for: project, at: createCityReplay(project, timeline).at };
     return replayer.at(replayStep);
   });
-  const city = $derived(replay?.city ?? project.city);
+  const city = $derived(localCity(replay?.city ?? project.city));
   const dataset = $derived(project.dataset);
-  const aggregates = $derived(replay?.aggregates ?? project.aggregates);
+  const aggregates = $derived(localAggregates(replay?.aggregates ?? project.aggregates, project.dataset));
   const units = $derived(city.buildings.reduce((n, b) => n + b.units.length, 0));
   const info = $derived(new Map<string, AnswerInfo>(aggregates.questions.flatMap((q) => [...q.options, ...(q.themes ?? [])].map((o) => [`${q.questionId}|${o.id}`, o] as const))));
   const infoOf = $derived.by(() => {
@@ -119,6 +121,11 @@
   $effect(() => {
     document.documentElement.dataset.theme = resolved;
   });
+  // The page follows the language of the app. The other pages are in English, so leaving puts it back.
+  $effect(() => {
+    Object.assign(document.documentElement, { lang: currentLanguage(), dir: direction() });
+    return () => Object.assign(document.documentElement, { lang: 'en', dir: 'ltr' });
+  });
   // Dusk: move the phase toward day or night. The loop runs only while moving, and jumps with reduced motion or on a very slow computer.
   $effect(() => {
     const target = resolved === 'night' ? 1 : 0;
@@ -158,7 +165,7 @@
     return new Map(b ? slotsOf(b, huesOf(project.city).get(b.districtId) ?? 0).map((s) => [s.optionId, infoOf(b.questionId, s.optionId)?.isOther ? OTHER_COLOR : s.color]) : []);
   });
   const tip = $derived(hover && optionInfo(hover.questionId, hover.optionId, dataset, aggregates));
-  const legend = $derived(`${city.legend.text}${resolved === 'night' ? ' Lit windows show the same share.' : ''}`);
+  const legend = $derived([...legendLines(city.legend), ...(resolved === 'night' ? [t('Lit windows show the same share.')] : [])].join('. '));
 
   onMount(() => {
     const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -174,7 +181,7 @@
     phase = resolve(theme, prefersDark) === 'night' ? 1 : 0; // start in the right light, no dusk on load
     selection = fromHash(location.hash, city);
     ready = true;
-    hydrated = true;
+    void setLanguage(readLanguage()).then(() => (hydrated = true));
     void restore();
     return () => {
       dark.removeEventListener('change', follow);
@@ -334,26 +341,26 @@
     panel = 'import';
   }
   const menu = $derived<MenuItem[]>([
-    { id: 'import', label: 'Import data', icon: 'add', run: openWizard },
-    { id: 'library-open', label: 'My cities', icon: 'library', run: () => (panel = 'library') },
-    { id: 'share-button', label: 'Share', icon: 'share', run: () => (panel = 'share') },
-    ...(no3d ? [] : [{ id: 'photo-open', label: 'Save image', icon: 'photo' as const, apart: true, run: () => { leave(); panel = 'photo'; } }, { id: 'present-open', label: 'Present', icon: 'present' as const, run: () => { leave(); panel = 'present'; } }]),
-    { id: 'settings-open', label: 'Settings', icon: 'settings', apart: true, run: () => (panel = 'settings') },
-    { id: 'whats-new', label: 'What’s new', icon: 'news', href: route('/changelog') }
+    { id: 'import', label: t('Import data'), icon: 'add', run: openWizard },
+    { id: 'library-open', label: t('My cities'), icon: 'library', run: () => (panel = 'library') },
+    { id: 'share-button', label: t('Share|send to people'), icon: 'share', run: () => (panel = 'share') },
+    ...(no3d ? [] : [{ id: 'photo-open', label: t('Save image'), icon: 'photo' as const, apart: true, run: () => { leave(); panel = 'photo'; } }, { id: 'present-open', label: t('Present|show to an audience'), icon: 'present' as const, run: () => { leave(); panel = 'present'; } }]),
+    { id: 'settings-open', label: t('Settings'), icon: 'settings', apart: true, run: () => (panel = 'settings') },
+    { id: 'whats-new', label: t('What’s new'), icon: 'news', href: route('/changelog') }
   ]);
-  const ways: MenuItem[] = [
-    { id: 'mode-drone', label: 'Drone', icon: 'drone', run: () => go('drone') },
-    { id: 'mode-bird', label: 'Bird', icon: 'bird', run: () => go('bird') },
-    { id: 'mode-car', label: 'Car', icon: 'car', run: () => go('car') },
-    { id: 'mode-bike', label: 'Bike', icon: 'bike', run: () => go('bike') }
-  ];
+  const ways = $derived<MenuItem[]>([
+    { id: 'mode-drone', label: t('Drone'), icon: 'drone', run: () => go('drone') },
+    { id: 'mode-bird', label: t('Bird'), icon: 'bird', run: () => go('bird') },
+    { id: 'mode-car', label: t('Car'), icon: 'car', run: () => go('car') },
+    { id: 'mode-bike', label: t('Bike'), icon: 'bike', run: () => go('bike') }
+  ]);
   const actions = $derived<(PaletteItem & { run: () => void })[]>([
     ...menu.flatMap((m) => (m.run ? [{ id: `x:${m.id}`, kind: 'action' as const, label: m.label, run: m.run }] : [])),
-    { id: 'x:top', kind: 'action', label: 'View from above (M)', run: fromAbove },
-    { id: 'x:table', kind: 'action', label: 'Table view', run: () => (panel = 'table') },
-    { id: 'x:theme', kind: 'action', label: 'Change theme', run: cycleTheme },
-    ...(no3d ? [] : [{ id: 'x:walk', kind: 'action' as const, label: 'Walk', run: () => go('walk') }, ...ways.map((w) => ({ id: `x:${w.id}`, kind: 'action' as const, label: w.label, run: w.run! }))]),
-    ...(hasTimeline ? [{ id: 'x:replay', kind: 'action' as const, label: 'Replay', run: () => (replaying = true) }] : [])
+    { id: 'x:top', kind: 'action', label: t('View from above (M)'), run: fromAbove },
+    { id: 'x:table', kind: 'action', label: t('Table view'), run: () => (panel = 'table') },
+    { id: 'x:theme', kind: 'action', label: t('Change theme'), run: cycleTheme },
+    ...(no3d ? [] : [{ id: 'x:walk', kind: 'action' as const, label: t('Walk'), run: () => go('walk') }, ...ways.map((w) => ({ id: `x:${w.id}`, kind: 'action' as const, label: w.label, run: w.run! }))]),
+    ...(hasTimeline ? [{ id: 'x:replay', kind: 'action' as const, label: t('Replay'), run: () => (replaying = true) }] : [])
   ]);
   const paletteItems = $derived([...actions, ...buildItems(city, dataset, aggregates)]);
   function runPalette(item: PaletteItem) {
@@ -389,9 +396,12 @@
     panel = 'import';
   }
 
+  /** The letter on the key. On a keyboard with other letters (Arabic, Russian), the letter that the same key has on a Latin one. */
+  const letterOf = (e: KeyboardEvent) => (/^[^\p{ASCII}]$/u.test(e.key) && e.code.startsWith('Key') ? e.code.slice(3) : e.key).toLowerCase();
   function onkeydown(e: KeyboardEvent) {
+    const letter = letterOf(e);
     if (panel && panel !== 'table' && panel !== 'photo') return; // a dialog owns the keys
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    if ((e.metaKey || e.ctrlKey) && letter === 'k') {
       e.preventDefault();
       search();
       return;
@@ -407,8 +417,8 @@
         // The browser uses the first Escape to free the pointer. Inside a building, it then goes outside, and then up.
         if (inside) inside = null;
         else leave();
-      } else if (e.key.toLowerCase() === 'v') scene?.toggleThird();
-      else if (e.key.toLowerCase() === 'f' && !inside && place?.near) enter(place.near);
+      } else if (letter === 'v') scene?.toggleThird();
+      else if (letter === 'f' && !inside && place?.near) enter(place.near);
       return;
     }
     // A slider or a list owns the arrow keys. Escape still climbs.
@@ -420,7 +430,7 @@
     else if (e.key === '-') scene?.zoom(1.33);
     else if (e.key === ',') scene?.turn(-0.4);
     else if (e.key === '.') scene?.turn(0.4);
-    else if (e.key.toLowerCase() === 'm') fromAbove();
+    else if (letter === 'm') fromAbove();
     else if (e.key === '0') { view = 'city'; scene?.resetView(); }
   }
   const bare = $derived(panel === 'photo' || panel === 'present'); // only the picture
@@ -454,23 +464,23 @@
         <Stats bind:calls={drawCalls} bind:frames />
       </Canvas>
       {#snippet failed()}
-        <p class="fc-panel absolute inset-x-4 top-16 z-10 mx-auto flex w-fit max-w-md items-center gap-2" role="status" data-testid="no-3d"><Icon name="info" size={18} />The 3D view does not work on this device. This is the flat map.</p>
+        <p class="fc-panel absolute inset-x-4 top-16 z-10 mx-auto flex w-fit max-w-md items-center gap-2" role="status" data-testid="no-3d"><Icon name="info" size={18} />{t('The 3D view does not work on this device. This is the flat map.')}</p>
       {/snippet}
     </svelte:boundary>
     {/if}
   </div>
-  {#if lost}<p class="fc-panel absolute inset-x-4 top-1/3 mx-auto w-fit max-w-md p-4" role="status" data-testid="lost-3d">The 3D view stopped. It comes back by itself in a moment, or when you reload the page.</p>{/if}
+  {#if lost}<p class="fc-panel absolute inset-x-4 top-1/3 mx-auto w-fit max-w-md p-4" role="status" data-testid="lost-3d">{t('The 3D view stopped. It comes back by itself in a moment, or when you reload the page.')}</p>{/if}
 
   {#if loose}
     <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
       <div class="flex items-start justify-between gap-2">
         <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={show} />
         <div class="flex shrink-0 flex-col items-end gap-2">
-          <div class="fc-bar" role="toolbar" aria-label="Tools">
-            <IconButton icon="search" label="Search" data-testid="search" onclick={search} />
-            <IconButton icon="table" label="Table view" aria-pressed={panel === 'table'} data-testid="table-toggle" onclick={() => (panel = 'table')} />
-            <IconButton icon={theme === 'system' ? 'system' : theme === 'day' ? 'sun' : 'moon'} label={`Theme: ${theme}. Change`} data-testid="theme-toggle" data-mode={theme} data-resolved={resolved} onclick={cycleTheme} />
-            <Menu id="menu" label="Menu" items={menu}>{#snippet trigger()}<Icon name="more" />{/snippet}</Menu>
+          <div class="fc-bar" role="toolbar" aria-label={t('Tools')}>
+            <IconButton icon="search" label={t('Search')} data-testid="search" onclick={search} />
+            <IconButton icon="table" label={t('Table view')} aria-pressed={panel === 'table'} data-testid="table-toggle" onclick={() => (panel = 'table')} />
+            <IconButton icon={theme === 'system' ? 'system' : theme === 'day' ? 'sun' : 'moon'} label={theme === 'system' ? t('Theme: same as the device. Change') : theme === 'day' ? t('Theme: day. Change') : t('Theme: night. Change')} data-testid="theme-toggle" data-mode={theme} data-resolved={resolved} onclick={cycleTheme} />
+            <Menu id="menu" label={t('Menu')} items={menu}>{#snippet trigger()}<Icon name="more" />{/snippet}</Menu>
           </div>
         </div>
       </div>
@@ -479,7 +489,7 @@
         {#if saveState === 'saving' || saveState === 'saved' || saveState === 'failed'}
           <p role="status" class="fc-panel pointer-events-auto flex items-center gap-2" data-testid="save-status" data-state={saveState}>
             {#if saveState === 'saved'}<Icon name="check" size={16} />{:else if saveState === 'failed'}<Icon name="alert" size={16} />{/if}
-            {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved on this device' : 'Could not save on this device'}
+            {saveState === 'saving' ? t('Saving…') : saveState === 'saved' ? t('Saved on this device') : t('Could not save on this device')}
           </p>
         {:else if !no3d}
           <Hints {...hints} />
@@ -490,16 +500,16 @@
           {/key}
         {/if}
         <div class="flex w-full items-end justify-between gap-2 max-md:flex-col-reverse max-md:items-center md:grid md:grid-cols-[1fr_auto_1fr]">
-          <Legend text={city.legend.text} {perPerson} night={resolved === 'night'} families={[...new Set(city.buildings.map((b) => FAMILY_OF[b.kind]))]} class="max-md:hidden" />
+          <Legend legend={city.legend} {perPerson} night={resolved === 'night'} families={[...new Set(city.buildings.map((b) => FAMILY_OF[b.kind]))]} class="max-md:hidden" />
           {#if !no3d}
-            <div class="fc-bar" role="toolbar" aria-label="Ways to look" data-dock data-testid="dock">
-              <button type="button" class="fc-tab" aria-pressed={view === 'city'} data-testid="view-city" onclick={() => { view = 'city'; scene?.resetView(); }}><Icon name="city" size={18} />City</button>
-              <button type="button" class="fc-tab" data-testid="mode-walk" onclick={() => go('walk')}><Icon name="walk" size={18} />Walk</button>
-              <Menu id="ways" label="Fly or drive" items={ways} up>{#snippet trigger()}<Icon name="up" size={18} />{/snippet}</Menu>
-              {#if hasTimeline && !replaying}<IconButton icon="replay" label="Replay the responses" tip="top" data-testid="replay-open" onclick={() => (replaying = true)} />{/if}
+            <div class="fc-bar" role="toolbar" aria-label={t('Ways to look')} data-dock data-testid="dock">
+              <button type="button" class="fc-tab" aria-pressed={view === 'city'} data-testid="view-city" onclick={() => { view = 'city'; scene?.resetView(); }}><Icon name="city" size={18} />{t('City|see all of it')}</button>
+              <button type="button" class="fc-tab" data-testid="mode-walk" onclick={() => go('walk')}><Icon name="walk" size={18} />{t('Walk')}</button>
+              <Menu id="ways" label={t('Fly or drive')} items={ways} up>{#snippet trigger()}<Icon name="up" size={18} />{/snippet}</Menu>
+              {#if hasTimeline && !replaying}<IconButton icon="replay" label={t('Replay the responses')} tip="top" data-testid="replay-open" onclick={() => (replaying = true)} />{/if}
             </div>
           {:else if hasTimeline && !replaying}
-            <IconButton icon="replay" label="Replay the responses" tip="top" class="fc-bar" data-testid="replay-open" onclick={() => (replaying = true)} />
+            <IconButton icon="replay" label={t('Replay the responses')} tip="top" class="fc-bar" data-testid="replay-open" onclick={() => (replaying = true)} />
           {/if}
         </div>
       </div>
@@ -524,10 +534,10 @@
   {#if hover && tip && loose}
     <div class="fc-tip pointer-events-none fixed z-10 max-w-64" style:left="{Math.min(hover.x + 14, innerWidth - 270)}px" style:top="{hover.y + 14}px" data-testid="tooltip" dir="auto">
       {#if hover.person}
-        <div>{hover.person} {hover.person === 1 ? 'answer' : 'answers'}: {tip.label}</div>
+        <div>{tn('{n} answer', '{n} answers', hover.person)}: {tip.label}</div>
       {:else}
         <div class="font-semibold">{tip.question}</div>
-        <div>{tip.label}: {tip.count} ({Math.round(tip.share * 1000) / 10}%)</div>
+        <div>{tip.label}: {num(tip.count)} ({pct(tip.share)})</div>
       {/if}
     </div>
   {/if}
@@ -556,12 +566,12 @@
 
   {#if dragging}
     <div class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[var(--fc-scrim)] p-6" role="status" data-testid="drop-hint">
-      <p class="fc-panel text-base font-semibold">Drop a .formcity, CSV, or XLSX file to open it</p>
+      <p class="fc-panel text-base font-semibold">{t('Drop a .formcity, CSV, or XLSX file to open it')}</p>
     </div>
   {/if}
 
   <!-- Text summary for screen readers: the canvas itself is not readable. -->
   <p class="sr-only" data-testid="city-summary" dir="auto" data-draw-calls={drawCalls} data-frames={frames} data-floors={totalFloors(city)}>
-    {dataset.title}: {city.districts.length} districts, {city.buildings.length} buildings, {units} answer options. {legend}
+    {dataset.title}: {together([tn('{n} district', '{n} districts', city.districts.length), tn('{n} building', '{n} buildings', city.buildings.length), tn('{n} answer option', '{n} answer options', units)], 'unit')}. {legend}
   </p>
 </main>

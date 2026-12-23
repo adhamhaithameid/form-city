@@ -1,3 +1,4 @@
+import { t, tn } from '../i18n/i18n.svelte';
 /**
  * The inside of a building: a lobby with the question, then one room for each answer along a hall.
  * Every number on a wall comes from the same place as the detail sheet. Pure plan first, then the meshes.
@@ -82,7 +83,7 @@ export function planInside(q: { title: string; answered: number; responses: numb
     { model: 'lift', x: 6, z: -LOBBY + 0.2, s: 1.7 }
   );
   // The directory, on the left wall of the lobby: the first answers in order.
-  labels.push({ text: `${q.answered} of ${q.responses} answered`, x: -wide + 0.12, y: 2.66, z: -6, yaw: Math.PI / 2, width: 4.4, ink: '#57534d' });
+  labels.push({ text: t('{n} of {all} answered.', { n: q.answered, all: q.responses }), x: -wide + 0.12, y: 2.66, z: -6, yaw: Math.PI / 2, width: 4.4, ink: '#57534d' });
   rooms.slice(0, 6).forEach((r, i) => labels.push({ text: `${Math.round(r.share * 100)}%  ${r.label}`, x: -wide + 0.12, y: 2.16 - i * 0.34, z: -6, yaw: Math.PI / 2, width: 4.4, ink: '#1c1917' }));
 
   const most = Math.max(...rooms.map((r) => r.share), 0.0001);
@@ -102,7 +103,7 @@ export function planInside(q: { title: string; answered: number; responses: numb
     labels.push({ text: r.label, x: r.side * (HALL / 2 - 0.13), y: H - 0.35, z: r.z, yaw: face, width: 4.2, lines: 2, ink: '#1c1917' });
     // The big number, the answer, and the exact count.
     labels.push({ text: `${Math.round(r.share * 1000) / 10}%`, x: back - r.side * 0.12, y: 2.25, z: r.z, yaw: face, width: 3.9, ink: '#1c1917', weight: 800 });
-    labels.push({ text: `${r.count} ${r.count === 1 ? 'answer' : 'answers'}`, x: back - r.side * 0.12, y: 1.42, z: r.z, yaw: face, width: 2.9, ink: '#3f3a36' });
+    labels.push({ text: tn('{n} answer', '{n} answers', r.count), x: back - r.side * 0.12, y: 1.42, z: r.z, yaw: face, width: 2.9, ink: '#3f3a36' });
     // A small chart: this answer beside all the others, each on its own pedestal, on one scale.
     rooms.slice(0, 9).forEach((o, k) => {
       const z = r.z + (k - (Math.min(9, rooms.length) - 1) / 2) * 0.46;

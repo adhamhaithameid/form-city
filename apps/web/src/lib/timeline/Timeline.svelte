@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num, t, tn } from '../i18n/i18n.svelte';
   import { onMount, untrack } from 'svelte';
   import type { Timeline } from '@form-city/core';
   import { advance, stepLabel } from './replay';
@@ -47,14 +48,14 @@
     return () => cancelAnimationFrame(raf);
   });
 
-  const label = $derived(stepLabel(timeline, step));
+  const label = $derived(t(stepLabel(timeline, step)));
 </script>
 
-<section class="fc-panel pointer-events-auto w-full max-w-lg py-1 ps-1 pe-1" aria-label="Replay of the responses" data-testid="timeline">
+<section class="fc-panel pointer-events-auto w-full max-w-lg py-1 ps-1 pe-1" aria-label={t('Replay of the responses')} data-testid="timeline">
   {#if total > 0}
     <div class="flex items-center gap-1">
       {#if !reduceMotion}
-        <IconButton icon={playing ? 'pause' : 'play'} label={playing ? 'Pause' : 'Play'} tip="top" aria-pressed={playing} data-testid="timeline-play" onclick={() => (playing = !playing)} />
+        <IconButton icon={playing ? 'pause' : 'play'} label={playing ? t('Pause') : t('Play')} tip="top" aria-pressed={playing} data-testid="timeline-play" onclick={() => (playing = !playing)} />
       {/if}
       <div class="relative min-w-0 flex-1">
         <!-- How many responses came in at each time: the shape behind the slider. -->
@@ -66,8 +67,8 @@
           max={total}
           step="1"
           value={step}
-          aria-label="Responses shown"
-          aria-valuetext={`${step} of ${total} responses. ${label}`}
+          aria-label={t('Responses shown')}
+          aria-valuetext={`${t('{n} of {all} responses', { n: step, all: total })}. ${label}`}
           data-testid="timeline-slider"
           oninput={(e) => {
             playing = false;
@@ -75,19 +76,19 @@
           }}
         />
       </div>
-      <p class="px-1 text-end tabular-nums" data-testid="timeline-label" title="Times are UTC. A time with no zone counts as UTC.">
-        <span class="block">{step} of {total}&#32;<span class="sr-only">responses</span></span>
+      <p class="px-1 text-end tabular-nums" data-testid="timeline-label" title={t('Times are UTC. A time with no zone counts as UTC.')}>
+        <span class="block"><span aria-hidden="true">{num(step)}/{num(total)}</span><span class="sr-only">{t('{n} of {all} responses', { n: step, all: total })}</span></span>
         <span class="fc-muted block text-xs whitespace-nowrap">{label}</span>
       </p>
-      {#if !reduceMotion}<button type="button" class="fc-icon text-xs font-semibold tabular-nums" aria-label={`Speed ${speed}x. Change`} data-tip="Speed" onclick={() => (speed = speed === 1 ? 2 : speed === 2 ? 4 : 1)}>{speed}×</button>{/if}
-      <IconButton icon="close" label="Close the replay" tip="top" data-testid="timeline-close" onclick={onclose} />
+      {#if !reduceMotion}<button type="button" class="fc-icon text-xs font-semibold tabular-nums" aria-label={t('Speed {n}x. Change', { n: speed })} data-tip={t('Speed')} onclick={() => (speed = speed === 1 ? 2 : speed === 2 ? 4 : 1)}>{speed}×</button>{/if}
+      <IconButton icon="close" label={t('Close the replay')} tip="top" data-testid="timeline-close" onclick={onclose} />
     </div>
   {/if}
   {#if timeline.unparsed > 0}
     <p class="flex items-start gap-1 px-3 py-1 text-pretty" data-testid="timeline-unparsed">
-      <span class="flex-1">{timeline.unparsed} {timeline.unparsed === 1 ? 'response has' : 'responses have'} no readable time and {timeline.unparsed === 1 ? 'is' : 'are'} left out of the replay.
-      Readable times: Google Forms (2026/03/01 10:00:00 AM GMT+2), ISO 8601 (2026-03-01 10:00), and Excel date numbers.</span>
-      {#if total === 0}<IconButton icon="close" label="Close the replay" tip="top" onclick={onclose} />{/if}
+      <span class="flex-1">{tn('{n} response has no readable time and is left out of the replay.', '{n} responses have no readable time and are left out of the replay.', timeline.unparsed)}
+      {t('Readable times: 2026/03/01 10:00:00 AM GMT+2, 2026-03-01 10:00, 28.02.2026 10:00, and Excel date numbers.')}</span>
+      {#if total === 0}<IconButton icon="close" label={t('Close the replay')} tip="top" onclick={onclose} />{/if}
     </p>
   {/if}
 </section>

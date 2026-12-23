@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pct, t, together } from '../i18n/i18n.svelte';
   /**
    * The same city as a flat drawing (PLAN 7.4, "Lite mode"): for a browser with no 3D, for a weak battery, and for print.
    * It reads the same CitySpec. The height of a bar is the floors of the answer, on the one scale of the city.
@@ -43,7 +44,7 @@
                   <rect x={i * 10 + 1} width="8" y={49.4 - h} height={Math.max(0.6, h)} fill={infoOf(b.questionId, s.optionId)?.isOther ? OTHER_COLOR : s.color} stroke={highlighted === s.optionId && selection.questionId === b.questionId ? 'currentColor' : 'none'} stroke-width="0.8" onpointermove={(e) => onhighlight({ questionId: b.questionId, optionId: s.optionId, x: e.clientX, y: e.clientY })} onpointerleave={() => onhighlight(null)} />
                 {/each}
               </svg>
-              <span class="fc-muted block truncate text-start text-xs" dir="auto">{lead ? `${lead.label}, ${Math.round(lead.share * 100)}%` : 'No answers'}</span>
+              <span class="fc-muted block truncate text-start text-xs" dir="auto">{lead ? together([lead.label, pct(lead.share, 0)], 'unit') : t('No answers')}</span>
             </button>
           {/each}
         </div>

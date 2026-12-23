@@ -1,3 +1,4 @@
+import { msg, t } from '../i18n/i18n.svelte';
 import { isByHand, type Aggregates, type Dataset, type QuestionKind, type SavedThemes } from '@form-city/core';
 import type { CitySpec } from '@form-city/city';
 
@@ -65,8 +66,8 @@ export function crumbs(sel: Selection, city: CitySpec, dataset: Dataset): Crumb[
 }
 
 /** Shown in place of top words. The owner sees the first; a shared city has no themes and shows the second. */
-export const NO_THEMES = 'No word repeats in at least 2 answers.';
-export const THEMES_NOT_SHARED = 'Top words stay on the owner’s device and are not shared.';
+export const NO_THEMES = msg('No word repeats in at least 2 answers.');
+export const THEMES_NOT_SHARED = msg('Top words stay on the owner’s device and are not shared.');
 
 export type Detail =
   | { level: 'city'; title: string; districts: number; questions: number; responses: number; legend: string }
@@ -133,8 +134,8 @@ export function leadOf(d: Extract<Detail, { level: 'question' }>): string | null
   const rows = [...rowsOf(d)].sort((a, b) => b.count - a.count);
   const [first, second] = rows;
   if (!first || first.count === 0) return null;
-  const share = `${first.count} of ${d.answered}`;
-  if (second && second.count === first.count && d.kind === 'text') return `“${first.label}” and “${second.label}” come up most, in ${share} answers each.`;
-  if (second && second.count === first.count) return `${first.label} and ${second.label} lead, with ${share} each.`;
-  return d.kind === 'text' ? `“${first.label}” comes up most, in ${share} answers.` : `${first.label} leads, with ${share}.`;
+  const facts = { a: first.label, b: second?.label ?? '', n: first.count, all: d.answered };
+  if (second && second.count === first.count && d.kind === 'text') return t('“{a}” and “{b}” come up most, in {n} of {all} answers each.', facts);
+  if (second && second.count === first.count) return t('{a} and {b} lead, with {n} of {all} each.', facts);
+  return d.kind === 'text' ? t('“{a}” comes up most, in {n} of {all} answers.', facts) : t('{a} leads, with {n} of {all}.', facts);
 }

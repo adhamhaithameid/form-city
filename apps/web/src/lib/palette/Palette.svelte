@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { msg, t, tn } from '../i18n/i18n.svelte';
   import { onMount, tick } from 'svelte';
   import { rank, type PaletteItem } from './palette';
 
@@ -10,7 +11,7 @@
   let active = $state(0);
   const results = $derived(rank(items, query));
   const current = $derived(results[Math.min(active, results.length - 1)]);
-  const kindLabel = { district: 'District', question: 'Question', answer: 'Answer', action: 'Action' };
+  const kindLabel = { district: msg('District'), question: msg('Question'), answer: msg('Answer'), action: msg('Action') };
 
   // showModal moves focus into the dialog. Closing it puts focus back where it was.
   onMount(() => dialog.showModal());
@@ -39,16 +40,16 @@
   }
 </script>
 
-<dialog bind:this={dialog} onclose={() => !done && onclose()} aria-label="Command palette" class="fc-dialog fc-instant mx-auto mt-[10dvh] w-[min(36rem,calc(100vw-2rem))]" data-testid="palette">
+<dialog bind:this={dialog} onclose={() => !done && onclose()} aria-label={t('Command palette')} class="fc-dialog fc-instant mx-auto mt-[10dvh] w-[min(36rem,calc(100vw-2rem))]" data-testid="palette">
   <input
     type="text"
     role="combobox"
-    aria-label="Search questions, answers, districts, and actions"
+    aria-label={t('Search questions, answers, districts, and actions')}
     aria-expanded="true"
     aria-controls="palette-list"
     aria-autocomplete="list"
     aria-activedescendant={current ? `palette-opt-${results.indexOf(current)}` : undefined}
-    placeholder="Search questions, answers, districts, actions"
+    placeholder={t('Search questions, answers, districts, actions')}
     autocomplete="off"
     spellcheck="false"
     dir="auto"
@@ -58,7 +59,7 @@
     oninput={() => (active = 0)}
     {onkeydown}
   />
-  <ul id="palette-list" role="listbox" aria-label="Results" class="max-h-[50dvh] overflow-y-auto p-2 text-sm" data-testid="palette-list">
+  <ul id="palette-list" role="listbox" aria-label={t('Results')} class="max-h-[50dvh] overflow-y-auto p-2 text-sm" data-testid="palette-list">
     {#each results as item, i (item.id)}
       <!-- The combobox input handles the keys. Options are not in the tab order. -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -74,9 +75,9 @@
           <span class="block truncate" dir="auto">{item.label}</span>
           {#if item.hint}<span class="fc-muted block truncate" dir="auto">{item.hint}</span>{/if}
         </span>
-        <span class="fc-muted shrink-0">{kindLabel[item.kind]}</span>
+        <span class="fc-muted shrink-0">{t(kindLabel[item.kind])}</span>
       </li>
     {/each}
   </ul>
-  <p role="status" class={results.length ? 'sr-only' : 'fc-muted p-4 text-sm'}>{results.length === 0 ? 'No results. Check the spelling or try another word.' : `${results.length} ${results.length === 1 ? 'result' : 'results'}`}</p>
+  <p role="status" class={results.length ? 'sr-only' : 'fc-muted p-4 text-sm'}>{results.length === 0 ? t('No results. Check the spelling or try another word.') : tn('{n} result', '{n} results', results.length)}</p>
 </dialog>
