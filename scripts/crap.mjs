@@ -8,7 +8,7 @@ import ts from 'typescript-eslint';
 
 // Node cannot run this code, so unit coverage says nothing about it. The Playwright tests draw it.
 // The home page is also frozen (owner, 2026-12-23): the script shows its worst functions and does not fail on them.
-const BROWSER_ONLY = /apps\/web\/src\/lib\/(landing\/|city\/stage\.ts|world\/signs\.ts)/;
+const BROWSER_ONLY = /apps\/web\/src\/lib\/(landing\/|city\/stage\.ts|world\/(signs|post)\.ts)/;
 
 const [max, ...files] = process.argv.slice(2);
 const cov = Object.assign({}, ...files.map((f) => JSON.parse(readFileSync(f, 'utf8'))));
