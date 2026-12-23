@@ -25,6 +25,7 @@ export default defineConfig({
   // E2E_BUILT: test the build folder as it is. CI builds the site once and tests that in every browser.
   webServer: { command: `${process.env.E2E_BUILT ? '' : 'pnpm build && '}pnpm preview --port ${port}`, port, reuseExistingServer: false },
   use: {
+    serviceWorkers: 'block', // each test sees the files of the server. offline.test.ts turns it on
     baseURL: `http://localhost:${port}`,
     trace: 'retain-on-failure'
   },
