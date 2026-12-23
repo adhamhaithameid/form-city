@@ -304,6 +304,8 @@
   }
 
   const CRAFT: Partial<Record<ExploreId, ModelName>> = { car: 'car.sedan', bike: 'bicycle.rider', drone: 'drone', bird: 'bird' };
+  /** What you see of your own car or bike when you look out of it. */
+  const COCKPIT: Partial<Record<ExploreId, ModelName>> = { car: 'cockpit.car', bike: 'cockpit.bike' };
   const craft = $derived(makeBatch(stage.material));
   const avatar = $derived(makePeople(stage.uniforms, 1));
   $effect(() => {
@@ -434,8 +436,10 @@
         camera.rotation.set(body.pitch, body.yaw, reduced ? 0 : -body.roll * (follow ? 0.35 : 1), 'YXZ');
         if (camera.fov !== settings.fov) { camera.fov = settings.fov; camera.updateProjectionMatrix(); }
         const model = CRAFT[mode as ExploreId];
-        craft.mesh.visible = follow && !!model;
-        if (craft.mesh.visible && model) {
+        const cockpit = !follow && !inside ? COCKPIT[mode as ExploreId] : undefined;
+        craft.mesh.visible = (follow && !!model) || !!cockpit;
+        if (cockpit) craft.fill([{ model: cockpit, x: body.x, y: body.y, z: body.z, ry: body.yaw, s: 0.5, tint: [0.88, 0.42, 0.3] }]);
+        else if (craft.mesh.visible && model) {
           craft.fill([{ model, x: body.x, y: spec.eye ? 0 : body.y, z: body.z, ry: body.yaw + Math.PI, s: mode === 'bird' ? 1.5 : 1, tint: [0.88, 0.42, 0.3] }]);
           if (mode === 'bird' || mode === 'drone') craft.mesh.rotation.set(0, 0, 0);
         }

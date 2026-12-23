@@ -51,6 +51,7 @@ export function dry(o: Outskirts, x: number, z: number, margin = 2): boolean {
   if (Math.abs(z - o.rail.z) < 4 + margin) return false;
   if (Math.abs(x - o.road.spur) < ROAD + 1.4 + margin && z < -PITCH / 2 + 5 && z > o.road.z) return false;
   if (Math.abs(z - o.tram.z) < 1.8 + margin && x > o.tram.x0 - 6 && x < o.tram.x1 + 6) return false;
+  if (Math.abs(x - o.road.spur - 24) < 14 && Math.abs(z - o.road.z - 11) < 4 + margin) return false;
   return !(Math.abs(x - o.rail.halt) < 14 && Math.abs(z - o.rail.z) < 8);
 }
 
@@ -86,6 +87,10 @@ export function dressOutskirts(o: Outskirts): Placed[] {
 
   // Signs where the side road meets the country road.
   out.push({ model: 'sign.stop', x: o.road.spur - 4, z: o.road.z + 5.2, ry: 0 }, { model: 'sign.way', x: o.road.spur + 5, z: o.road.z + 5.4, s: 1.3, ry: 0.4 });
+
+  // A works site beside the country road: diggers level the ground for the next street.
+  const site = { x: o.road.spur + 26, z: o.road.z + 11 };
+  out.push({ model: 'excavator', x: site.x, z: site.z, ry: 2.2 }, { model: 'truck.dump', x: site.x - 5.4, z: site.z + 0.6, ry: 1.7 }, { model: 'soil', x: site.x + 3.1, z: site.z - 0.6, s: 1.6 }, { model: 'soil', x: site.x + 5.4, z: site.z + 0.9 }, { model: 'containers', x: site.x - 9.6, z: site.z + 0.8, ry: 0.3 }, ...[-2, -1, 0, 1, 2].map((k): Placed => ({ model: 'cone', x: site.x + k * 3.4 - 1, z: site.z - 3.6 })));
 
   // The lake: a pier with rowing boats on the city side, a lighthouse on the far side.
   const { lake } = o;

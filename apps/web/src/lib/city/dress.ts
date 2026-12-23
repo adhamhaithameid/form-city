@@ -203,6 +203,7 @@ const SITE: Record<Family, (s: Site) => void> = {
     if (big && k === 0 && rank > 0) add('newsstand', -r * 0.5, -r * 0.55, { s: 1.4, tint });
     for (const [i, j] of big ? ([[0.45, -0.4], [-0.35, 0.35], [0.5, 0.45]] as const) : ([[0, 0]] as const)) add('cafe.table', i * r, j * r, { s: 1.25, tint: cloth(k + (i > 0 ? 1 : 0)) });
     if (big) add('planter', -r * 0.8, -r * 0.05, { s: 1.2 });
+    if (big) for (const i of [0, 1]) add('scooter', r * 0.1 + i * 0.5, r * 0.92, { ry: 0.35, tint: cloth(k + i + 2) });
     add('bin', r * 0.8, r * 0.05);
   },
   civic({ r, big, k, rank, tint, add }) {
