@@ -365,5 +365,9 @@
  },
  "{n} answer options": {
   "other": "{n} pilihan jawaban"
- }
+ },
+ "Graphics": "Grafis",
+ "Automatic|graphics": "Otomatis",
+ "Best|graphics": "Terbaik",
+ "Simple|graphics": "Sederhana"
 }

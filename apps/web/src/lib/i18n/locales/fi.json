@@ -382,5 +382,9 @@
  "{n} answer options": {
   "one": "{n} vastausvaihtoehto",
   "other": "{n} vastausvaihtoehtoa"
- }
+ },
+ "Graphics": "Grafiikka",
+ "Automatic|graphics": "Automaattinen",
+ "Best|graphics": "Paras",
+ "Simple|graphics": "Yksinkertainen"
 }

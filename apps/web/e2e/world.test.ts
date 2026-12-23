@@ -289,3 +289,36 @@ test('studio: search, a link to one asset, and only the picture', async ({ page 
   await page.keyboard.press('Escape');
   await expect(studio.getByRole('navigation')).toBeVisible();
 });
+
+test('graphics: the best picture has shade in the corners, and the simple one does not', async ({ page }) => {
+  const errors = await ready(page);
+  await skipWithoutGraphicsCard(page);
+  await waitForIdleCity(page);
+  const wrong: string[] = [];
+  page.on('console', (m) => /GL_INVALID|THREE\.|shader/i.test(m.text()) && wrong.push(m.text()));
+  /** The mean brightness of the middle of the city. */
+  const light = () =>
+    page.locator('canvas').first().screenshot().then((png) =>
+      page.evaluate(async (src) => {
+        const img = await createImageBitmap(await (await fetch(src)).blob());
+        const c = new OffscreenCanvas(img.width, img.height).getContext('2d')!;
+        c.drawImage(img, 0, 0);
+        const { data } = c.getImageData(img.width * 0.3, img.height * 0.3, img.width * 0.4, img.height * 0.35);
+        return data.reduce((n, v, i) => (i % 4 === 3 ? n : n + v), 0) / (data.length * 0.75);
+      }, `data:image/png;base64,${png.toString('base64')}`)
+    );
+  const set = async (value: string) => {
+    await fromMenu(page, 'settings-open');
+    await page.locator(`input[name=graphics][value=${value}]`).check({ force: true });
+    await page.keyboard.press('Escape');
+    await waitForIdleCity(page);
+  };
+  await set('simple');
+  const plain = await light();
+  await set('full');
+  const rich = await light();
+  expect(plain).toBeGreaterThan(20); // both draw a city, and not a black picture
+  expect(rich).toBeGreaterThan(20);
+  expect(Math.abs(rich - plain)).toBeGreaterThan(0.5);
+  expect([...errors, ...wrong]).toEqual([]);
+});

@@ -12,7 +12,7 @@ export const FINISH = /* glsl */ `
   gl_FragColor.rgb = fogged(gl_FragColor.rgb, vWorldP, uFogColor, uFogNear, uFogFar);`;
 
 /** The uniforms that the shared shader code reads. */
-export const shared = (u: Uniforms) => ({ uTime: u.uTime, uDay: u.uDay, uFogColor: u.uFogColor, uSkyTop: u.uSkyTop, uLightDir: u.uLightDir, uFogNear: u.uFogNear, uFogFar: u.uFogFar, uCloud: u.uCloud, uWet: u.uWet, uSnow: u.uSnow, uPrint: u.uPrint });
+export const shared = (u: Uniforms) => ({ uTime: u.uTime, uDay: u.uDay, uFogColor: u.uFogColor, uSkyTop: u.uSkyTop, uLightDir: u.uLightDir, uFogNear: u.uFogNear, uFogFar: u.uFogFar, uCloud: u.uCloud, uWet: u.uWet, uSnow: u.uSnow, uPrint: u.uPrint, uPost: u.uPost });
 
 /** `extra` can move the vertices of a special model (the people use it for their limbs). */
 export function propMaterial(uniforms: Uniforms, extra: { pars?: string; vertex?: string; normal?: string; color?: string } = {}) {

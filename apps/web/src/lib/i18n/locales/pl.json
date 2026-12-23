@@ -416,5 +416,9 @@
   "few": "{n} warianty odpowiedzi",
   "many": "{n} wariantów odpowiedzi",
   "other": "{n} wariantu odpowiedzi"
- }
+ },
+ "Graphics": "Grafika",
+ "Automatic|graphics": "Automatyczna",
+ "Best|graphics": "Najlepsza",
+ "Simple|graphics": "Prosta"
 }

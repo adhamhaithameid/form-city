@@ -382,5 +382,9 @@
  "{n} answer options": {
   "one": "{n} antwoordoptie",
   "other": "{n} antwoordopties"
- }
+ },
+ "Graphics": "Grafische kwaliteit",
+ "Automatic|graphics": "Automatisch",
+ "Best|graphics": "Beste",
+ "Simple|graphics": "Eenvoudig"
 }

@@ -382,5 +382,9 @@
  "{n} answer options": {
   "one": "Chaguo {n} la jibu",
   "other": "Machaguo {n} ya jibu"
- }
+ },
+ "Graphics": "Michoro",
+ "Automatic|graphics": "Otomatiki",
+ "Best|graphics": "Bora zaidi",
+ "Simple|graphics": "Rahisi"
 }

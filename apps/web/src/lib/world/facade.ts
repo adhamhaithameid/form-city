@@ -54,6 +54,7 @@ const FRAG_PARS = /* glsl */ `
   uniform float uFogNear;
   uniform float uFogFar;
   uniform float uSnow;
+  uniform float uPost;
   uniform float uWet;
   uniform float uPrint;
   ${GLSL_COMMON}
@@ -231,7 +232,7 @@ const FRAG_PARS = /* glsl */ `
         vec2 p = vWorldP.xz;
         vec2 b = bricks(p, vec2(0.8, 0.4), 0.008);
         float plain = smoothstep(40.0, 150.0, length(cameraPosition - vWorldP)); // from far away, one even tone
-        vec3 stone = mix(vec3(0.74, 0.715, 0.67), vTint, 0.22);
+        vec3 stone = mix(vec3(0.66, 0.635, 0.59), vTint, 0.22);
         s.color = stone * (mix(0.93 + 0.12 * b.y, 0.99, plain) + 0.14 * (fbm(p * 1.3) - 0.5)) * (1.0 - 0.32 * b.x * (1.0 - plain));
         vec2 e = (0.5 - abs(vLocal.xz)) * vSize.xz;
         float edge = min(e.x, e.y);
@@ -402,7 +403,7 @@ export function makeFacades(uniforms: Uniforms, capacity: number, round = false)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = S.metal;')
       .replace('#include <normal_fragment_maps>', 'if (S.bump != 0.0) normal = pressed(normal, -vViewPosition, S.bump);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += pow(max(S.emit, 0.0), vec3(2.2)) * 1.5;')
-      .replace('#include <fog_fragment>', FINISH);
+      .replace('#include <fog_fragment>', `${FINISH}\ngl_FragColor.a = 1.0 - uPost * (1.0 - vFade) * smoothstep(0.45, 0.6, S.metal) * (1.0 - smoothstep(0.08, 0.2, S.rough)) * 0.6;\nif (vN.y > 0.5 && vKind > 2.5) gl_FragColor.a = 1.0 - uPost * uWet * 0.55;`);
   };
   material.customProgramCacheKey = () => 'facade';
   const mesh = new InstancedMesh(geo, material, capacity);

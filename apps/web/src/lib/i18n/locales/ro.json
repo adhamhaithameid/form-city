@@ -399,5 +399,9 @@
   "one": "{n} variantă de răspuns",
   "few": "{n} variante de răspuns",
   "other": "{n} de variante de răspuns"
- }
+ },
+ "Graphics": "Grafică",
+ "Automatic|graphics": "Automat",
+ "Best|graphics": "Cea mai bună",
+ "Simple|graphics": "Simplă"
 }

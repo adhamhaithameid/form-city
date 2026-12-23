@@ -458,7 +458,7 @@
         <City
           bind:this={scene}
           {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {opening}
-          alive={prefs.alive} weather={prefs.weather} print={prefs.print} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers}
+          alive={prefs.alive} weather={prefs.weather} print={prefs.print} graphics={prefs.graphics} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers}
           onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)}
         />
         <Stats bind:calls={drawCalls} bind:frames />

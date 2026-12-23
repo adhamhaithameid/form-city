@@ -382,5 +382,9 @@
  "{n} answer options": {
   "one": "{n} Antwortoption",
   "other": "{n} Antwortoptionen"
- }
+ },
+ "Graphics": "Grafik",
+ "Automatic|graphics": "Automatisch",
+ "Best|graphics": "Beste",
+ "Simple|graphics": "Einfach"
 }

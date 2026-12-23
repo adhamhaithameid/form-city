@@ -382,5 +382,9 @@
  "{n} answer options": {
   "one": "{n} επιλογή απάντησης",
   "other": "{n} επιλογές απάντησης"
- }
+ },
+ "Graphics": "Γραφικά",
+ "Automatic|graphics": "Αυτόματα",
+ "Best|graphics": "Βέλτιστα",
+ "Simple|graphics": "Απλά"
 }

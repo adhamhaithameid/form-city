@@ -164,6 +164,7 @@ export function buildInside(plan: Inside, seed: number) {
   root.add(shell.mesh, props.mesh, people.mesh, hemi, key, key.target, ...signs.meshes);
   return {
     root,
+    uniforms: u,
     live,
     dispose() {
       signs.dispose();

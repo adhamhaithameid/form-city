@@ -365,5 +365,9 @@
  },
  "{n} answer options": {
   "other": "{n} 個選項"
- }
+ },
+ "Graphics": "畫質",
+ "Automatic|graphics": "自動",
+ "Best|graphics": "最佳",
+ "Simple|graphics": "簡單"
 }

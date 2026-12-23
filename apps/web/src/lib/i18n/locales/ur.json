@@ -382,5 +382,9 @@
  "{n} answer options": {
   "one": "{n} جوابی اختیار",
   "other": "{n} جوابی اختیارات"
- }
+ },
+ "Graphics": "گرافکس",
+ "Automatic|graphics": "خودکار",
+ "Best|graphics": "بہترین",
+ "Simple|graphics": "سادہ"
 }

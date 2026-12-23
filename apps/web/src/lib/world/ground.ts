@@ -30,7 +30,9 @@ const groundPars = (land: Land) => /* glsl */ `
   uniform float uWet;
   uniform float uSnow;
   uniform float uPrint;
+  uniform float uPost;
   varying vec3 vWorldP;
+  float gMirror = 0.0;
   const float vFade = 0.0;
   ${GLSL_COMMON}
   ${GLSL_SURFACE}
@@ -261,18 +263,20 @@ const groundPars = (land: Land) => /* glsl */ `
       col *= 1.0 - 0.34 * uWet * (1.0 - water);
       rough = mix(rough, mix(rough * 0.62, 0.05, puddle), uWet);
       bump *= 1.0 - uWet * puddle * 0.9;
+      gMirror = uWet * max(puddle * 0.9, 0.22 * drive);
       // Rings where drops fall.
       vec2 cell = floor(p * 1.6), pf = fract(p * 1.6) - 0.5;
       float age = fract(uTime * 0.9 + hash(cell));
       bump += uWet * puddle * near * 0.01 * (1.0 - age) * (1.0 - smoothstep(0.02, 0.07, abs(length(pf - (hash(cell + 7.0) - 0.5) * 0.4) - age * 0.4)));
     }
+    gMirror = max(gMirror, water * 0.8);
     if (uPrint > 0.5) { col = vec3(drive > 0.5 ? 0.8 : (water > 0.5 ? 0.88 : 0.97)); rough = 1.0; bump = 0.0; }
     // Lamp light on the ground at night: pools along both sides of every road that is there.
     float along = abs(mod(p.y, ${N(LAMP_GAP)}) - ${N(LAMP_GAP / 2)}), across = abs(abs(u) - ${N(LAMP_OFF)});
     float along2 = abs(mod(p.x, ${N(LAMP_GAP)}) - ${N(LAMP_GAP / 2)}), across2 = abs(abs(v) - ${N(LAMP_OFF)});
     float noA = green(i0, bz) && green(i0 + 1.0, bz) ? 0.0 : 1.0, noS = green(bx, j0) && green(bx, j0 + 1.0) ? 0.0 : 1.0;
     float pool = exp(-(along * along + across * across) / 11.0) * noA + exp(-(along2 * along2 + across2 * across2) / 11.0) * noS;
-    emit += vec3(1.0, 0.72, 0.42) * min(pool, 1.3) * 0.34;
+    emit += vec3(1.0, 0.72, 0.42) * min(pool, 1.3) * 0.44;
   }
 `;
 
@@ -296,7 +300,7 @@ export function makeGround(uniforms: Uniforms, kinds: Uint8Array, n: number, org
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.05, 1.0);')
       .replace('#include <normal_fragment_maps>', 'if (gBump != 0.0) normal = pressed(normal, -vViewPosition, gBump);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * gEmit * (1.0 - uDay) * 3.4;')
-      .replace('#include <fog_fragment>', FINISH);
+      .replace('#include <fog_fragment>', `${FINISH}\ngl_FragColor.a = 1.0 - uPost * gMirror;`);
   };
   material.customProgramCacheKey = () => `ground:${JSON.stringify(land)}`;
   const mesh = new Mesh(new CircleGeometry(size, 96), material);

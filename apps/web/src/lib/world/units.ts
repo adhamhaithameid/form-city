@@ -42,6 +42,7 @@ export function makeUniforms(motion: number) {
     uWet: { value: 0 }, // 1 after rain: dark, shiny ground with puddles
     uSnow: { value: 0 }, // 1 snow on everything that looks up
     uPrint: { value: 0 }, // 1 the look for paper
+    uPost: { value: 0 }, // 1 when alpha tells the passes of post.ts how much of a mirror a pixel is
     uLightDir: { value: new Vector3(0.4, 0.5, -0.75).normalize() }, // towards the moon or the sun
     uHits: { value: [new Vector4(0, -999, 0, 0), new Vector4(0, -999, 0, 0), new Vector4(0, -999, 0, 0)] } // hovered windows: xyz, strength
   };

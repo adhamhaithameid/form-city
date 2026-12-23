@@ -399,5 +399,9 @@
   "one": "{n} opción de respuesta",
   "many": "{n} de opciones de respuesta",
   "other": "{n} opciones de respuesta"
- }
+ },
+ "Graphics": "Gráficos",
+ "Automatic|graphics": "Automático",
+ "Best|graphics": "Mejor",
+ "Simple|graphics": "Simple"
 }
