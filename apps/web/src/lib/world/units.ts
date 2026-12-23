@@ -2,7 +2,7 @@
  * The units, colours, and shared shader code of the 3D library. One world unit is about 2.5 m (ADR-0008).
  * A floor is 1.22 units, a car is 1.9 units long, and a person is 0.7 units tall.
  */
-import { Color, LinearSRGBColorSpace, Vector3, Vector4 } from 'three';
+import { Vector3, Vector4 } from 'three';
 
 export const FLOOR = 1.22;
 /** Block centre to block centre. Roads run between blocks, at (i + 0.5) * PITCH. */
@@ -23,7 +23,6 @@ export function h2(i: number, j: number, salt = 0) {
 
 export type RGB = [number, number, number];
 /** A colour written in display space: the renderer outputs it unchanged. */
-export const rgb = (r: number, g: number, b: number) => new Color().setRGB(r, g, b, LinearSRGBColorSpace);
 export const hexToRgb = (hex: string): RGB => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as RGB;
 
 export type Uniforms = ReturnType<typeof makeUniforms>;

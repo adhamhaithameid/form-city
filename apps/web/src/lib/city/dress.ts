@@ -22,7 +22,7 @@ export type InfoOf = (questionId: string, optionId: string) => AnswerInfo | unde
 export const OTHER_COLOR = '#a7abb3';
 const TIERS: Tier[] = ['S', 'M', 'L', 'XL'];
 /** 0 to 3: how big the question is. It changes only what stands on the site. */
-export const tierRank = (b: BuildingSpec) => {
+const tierRank = (b: BuildingSpec) => {
   const family = FAMILY_OF[b.kind];
   return Math.max(0, TIERS.findIndex((t) => b.archetype === `${family}.${TIER_NAMES[family][t]}`));
 };
@@ -34,11 +34,11 @@ const LEAVES: RGB = [0.31, 0.43, 0.15];
 function freeSpots(b: BuildingSpec, slots: Slot[]): { x: number; z: number; r: number }[] {
   const [cx, cz] = [b.x * LOT, b.z * LOT];
   if (slots.length === 0) return [-1, 1].flatMap((i) => [-1, 1].map((j) => ({ x: cx + i * 5.4, z: cz + j * 5.4, r: 4.6 })));
-  const { pitch } = slots[0]!;
+  const { pitch } = slots[0];
   const side = Math.max(1, Math.ceil(Math.sqrt(slots.length)));
   const spots: { x: number; z: number; r: number }[] = [];
   const last = slots.length % side;
-  if (last) for (let i = last; i < side; i++) spots.push({ x: cx + (i - (side - 1) / 2) * pitch, z: slots[slots.length - 1]!.z, r: pitch / 2 - 0.3 });
+  if (last) for (let i = last; i < side; i++) spots.push({ x: cx + (i - (side - 1) / 2) * pitch, z: slots[slots.length - 1].z, r: pitch / 2 - 0.3 });
   const front = cz + INNER / 2 - Math.max(...slots.map((s) => s.z)) - pitch / 2;
   if (front > 2) for (const s of [-1, 1]) spots.push({ x: cx + s * (INNER / 2 - 2.6), z: cz + INNER / 2 - front / 2 - 0.2, r: Math.min(2.4, front / 2) });
   return spots;
@@ -56,7 +56,7 @@ function dressAnswer(family: Family, s: Slot, rand: () => number, tint: RGB, dar
   const parts = segments(s.floors, style.growth);
   const widthAt = (floor: number) => s.width * (parts.find(([from, to]) => floor >= from && floor < to)?.[2] ?? 1);
   const top = s.floors * FLOOR_H;
-  const topW = s.width * parts[parts.length - 1]![2];
+  const topW = s.width * parts[parts.length - 1][2];
   const front = (w: number) => s.z + w / 2;
   const right = (w: number) => s.x + w / 2;
   const roof = style.roof ?? 'parapet';
@@ -80,7 +80,7 @@ function dressAnswer(family: Family, s: Slot, rand: () => number, tint: RGB, dar
     }
   }
   if (family === 'commercial') {
-    const cloth = CLOTH[Math.floor(rand() * CLOTH.length)]!;
+    const cloth = CLOTH[Math.floor(rand() * CLOTH.length)];
     add({ model: 'awning', x: s.x, y: FLOOR_H * 0.86, z: front(s.width), s: [s.width * 0.96, 1, 1], tint: cloth });
     add({ model: 'awning', x: right(s.width), y: FLOOR_H * 0.86, z: s.z, ry: Math.PI / 2, s: [s.width * 0.96, 1, 1], tint: cloth });
   }
@@ -104,52 +104,76 @@ function dressAnswer(family: Family, s: Slot, rand: () => number, tint: RGB, dar
   return out;
 }
 
-/** A small group of things for one free place. `r` is how much room there is. */
-function dressSpot(family: Family, k: number, rank: number, spot: { x: number; z: number; r: number }, rand: () => number, tint: RGB, faded: boolean): Placed[] {
-  const out: Placed[] = [];
-  const { x, z, r } = spot;
-  const add = (model: Placed['model'], dx: number, dz: number, more: Partial<Placed> = {}) => out.push({ model, x: x + dx, z: z + dz, faded, ...more });
-  const tree = (dx: number, dz: number, s = 0.9) => add(rand() < 0.5 ? 'tree.round' : 'tree.birch', dx, dz, { s, tint: LEAVES });
-  const corners = () => { for (const [i, j] of [[-1, -1], [1, 1]] as const) tree(i * r * 0.72, j * r * 0.72, 0.8); };
-  if (r < 1) return out;
-  const big = r > 2.6;
+/** One free place on a lot, with what its things need to know. */
+interface Site {
+  r: number;
+  /** Is there room for something large? */
+  big: boolean;
+  /** Its number on the lot, from 0. */
+  k: number;
+  rank: number;
+  tint: RGB;
+  add: (model: Placed['model'], dx: number, dz: number, more?: Partial<Placed>) => void;
+  tree: (dx: number, dz: number, s?: number) => void;
+}
+const cloth = (k: number) => CLOTH[k % CLOTH.length];
 
-  if (family === 'residential') {
+/** What stands on a free place, for each family. */
+const SITE: Record<Family, (s: Site) => void> = {
+  residential({ r, big, k, add, tree }) {
     if (big && k % 2 === 0) add('tree.oak', 0, -r * 0.2, { s: 1.15, tint: LEAVES });
     else tree(0, 0, 1);
     add('flowerbed', -r * 0.45, r * 0.6);
     add('bench', r * 0.4, r * 0.55, { s: 1.1 });
-    if (big) add('fence', 0, r * 0.98, { s: 1.2 });
-    if (big) for (const s of [-1, 1]) add('hedge', s * r * 0.8, -r * 0.1, { ry: Math.PI / 2, tint: LEAVES });
-  } else if (family === 'commercial') {
+    if (!big) return;
+    add('fence', 0, r * 0.98, { s: 1.2 });
+    for (const s of [-1, 1]) add('hedge', s * r * 0.8, -r * 0.1, { ry: Math.PI / 2, tint: LEAVES });
+  },
+  commercial({ r, big, k, rank, tint, add }) {
     if (big && k === 0 && rank > 0) add('newsstand', -r * 0.5, -r * 0.55, { s: 1.4, tint });
-    for (const [i, j] of big ? ([[0.45, -0.4], [-0.35, 0.35], [0.5, 0.45]] as const) : ([[0, 0]] as const)) add('cafe.table', i * r, j * r, { s: 1.25, tint: CLOTH[(k + (i > 0 ? 1 : 0)) % CLOTH.length]! });
+    for (const [i, j] of big ? ([[0.45, -0.4], [-0.35, 0.35], [0.5, 0.45]] as const) : ([[0, 0]] as const)) add('cafe.table', i * r, j * r, { s: 1.25, tint: cloth(k + (i > 0 ? 1 : 0)) });
     if (big) add('planter', -r * 0.8, -r * 0.05, { s: 1.2 });
     add('bin', r * 0.8, r * 0.05);
-  } else if (family === 'civic') {
+  },
+  civic({ r, big, k, rank, tint, add }) {
     if (big && k === 0) add('statue', 0, 0, { s: 1.5 });
     else add('flag', 0, 0, { s: 1.5, tint });
     if (big) for (const s of [-1, 1]) add('flag', s * r * 0.75, r * 0.5, { s: 1.4, tint });
     if (rank === 3 && big) add('floodlight', r * 0.7, -r * 0.7, { s: 1.1 });
     add('planter', -r * 0.5, -r * 0.6);
-  } else if (family === 'industrial') {
-    if (big && k === 0 && rank >= 2) add('smokestack', -r * 0.4, -r * 0.4);
-    else if (big && k === 1 && rank === 3) add('crane.harbor', 0, -r * 0.3, { s: 0.8, tint });
-    else if (big) add('containers', 0, 0);
-    if (big) add('truck', r * 0.72, r * 0.2, { tint });
-    else add('cone', 0, 0);
-  } else if (family === 'public') {
+  },
+  industrial({ r, big, k, rank, tint, add }) {
+    if (!big) return add('cone', 0, 0);
+    if (k === 0 && rank >= 2) add('smokestack', -r * 0.4, -r * 0.4);
+    else if (k === 1 && rank === 3) add('crane.harbor', 0, -r * 0.3, { s: 0.8, tint });
+    else add('containers', 0, 0);
+    add('truck', r * 0.72, r * 0.2, { tint });
+  },
+  public({ r, big, k, rank, tint, add, tree }) {
     if (big && k === 0) add('fountain', 0, 0, { s: Math.min(1.2, r / 2.2) });
     else if (big && k === 1 && rank === 3) add('stage', 0, 0, { tint });
-    else if (big) for (const i of [-1, 1]) add('stall', i * r * 0.46, 0, { s: 1.35, tint: CLOTH[(k + i + 5) % CLOTH.length]! });
-    corners();
+    else if (big) for (const i of [-1, 1]) add('stall', i * r * 0.46, 0, { s: 1.35, tint: cloth(k + i + 5) });
+    for (const i of [-1, 1]) tree(i * r * 0.72, i * r * 0.72, 0.8);
     add('bench', 0, r * 0.85, { s: 1.1 });
-  } else {
+  },
+  transit({ r, big, k, rank, tint, add }) {
     if (big && k === 0) add('clock', 0, 0, { s: 1.25, tint });
     else if (big && rank === 3) add('airplane', 0, 0, { s: 0.62, ry: 0.6, tint });
-    else if (big && rank >= 1) { add('platform', 0, -r * 0.35, { s: 1.05, tint }); add('bus', 0, r * 0.45, { ry: Math.PI / 2, tint }); }
-    else add('bus.shelter', 0, 0, { s: 1.3, tint });
+    else if (big && rank >= 1) {
+      add('platform', 0, -r * 0.35, { s: 1.05, tint });
+      add('bus', 0, r * 0.45, { ry: Math.PI / 2, tint });
+    } else add('bus.shelter', 0, 0, { s: 1.3, tint });
   }
+};
+
+/** A small group of things for one free place. `r` is how much room there is. */
+function dressSpot(family: Family, k: number, rank: number, spot: { x: number; z: number; r: number }, rand: () => number, tint: RGB, faded: boolean): Placed[] {
+  const out: Placed[] = [];
+  const { x, z, r } = spot;
+  if (r < 1) return out;
+  const add: Site['add'] = (model, dx, dz, more = {}) => void out.push({ model, x: x + dx, z: z + dz, faded, ...more });
+  const tree: Site['tree'] = (dx, dz, s = 0.9) => add(rand() < 0.5 ? 'tree.round' : 'tree.birch', dx, dz, { s, tint: LEAVES });
+  SITE[family]({ r, big: r > 2.6, k, rank, tint, add, tree });
   return out;
 }
 

@@ -24,7 +24,7 @@ export function createPipeline() {
   const call = <T>(msg: Call, transfer: Transferable[] = []) =>
     new Promise<T>((resolve, reject) => {
       const id = nextId++;
-      pending.set(id, { resolve: resolve as (v: never) => void, reject });
+      pending.set(id, { resolve: resolve, reject });
       worker.postMessage({ ...msg, id }, transfer);
     });
 

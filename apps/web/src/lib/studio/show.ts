@@ -27,7 +27,7 @@ export function show(asset: Asset, uniforms: Uniforms, tint: string, wire = fals
   const material = propMaterial(uniforms);
   const bounds = new Box3();
   const undo: (() => void)[] = [() => material.dispose()];
-  let triangles = 0;
+  let triangles: number;
 
   if (asset.type === 'model') {
     const g = model(asset.model);
@@ -46,7 +46,7 @@ export function show(asset: Asset, uniforms: Uniforms, tint: string, wire = fals
     const info = () => ({ label: '', share: 0.4, count: 40 });
     answers.fill(boxes, info);
     const w = Math.max(...boxes.map((b) => b.scale[0]));
-    const at = boxes[0]!.position;
+    const at = boxes[0].position;
     // Only what belongs to the building, not its square.
     const props = dressCity(city, {}, info, () => '', { numbers: false }).props.filter((p) => p.model !== 'sign.board' && Math.abs(p.x - at[0]) <= w / 2 + 0.6 && Math.abs(p.z - at[2]) <= w / 2 + 1 && !['bench', 'fence', 'hedge', 'flowerbed'].includes(p.model) && !p.model.startsWith('tree'));
     answers.dress(props, []);
@@ -55,7 +55,7 @@ export function show(asset: Asset, uniforms: Uniforms, tint: string, wire = fals
     const top = Math.max(...boxes.map((b) => b.position[1] + b.scale[1] / 2));
     bounds.set(new Vector3(-w / 2 - 0.8, 0, -w / 2), new Vector3(w / 2 + 0.8, top + 1, w / 2 + 0.9));
     triangles = props.reduce((n, p) => n + model(p.model).attributes.position.count / 3, boxes.length * 12);
-    undo.push(answers.dispose);
+    undo.push(() => answers.dispose());
   } else if (asset.type === 'person') {
     const people = makePeople(uniforms, 1);
     people.dress(0, { ...randomLook(mulberry32(asset.seed)), has: asset.has, size: 1 });
@@ -76,7 +76,7 @@ export function show(asset: Asset, uniforms: Uniforms, tint: string, wire = fals
     triangles = g.attributes.position.count / 3;
     undo.push(() => g.dispose());
   }
-  if (wire) root.traverse((o: Object3D) => { const m = (o as Mesh).material as (Material & { wireframe?: boolean }) | undefined; if (m && 'wireframe' in m) m.wireframe = true; });
+  if (wire) root.traverse((o: Object3D) => { const { material: m } = o as { material?: Material }; if (m && 'wireframe' in m) m.wireframe = true; });
   return { root, bounds, triangles, dispose: () => undo.forEach((f) => f()) };
 }
 

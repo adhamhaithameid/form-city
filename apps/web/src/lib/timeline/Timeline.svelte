@@ -76,7 +76,7 @@
         />
       </div>
       <p class="px-1 text-end tabular-nums" data-testid="timeline-label" title="Times are UTC. A time with no zone counts as UTC.">
-        <span class="block">{step} of {total}<span class="sr-only">{' responses'}</span></span>
+        <span class="block">{step} of {total}&#32;<span class="sr-only">responses</span></span>
         <span class="fc-muted block text-xs whitespace-nowrap">{label}</span>
       </p>
       {#if !reduceMotion}<button type="button" class="fc-icon text-xs font-semibold tabular-nums" aria-label={`Speed ${speed}x. Change`} data-tip="Speed" onclick={() => (speed = speed === 1 ? 2 : speed === 2 ? 4 : 1)}>{speed}×</button>{/if}

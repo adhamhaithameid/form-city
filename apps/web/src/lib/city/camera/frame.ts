@@ -46,11 +46,11 @@ const heightOf = (city: CitySpec, keep: (b: CitySpec['buildings'][number]) => bo
  * view is kept free for a side panel: the box fills the rest. `cover` does the same for panels at the top and bottom
  * of a phone. Pure.
  */
-export function fitBox(box: Box3, aspect: number, insetRight = 0, cover: Cover = NO_COVER, dir: Vec3 = VIEW_DIR): Frame {
+function fitBox(box: Box3, aspect: number, insetRight = 0, cover: Cover = NO_COVER, dir: Vec3 = VIEW_DIR): Frame {
   const tanV = Math.tan((FOV * Math.PI) / 360);
   const tanH = tanV * aspect;
   const usable = Math.max(0.2, 1 - insetRight); // half-width of the free area, in NDC units
-  const center: Vec3 = [0, 1, 2].map((i) => (box.min[i]! + box.max[i]!) / 2) as Vec3;
+  const center: Vec3 = [0, 1, 2].map((i) => (box.min[i] + box.max[i]) / 2) as Vec3;
   // Camera basis: forward looks at the target.
   const f = dir.map((c) => -c) as Vec3;
   const rx = Math.hypot(f[0], f[2]);

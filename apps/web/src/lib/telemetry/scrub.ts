@@ -7,9 +7,8 @@
 
 /** Product events. Anything else is dropped. */
 export const EVENTS = ['city_built', 'share_published', 'share_viewed', 'import_failed'] as const;
-export type EventName = (typeof EVENTS)[number];
 
-export const IMPORT_REASONS = ['too_large', 'one_column', 'no_rows', 'no_header', 'unreadable', 'empty_input', 'other'] as const;
+const IMPORT_REASONS = ['too_large', 'one_column', 'no_rows', 'no_header', 'unreadable', 'empty_input', 'other'] as const;
 const BUCKETS = ['0', '1-9', '10-99', '100-999', '1000-9999', '10000+'];
 
 export function bucketRows(n: number): string {

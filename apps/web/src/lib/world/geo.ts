@@ -5,12 +5,12 @@
  * - `mat`: x = how much it glows at night, y = 1 when the tint of the instance colours it, z = how much the wind moves it.
  * - `surf`: x = roughness, y = metalness, z = the kind of surface. The material draws the grain, the bark, or the weave.
  */
-import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, Matrix4, SphereGeometry, TorusGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { RGB } from './units';
 
 /** What a surface is made of. The shader has a texture for each. */
-export const KIND = { smooth: 0, wood: 1, concrete: 2, brick: 3, leaf: 4, bark: 5, fabric: 6, metal: 7, skin: 8, paint: 9, stone: 10 } as const;
+const KIND = { smooth: 0, wood: 1, concrete: 2, brick: 3, leaf: 4, bark: 5, fabric: 6, metal: 7, skin: 8, paint: 9, stone: 10 } as const;
 
 export interface Paint {
   c: RGB;
@@ -189,7 +189,7 @@ export function lump(r: number, x: number, y: number, z: number, p: Paint, squas
   return shade(out, 0.62, 1.12);
 }
 /** Multiply the colours from `lo` at the bottom of a part to `hi` at its top. */
-export function shade(g: BufferGeometry, lo: number, hi: number) {
+function shade(g: BufferGeometry, lo: number, hi: number) {
   const pos = g.attributes.position;
   const col = g.attributes.color;
   g.computeBoundingBox();
@@ -201,11 +201,7 @@ export function shade(g: BufferGeometry, lo: number, hi: number) {
   return g;
 }
 
-export const merge = (parts: BufferGeometry[]): BufferGeometry => mergeGeometries(parts)!;
-/** Move, turn, or scale a finished part. */
-export const place = (g: BufferGeometry, x: number, y: number, z: number, ry = 0, s = 1) =>
-  g.applyMatrix4(new Matrix4().makeRotationY(ry).multiply(new Matrix4().makeScale(s, s, s)).setPosition(x, y, z));
-
+export const merge = (parts: BufferGeometry[]): BufferGeometry => mergeGeometries(parts);
 /** One cross-section of a lofted body: a rounded rectangle or an ellipse at a place along the axis. */
 export interface Section {
   /** Place along the axis: z for a vehicle, y for a person. */

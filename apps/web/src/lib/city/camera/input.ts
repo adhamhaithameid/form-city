@@ -18,7 +18,7 @@ const KEYS: Record<string, [axis: 'forward' | 'side' | 'up', value: number]> = {
   Space: ['up', 1], KeyE: ['up', 1], KeyQ: ['up', -1], KeyC: ['up', -1]
 };
 /** Finger travel for full speed, in pixels. */
-export const STICK = 56;
+const STICK = 56;
 
 export function createInput(settings: () => Settings, onlook: (dx: number, dy: number) => void) {
   const held = new Set<string>();
@@ -33,7 +33,7 @@ export function createInput(settings: () => Settings, onlook: (dx: number, dy: n
     /** Read the wishes of the player. */
     drive(): Drive {
       const d = { forward: stick.forward, side: stick.side, up };
-      for (const k of held) if (KEYS[k]) d[KEYS[k]![0]] += KEYS[k]![1];
+      for (const k of held) if (KEYS[k]) d[KEYS[k][0]] += KEYS[k][1];
       const clamp = (v: number) => Math.max(-1, Math.min(1, v));
       return { forward: clamp(d.forward), side: clamp(d.side), up: clamp(d.up), run: settings().alwaysRun !== (held.has('ShiftLeft') || held.has('ShiftRight')) };
     },

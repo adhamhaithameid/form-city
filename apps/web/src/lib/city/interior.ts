@@ -2,7 +2,7 @@
  * The inside of a building: a lobby with the question, then one room for each answer along a hall.
  * Every number on a wall comes from the same place as the detail sheet. Pure plan first, then the meshes.
  */
-import { Color, DirectionalLight, Group, HemisphereLight, type MeshStandardMaterial } from 'three';
+import { Color, DirectionalLight, Group, HemisphereLight } from 'three';
 import { mulberry32 } from '@form-city/city';
 import { makeBatch, type Placed } from '../world/batch';
 import { propMaterial } from '../world/material';
@@ -75,7 +75,7 @@ export function planInside(q: { title: string; answered: number; responses: numb
     { model: 'sofa', x: 4.2, z: -2.4, ry: -Math.PI / 2, s: 1.2, tint: [0.72, 0.42, 0.32] },
     { model: 'sofa', x: 6.4, z: -5, ry: Math.PI, s: 1.2, tint: [0.72, 0.42, 0.32] },
     { model: 'rug', x: 0, z: -3.6, s: [3.4, 1, 4.6], tint: [0.45, 0.55, 0.6] },
-    ...[[-7.4, -0.8], [7.4, -0.8], [-7.4, -8.2], [7.4, -8.2]].map(([x, z]): Placed => ({ model: 'plant.pot', x: x!, z: z!, s: 1.4 })),
+    ...[[-7.4, -0.8], [7.4, -0.8], [-7.4, -8.2], [7.4, -8.2]].map(([x, z]): Placed => ({ model: 'plant.pot', x: x, z: z, s: 1.4 })),
     { model: 'rope', x: -1.9, z: -7.4, ry: 0.2 }, { model: 'rope', x: 1.9, z: -7.4, ry: -0.2 },
     { model: 'lamp.ceiling', x: -3.4, y: H - 0.4, z: -4, s: 1.6, tint: [0.3, 0.42, 0.5] }, { model: 'lamp.ceiling', x: 3.4, y: H - 0.4, z: -4, s: 1.6, tint: [0.3, 0.42, 0.5] },
     { model: 'lift', x: 6, z: -LOBBY + 0.2, s: 1.7 }
@@ -169,7 +169,7 @@ export function buildInside(plan: Inside, seed: number) {
       material.dispose();
       shell.dispose();
       people.mesh.geometry.dispose();
-      (people.mesh.material as MeshStandardMaterial).dispose();
+      (people.mesh.material).dispose();
       people.mesh.dispose();
     }
   };

@@ -41,7 +41,7 @@ export function planCrowd(city: CitySpec, countOf: (questionId: string, optionId
   city.buildings.forEach((b, bi) => {
     const rand = mulberry32(b.seed ^ 0x51ed);
     slotsOf(b, hues.get(b.districtId) ?? 0).forEach((s, si) => {
-      const n = Math.round(counts[bi]![si]! / k);
+      const n = Math.round(counts[bi][si] / k);
       const doorZ = s.z + s.width / 2 + 0.3;
       const [cx, cz] = [b.x * LOT, b.z * LOT];
       for (let p = 0; p < n && people.length < budget; p++) {
@@ -52,7 +52,7 @@ export function planCrowd(city: CitySpec, countOf: (questionId: string, optionId
         const line = Math.min(cz + INNER / 2 - 0.2, doorZ + 0.35 + rand() * 0.45);
         const path = [from, street, aisle, street, aisle, line, s.x + (rand() - 0.5) * 0.5, line, s.x, doorZ];
         let length = 0;
-        for (let i = 2; i < path.length; i += 2) length += Math.hypot(path[i]! - path[i - 2]!, path[i + 1]! - path[i - 1]!);
+        for (let i = 2; i < path.length; i += 2) length += Math.hypot(path[i] - path[i - 2], path[i + 1] - path[i - 1]);
         const stays = rand() < 0.4;
         const at = stays ? 1 : rand() * 2;
         const pose = stays ? (rand() < 0.5 ? POSE.stand : POSE.talk) : POSE.walk;
@@ -78,12 +78,12 @@ export function placeOf(w: Walker, t: number, out = { x: 0, z: 0, yaw: 0, y: POD
   out.inside = w.pose === POSE.walk && Math.abs(lap - 1) * w.length < 0.35;
   const p = w.path;
   for (let i = 0; i + 3 < p.length; i += 2) {
-    const [dx, dz] = [p[i + 2]! - p[i]!, p[i + 3]! - p[i + 1]!];
+    const [dx, dz] = [p[i + 2] - p[i], p[i + 3] - p[i + 1]];
     const len = Math.hypot(dx, dz);
     if (left <= len || i + 5 > p.length) {
       const f = len > 0 ? Math.min(1, left / len) : 1;
-      out.x = p[i]! + dx * f;
-      out.z = p[i + 1]! + dz * f;
+      out.x = p[i] + dx * f;
+      out.z = p[i + 1] + dz * f;
       out.yaw = w.pose === POSE.walk ? Math.atan2(back ? -dx : dx, back ? -dz : dz) : w.yaw;
       out.y = i === 0 ? 0 : PODIUM_H;
       return out;

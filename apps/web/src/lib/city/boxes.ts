@@ -27,7 +27,7 @@ export function hslToHex(h: number, s: number, l: number): string {
   return `#${f(0)}${f(8)}${f(4)}`;
 }
 
-export type Part = 'body' | 'roof' | 'podium';
+type Part = 'body' | 'roof' | 'podium';
 
 export interface Box {
   key: string;
@@ -104,7 +104,7 @@ export function slotsOf(b: BuildingSpec, hue: number): Slot[] {
 }
 
 /** The hue of each district. It repeats after ten. */
-export const huesOf = (city: CitySpec) => new Map(city.districts.map((d, i) => [d.id, HUES[i % HUES.length] as number]));
+export const huesOf = (city: CitySpec) => new Map(city.districts.map((d, i) => [d.id, HUES[i % HUES.length]]));
 
 /**
  * Parts for every building: bodies (the data), roofs, and the paved site they stand on (shape only).

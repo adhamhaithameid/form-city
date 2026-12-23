@@ -205,9 +205,9 @@ export function makePeople(uniforms: Uniforms, max: number, far = false) {
       }
       vFade = iState.w;`
   });
-  const compile = material.onBeforeCompile;
+  const compile = material.onBeforeCompile.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
-    compile.call(material, shader, renderer);
+    compile(shader, renderer);
     shader.uniforms.uPalette = { value: PALETTE.map((c) => new Vector3(...c)) };
   };
   const body = personGeometry(far);
@@ -253,4 +253,3 @@ export function makePeople(uniforms: Uniforms, max: number, far = false) {
     }
   };
 }
-export type People = ReturnType<typeof makePeople>;

@@ -1,5 +1,5 @@
 /** The Three.js objects of a city: the 3D library (lib/world) placed for one dataset. */
-import { DirectionalLight, Group, InstancedMesh, Vector3, type Material, type Mesh, type Object3D, type Scene, type WebGLRenderer } from 'three';
+import { DirectionalLight, Group, InstancedMesh, Vector3, type Mesh, type Object3D, type Scene, type WebGLRenderer } from 'three';
 import { mulberry32 } from '@form-city/city';
 import { makeBatch, type Placed } from '../world/batch';
 import { makeFacades, type Body } from '../world/facade';
@@ -53,9 +53,9 @@ export function bodyOf(b: Box, lit: number | undefined, other = false, rise = 1)
 
 function disposeAll(root: Object3D) {
   root.traverse((o) => {
-    const mesh = o as Mesh;
-    mesh.geometry?.dispose();
-    if (mesh.material) for (const m of [mesh.material].flat() as Material[]) m.dispose();
+    const { geometry, material } = o as Partial<Pick<Mesh, 'geometry' | 'material'>>; // a group has neither
+    geometry?.dispose();
+    for (const m of [material ?? []].flat()) m.dispose();
     if (o instanceof InstancedMesh) o.dispose();
   });
 }
@@ -124,7 +124,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     ...Array.from({ length: GULLS }, (): Placed => ({ model: 'bird', x: 0, y: 20, z: 0, s: 1.6 }))
   ];
   const carAt = (c: Car): Placed => {
-    const p = along(o.loops[c.loop]!, c.s, flight);
+    const p = along(o.loops[c.loop], c.s, flight);
     return { model: c.model, x: p.x, z: p.z, ry: p.yaw, tint: c.tint };
   };
   moving.fill([...air, ...cars.map(carAt)]);
@@ -142,12 +142,12 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   };
   const fly = () => {
     const p = planeAt(clock);
-    moving.move(1, { ...air[1]!, x: p.x, z: p.z, ry: p.yaw });
+    moving.move(1, { ...air[1], x: p.x, z: p.z, ry: p.yaw });
     // The banner hangs behind, on the same circle. The sign shader places its own text, so the group only moves.
     const q = planeAt(clock - 16 / ((half + 26) * 0.05));
     for (const m of banner.meshes) {
-      const c = m.geometry.attributes.centre!;
-      const s = m.geometry.attributes.stand!;
+      const c = m.geometry.attributes.centre;
+      const s = m.geometry.attributes.stand;
       for (let i = 0; i < c.count; i++) {
         c.setXYZ(i, q.x, 52, q.z);
         s.setXYZ(i, 0, q.yaw + Math.PI / 2, 0);
@@ -158,9 +158,9 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     for (let i = 0; i < GULLS; i++) {
       const a = clock * 0.16 + i * 0.42;
       const r = 17 + (i % 3) * 3.5;
-      moving.move(2 + i, { ...air[2 + i]!, x: centre.x + half * 0.75 + Math.cos(a) * r, y: 19 + (i % 4) * 1.7 + Math.sin(clock * 0.5 + i) * 0.8, z: centre.z + Math.sin(a) * r, ry: -a });
+      moving.move(2 + i, { ...air[2 + i], x: centre.x + half * 0.75 + Math.cos(a) * r, y: 19 + (i % 4) * 1.7 + Math.sin(clock * 0.5 + i) * 0.8, z: centre.z + Math.sin(a) * r, ry: -a });
     }
-    moving.move(0, { ...air[0]!, y: 46 + Math.sin(clock * 0.3) * 1.6 });
+    moving.move(0, { ...air[0], y: 46 + Math.sin(clock * 0.3) * 1.6 });
   };
   fly();
 

@@ -78,14 +78,14 @@ export function onRoad(x: number, z: number, built: (i: number, j: number) => bo
   const reach = PITCH / 2 - ROAD + margin;
   const besideX = Math.abs(u) > reach;
   const besideZ = Math.abs(v) > reach;
-  if (besideX && besideZ) return [[i, j], [ni, j], [i, nj], [ni, nj]].some(([a, b]) => built(a!, b!)); // a crossing
+  if (besideX && besideZ) return [[i, j], [ni, j], [i, nj], [ni, nj]].some(([a, b]) => built(a, b)); // a crossing
   if (besideX) return built(i, j) || built(ni, j);
   if (besideZ) return built(i, j) || built(i, nj);
   return false;
 }
 
 /** Push a circle out of every box that it touches. It slides along a wall and never sticks. */
-export function pushOut(p: { x: number; z: number }, y: number, r: number, solids: readonly Solid[]) {
+function pushOut(p: { x: number; z: number }, y: number, r: number, solids: readonly Solid[]) {
   for (const s of solids) {
     if (y > s.h + 0.2 || p.x < s.x0 - r || p.x > s.x1 + r || p.z < s.z0 - r || p.z > s.z1 + r) continue;
     const nx = Math.max(s.x0, Math.min(p.x, s.x1));

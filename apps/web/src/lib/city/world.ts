@@ -40,7 +40,7 @@ export function blockMap(city: CitySpec): BlockMap {
   const index = (i: number, j: number) => (j + 1) * n + i + 1;
   for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) kinds[index(i, j)] = PARK;
   for (const b of city.buildings) kinds[index(b.x, b.z)] = BUILT;
-  return { n, org: [-1, -1], kinds, at: (i, j) => (i < -1 || j < -1 || i >= n - 1 || j >= n - 1 ? OPEN : kinds[index(i, j)]!) };
+  return { n, org: [-1, -1], kinds, at: (i, j) => (i < -1 || j < -1 || i >= n - 1 || j >= n - 1 ? OPEN : kinds[index(i, j)]) };
 }
 
 /** Is there a road between two blocks that touch? Two green blocks run into each other with no road, as the ground draws it. */
@@ -57,6 +57,69 @@ const green = (t: number, model: ModelName): RGB => {
 };
 
 export type Density = 'off' | 'low' | 'normal';
+
+/** The things of one park block: lamps, a fountain, benches, flower beds, and animals. */
+function dressPark(i: number, j: number, flowers: boolean, props: Placed[], lights: World['lights']) {
+  const [bx, bz] = [i * PITCH, j * PITCH];
+  for (const [dx, dz] of PARK_LAMP) {
+    props.push({ model: 'lamp.park', x: bx + dx, z: bz + dz });
+    lights.push({ x: bx + dx, y: 2.25, z: bz + dz });
+  }
+  props.push({ model: 'fountain', x: bx, z: bz, s: 1.15 });
+  for (const [dx, dz, ry] of [[4.6, 2.1, Math.PI], [-4.6, -2.1, 0], [2.1, -4.6, -Math.PI / 2], [-2.1, 4.6, Math.PI / 2]] as const) props.push({ model: 'bench', x: bx + dx, z: bz + dz, ry, s: 1.15 });
+  if (flowers) for (const [dx, dz, ry] of [[6.4, -1.9, 0], [-6.4, 1.9, 0], [1.9, 6.4, Math.PI / 2], [-1.9, -6.4, Math.PI / 2]] as const) props.push({ model: 'flowerbed', x: bx + dx, z: bz + dz, ry });
+  // Pigeons round the fountain, a dog by a bench, and now and then a cat.
+  for (let k = 0; k < 7; k++) props.push({ model: 'pigeon', x: bx + Math.cos(h2(i, j, 300 + k) * 6.3) * (2.5 + h2(i, j, 310 + k) * 1.6), z: bz + Math.sin(h2(i, j, 300 + k) * 6.3) * (2.5 + h2(i, j, 310 + k) * 1.6), ry: h2(i, j, 320 + k) * 6.3 });
+  const fur: RGB[] = [[0.62, 0.45, 0.28], [0.2, 0.18, 0.17], [0.85, 0.78, 0.66], [0.45, 0.3, 0.2]];
+  props.push({ model: 'dog', x: bx + 5.6, z: bz + 1.6, ry: h2(i, j, 330) * 6.3, tint: fur[Math.floor(h2(i, j, 331) * 4)] });
+  if (h2(i, j, 332) < 0.6) props.push({ model: 'cat', x: bx - 3.7, z: bz - 1.9, ry: h2(i, j, 333) * 6.3, tint: fur[Math.floor(h2(i, j, 334) * 4)] });
+  props.push({ model: 'bin', x: bx + 5.8, z: bz + 1.8 }, { model: 'sign.way', x: bx - 2.4, z: bz - 2.4, s: 1.2, ry: 0.6 });
+}
+
+/** One plant on green land: mostly trees, then bushes, grass, flowers, and rocks. `t` is its number in the block. */
+function plant(i: number, j: number, t: number, x: number, z: number, park: boolean): Placed {
+  const pick = h2(i, j, 500 + t);
+  const tone = h2(i, j, 103 + t * 4);
+  if (pick < 0.68) {
+    const model = TREES[Math.floor((pick / 0.68) * TREES.length)];
+    return { model, x, z, ry: tone * 6.3, s: 0.95 + h2(i, j, 102 + t * 4) * 0.7, tint: green(tone, model) };
+  }
+  if (pick < 0.86) return { model: 'bush', x, z, ry: tone * 6.3, s: 0.9 + tone * 0.8, tint: green(tone, 'bush') };
+  if (pick < 0.92 || park) return { model: 'grass', x, z, s: 1.2 + tone };
+  if (pick < 0.97) return { model: 'flowers', x, z, ry: tone * 6.3, s: 1.2 + tone * 0.6 };
+  return { model: 'rock', x, z, ry: tone * 6.3, s: 0.6 + tone * 1.3 };
+}
+
+/** What stands at one place along a street. Often nothing. */
+function streetThing(pick: number, tone: number, trees: number, x: number, z: number, ry: number): Placed | null {
+  if (pick < 0.55 * trees) return { model: 'tree.round', x, z, ry: tone * 6, s: 0.62 + tone * 0.16, tint: green(tone, 'tree.round') };
+  if (pick < 0.62) return { model: 'bench', x, z, ry };
+  if (pick < 0.68) return { model: 'planter', x, z };
+  if (pick < 0.73) return { model: 'bin', x, z };
+  if (pick < 0.77) return { model: 'hydrant', x, z };
+  if (pick < 0.81) return { model: 'postbox', x, z, ry };
+  if (pick < 0.86) return { model: 'bike.rack', x, z, ry, tint: [0.75, 0.3, 0.25] };
+  if (pick < 0.9) return { model: 'bus.shelter', x, z, ry: ry + Math.PI, s: 0.95, tint: [0.3, 0.42, 0.55] };
+  return null;
+}
+
+/** Bollards at each site, and the lights of each crossing. */
+function corners(city: CitySpec, map: BlockMap): Placed[] {
+  const { w, d } = city.bounds;
+  const props: Placed[] = [];
+  // Bollards keep cars off the corners of each site.
+  for (const b of city.buildings)
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) for (const [dx, dz] of [[12.4, 10.9], [10.9, 12.4]] as const) props.push({ model: 'bollard', x: b.x * PITCH + sx * dx, z: b.z * PITCH + sz * dz });
+  // A traffic light on two corners of each crossing that has roads both ways.
+  for (let j = -1; j < d; j++)
+    for (let i = -1; i < w; i++) {
+      const [x, z] = [roadCentre(i), roadCentre(j)];
+      const near = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].filter(([a, b]) => map.at(a, b) === BUILT).length;
+      if (near < 2) continue;
+      props.push({ model: 'traffic.light', x: x - 3.8, z: z + 3.8, ry: 0 }, { model: 'traffic.light', x: x + 3.8, z: z - 3.8, ry: Math.PI });
+    }
+  return props;
+}
 
 export function planWorld(city: CitySpec, density: Density = 'normal'): World {
   const map = blockMap(city);
@@ -77,19 +140,7 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
       const [bx, bz] = [i * PITCH, j * PITCH];
       const reach = PITCH / 2 - WALK - 1.4;
       if (kind === PARK) {
-        for (const [dx, dz] of PARK_LAMP) {
-          props.push({ model: 'lamp.park', x: bx + dx, z: bz + dz });
-          lights.push({ x: bx + dx, y: 2.25, z: bz + dz });
-        }
-        props.push({ model: 'fountain', x: bx, z: bz, s: 1.15 });
-        for (const [dx, dz, ry] of [[4.6, 2.1, Math.PI], [-4.6, -2.1, 0], [2.1, -4.6, -Math.PI / 2], [-2.1, 4.6, Math.PI / 2]] as const) props.push({ model: 'bench', x: bx + dx, z: bz + dz, ry, s: 1.15 });
-        if (some) for (const [dx, dz, ry] of [[6.4, -1.9, 0], [-6.4, 1.9, 0], [1.9, 6.4, Math.PI / 2], [-1.9, -6.4, Math.PI / 2]] as const) props.push({ model: 'flowerbed', x: bx + dx, z: bz + dz, ry });
-        // Pigeons round the fountain, a dog by a bench, and now and then a cat.
-        for (let k = 0; k < 7; k++) props.push({ model: 'pigeon', x: bx + Math.cos(h2(i, j, 300 + k) * 6.3) * (2.5 + h2(i, j, 310 + k) * 1.6), z: bz + Math.sin(h2(i, j, 300 + k) * 6.3) * (2.5 + h2(i, j, 310 + k) * 1.6), ry: h2(i, j, 320 + k) * 6.3 });
-        const fur: RGB[] = [[0.62, 0.45, 0.28], [0.2, 0.18, 0.17], [0.85, 0.78, 0.66], [0.45, 0.3, 0.2]];
-        props.push({ model: 'dog', x: bx + 5.6, z: bz + 1.6, ry: h2(i, j, 330) * 6.3, tint: fur[Math.floor(h2(i, j, 331) * 4)]! });
-        if (h2(i, j, 332) < 0.6) props.push({ model: 'cat', x: bx - 3.7, z: bz - 1.9, ry: h2(i, j, 333) * 6.3, tint: fur[Math.floor(h2(i, j, 334) * 4)]! });
-        props.push({ model: 'bin', x: bx + 5.8, z: bz + 1.8 }, { model: 'sign.way', x: bx - 2.4, z: bz - 2.4, s: 1.2, ry: 0.6 });
+        dressPark(i, j, some > 0, props, lights);
       }
       // Trees thin out with distance from the city. They stand in loose groups, not in a pattern.
       const away = Math.max(-i, i - (w - 1), -j, j - (d - 1), 0);
@@ -102,15 +153,7 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
         // Clear of the paths, the round plaza, the benches, and the lake.
         if (kind === PARK && (Math.abs(px) < 3.4 || Math.abs(pz) < 3.4 || Math.hypot(px, pz) < 7)) continue;
         if (inLake(bx + px, bz + pz)) continue;
-        const pick = h2(i, j, 500 + t);
-        const [x, z, tone] = [bx + px, bz + pz, h2(i, j, 103 + t * 4)];
-        if (pick < 0.68) {
-          const model = TREES[Math.floor((pick / 0.68) * TREES.length)]!;
-          props.push({ model, x, z, ry: tone * 6.3, s: 0.95 + h2(i, j, 102 + t * 4) * 0.7, tint: green(tone, model) });
-        } else if (pick < 0.86) props.push({ model: 'bush', x, z, ry: tone * 6.3, s: 0.9 + tone * 0.8, tint: green(tone, 'bush') });
-        else if (pick < 0.92 || kind === PARK) props.push({ model: 'grass', x, z, s: 1.2 + tone });
-        else if (pick < 0.97) props.push({ model: 'flowers', x, z, ry: tone * 6.3, s: 1.2 + tone * 0.6 });
-        else props.push({ model: 'rock', x, z, ry: tone * 6.3, s: 0.6 + tone * 1.3 });
+        props.push(plant(i, j, t, bx + px, bz + pz, kind === PARK));
       }
     }
   }
@@ -141,14 +184,8 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
         // The board of a question needs a free view from the south.
         const board = !alongZ && side < 0 && Math.abs(v - Math.round(v / PITCH) * PITCH) < 5;
         if (board) continue;
-        if (pick < 0.55 * some) props.push({ model: 'tree.round', x, z, ry: tone * 6, s: 0.62 + tone * 0.16, tint: green(tone, 'tree.round') });
-        else if (pick < 0.62) props.push({ model: 'bench', x, z, ry });
-        else if (pick < 0.68) props.push({ model: 'planter', x, z });
-        else if (pick < 0.73) props.push({ model: 'bin', x, z });
-        else if (pick < 0.77) props.push({ model: 'hydrant', x, z });
-        else if (pick < 0.81) props.push({ model: 'postbox', x, z, ry });
-        else if (pick < 0.86) props.push({ model: 'bike.rack', x, z, ry, tint: [0.75, 0.3, 0.25] });
-        else if (pick < 0.9) props.push({ model: 'bus.shelter', x, z, ry: ry + Math.PI, s: 0.95, tint: [0.3, 0.42, 0.55] });
+        const thing = streetThing(pick, tone, some, x, z, ry);
+        if (thing) props.push(thing);
       }
     }
   };
@@ -159,16 +196,6 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
     props.push({ model: 'lamp', x: l.x, z: l.z, ry: Math.atan2(-l.az, l.ax) });
     lights.push({ x: l.x + l.ax * 0.75, y: 3.3, z: l.z + l.az * 0.75 });
   }
-  // Bollards keep cars off the corners of each site.
-  for (const b of city.buildings)
-    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) for (const [dx, dz] of [[12.4, 10.9], [10.9, 12.4]] as const) props.push({ model: 'bollard', x: b.x * PITCH + sx * dx, z: b.z * PITCH + sz * dz });
-  // A traffic light on two corners of each crossing that has roads both ways.
-  for (let j = -1; j < d; j++)
-    for (let i = -1; i < w; i++) {
-      const [x, z] = [roadCentre(i), roadCentre(j)];
-      const near = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].filter(([a, b]) => map.at(a!, b!) === BUILT).length;
-      if (near < 2) continue;
-      props.push({ model: 'traffic.light', x: x - 3.8, z: z + 3.8, ry: 0 }, { model: 'traffic.light', x: x + 3.8, z: z - 3.8, ry: Math.PI });
-    }
+  props.push(...corners(city, map));
   return { map, props, lights, lake };
 }

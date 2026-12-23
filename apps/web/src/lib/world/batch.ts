@@ -19,7 +19,7 @@ const UP = new Vector3(0, 1, 0);
 const q = new Quaternion();
 const pos = new Vector3();
 const scale = new Vector3();
-export function matrixOf(p: Placed, out = new Matrix4()) {
+function matrixOf(p: Placed, out = new Matrix4()) {
   const s = p.s ?? 1;
   scale.set(...(typeof s === 'number' ? ([s, s, s] as const) : s));
   return out.compose(pos.set(p.x, p.y ?? 0, p.z), q.setFromAxisAngle(UP, p.ry ?? 0), scale);
@@ -95,7 +95,6 @@ export function makeBatch(material: Material) {
     },
     /** Move one model without a new list: for things that move on every frame. */
     move: (i: number, p: Placed) => void mesh.setMatrixAt(i, matrixOf(p, m)),
-    dispose: () => void mesh.dispose()
+    dispose: () => mesh.dispose()
   };
 }
-export type Batch = ReturnType<typeof makeBatch>;

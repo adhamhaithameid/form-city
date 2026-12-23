@@ -17,7 +17,7 @@ const KIND: Record<Family, QuestionKind> = { residential: 'single', commercial: 
 const FLOORS: Record<Tier, number> = { S: 2, M: 6, L: 12, XL: 20 };
 
 const buildings = (Object.keys(KIND) as Family[]).flatMap((family) =>
-  (Object.keys(FLOORS) as Tier[]).map((tier): Asset => ({ type: 'building', id: `building/${family}.${TIER_NAMES[family][tier]}`, name: `${TIER_NAMES[family][tier]}`, group: 'Finished buildings', kind: KIND[family], floors: FLOORS[tier] }))
+  (Object.keys(FLOORS) as Tier[]).map((tier): Asset => ({ type: 'building', id: `building/${family}.${TIER_NAMES[family][tier]}`, name: TIER_NAMES[family][tier], group: 'Finished buildings', kind: KIND[family], floors: FLOORS[tier] }))
 );
 
 const person = (name: string, has: number, pose = 1, seed = 3): Asset => ({ type: 'person', id: `person/${name.replaceAll(' ', '-')}`, name, group: 'People', has, pose, seed });

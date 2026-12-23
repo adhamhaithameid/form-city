@@ -33,7 +33,7 @@ export function fitLines(text: string, width: number, lines: number, measure: (s
   const words = text.replace(/\s+/g, ' ').trim().split(' ');
   const cut = (s: string) => {
     if (measure(s) <= width) return s;
-    const chars = [...s];
+    const chars = Array.from(new Intl.Segmenter().segment(s), (c) => c.segment); // an emoji or an Arabic letter with marks stays whole
     while (chars.length > 1 && measure(`${chars.join('')}…`) > width) chars.pop();
     return `${chars.join('').trimEnd()}…`;
   };

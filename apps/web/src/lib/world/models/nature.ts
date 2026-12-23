@@ -150,7 +150,7 @@ function palm(far: boolean) {
     const len = 1.55 + rand() * 0.3;
     const d = new Vector3(Math.cos(a), 0, Math.sin(a));
     const at = (s: number) => new Vector3(top.x + d.x * len * s * (1 - 0.12 * s), top.y + len * (rise * s - (0.75 + rise * 0.25) * s * s), top.z + d.z * len * s * (1 - 0.12 * s));
-    parts.push(tube([0, 0.35, 0.7, 1].map((s) => at(s).toArray() as V), 0.022, 0.004, P.reed, 4));
+    parts.push(tube([0, 0.35, 0.7, 1].map((s) => at(s).toArray()), 0.022, 0.004, P.reed, 4));
     const n = far ? 14 : 54;
     parts.push(
       leaves(n, far ? 0.62 : 0.44, P.leafTint, (i, q) => {

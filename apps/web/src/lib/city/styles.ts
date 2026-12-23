@@ -50,4 +50,4 @@ export const STYLES: Record<string, Style> = {
   'transit.airport': S(5.4, 'setback', 'glass', 'roof.barrel')
 };
 
-export const styleOf = (model: string): Style => STYLES[model] ?? STYLES['residential.apartment']!;
+export const styleOf = (model: string): Style => STYLES[model] ?? STYLES['residential.apartment'];

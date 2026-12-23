@@ -284,8 +284,9 @@ export function makeSkyLight(renderer: WebGLRenderer, uniforms: Uniforms) {
       target?.dispose();
       scene.traverse((o) => {
         if (o instanceof Mesh) {
-          o.geometry.dispose();
-          (o.material as ShaderMaterial).dispose();
+          const dome = o as Mesh<BufferGeometry, ShaderMaterial>;
+          dome.geometry.dispose();
+          dome.material.dispose();
         }
       });
     }

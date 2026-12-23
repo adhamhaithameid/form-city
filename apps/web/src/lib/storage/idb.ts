@@ -12,7 +12,7 @@ function open(): Promise<IDBDatabase> {
       if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onerror = () => reject(req.error ?? new Error('The browser storage did not open.'));
   });
 }
 
@@ -63,4 +63,3 @@ export async function listCities(): Promise<StoredCity[]> {
     .sort((a, b) => b.savedAt - a.savedAt);
 }
 
-export const clearProject = () => run('readwrite', (st) => st.delete(KEY)).then(() => undefined);
