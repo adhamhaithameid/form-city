@@ -42,6 +42,7 @@
     {#each older as r (r.version)}{@render block(r, 'plain')}{/each}
     {#if releases.length === 0}<p>No release notes yet.</p>{/if}
   </main>
+  <footer><a class="back" href={resolve('/privacy')}>Privacy</a> <a class="back" href={resolve('/terms')}>Terms</a></footer>
 </div>
 
 <style>
@@ -63,6 +64,7 @@
     color: var(--fc-link);
     text-underline-offset: 3px;
   }
+  footer { display: flex; gap: 1.25rem; max-width: 44rem; margin: 3rem auto 0; }
   .back:focus-visible { outline: 2px solid var(--fc-focus); outline-offset: 3px; border-radius: 4px; }
   h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 600; line-height: 1.15; }
   .ver { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--fc-muted); }

@@ -134,18 +134,19 @@ Everything that I suggest, in the order of value for work. "Now" means that I bu
 
 ## 7. The way to 1.0.0
 
-Each pull request is one release.
+Each pull request is one release. The number is a counter with one digit in each place: after 0.2.9 comes 0.3.0, and after 0.9.9 comes 1.0.0.
 
 | Release | Content |
 | --- | --- |
 | 0.0.12 | Sorting by hand, automatic releases, and this guide |
 | 0.0.13 | The app reads surveys in 35 languages |
 | 0.1.5 | The interface in 35 languages |
-| next | Graphics like a game: shadows, reflections, light rays |
-| next | Data centre, small houses, more structures, and better roads |
-| next | Construction that builds the city, and a sound system with places in 3D |
-| next | Plans, licence key, donations, logo and colour, and the report |
-| next | Offline use, privacy and terms, search engines, and more demos |
+| 0.1.6 | Graphics like a game: shadows, reflections, light rays |
+| 0.1.7 | Data centre, small houses, more structures, and better roads |
+| 0.1.8 | Machines that build a house, and cranes that build a new city |
+| 0.1.9 | A sound system with places in 3D |
+| 0.2.0 | Offline use, install, privacy, terms, and an icon |
+| next | Plans, licence key, donations, logo and colour, the report, and more demos |
 | **1.0.0** | Last checks, then the public deploy |
 
 The deploy does not need your accounts. If Polar or GitHub Sponsors is not ready on that day, those buttons stay hidden, and 1.0.1 turns them on.

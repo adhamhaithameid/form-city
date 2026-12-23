@@ -11,7 +11,7 @@
 
 ## Current state
 
-- Version 0.1.9 (tag `v0.1.9`). Every pull request is one release: run `pnpm release:next` on the branch (`docs/WORKFLOW.md`). Run `bd ready` for the task list.
+- Version 0.2.0 (tag `v0.2.0`). Every pull request is one release: run `pnpm release:next` on the branch (`docs/WORKFLOW.md`). Run `bd ready` for the task list.
 - Done: M0 foundations, M1 data core, M2 city engine and UI, M3 archetypes (phase A), day and night, camera mode interface, timeline replay, command palette, What's new page. Inter is the only font. The home page is a 3D night city teaser.
 - Sharing is manual: the owner downloads a `.formcity` file and sends it (owner decision, 2026-12-18). Do not build server sharing on `main`.
 - The Cloudflare share engine (Worker, D1, link previews) is parked on branch `production`. History and return steps: `docs/history/cloudflare-sharing.md`.

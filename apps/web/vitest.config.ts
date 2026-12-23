@@ -11,7 +11,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/**/*.d.ts'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.d.ts', 'src/service-worker/**'] /* offline.test.ts tests that one in a browser */,
       reporter: ['text-summary', 'json'],
       // Code that draws runs in the browser tests, so the total is low. It must not get lower.
       // The rules of the app (data, places, cameras, storage) run here, and each group has its own floor.
