@@ -4,6 +4,16 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+- The app opens with no internet after the first visit, and you can install it on a computer or a phone.
+- Pages for privacy and for the terms, in plain words.
+- A map of the site for search engines.
+
+### Changed
+- Form City has its own icon.
+
 ## [0.1.9] - 2026-12-23
 
 ### Added
