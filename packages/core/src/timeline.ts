@@ -1,6 +1,6 @@
 import { answerKeys, binner } from './aggregate';
-import { datePeriods, parseTimestamp } from './dates';
-import { keywordsOf } from './keywords';
+import { datePeriods, dateReader } from './dates';
+import { wordsOf } from './keywords';
 import { hash, round4, splitMulti, toNumber } from './text';
 export { parseTimestamp } from './dates';
 import type { SavedThemes } from './themes';
@@ -20,8 +20,9 @@ export function buildTimeline(dataset: Dataset, table: RawTable): Timeline | nul
   if (col === undefined) return null;
   const rows: { row: number; t: number }[] = [];
   let unparsed = 0;
+  const read = dateReader(table.rows.map((r) => r[col] ?? ''));
   table.rows.forEach((r, row) => {
-    const t = parseTimestamp(r[col] ?? '');
+    const t = read(r[col] ?? '');
     if (t === null) unparsed++;
     else rows.push({ row, t });
   });
@@ -66,7 +67,9 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
     const index = new Map(fullQ.options.map((o, i) => [o.id, i]));
     const other = fullQ.options.findIndex((o) => o.isOther);
     const themes = q.kind === 'text' ? fullQ.themes : undefined;
-    const periods = q.kind === 'date' ? datePeriods(table.rows.map((r) => parseTimestamp(r[q.columnIndex] ?? '')).filter((x) => x !== null)) : undefined;
+    const column = q.kind === 'date' ? table.rows.map((r) => r[q.columnIndex] ?? '') : [];
+    const read = dateReader(column);
+    const periods = q.kind === 'date' ? datePeriods(column.map(read).filter((x) => x !== null)) : undefined;
     const bins = numeric ? binner(q.kind as 'scale' | 'number', fullQ.stats!.min as number, fullQ.stats!.max as number) : undefined;
     const cells = timeline.order.map((row): Cell => {
       const cell = (table.rows[row]?.[q.columnIndex] ?? '').trim();
@@ -84,10 +87,10 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
         const ids = saved[q.columnIndex]!.rows[row] ?? [];
         themes.forEach((t, i) => ids.includes(t.id) && c.opts.push(i));
       } else if (themes) {
-        const words = new Set(keywordsOf(cell));
+        const words = new Set(wordsOf(cell));
         themes.forEach((w, i) => words.has(w.label) && c.opts.push(i));
       } else if (periods) {
-        const at = parseTimestamp(cell);
+        const at = read(cell);
         if (at !== null) c.opts.push(periods.indexOf(at));
       } else if (bins) {
         const v = toNumber(cell);

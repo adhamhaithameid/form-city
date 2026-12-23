@@ -1,28 +1,28 @@
 import type { QuestionKind } from './types';
-import { answerKey, splitMulti, toNumber } from './text';
+import { SKIP_TITLES, TIME_TITLES } from './languages';
+import { answerKey, normalizeDigits, splitMulti, toNumber } from './text';
 
-const TIME_HEADERS = new Set(['timestamp', 'time stamp', 'submitted at', 'submission date/time', 'date submitted', 'الطابع الزمني']);
-const SKIP_HEADERS = new Set(['email', 'email address', 'e-mail', 'response id', 'id', 'البريد الإلكتروني']);
 
 /** What a column is for. Meta columns are not questions. The timestamp is kept for the timeline. */
 export function columnRole(title: string): 'timestamp' | 'skip' | 'question' {
-  const t = title.trim().toLowerCase();
-  if (TIME_HEADERS.has(t)) return 'timestamp';
-  if (SKIP_HEADERS.has(t) || t === '') return 'skip';
+  const t = title.normalize('NFC').trim().toLowerCase();
+  if (TIME_TITLES.has(t)) return 'timestamp';
+  if (SKIP_TITLES.has(t) || t === '') return 'skip';
   return 'question';
 }
 
 // Regexes, not Date.parse: engines disagree on "GMT+2", and that would break determinism.
 const DATE_PATTERNS = [
+  /^\d{4}\s?[./年]\s?\d{1,2}\s?[./月]\s?\d{1,2}[.日]?$/,
   /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?$/,
   /^\d{4}\/\d{2}\/\d{2} \d{1,2}:\d{2}:\d{2} [AP]M( GMT[+-]\d+)?$/,
-  /^\d{1,2}\/\d{1,2}\/\d{4}$/
+  /^\d{1,2}([./-])\d{1,2}\1\d{4}([ ,]+\d{1,2}:\d{2}(:\d{2})?.{0,6})?$/
 ];
 
 const distinctCount = (cells: string[]) => new Set(cells.map(answerKey)).size;
 
 function looksMulti(cells: string[]): boolean {
-  const withSeparator = cells.filter((c) => /[,،]\s/.test(c)).length;
+  const withSeparator = cells.filter((c) => /[,،]\s|[，、]/.test(c)).length;
   if (withSeparator / cells.length < 0.2) return false;
   const counts = new Map<string, number>();
   for (const token of cells.flatMap(splitMulti)) counts.set(answerKey(token), (counts.get(answerKey(token)) ?? 0) + 1);
@@ -41,7 +41,7 @@ function looksMulti(cells: string[]): boolean {
 export function detectKind(cells: string[]): QuestionKind {
   const values = cells.map((c) => c.trim()).filter(Boolean);
   if (values.length === 0) return 'text';
-  if (values.every((v) => DATE_PATTERNS.some((p) => p.test(v)))) return 'date';
+  if (values.map(normalizeDigits).every((v) => DATE_PATTERNS.some((p) => p.test(v)))) return 'date';
   const nums = values.map(toNumber);
   if (nums.every(Number.isFinite)) {
     return nums.every((n) => Number.isInteger(n) && n >= 0 && n <= 10) ? 'scale' : 'number';
