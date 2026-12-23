@@ -72,6 +72,7 @@ export interface StageOptions {
 }
 
 const NEAR_MAX = 60;
+const GULLS = 9;
 
 export type Stage = ReturnType<typeof makeStage>;
 
@@ -119,7 +120,8 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   const moving = makeBatch(props);
   const air: Placed[] = [
     { model: 'balloon', x: centre.x - half * 0.9, y: 46, z: centre.z - half * 0.8, s: 2.2, tint: [0.86, 0.42, 0.34] },
-    { model: 'biplane', x: 0, y: 52, z: 0, s: 1.1, tint: [0.86, 0.62, 0.24] }
+    { model: 'biplane', x: 0, y: 52, z: 0, s: 1.1, tint: [0.86, 0.62, 0.24] },
+    ...Array.from({ length: GULLS }, (): Placed => ({ model: 'bird', x: 0, y: 20, z: 0, s: 1.6 }))
   ];
   const carAt = (c: Car): Placed => {
     const p = along(o.loops[c.loop]!, c.s, flight);
@@ -151,6 +153,12 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
         s.setXYZ(i, 0, q.yaw + Math.PI / 2, 0);
       }
       c.needsUpdate = s.needsUpdate = true;
+    }
+    // Gulls glide in a loose circle over the lake side. Each keeps its own path, whatever the camera does.
+    for (let i = 0; i < GULLS; i++) {
+      const a = clock * 0.16 + i * 0.42;
+      const r = 17 + (i % 3) * 3.5;
+      moving.move(2 + i, { ...air[2 + i]!, x: centre.x + half * 0.75 + Math.cos(a) * r, y: 19 + (i % 4) * 1.7 + Math.sin(clock * 0.5 + i) * 0.8, z: centre.z + Math.sin(a) * r, ry: -a });
     }
     moving.move(0, { ...air[0]!, y: 46 + Math.sin(clock * 0.3) * 1.6 });
   };

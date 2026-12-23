@@ -8,7 +8,6 @@
 </script>
 
 <!-- A click on the backdrop closes it, as Escape does. -->
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog bind:this={dialog} {onclose} onclick={(e) => e.target === dialog && dialog.close()} aria-labelledby={`${testid}-title`} class={['fc-dialog', wide ? 'w-[min(56rem,calc(100vw-2rem))]' : 'w-[min(28rem,calc(100vw-2rem))]']} data-testid={testid}>
   <div class="flex max-h-[85dvh] flex-col text-sm">
     <header class="flex items-center justify-between gap-2 py-2 ps-4 pe-2">

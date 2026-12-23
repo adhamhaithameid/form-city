@@ -119,6 +119,7 @@ function dressSpot(family: Family, k: number, rank: number, spot: { x: number; z
     else tree(0, 0, 1);
     add('flowerbed', -r * 0.45, r * 0.6);
     add('bench', r * 0.4, r * 0.55, { s: 1.1 });
+    if (big) add('fence', 0, r * 0.98, { s: 1.2 });
     if (big) for (const s of [-1, 1]) add('hedge', s * r * 0.8, -r * 0.1, { ry: Math.PI / 2, tint: LEAVES });
   } else if (family === 'commercial') {
     if (big && k === 0 && rank > 0) add('newsstand', -r * 0.5, -r * 0.55, { s: 1.4, tint });

@@ -84,6 +84,11 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
         props.push({ model: 'fountain', x: bx, z: bz, s: 1.15 });
         for (const [dx, dz, ry] of [[4.6, 2.1, Math.PI], [-4.6, -2.1, 0], [2.1, -4.6, -Math.PI / 2], [-2.1, 4.6, Math.PI / 2]] as const) props.push({ model: 'bench', x: bx + dx, z: bz + dz, ry, s: 1.15 });
         if (some) for (const [dx, dz, ry] of [[6.4, -1.9, 0], [-6.4, 1.9, 0], [1.9, 6.4, Math.PI / 2], [-1.9, -6.4, Math.PI / 2]] as const) props.push({ model: 'flowerbed', x: bx + dx, z: bz + dz, ry });
+        // Pigeons round the fountain, a dog by a bench, and now and then a cat.
+        for (let k = 0; k < 7; k++) props.push({ model: 'pigeon', x: bx + Math.cos(h2(i, j, 300 + k) * 6.3) * (2.5 + h2(i, j, 310 + k) * 1.6), z: bz + Math.sin(h2(i, j, 300 + k) * 6.3) * (2.5 + h2(i, j, 310 + k) * 1.6), ry: h2(i, j, 320 + k) * 6.3 });
+        const fur: RGB[] = [[0.62, 0.45, 0.28], [0.2, 0.18, 0.17], [0.85, 0.78, 0.66], [0.45, 0.3, 0.2]];
+        props.push({ model: 'dog', x: bx + 5.6, z: bz + 1.6, ry: h2(i, j, 330) * 6.3, tint: fur[Math.floor(h2(i, j, 331) * 4)]! });
+        if (h2(i, j, 332) < 0.6) props.push({ model: 'cat', x: bx - 3.7, z: bz - 1.9, ry: h2(i, j, 333) * 6.3, tint: fur[Math.floor(h2(i, j, 334) * 4)]! });
         props.push({ model: 'bin', x: bx + 5.8, z: bz + 1.8 }, { model: 'sign.way', x: bx - 2.4, z: bz - 2.4, s: 1.2, ry: 0.6 });
       }
       // Trees thin out with distance from the city. They stand in loose groups, not in a pattern.
@@ -154,6 +159,9 @@ export function planWorld(city: CitySpec, density: Density = 'normal'): World {
     props.push({ model: 'lamp', x: l.x, z: l.z, ry: Math.atan2(-l.az, l.ax) });
     lights.push({ x: l.x + l.ax * 0.75, y: 3.3, z: l.z + l.az * 0.75 });
   }
+  // Bollards keep cars off the corners of each site.
+  for (const b of city.buildings)
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) for (const [dx, dz] of [[12.4, 10.9], [10.9, 12.4]] as const) props.push({ model: 'bollard', x: b.x * PITCH + sx * dx, z: b.z * PITCH + sz * dz });
   // A traffic light on two corners of each crossing that has roads both ways.
   for (let j = -1; j < d; j++)
     for (let i = -1; i < w; i++) {

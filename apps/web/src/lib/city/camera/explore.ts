@@ -2,7 +2,7 @@
  * Moving through the city: on foot, by drone, as a bird, by car, and by bike. Pure: numbers in, numbers out.
  * Collision is a circle against simple boxes. There is no physics engine (PLAN 9.2).
  */
-import { PITCH, ROAD, WALK } from '../../world/units';
+import { PITCH, ROAD } from '../../world/units';
 import type { ExploreId } from './types';
 
 export interface Solid {
