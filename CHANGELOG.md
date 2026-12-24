@@ -4,17 +4,33 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-24
+
+Weight: 5 of 5. 8 to go to 1.0.0.
+
 ### Added
+- **A world without an end.** Walk, drive, or fly in any direction, up to 10 km from the city: forests, villages, towns, farms, lakes, mountains, wind, and sun, with country roads between them.
+- The keys W, A, S, and D also move the view over the city. Shift is faster. Space goes up, and Command or Ctrl goes down. On foot, Space jumps. Enter goes into the building in front of you.
 - A loader with a percent and the time that is left. The city shows when it is complete.
+- Settings has a switch for each kind of sound: traffic, people, nature, machines, and steps.
+- You cannot walk or drive through things any more. Cars, trams, and trains stop before they reach you.
+- Your car has a real engine, brakes, grip, and a hand brake (Space). Its wheels turn and steer. You can leave the road.
 
 ### Changed
 - The city is sharp from the first picture. It also stays sharp while you turn it, walk, or drive. Before, a computer with a large screen showed 30% of the pixels.
-- One picture takes about half of the time. People, plants, and street things that are far away have fewer triangles.
-- The ground and the walls do not sparkle from far away.
+- One picture takes about half of the time. Things that are far away have fewer triangles, and one ready picture replaces much of the pattern code.
+- The bottom bar shows City, Walk, Bird, and Car, in every view. The replay is at the top right. One click on the sun or the moon changes the theme. The note about the floors is less solid.
+- The outer corners of the city are round bends. The paths of a park lead only to a street or to the next park.
+- Trees have more leaves and full crowns. The river flows, the lake has waves, and the fountains run.
+
+### Removed
+- The drone and the bike.
 
 ### Fixed
+- Sound clicked when things moved. The cause was the 3D sound filter of the browser.
+- A busy square had the steps of each person. Now it has one murmur, and only a person beside you has steps.
 - Your own car always had its simple model.
-- Thin bright lines on clothes, and trousers that showed through a shirt.
+- Thin bright lines on clothes, dotted lines on roads, and grass that came through a bridge.
 
 ## [0.8.7] - 2026-12-24
 
