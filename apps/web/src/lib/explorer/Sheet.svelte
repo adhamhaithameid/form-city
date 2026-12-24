@@ -2,6 +2,7 @@
   import { msg, num, pct, t, together } from '../i18n/i18n.svelte';
   import type { CitySpec } from '@form-city/city';
   import type { QuestionChange } from '@form-city/core';
+  import { homeFocus } from '../ui/focus';
   import Icon from '../ui/Icon.svelte';
   import IconButton from '../ui/IconButton.svelte';
   import { KIND_NAMES } from '../wizard/wizard';
@@ -79,7 +80,7 @@
       <li>
         <button type="button" tabindex={linked ? 0 : -1} class={['fc-bar-row', linked && highlighted === o.id && 'fc-bar-on']} onpointerenter={() => linked && onhighlight(o.id)} onpointerleave={() => linked && onhighlight(null)} onfocus={() => linked && onhighlight(o.id)} onblur={() => linked && onhighlight(null)}>
           <span class="flex justify-between gap-2"><span dir="auto" class="min-w-0 break-words">{o.label}</span><span class="shrink-0 tabular-nums" dir="ltr">{num(o.count)} · {pct(o.share)}</span></span>
-          <span class="relative mt-1 block">
+          <span class="fc-share relative mt-1 block">
             <span class="block h-1.5 overflow-hidden rounded-full bg-[var(--fc-sunken)]"><span class="block h-full origin-left rounded-full rtl:origin-right" style:transform={`scaleX(${Math.min(1, o.share)})`} style:background={linked ? colorOf(o.id) : 'var(--fc-control)'}></span></span>
             {#if old}<span class="absolute -inset-y-1 w-0.5 rounded-full bg-[var(--fc-text)]" style:inset-inline-start={`calc(${Math.min(1, old.before) * 100}% - 1px)`} aria-hidden="true"></span>{/if}
           </span>
@@ -94,6 +95,7 @@
 
 <aside
   aria-label={t('Details')}
+  {@attach homeFocus}
   class={['fc-sheet pointer-events-auto', drag === null && 'fc-sheet-rest']}
   style:--cover={cover}
   data-testid="sheet"

@@ -269,8 +269,6 @@
  "Undo": "復原",
  "Up|fly": "上升",
  "View from above (M)": "俯視圖（M）",
- "W A S D to fly, E and Q for up and down": "W A S D 飛行，E 和 Q 上升和下降",
- "W A S D to walk, Shift to run, drag to look": "W A S D 步行，Shift 奔跑，拖曳環顧四周",
  "W and S to drive, A and D to steer": "W、S 前進後退，A、D 轉向",
  "W and S to ride, A and D to steer": "W、S 騎行，A、D 轉向",
  "Walk": "步行",
@@ -408,5 +406,16 @@
  },
  "Save a picture of this question": "儲存這個問題的圖片",
  "Answers of fewer than {n} people are not shown.": "少於 {n} 人的回答不會顯示。",
- "The {n} biggest answers.": "人數最多的 {n} 個回答。"
+ "The {n} biggest answers.": "人數最多的 {n} 個回答。",
+ "Inside: {name}": "內部：{name}",
+ "Keys|of the keyboard": "按鍵",
+ "Next or previous question": "下一個或上一個問題",
+ "One step back": "後退一步",
+ "The whole city again": "再次顯示整座城市",
+ "This list of keys": "這份按鍵清單",
+ "Turn the city": "旋轉城市",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D 飛行，E 和 Q 上升和下降，方向鍵轉向",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D 步行，Shift 奔跑，方向鍵或拖曳環顧四周",
+ "You are beside: {name}": "你在 {name} 旁邊",
+ "Zoom": "縮放"
 }

@@ -269,8 +269,6 @@
  "Undo": "เลิกทำ",
  "Up|fly": "ขึ้น",
  "View from above (M)": "มุมมองจากด้านบน (M)",
- "W A S D to fly, E and Q for up and down": "W A S D เพื่อบิน E และ Q เพื่อขึ้นและลง",
- "W A S D to walk, Shift to run, drag to look": "W A S D เพื่อเดิน Shift เพื่อวิ่ง ลากเพื่อมองรอบๆ",
  "W and S to drive, A and D to steer": "W และ S เพื่อขับ A และ D เพื่อเลี้ยว",
  "W and S to ride, A and D to steer": "W และ S เพื่อปั่น A และ D เพื่อเลี้ยว",
  "Walk": "เดิน",
@@ -408,5 +406,16 @@
  },
  "Save a picture of this question": "บันทึกภาพของคำถามนี้",
  "Answers of fewer than {n} people are not shown.": "คำตอบที่มีคนตอบน้อยกว่า {n} คนจะไม่แสดง",
- "The {n} biggest answers.": "{n} คำตอบที่มากที่สุด"
+ "The {n} biggest answers.": "{n} คำตอบที่มากที่สุด",
+ "Inside: {name}": "ข้างใน: {name}",
+ "Keys|of the keyboard": "ปุ่ม",
+ "Next or previous question": "คำถามถัดไปหรือก่อนหน้า",
+ "One step back": "ย้อนกลับหนึ่งขั้น",
+ "The whole city again": "ทั้งเมืองอีกครั้ง",
+ "This list of keys": "รายการปุ่มนี้",
+ "Turn the city": "หมุนเมือง",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D เพื่อบิน E และ Q เพื่อขึ้นและลง ปุ่มลูกศรเพื่อหมุน",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D เพื่อเดิน Shift เพื่อวิ่ง ปุ่มลูกศรหรือลากเพื่อมองรอบๆ",
+ "You are beside: {name}": "คุณอยู่ข้าง: {name}",
+ "Zoom": "ซูม"
 }

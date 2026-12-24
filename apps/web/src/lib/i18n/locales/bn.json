@@ -269,8 +269,6 @@
  "Undo": "পূর্বাবস্থায় ফেরান",
  "Up|fly": "ওপরে",
  "View from above (M)": "ওপর থেকে দেখা (M)",
- "W A S D to fly, E and Q for up and down": "উড়তে W A S D, ওপর-নিচে যেতে E ও Q",
- "W A S D to walk, Shift to run, drag to look": "হাঁটতে W A S D, দৌড়াতে Shift, তাকাতে টানুন",
  "W and S to drive, A and D to steer": "চালাতে W ও S, ঘোরাতে A ও D",
  "W and S to ride, A and D to steer": "চড়তে W ও S, ঘোরাতে A ও D",
  "Walk": "হাঁটা",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "এই প্রশ্নের একটি ছবি সংরক্ষণ করুন",
  "Answers of fewer than {n} people are not shown.": "{n} জনের কম মানুষের উত্তর দেখানো হয় না।",
- "The {n} biggest answers.": "সবচেয়ে বড় {n}টি উত্তর।"
+ "The {n} biggest answers.": "সবচেয়ে বড় {n}টি উত্তর।",
+ "Inside: {name}": "ভেতরে: {name}",
+ "Keys|of the keyboard": "কী",
+ "Next or previous question": "পরের বা আগের প্রশ্ন",
+ "One step back": "এক ধাপ পেছনে",
+ "The whole city again": "আবার পুরো শহর",
+ "This list of keys": "কীগুলোর এই তালিকা",
+ "Turn the city": "শহর ঘোরান",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "উড়তে W A S D, ওপর-নিচে যেতে E ও Q, ঘুরতে অ্যারো",
+ "W A S D to walk, Shift to run, arrows or drag to look": "হাঁটতে W A S D, দৌড়াতে Shift, তাকাতে অ্যারো বা টানুন",
+ "You are beside: {name}": "আপনি এর পাশে: {name}",
+ "Zoom": "জুম"
 }

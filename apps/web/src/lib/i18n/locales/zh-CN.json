@@ -269,8 +269,6 @@
  "Undo": "撤销",
  "Up|fly": "上升",
  "View from above (M)": "俯视图（M）",
- "W A S D to fly, E and Q for up and down": "W A S D 飞行，E 和 Q 上升和下降",
- "W A S D to walk, Shift to run, drag to look": "W A S D 步行，Shift 奔跑，拖动环顾",
  "W and S to drive, A and D to steer": "W、S 前进后退，A、D 转向",
  "W and S to ride, A and D to steer": "W、S 骑行，A、D 转向",
  "Walk": "步行",
@@ -408,5 +406,16 @@
  },
  "Save a picture of this question": "保存此问题的图片",
  "Answers of fewer than {n} people are not shown.": "少于 {n} 人的回答不显示。",
- "The {n} biggest answers.": "人数最多的 {n} 个回答。"
+ "The {n} biggest answers.": "人数最多的 {n} 个回答。",
+ "Inside: {name}": "内部：{name}",
+ "Keys|of the keyboard": "按键",
+ "Next or previous question": "下一个或上一个问题",
+ "One step back": "后退一步",
+ "The whole city again": "再次显示整座城市",
+ "This list of keys": "这份按键列表",
+ "Turn the city": "旋转城市",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D 飞行，E 和 Q 上升和下降，方向键转向",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D 步行，Shift 奔跑，方向键或拖动环顾",
+ "You are beside: {name}": "你在 {name} 旁边",
+ "Zoom": "缩放"
 }

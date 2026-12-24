@@ -269,8 +269,6 @@
  "Undo": "Отменить",
  "Up|fly": "Вверх",
  "View from above (M)": "Вид сверху (M)",
- "W A S D to fly, E and Q for up and down": "W A S D: лететь, E и Q: вверх и вниз",
- "W A S D to walk, Shift to run, drag to look": "W A S D: идти, Shift: бежать, тяните, чтобы осмотреться",
  "W and S to drive, A and D to steer": "W и S: газ и тормоз, A и D: руль",
  "W and S to ride, A and D to steer": "W и S: ехать, A и D: руль",
  "Walk": "Пешком",
@@ -462,5 +460,16 @@
  },
  "Save a picture of this question": "Сохранить картинку этого вопроса",
  "Answers of fewer than {n} people are not shown.": "Ответы, которые дали меньше {n} человек, не показаны.",
- "The {n} biggest answers.": "{n} самых частых ответов."
+ "The {n} biggest answers.": "{n} самых частых ответов.",
+ "Inside: {name}": "Внутри: {name}",
+ "Keys|of the keyboard": "Клавиши",
+ "Next or previous question": "Следующий или предыдущий вопрос",
+ "One step back": "На шаг назад",
+ "The whole city again": "Снова весь город",
+ "This list of keys": "Этот список клавиш",
+ "Turn the city": "Повернуть город",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D: лететь, E и Q: вверх и вниз, стрелки: повернуть",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D: идти, Shift: бежать, стрелки или перетаскивание: осмотреться",
+ "You are beside: {name}": "Вы рядом: {name}",
+ "Zoom": "Масштаб"
 }

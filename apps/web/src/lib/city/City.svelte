@@ -551,7 +551,11 @@
       } else {
         const place = inside && room ? { solids: room.plan.solids, built: () => false, bounds: room.plan.bounds } : outside;
         const id = inside ? 'walk' : mode;
-        move(body, id, input.drive(), dt, place);
+        const wish = input.drive();
+        // On foot and in a drone the arrows turn the head. Everything else steers with them.
+        if (id === 'walk' || id === 'drone') look(body, wish.turn * dt * 1.9 * settings.look, 0);
+        else wish.side = Math.max(-1, Math.min(1, wish.side + wish.turn));
+        move(body, id, wish, dt, place);
         const spec = MODES[id];
         const follow = third && !inside;
         const back = follow ? clearBehind(body, spec.chase[0], spec.chase[1], place.solids) : 0;

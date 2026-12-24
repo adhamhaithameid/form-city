@@ -9,9 +9,9 @@ export interface Settings {
 }
 export const DEFAULT_SETTINGS: Settings = { look: 1, fov: 65 };
 
-const KEYS: Record<string, [axis: 'forward' | 'side' | 'up', value: number]> = {
+const KEYS: Record<string, [axis: 'forward' | 'side' | 'up' | 'turn', value: number]> = {
   KeyW: ['forward', 1], ArrowUp: ['forward', 1], KeyS: ['forward', -1], ArrowDown: ['forward', -1],
-  KeyA: ['side', -1], ArrowLeft: ['side', -1], KeyD: ['side', 1], ArrowRight: ['side', 1],
+  KeyA: ['side', -1], KeyD: ['side', 1], ArrowLeft: ['turn', -1], ArrowRight: ['turn', 1],
   Space: ['up', 1], KeyE: ['up', 1], KeyQ: ['up', -1], KeyC: ['up', -1]
 };
 /** Finger travel for full speed, in pixels. */
@@ -48,12 +48,12 @@ export function createInput(settings: () => Settings, onlook: (dx: number, dy: n
     onlook(dx * k * s.look, dy * k * s.look);
   };
   return {
-    /** Read the wishes of the player. */
-    drive(): Drive {
-      const d = { forward: stick.forward, side: stick.side, up };
+    /** Read the wishes of the player. `turn` is for the arrow keys: a person with no mouse must be able to look around. */
+    drive(): Drive & { turn: number } {
+      const d = { forward: stick.forward, side: stick.side, up, turn: 0 };
       for (const k of held) if (KEYS[k]) d[KEYS[k][0]] += KEYS[k][1];
       const clamp = (v: number) => Math.max(-1, Math.min(1, v));
-      return { forward: clamp(d.forward), side: clamp(d.side), up: clamp(d.up), run: stick.run || held.has('ShiftLeft') || held.has('ShiftRight') };
+      return { forward: clamp(d.forward), side: clamp(d.side), up: clamp(d.up), turn: clamp(d.turn), run: stick.run || held.has('ShiftLeft') || held.has('ShiftRight') };
     },
     setUp: (v: number) => void (up = v),
     attach(el: HTMLElement) {

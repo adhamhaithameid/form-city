@@ -269,8 +269,6 @@
  "Undo": "واگرد",
  "Up|fly": "بالا",
  "View from above (M)": "نما از بالا (M)",
- "W A S D to fly, E and Q for up and down": "W A S D برای پرواز، E و Q برای بالا و پایین",
- "W A S D to walk, Shift to run, drag to look": "W A S D برای راه رفتن، Shift برای دویدن، برای نگاه کردن بکشید",
  "W and S to drive, A and D to steer": "W و S برای رانندگی، A و D برای فرمان",
  "W and S to ride, A and D to steer": "W و S برای سواری، A و D برای فرمان",
  "Walk": "پیاده",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "ذخیرهٔ تصویر این پرسش",
  "Answers of fewer than {n} people are not shown.": "پاسخ‌های کمتر از {n} نفر نشان داده نمی‌شود.",
- "The {n} biggest answers.": "{n} پاسخ برتر."
+ "The {n} biggest answers.": "{n} پاسخ برتر.",
+ "Inside: {name}": "داخل: {name}",
+ "Keys|of the keyboard": "کلیدها",
+ "Next or previous question": "سؤال بعدی یا قبلی",
+ "One step back": "یک قدم به عقب",
+ "The whole city again": "دوباره کل شهر",
+ "This list of keys": "این فهرست کلیدها",
+ "Turn the city": "چرخاندن شهر",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D برای پرواز، E و Q برای بالا و پایین، کلیدهای جهت‌نما برای چرخیدن",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D برای راه رفتن، Shift برای دویدن، کلیدهای جهت‌نما یا کشیدن برای نگاه کردن",
+ "You are beside: {name}": "شما کنار این هستید: {name}",
+ "Zoom": "بزرگ‌نمایی و کوچک‌نمایی"
 }

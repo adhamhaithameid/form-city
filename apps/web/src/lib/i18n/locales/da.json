@@ -269,8 +269,6 @@
  "Undo": "Fortryd",
  "Up|fly": "Op",
  "View from above (M)": "Set ovenfra (M)",
- "W A S D to fly, E and Q for up and down": "W A S D for at flyve, E og Q for op og ned",
- "W A S D to walk, Shift to run, drag to look": "W A S D for at gå, Shift for at løbe, træk for at se dig omkring",
  "W and S to drive, A and D to steer": "W og S for at køre, A og D for at styre",
  "W and S to ride, A and D to steer": "W og S for at cykle, A og D for at styre",
  "Walk": "Gå",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "Gem et billede af dette spørgsmål",
  "Answers of fewer than {n} people are not shown.": "Svar fra færre end {n} personer vises ikke.",
- "The {n} biggest answers.": "De {n} største svar."
+ "The {n} biggest answers.": "De {n} største svar.",
+ "Inside: {name}": "Indeni: {name}",
+ "Keys|of the keyboard": "Taster",
+ "Next or previous question": "Næste eller forrige spørgsmål",
+ "One step back": "Ét skridt tilbage",
+ "The whole city again": "Hele byen igen",
+ "This list of keys": "Denne liste over taster",
+ "Turn the city": "Drej byen",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D for at flyve, E og Q for op og ned, piletaster for at dreje",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D for at gå, Shift for at løbe, piletaster eller træk for at se dig omkring",
+ "You are beside: {name}": "Du står ved siden af: {name}",
+ "Zoom": "Zoom"
 }

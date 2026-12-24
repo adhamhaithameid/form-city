@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeFocus } from '../ui/focus';
   import { msg, t, tn } from '../i18n/i18n.svelte';
   import IconButton from '../ui/IconButton.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -35,7 +36,7 @@
 </script>
 
 <div class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4" data-testid="photo">
-  <div class="fc-bar">
+  <div class="fc-bar outline-none" role="toolbar" aria-label={t('Save image')} data-focus {@attach takeFocus}>
     {#if failed}<span role="alert" class="px-2 text-sm">{t(failed)}</span>{/if}
     {#if filming}<span role="status" class="px-3 text-sm" data-testid="filming">{tn('Filming for {n} second…', 'Filming for {n} seconds…', FILM_SECONDS)}</span>{:else}
     <IconButton icon={night ? 'sun' : 'moon'} label={night ? t('Day|light') : t('Night|dark')} tip="top" onclick={ontheme} />

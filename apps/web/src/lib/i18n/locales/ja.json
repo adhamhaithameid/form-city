@@ -269,8 +269,6 @@
  "Undo": "元に戻す",
  "Up|fly": "上昇",
  "View from above (M)": "上から見る（M）",
- "W A S D to fly, E and Q for up and down": "W A S D で飛行、E と Q で上昇・下降",
- "W A S D to walk, Shift to run, drag to look": "W A S D で歩く、Shift で走る、ドラッグで見回す",
  "W and S to drive, A and D to steer": "W と S で走行、A と D でハンドル操作",
  "W and S to ride, A and D to steer": "W と S でこぐ、A と D でハンドル操作",
  "Walk": "歩く",
@@ -408,5 +406,16 @@
  },
  "Save a picture of this question": "この質問の画像を保存",
  "Answers of fewer than {n} people are not shown.": "{n}人未満の回答は表示されません。",
- "The {n} biggest answers.": "上位{n}件の回答。"
+ "The {n} biggest answers.": "上位{n}件の回答。",
+ "Inside: {name}": "内部：{name}",
+ "Keys|of the keyboard": "キー",
+ "Next or previous question": "次または前の質問",
+ "One step back": "ひとつ戻る",
+ "The whole city again": "街全体をもう一度",
+ "This list of keys": "キーの一覧",
+ "Turn the city": "街を回す",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D で飛行、E と Q で上昇・下降、矢印キーで向きを変える",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D で歩く、Shift で走る、矢印キーまたはドラッグで見回す",
+ "You are beside: {name}": "{name} のそばにいます",
+ "Zoom": "ズーム"
 }

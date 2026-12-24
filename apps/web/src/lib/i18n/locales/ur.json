@@ -269,8 +269,6 @@
  "Undo": "کالعدم کریں",
  "Up|fly": "اوپر",
  "View from above (M)": "اوپر سے منظر (M)",
- "W A S D to fly, E and Q for up and down": "اڑنے کے لیے W A S D، اوپر اور نیچے کے لیے E اور Q",
- "W A S D to walk, Shift to run, drag to look": "چلنے کے لیے W A S D، دوڑنے کے لیے Shift، دیکھنے کے لیے گھسیٹیں",
  "W and S to drive, A and D to steer": "چلانے کے لیے W اور S، موڑنے کے لیے A اور D",
  "W and S to ride, A and D to steer": "سواری کے لیے W اور S، موڑنے کے لیے A اور D",
  "Walk": "پیدل",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "اس سوال کی تصویر محفوظ کریں",
  "Answers of fewer than {n} people are not shown.": "{n} سے کم لوگوں کے جوابات نہیں دکھائے جاتے۔",
- "The {n} biggest answers.": "سب سے بڑے {n} جوابات۔"
+ "The {n} biggest answers.": "سب سے بڑے {n} جوابات۔",
+ "Inside: {name}": "اندر: {name}",
+ "Keys|of the keyboard": "کلیدیں",
+ "Next or previous question": "اگلا یا پچھلا سوال",
+ "One step back": "ایک قدم پیچھے",
+ "The whole city again": "دوبارہ پورا شہر",
+ "This list of keys": "کلیدوں کی یہ فہرست",
+ "Turn the city": "شہر گھمائیں",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "اڑنے کے لیے W A S D، اوپر اور نیچے کے لیے E اور Q، مڑنے کے لیے تیر",
+ "W A S D to walk, Shift to run, arrows or drag to look": "چلنے کے لیے W A S D، دوڑنے کے لیے Shift، دیکھنے کے لیے تیر یا گھسیٹیں",
+ "You are beside: {name}": "آپ اس کے پاس ہیں: {name}",
+ "Zoom": "زوم"
 }

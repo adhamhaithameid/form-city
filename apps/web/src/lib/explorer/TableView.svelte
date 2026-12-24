@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeFocus } from '../ui/focus';
   import { num, pct, t, tn } from '../i18n/i18n.svelte';
   import type { Aggregates, Dataset, SavedThemes } from '@form-city/core';
   import type { CitySpec } from '@form-city/city';
@@ -17,7 +18,7 @@
 </script>
 
 <!-- The same numbers as the city, as plain tables: for screen readers, keyboards, and print. -->
-<section aria-label={t('Results as tables')} class="absolute inset-0 z-20 overflow-y-auto bg-[var(--fc-surface-solid)] p-4 text-sm text-[var(--fc-text)] md:p-8" data-testid="table-view">
+<section aria-label={t('Results as tables')} data-focus {@attach takeFocus} class="outline-none absolute inset-0 z-20 overflow-y-auto bg-[var(--fc-surface-solid)] p-4 text-sm text-[var(--fc-text)] md:p-8" data-testid="table-view">
   <div class="mx-auto max-w-3xl pb-8">
     <div class="flex items-center justify-between gap-4">
       <h1 class="text-2xl font-semibold" dir="auto">{dataset.title}</h1>

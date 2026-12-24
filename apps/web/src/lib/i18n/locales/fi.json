@@ -269,8 +269,6 @@
  "Undo": "Kumoa",
  "Up|fly": "Ylös",
  "View from above (M)": "Näkymä ylhäältä (M)",
- "W A S D to fly, E and Q for up and down": "W A S D: lentäminen, E ja Q: ylös ja alas",
- "W A S D to walk, Shift to run, drag to look": "W A S D: kävely, Shift: juoksu, vedä katsellaksesi ympärille",
  "W and S to drive, A and D to steer": "W ja S: ajaminen, A ja D: ohjaus",
  "W and S to ride, A and D to steer": "W ja S: polkeminen, A ja D: ohjaus",
  "Walk": "Kävele",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "Tallenna kuva tästä kysymyksestä",
  "Answers of fewer than {n} people are not shown.": "Alle {n} henkilön vastauksia ei näytetä.",
- "The {n} biggest answers.": "{n} suurinta vastausta."
+ "The {n} biggest answers.": "{n} suurinta vastausta.",
+ "Inside: {name}": "Sisällä: {name}",
+ "Keys|of the keyboard": "Näppäimet",
+ "Next or previous question": "Seuraava tai edellinen kysymys",
+ "One step back": "Askel taaksepäin",
+ "The whole city again": "Koko kaupunki uudelleen",
+ "This list of keys": "Tämä näppäinluettelo",
+ "Turn the city": "Käännä kaupunkia",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D: lentäminen, E ja Q: ylös ja alas, nuolet: kääntyminen",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D: kävely, Shift: juoksu, nuolet tai vetäminen: katselu",
+ "You are beside: {name}": "Olet vieressä: {name}",
+ "Zoom": "Zoomaus"
 }

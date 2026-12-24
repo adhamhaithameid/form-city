@@ -269,8 +269,6 @@
  "Undo": "Anulați acțiunea",
  "Up|fly": "Urcare",
  "View from above (M)": "Vedere de sus (M)",
- "W A S D to fly, E and Q for up and down": "W A S D pentru zbor, E și Q pentru sus și jos",
- "W A S D to walk, Shift to run, drag to look": "W A S D pentru mers, Shift pentru alergare, trageți pentru a privi",
  "W and S to drive, A and D to steer": "W și S pentru condus, A și D pentru virare",
  "W and S to ride, A and D to steer": "W și S pentru pedalat, A și D pentru virare",
  "Walk": "Mers",
@@ -444,5 +442,16 @@
  },
  "Save a picture of this question": "Salvați o imagine a acestei întrebări",
  "Answers of fewer than {n} people are not shown.": "Răspunsurile date de mai puțin de {n} persoane nu sunt afișate.",
- "The {n} biggest answers.": "Cele mai mari {n} răspunsuri."
+ "The {n} biggest answers.": "Cele mai mari {n} răspunsuri.",
+ "Inside: {name}": "Înăuntru: {name}",
+ "Keys|of the keyboard": "Taste",
+ "Next or previous question": "Întrebarea următoare sau anterioară",
+ "One step back": "Un pas înapoi",
+ "The whole city again": "Din nou tot orașul",
+ "This list of keys": "Această listă de taste",
+ "Turn the city": "Rotiți orașul",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D pentru zbor, E și Q pentru sus și jos, săgețile pentru a vă întoarce",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D pentru mers, Shift pentru alergare, săgețile sau trageți pentru a privi",
+ "You are beside: {name}": "Sunteți lângă: {name}",
+ "Zoom": "Zoom"
 }

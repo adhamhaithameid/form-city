@@ -269,8 +269,6 @@
  "Undo": "Buat asal",
  "Up|fly": "Naik",
  "View from above (M)": "Pandangan dari atas (M)",
- "W A S D to fly, E and Q for up and down": "W A S D untuk terbang, E dan Q untuk naik dan turun",
- "W A S D to walk, Shift to run, drag to look": "W A S D untuk berjalan, Shift untuk berlari, seret untuk melihat sekeliling",
  "W and S to drive, A and D to steer": "W dan S untuk memandu, A dan D untuk membelok",
  "W and S to ride, A and D to steer": "W dan S untuk mengayuh, A dan D untuk membelok",
  "Walk": "Berjalan",
@@ -408,5 +406,16 @@
  },
  "Save a picture of this question": "Simpan gambar soalan ini",
  "Answers of fewer than {n} people are not shown.": "Jawapan daripada kurang daripada {n} orang tidak ditunjukkan.",
- "The {n} biggest answers.": "{n} jawapan terbesar."
+ "The {n} biggest answers.": "{n} jawapan terbesar.",
+ "Inside: {name}": "Di dalam: {name}",
+ "Keys|of the keyboard": "Kekunci",
+ "Next or previous question": "Soalan seterusnya atau sebelumnya",
+ "One step back": "Satu langkah ke belakang",
+ "The whole city again": "Seluruh bandar sekali lagi",
+ "This list of keys": "Senarai kekunci ini",
+ "Turn the city": "Putar bandar",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D untuk terbang, E dan Q untuk naik dan turun, anak panah untuk berpusing",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D untuk berjalan, Shift untuk berlari, anak panah atau seret untuk melihat sekeliling",
+ "You are beside: {name}": "Anda berada di sebelah: {name}",
+ "Zoom": "Zum"
 }

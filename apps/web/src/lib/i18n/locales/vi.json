@@ -269,8 +269,6 @@
  "Undo": "Hoàn tác",
  "Up|fly": "Lên",
  "View from above (M)": "Nhìn từ trên xuống (M)",
- "W A S D to fly, E and Q for up and down": "W A S D để bay, E và Q để lên xuống",
- "W A S D to walk, Shift to run, drag to look": "W A S D để đi bộ, Shift để chạy, kéo để nhìn quanh",
  "W and S to drive, A and D to steer": "W và S để lái xe, A và D để rẽ",
  "W and S to ride, A and D to steer": "W và S để đạp xe, A và D để rẽ",
  "Walk": "Đi bộ",
@@ -408,5 +406,16 @@
  },
  "Save a picture of this question": "Lưu ảnh của câu hỏi này",
  "Answers of fewer than {n} people are not shown.": "Không hiển thị câu trả lời của ít hơn {n} người.",
- "The {n} biggest answers.": "{n} câu trả lời nhiều nhất."
+ "The {n} biggest answers.": "{n} câu trả lời nhiều nhất.",
+ "Inside: {name}": "Bên trong: {name}",
+ "Keys|of the keyboard": "Phím",
+ "Next or previous question": "Câu hỏi tiếp theo hoặc trước đó",
+ "One step back": "Lùi một bước",
+ "The whole city again": "Lại toàn bộ thành phố",
+ "This list of keys": "Danh sách phím này",
+ "Turn the city": "Xoay thành phố",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D để bay, E và Q để lên xuống, phím mũi tên để xoay",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D để đi bộ, Shift để chạy, phím mũi tên hoặc kéo để nhìn quanh",
+ "You are beside: {name}": "Bạn đang ở cạnh: {name}",
+ "Zoom": "Thu phóng"
 }

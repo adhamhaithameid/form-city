@@ -269,8 +269,6 @@
  "Undo": "Annulla",
  "Up|fly": "Sali",
  "View from above (M)": "Vista dall’alto (M)",
- "W A S D to fly, E and Q for up and down": "W A S D per volare, E e Q per salire e scendere",
- "W A S D to walk, Shift to run, drag to look": "W A S D per camminare, Shift per correre, trascina per guardare",
  "W and S to drive, A and D to steer": "W e S per guidare, A e D per sterzare",
  "W and S to ride, A and D to steer": "W e S per pedalare, A e D per sterzare",
  "Walk": "Cammina",
@@ -444,5 +442,16 @@
  },
  "Save a picture of this question": "Salva un’immagine di questa domanda",
  "Answers of fewer than {n} people are not shown.": "Le risposte di meno di {n} persone non sono mostrate.",
- "The {n} biggest answers.": "Le {n} risposte più date."
+ "The {n} biggest answers.": "Le {n} risposte più date.",
+ "Inside: {name}": "Dentro: {name}",
+ "Keys|of the keyboard": "Tasti",
+ "Next or previous question": "Domanda successiva o precedente",
+ "One step back": "Un passo indietro",
+ "The whole city again": "Di nuovo tutta la città",
+ "This list of keys": "Questo elenco di tasti",
+ "Turn the city": "Ruota la città",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D per volare, E e Q per salire e scendere, frecce per girare",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D per camminare, Shift per correre, frecce o trascina per guardare",
+ "You are beside: {name}": "Sei accanto a: {name}",
+ "Zoom": "Zoom"
 }

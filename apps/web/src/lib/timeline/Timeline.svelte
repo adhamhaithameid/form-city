@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeFocus } from '../ui/focus';
   import { num, t, tn } from '../i18n/i18n.svelte';
   import { onMount, untrack } from 'svelte';
   import type { Timeline } from '@form-city/core';
@@ -51,7 +52,7 @@
   const label = $derived(t(stepLabel(timeline, step)));
 </script>
 
-<section class="fc-panel pointer-events-auto w-full max-w-lg py-1 ps-1 pe-1" aria-label={t('Replay of the responses')} data-testid="timeline">
+<section data-focus {@attach takeFocus} class="fc-panel pointer-events-auto w-full max-w-lg py-1 ps-1 pe-1" aria-label={t('Replay of the responses')} data-testid="timeline">
   {#if total > 0}
     <div class="flex items-center gap-1">
       {#if !reduceMotion}

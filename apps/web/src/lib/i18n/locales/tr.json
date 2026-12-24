@@ -269,8 +269,6 @@
  "Undo": "Geri al",
  "Up|fly": "Yukarı",
  "View from above (M)": "Yukarıdan görünüm (M)",
- "W A S D to fly, E and Q for up and down": "Uçmak için W A S D, yukarı ve aşağı için E ve Q",
- "W A S D to walk, Shift to run, drag to look": "Yürümek için W A S D, koşmak için Shift, bakmak için sürükleyin",
  "W and S to drive, A and D to steer": "Sürmek için W ve S, yönlendirmek için A ve D",
  "W and S to ride, A and D to steer": "Binmek için W ve S, yönlendirmek için A ve D",
  "Walk": "Yürü",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "Bu sorunun resmini kaydet",
  "Answers of fewer than {n} people are not shown.": "{n} kişiden az kişinin verdiği yanıtlar gösterilmez.",
- "The {n} biggest answers.": "En büyük {n} yanıt."
+ "The {n} biggest answers.": "En büyük {n} yanıt.",
+ "Inside: {name}": "İçeride: {name}",
+ "Keys|of the keyboard": "Tuşlar",
+ "Next or previous question": "Sonraki veya önceki soru",
+ "One step back": "Bir adım geri",
+ "The whole city again": "Yine tüm şehir",
+ "This list of keys": "Bu tuş listesi",
+ "Turn the city": "Şehri çevir",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "Uçmak için W A S D, yukarı ve aşağı için E ve Q, dönmek için oklar",
+ "W A S D to walk, Shift to run, arrows or drag to look": "Yürümek için W A S D, koşmak için Shift, bakmak için oklar veya sürükleyin",
+ "You are beside: {name}": "Şunun yanındasınız: {name}",
+ "Zoom": "Yakınlaştırma"
 }

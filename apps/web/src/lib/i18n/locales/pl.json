@@ -269,8 +269,6 @@
  "Undo": "Cofnij",
  "Up|fly": "W górę",
  "View from above (M)": "Widok z góry (M)",
- "W A S D to fly, E and Q for up and down": "W A S D: lot, E i Q: w górę i w dół",
- "W A S D to walk, Shift to run, drag to look": "W A S D: chodzenie, Shift: bieg, przeciągnij, aby się rozejrzeć",
  "W and S to drive, A and D to steer": "W i S: jazda, A i D: skręcanie",
  "W and S to ride, A and D to steer": "W i S: pedałowanie, A i D: skręcanie",
  "Walk": "Pieszo",
@@ -462,5 +460,16 @@
  },
  "Save a picture of this question": "Zapisz obraz tego pytania",
  "Answers of fewer than {n} people are not shown.": "Odpowiedzi mniej niż {n} osób nie są pokazane.",
- "The {n} biggest answers.": "{n} najczęstszych odpowiedzi."
+ "The {n} biggest answers.": "{n} najczęstszych odpowiedzi.",
+ "Inside: {name}": "Wewnątrz: {name}",
+ "Keys|of the keyboard": "Klawisze",
+ "Next or previous question": "Następne lub poprzednie pytanie",
+ "One step back": "Krok wstecz",
+ "The whole city again": "Znowu całe miasto",
+ "This list of keys": "Ta lista klawiszy",
+ "Turn the city": "Obróć miasto",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D: lot, E i Q: w górę i w dół, strzałki: obrót",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D: chodzenie, Shift: bieg, strzałki lub przeciągnięcie: rozglądanie się",
+ "You are beside: {name}": "Jesteś obok: {name}",
+ "Zoom": "Powiększenie"
 }

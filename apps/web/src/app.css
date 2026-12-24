@@ -575,6 +575,39 @@ html[data-theme='night'] {
   [dir='rtl'] .fc-switch:checked::after {
     transform: translateX(-1rem);
   }
+  /*
+   * High contrast (Windows): the browser takes every background colour away. What only a colour says needs a border, or
+   * the colours of the system.
+   */
+  @media (forced-colors: active) {
+    .fc-switch {
+      forced-color-adjust: none;
+      background: Canvas;
+      outline: 1px solid ButtonText;
+    }
+    .fc-switch::after {
+      background: ButtonText;
+    }
+    .fc-switch:checked {
+      background: Highlight;
+    }
+    .fc-switch:checked::after {
+      background: HighlightText;
+    }
+    .fc-tab[aria-pressed='true'],
+    .fc-icon[aria-pressed='true'],
+    .fc-pick[aria-pressed='true'],
+    .fc-segments input:checked + span {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+    .fc-share {
+      forced-color-adjust: none;
+    }
+    .fc-stick {
+      border-color: ButtonText;
+    }
+  }
   .fc-legend summary {
     list-style: none;
   }

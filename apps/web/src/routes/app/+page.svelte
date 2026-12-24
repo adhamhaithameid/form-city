@@ -50,6 +50,8 @@
   import Compare from '../../lib/compare/Compare.svelte';
   import { olderOf, resultsFor, type Older } from '../../lib/compare/older';
   import { MOST, composeCard, topRows } from '../../lib/hud/card';
+  import KeysDialog from '../../lib/hud/KeysDialog.svelte';
+  import { remember as rememberFocus } from '../../lib/ui/focus';
   import { fileName, give } from '../../lib/hud/give';
   import Wizard from '../../lib/wizard/Wizard.svelte';
   import type { Project } from '../../lib/wizard/wizard';
@@ -87,7 +89,7 @@
   const answeredOf = (id: string) => ({ answered: aggregates.questions.find((q) => q.questionId === id)?.answered ?? 0, responses: aggregates.responseCount });
 
   // ── What is open. One thing at a time. ──
-  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort' | 'report' | 'compare';
+  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort' | 'report' | 'compare' | 'keys';
   let panel = $state<Panel | null>(null);
   const close = () => (panel = null);
   let dropped = $state<File | null>(null); // a file dropped on the page, read by the wizard
@@ -395,6 +397,7 @@
     { id: 'report-open', label: t('Report|to print'), icon: 'report', apart: no3d, run: openReport },
     ...(DONATE ? [{ id: 'donate', label: t('Support Form City|give money'), icon: 'heart' as const, apart: true, href: DONATE }] : []),
     { id: 'settings-open', label: t('Settings'), icon: 'settings', apart: true, run: () => (panel = 'settings') },
+    { id: 'keys-open', label: t('Keys|of the keyboard'), icon: 'help', run: () => (panel = 'keys') },
     { id: 'whats-new', label: t('What’s new'), icon: 'news', href: route('/changelog') }
   ]);
   /** A picture is for everybody, so an answer of 1 or 2 people is not in it (the same rule as a shared city). */
@@ -473,6 +476,11 @@
       if (e.key === 'Escape') close();
       return;
     }
+    if (e.key === '?' && !(e.target instanceof HTMLElement && e.target.closest('input, textarea'))) {
+      e.preventDefault();
+      panel = 'keys';
+      return;
+    }
     const field = e.target instanceof HTMLElement && e.target.closest('input, select, textarea');
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (mode !== 'orbit') {
@@ -505,9 +513,10 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
-<svelte:window {onkeydown} {ondragover} {ondrop} ondragleave={(e) => (e.relatedTarget === null ? (dragging = false) : undefined)} onhashchange={() => (selection = fromHash(location.hash, city))} />
+<svelte:window {onkeydown} onfocusin={rememberFocus} onclickcapture={rememberFocus} {ondragover} {ondrop} ondragleave={(e) => (e.relatedTarget === null ? (dragging = false) : undefined)} onhashchange={() => (selection = fromHash(location.hash, city))} />
 
 <main tabindex="-1" class="relative h-dvh w-full overflow-clip text-[var(--fc-text)] outline-none" data-hydrated={hydrated} data-camera={mode} data-kept={kept} data-weak={hydrated && isWeak()}>
+  <h1 class="sr-only" dir="auto">{dataset.title}</h1>
   <!-- The sky behind the canvas: it shows while the 3D view loads, and when a browser has none. -->
   <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-100 to-stone-50 dark:from-stone-950 dark:to-stone-800" style:background={hydrated ? `linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})` : undefined} data-testid="sky"></div>
   {#if no3d}
@@ -535,7 +544,7 @@
   {#if lost}<p class="fc-panel absolute inset-x-4 top-1/3 mx-auto w-fit max-w-md p-4" role="status" data-testid="lost-3d">{t('The 3D view stopped. It comes back by itself in a moment, or when you reload the page.')}</p>{/if}
 
   {#if loose}
-    <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
+    <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3" inert={panel === 'table'}>
       <div class="flex items-start justify-between gap-2">
         <div class="relative flex min-w-0 flex-col items-start [&>nav]:max-w-full">
           <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={show} />
@@ -588,7 +597,7 @@
     </div>
 
     {#if detail.level !== 'city'}
-      <div class="pointer-events-none absolute inset-0 md:inset-auto md:end-3 md:top-[4.5rem] md:[--sheet-top:4.5rem]">
+      <div inert={panel === 'table'} class="pointer-events-none absolute inset-0 md:inset-auto md:end-3 md:top-[4.5rem] md:[--sheet-top:4.5rem]">
         {#key selection.districtId + (selection.questionId ? ':q' : '')}
           <Sheet
             {detail} {city} compare={compared} changes={selection.questionId ? (changeOf.get(selection.questionId) ?? null) : null} olderName={replayStep === null ? (older?.name ?? null) : null} canEnter={!no3d && detail.level === 'question'} highlighted={highlight?.questionId === selection.questionId ? (highlight?.optionId ?? null) : null}
@@ -632,6 +641,8 @@
     <ThemesDialog {project} questionId={selection.questionId} onchange={setThemes} onclose={() => panel === 'themes' && close()} />
   {:else if panel === 'library'}
     <Library currentId={cityId} onopen={openCity} onrename={(id, name) => id === cityId && (project = { ...project, name, dataset: { ...project.dataset, title: name } })} onnew={openWizard} onclose={() => panel === 'library' && close()} />
+  {:else if panel === 'keys'}
+    <KeysDialog onclose={() => panel === 'keys' && close()} />
   {:else if panel === 'compare'}
     <Compare currentId={cityId} olderName={older?.name ?? null} {changes} {titleOf} {lines} onpick={compareWith} onopen={(id) => { close(); show(selectBuilding(id, city)); }} onnew={openWizard} onstop={() => { older = null; close(); }} onclose={() => panel === 'compare' && close()} />
   {:else if panel === 'photo' && scene}

@@ -269,8 +269,6 @@
  "Undo": "Ongedaan maken",
  "Up|fly": "Stijgen",
  "View from above (M)": "Van bovenaf bekijken (M)",
- "W A S D to fly, E and Q for up and down": "W A S D om te vliegen, E en Q voor omhoog en omlaag",
- "W A S D to walk, Shift to run, drag to look": "W A S D om te lopen, Shift om te rennen, sleep om rond te kijken",
  "W and S to drive, A and D to steer": "W en S om te rijden, A en D om te sturen",
  "W and S to ride, A and D to steer": "W en S om te fietsen, A en D om te sturen",
  "Walk": "Lopen",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "Afbeelding van deze vraag opslaan",
  "Answers of fewer than {n} people are not shown.": "Antwoorden van minder dan {n} mensen worden niet getoond.",
- "The {n} biggest answers.": "De {n} grootste antwoorden."
+ "The {n} biggest answers.": "De {n} grootste antwoorden.",
+ "Inside: {name}": "Binnen: {name}",
+ "Keys|of the keyboard": "Toetsen",
+ "Next or previous question": "Volgende of vorige vraag",
+ "One step back": "Een stap terug",
+ "The whole city again": "Weer de hele stad",
+ "This list of keys": "Deze lijst met toetsen",
+ "Turn the city": "De stad draaien",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D om te vliegen, E en Q voor omhoog en omlaag, pijltjes om te draaien",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D om te lopen, Shift om te rennen, pijltjes of slepen om rond te kijken",
+ "You are beside: {name}": "Je staat naast: {name}",
+ "Zoom": "Zoomen"
 }
