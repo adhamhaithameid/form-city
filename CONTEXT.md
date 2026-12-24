@@ -59,3 +59,17 @@ The place of one answer inside a building.
 **Person**:
 A figure that stands for a fixed number of responses. The legend states the number.
 _Avoid_: agent, citizen, user
+
+## Sharing
+
+**City file**:
+A file that ends in `.formcity`. A person sends it, and it opens as the same city.
+_Avoid_: export, snapshot, in text for users
+
+**Results only**:
+A city file with counts and shares, and with no answer of one person.
+_Avoid_: anonymous file (nobody can promise that)
+
+**View**:
+What the sender had on the screen: the open question, the camera, and day or night.
+_Avoid_: state, scene

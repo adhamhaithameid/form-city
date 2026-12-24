@@ -43,7 +43,7 @@ Today the app has no server. The survey never leaves the device. That is its str
 | Function | Why people want it | What it needs | What changes | My advice |
 | --- | --- | --- | --- | --- |
 | **Accounts** | The same cities on two computers | Login, a database, email for passwords | We hold personal data. We need a deletion process, backups, and a stricter privacy page | Not in 1.0. First see who comes back |
-| **Public link to a city** | Send a link in place of a file | The share engine that is parked on `production` | Results are on our server, never the rows | **First function after 1.0.** It makes the app spread |
+| **Public link to a city** | Send a link in place of a file | The share engine that is parked on `production` | Results are on our server, never the rows | **No** (your decision, 2026-12-24). People share a file, and it opens with the same view |
 | **Public gallery** | People find the app | Public links, plus rules and someone who removes bad content | You must look at reports every week | After 100 public cities |
 | **Google Sheets link** | No export step | A Google Cloud project, a consent screen, and a review by Google that can take weeks | We ask for access to files. People may refuse | After the interviews. Copy and paste works today |
 | **AI with no key** | No setup for the user | A server with your Anthropic key, limits for each user | **You pay for each use.** One bad user can cost you money | Not now: you pay, and nothing brings money in |
@@ -80,7 +80,7 @@ Everything that I suggest, in the order of value for work. "Now" means that I bu
 | 6 | Works with no internet, and installs like an app | Talks happen in rooms with bad Wi-Fi | **Now** |
 | 7 | Privacy page, terms, and a contact | The law asks for them | **Now** |
 | 8 | A demo choice: cafe, course, event | People understand the app before they have data | **Now** |
-| 9 | Public link to a city | People send links, not files | After 1.0 |
+| 9 | Public link to a city | People send links, not files | No, your decision (2026-12-24) |
 | 10 | A picture of one question for social media | Each picture brings new people | After 1.0 |
 | 11 | Compare two surveys, last year and this year | The question that every club asks | After 1.0 |
 | 12 | Discount for schools | Your first users are students | If we sell something |
@@ -97,17 +97,8 @@ Each pull request is one release, and it has a weight. The weight is added to th
 | 3 | A normal feature, or an important fix |
 | 4 or 5 | Heavy, and necessary for the public release |
 
-**Where we are.** 51 pull requests were merged up to 2026-12-23, so the count starts at 0.5.1. (The numbers on GitHub go to 53, because two were closed and never merged.) Release 0.5.4 had the weight 3, and 0.5.8 (quick on weak computers and phones) has the weight 4. Release 0.6.3 (walking by touch, and the phone screen) has the weight 5. Release 0.6.7 (the first visit, and more shapes of form exports) has the weight 4. Release 0.7.2 (compare two surveys) has the weight 5. Release 0.7.4 (a picture of one question) has the weight 2. Release 0.7.8 (keyboard and screen reader) has the weight 4. Release 0.8.1 (security check, and reports of crashes) has the weight 3. We need 19 more to reach 1.0.0.
+**Where we are.** 51 pull requests were merged up to 2026-12-23, so the count starts at 0.5.1. (The numbers on GitHub go to 53, because two were closed and never merged.) Release 0.5.4 had the weight 3, and 0.5.8 (quick on weak computers and phones) has the weight 4. Release 0.6.3 (walking by touch, and the phone screen) has the weight 5. Release 0.6.7 (the first visit, and more shapes of form exports) has the weight 4. Release 0.7.2 (compare two surveys) has the weight 5. Release 0.7.4 (a picture of one question) has the weight 2. Release 0.7.8 (keyboard and screen reader) has the weight 4. Release 0.8.1 (security check, and reports of crashes) has the weight 3. Release 0.8.4 (a shared file opens with the same view) has the weight 3. We need 16 more to reach 1.0.0.
 
-**The plan.** You can change the order, the weights, and the list.
-
-| Step | Weight |
-| --- | --- |
-| A public link to a city (needs your yes, section 4) | 5 |
-| One design for every dialog, with the Figma tokens | 4 |
-| Sound and models, after you judge them | 3 |
-| What the first testers tell us | 5 |
-| Translations, read by people who speak the language | 2 |
-| **1.0.0: the new home page and the public release, when you say so** | |
+**The plan, every recommendation, and the questions for you** are in `docs/WAY-TO-1.0.md`.
 
 The home page does not change before the public release (your decision, 2026-12-23).

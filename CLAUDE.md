@@ -11,15 +11,15 @@
 
 ## Current state
 
-- Version 0.8.1 (tag `v0.8.1`). Every pull request is one release: run `pnpm release:next <weight 1-5>` on the branch (`docs/WORKFLOW.md`). Run `bd ready` for the task list.
+- Version 0.8.4 (tag `v0.8.4`). Every pull request is one release: run `pnpm release:next <weight 1-5>` on the branch (`docs/WORKFLOW.md`). Run `bd ready` for the task list.
 - Done: M0 foundations, M1 data core, M2 city engine and UI, M3 archetypes (phase A), day and night, camera mode interface, timeline replay, command palette, What's new page. Inter is the only font. The home page is a 3D night city teaser.
 - Sharing is manual: the owner downloads a `.formcity` file and sends it (owner decision, 2026-12-18). Do not build server sharing on `main`.
 - The Cloudflare share engine (Worker, D1, link previews) is parked on branch `production`. History and return steps: `docs/history/cloudflare-sharing.md`.
 - Branch `production` holds production sites, production databases, and deploy configuration.
 - Also done: life layer, explore modes, presets, AI text themes (`packages/ai`, ADR-0011), results-only sharing, flat map, weather, and the land around the city (ADR-0010).
 - The interface has 35 languages. A new text goes through `t()`, and needs all translations: `node apps/web/scripts/messages.mjs` (ADR-0013).
-- What only the owner can do, and the way to 1.0.0: `docs/OWNER-GUIDE.md`.
-- Not done: Figma tokens, the 10 interviews, accounts, gallery, hosted AI, payments (the owner wants none now, ADR-0017), Google Sheets link.
+- The plan and the open questions: `docs/WAY-TO-1.0.md`. What only the owner can do: `docs/OWNER-GUIDE.md`.
+- There is no Figma: `apps/web/src/app.css` is the design. Not done: the 10 interviews, accounts, gallery, hosted AI, payments (the owner wants none now, ADR-0017), Google Sheets link.
 - The 3D look is decided (ADR-0008, owner decision, 2026-12-23). The app has its own 3D library in `apps/web/src/lib/world` (see it at `/studio`). Do not change the home page for the app. Screen inventory: `docs/specs/app-ui.md`. Words: `CONTEXT.md`. Models: `docs/specs/world-models.md`.
 - License: PolyForm Noncommercial 1.0.0 (`LICENSE`).
 
