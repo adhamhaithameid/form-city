@@ -1,4 +1,6 @@
 export { aggregate } from './aggregate';
+export { allAnswers, clearChanges, compareSurveys } from './compare';
+export type { AnswerChange, QuestionChange, SurveyChanges, SurveyResults } from './compare';
 export { buildTimeline, createReplay, onFullScale, parseTimestamp } from './timeline';
 export type { Replay, Timeline } from './timeline';
 export { buildDataset } from './dataset';
