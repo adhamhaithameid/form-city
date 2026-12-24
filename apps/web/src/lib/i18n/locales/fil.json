@@ -196,7 +196,6 @@
  "Show all details": "Ipakita ang lahat ng detalye",
  "Show fewer details": "Bawasan ang detalye",
  "Show more details": "Dagdagan ang detalye",
- "Show “{name}” in the city": "Ipakita ang “{name}” sa lungsod",
  "Shuffle details": "I-shuffle ang mga detalye",
  "Snow": "Niyebe",
  "Some, but not all, answers of the theme must have this word.": "Dapat nasa ilan, pero hindi lahat, ng sagot sa tema ang salitang ito.",
@@ -450,5 +449,10 @@
  "Traffic|sound": "Trapiko",
  "Nature|sound": "Kalikasan",
  "Machines|sound": "Mga makina",
- "Steps|sound": "Mga yabag"
+ "Steps|sound": "Mga yabag",
+ "Find a question or an answer": "Hanapin ang tanong o sagot",
+ "Main results": "Mga pangunahing resulta",
+ "Nothing has this text.": "Walang may ganitong teksto.",
+ "Questions": "Mga tanong",
+ "Show in the city": "Ipakita sa lungsod"
 }

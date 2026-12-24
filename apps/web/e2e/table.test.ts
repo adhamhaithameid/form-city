@@ -26,7 +26,7 @@ test('Esc closes the table view, and "Show in the city" enters that building', a
   await expect(page.getByTestId('breadcrumbs').locator('li')).toHaveCount(1);
 
   await page.getByTestId('table-toggle').click();
-  await page.getByRole('button', { name: /Show “How often do you visit the cafe\?” in the city/ }).click();
+  await page.getByRole('button', { name: /Show in the city ?: How often do you visit the cafe\?/ }).click();
   await expect(page.getByTestId('table-view')).toBeHidden();
   await expect(page.getByTestId('breadcrumbs').locator('li')).toHaveCount(3);
 });
@@ -56,4 +56,28 @@ test('the sample text question lists its top words in the sheet and the table vi
   const words = page.getByTestId('table-view').getByTestId('themes-table');
   await expect(words.getByRole('columnheader')).toHaveText(['Word', 'Answers', 'Share']);
   expect(await words.getByRole('row').count()).toBeGreaterThan(1);
+});
+
+test('the search in the table view looks in the questions and in the answers', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('table-toggle').click();
+  const view = page.getByTestId('table-view');
+  await view.getByTestId('table-find').fill('karak');
+  await expect(view.getByRole('table')).toHaveCount(1);
+  await expect(view.getByRole('table').locator('caption')).toContainText('Which drinks do you order?');
+  await view.getByTestId('table-find').fill('no such text');
+  await expect(view).toContainText('Nothing has this text.');
+  await view.getByTestId('table-find').fill('');
+  await expect(view.getByRole('table')).toHaveCount(7);
+});
+
+test('the flat map names every answer, and a click opens its question', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('formcity.prefs', '{"flat":true}'));
+  await open(page);
+  const card = page.getByTestId('flat-map').getByRole('button', { name: /Which drinks do you order/ });
+  await expect(card).toContainText('Hot chocolate');
+  await expect(card).toContainText('43%');
+  await card.click();
+  await expect(page.getByTestId('sheet')).toBeVisible();
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
 });

@@ -10,13 +10,14 @@
   import City, { type Hover } from '../../lib/city/City.svelte';
   import FlatMap from '../../lib/city/FlatMap.svelte';
   import Stats from '../../lib/city/Stats.svelte';
-  import { hslToHex, huesOf, slotsOf } from '../../lib/city/boxes';
+  import { hslToHex } from '../../lib/city/boxes';
   import type { Stick } from '../../lib/city/camera/input';
   import type { ModeId } from '../../lib/city/camera/types';
-  import { OTHER_COLOR, type AnswerInfo } from '../../lib/city/dress';
+  import type { AnswerInfo } from '../../lib/city/dress';
   import Breadcrumbs from '../../lib/explorer/Breadcrumbs.svelte';
   import Sheet from '../../lib/explorer/Sheet.svelte';
   import TableView from '../../lib/explorer/TableView.svelte';
+  import { colorsOf } from '../../lib/explorer/colors';
   import { crumbs, detailOf, fromHash, optionInfo, parentOf, selectBuilding, step, toHash, type Selection } from '../../lib/explorer/explorer';
   import ExploreHud from '../../lib/hud/ExploreHud.svelte';
   import Dock from '../../lib/hud/Dock.svelte';
@@ -202,10 +203,7 @@
     const d = detailOf(selectBuilding(compareId, city), city, dataset, aggregates, project.themes);
     return d.level === 'question' ? d : null;
   });
-  const colors = $derived.by(() => {
-    const b = project.city.buildings.find((x) => x.questionId === selection.questionId);
-    return new Map(b ? slotsOf(b, huesOf(project.city).get(b.districtId) ?? 0).map((s) => [s.optionId, infoOf(b.questionId, s.optionId)?.isOther ? OTHER_COLOR : s.color]) : []);
-  });
+  const colors = $derived(selection.questionId ? colorsOf(project.city, selection.questionId, infoOf) : new Map<string, string>());
   const tip = $derived(hover && optionInfo(hover.questionId, hover.optionId, dataset, aggregates));
   const legend = $derived([...legendLines(city.legend), ...(resolved === 'night' ? [t('Lit windows show the same share.')] : [])].join('. '));
 
@@ -657,9 +655,9 @@
   {/if}
 
   {#if panel === 'table'}
-    <TableView {city} {dataset} {aggregates} themes={project.themes} onselect={(s) => { show(s); close(); }} onclose={close} />
+    <TableView {city} {dataset} {aggregates} {infoOf} themes={project.themes} onselect={(s) => { show(s); close(); }} onclose={close} />
   {:else if panel === 'report'}
-    <Report {city} {dataset} {aggregates} themes={project.themes} {picture} onclose={close} />
+    <Report {city} {dataset} {aggregates} {infoOf} themes={project.themes} {picture} onclose={close} />
   {:else if panel === 'share'}
     <ShareDialog {project} ondownload={download} onclose={close} />
   {:else if panel === 'palette'}

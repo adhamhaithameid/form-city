@@ -196,7 +196,6 @@
  "Show all details": "Tampilkan semua detail",
  "Show fewer details": "Kurangi detail",
  "Show more details": "Tambah detail",
- "Show “{name}” in the city": "Tampilkan “{name}” di kota",
  "Shuffle details": "Acak detail",
  "Snow": "Salju",
  "Some, but not all, answers of the theme must have this word.": "Sebagian, tetapi tidak semua, jawaban dalam tema harus mengandung kata ini.",
@@ -432,5 +431,10 @@
  "Traffic|sound": "Lalu lintas",
  "Nature|sound": "Alam",
  "Machines|sound": "Mesin",
- "Steps|sound": "Langkah kaki"
+ "Steps|sound": "Langkah kaki",
+ "Find a question or an answer": "Cari pertanyaan atau jawaban",
+ "Main results": "Hasil utama",
+ "Nothing has this text.": "Tidak ada yang memuat teks ini.",
+ "Questions": "Pertanyaan",
+ "Show in the city": "Tampilkan di kota"
 }

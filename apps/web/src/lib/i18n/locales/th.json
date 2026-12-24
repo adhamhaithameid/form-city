@@ -196,7 +196,6 @@
  "Show all details": "แสดงรายละเอียดทั้งหมด",
  "Show fewer details": "แสดงรายละเอียดน้อยลง",
  "Show more details": "แสดงรายละเอียดมากขึ้น",
- "Show “{name}” in the city": "แสดง “{name}” ในเมือง",
  "Shuffle details": "สุ่มรายละเอียดใหม่",
  "Snow": "หิมะ",
  "Some, but not all, answers of the theme must have this word.": "ต้องมีคำตอบบางข้อในธีม (ไม่ใช่ทั้งหมด) ที่มีคำนี้",
@@ -432,5 +431,10 @@
  "Traffic|sound": "การจราจร",
  "Nature|sound": "ธรรมชาติ",
  "Machines|sound": "เครื่องจักร",
- "Steps|sound": "เสียงฝีเท้า"
+ "Steps|sound": "เสียงฝีเท้า",
+ "Find a question or an answer": "ค้นหาคำถามหรือคำตอบ",
+ "Main results": "ผลลัพธ์หลัก",
+ "Nothing has this text.": "ไม่มีรายการใดมีข้อความนี้",
+ "Questions": "คำถามทั้งหมด",
+ "Show in the city": "แสดงในเมือง"
 }

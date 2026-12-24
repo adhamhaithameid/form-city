@@ -196,7 +196,6 @@
  "Show all details": "نمایش همهٔ جزئیات",
  "Show fewer details": "نمایش جزئیات کمتر",
  "Show more details": "نمایش جزئیات بیشتر",
- "Show “{name}” in the city": "نمایش «{name}» در شهر",
  "Shuffle details": "تغییر تصادفی جزئیات",
  "Snow": "برف",
  "Some, but not all, answers of the theme must have this word.": "بعضی از پاسخ‌های مضمون، نه همهٔ آن‌ها، باید این واژه را داشته باشند.",
@@ -450,5 +449,10 @@
  "Traffic|sound": "ترافیک",
  "Nature|sound": "طبیعت",
  "Machines|sound": "ماشین‌آلات",
- "Steps|sound": "قدم‌ها"
+ "Steps|sound": "قدم‌ها",
+ "Find a question or an answer": "یافتن پرسش یا پاسخ",
+ "Main results": "نتایج اصلی",
+ "Nothing has this text.": "این متن در جایی نیست.",
+ "Questions": "پرسش‌ها",
+ "Show in the city": "نمایش در شهر"
 }

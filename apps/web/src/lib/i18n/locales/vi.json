@@ -196,7 +196,6 @@
  "Show all details": "Hiện mọi chi tiết",
  "Show fewer details": "Hiện ít chi tiết hơn",
  "Show more details": "Hiện thêm chi tiết",
- "Show “{name}” in the city": "Hiện “{name}” trong thành phố",
  "Shuffle details": "Xáo chi tiết",
  "Snow": "Tuyết",
  "Some, but not all, answers of the theme must have this word.": "Một số, nhưng không phải tất cả, câu trả lời của chủ đề phải có từ này.",
@@ -432,5 +431,10 @@
  "Traffic|sound": "Giao thông",
  "Nature|sound": "Thiên nhiên",
  "Machines|sound": "Máy móc",
- "Steps|sound": "Tiếng bước chân"
+ "Steps|sound": "Tiếng bước chân",
+ "Find a question or an answer": "Tìm câu hỏi hoặc câu trả lời",
+ "Main results": "Kết quả chính",
+ "Nothing has this text.": "Không có mục nào chứa nội dung này.",
+ "Questions": "Các câu hỏi",
+ "Show in the city": "Hiện trong thành phố"
 }

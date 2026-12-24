@@ -196,7 +196,6 @@
  "Show all details": "Näytä kaikki yksityiskohdat",
  "Show fewer details": "Vähemmän yksityiskohtia",
  "Show more details": "Enemmän yksityiskohtia",
- "Show “{name}” in the city": "Näytä ”{name}” kaupungissa",
  "Shuffle details": "Sekoita yksityiskohdat",
  "Snow": "Lumi",
  "Some, but not all, answers of the theme must have this word.": "Tämän sanan on oltava joissakin teeman vastauksissa, mutta ei kaikissa.",
@@ -450,5 +449,10 @@
  "Traffic|sound": "Liikenne",
  "Nature|sound": "Luonto",
  "Machines|sound": "Koneet",
- "Steps|sound": "Askeleet"
+ "Steps|sound": "Askeleet",
+ "Find a question or an answer": "Etsi kysymys tai vastaus",
+ "Main results": "Tärkeimmät tulokset",
+ "Nothing has this text.": "Tätä tekstiä ei löydy.",
+ "Questions": "Kysymykset",
+ "Show in the city": "Näytä kaupungissa"
 }

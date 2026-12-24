@@ -196,7 +196,6 @@
  "Show all details": "显示全部细节",
  "Show fewer details": "减少细节",
  "Show more details": "增加细节",
- "Show “{name}” in the city": "在城市中显示“{name}”",
  "Shuffle details": "随机更换细节",
  "Snow": "下雪",
  "Some, but not all, answers of the theme must have this word.": "该主题中有部分回答（而非全部）必须包含此词。",
@@ -432,5 +431,10 @@
  "Traffic|sound": "交通",
  "Nature|sound": "自然",
  "Machines|sound": "机器",
- "Steps|sound": "脚步"
+ "Steps|sound": "脚步",
+ "Find a question or an answer": "查找问题或回答",
+ "Main results": "主要结果",
+ "Nothing has this text.": "没有内容包含这段文字。",
+ "Questions": "问题列表",
+ "Show in the city": "在城市中显示"
 }

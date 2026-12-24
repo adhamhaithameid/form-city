@@ -196,7 +196,6 @@
  "Show all details": "Vis alle detaljer",
  "Show fewer details": "Vis færre detaljer",
  "Show more details": "Vis flere detaljer",
- "Show “{name}” in the city": "Vis «{name}» i byen",
  "Shuffle details": "Stokk om detaljene",
  "Snow": "Snø",
  "Some, but not all, answers of the theme must have this word.": "Noen, men ikke alle, svarene i temaet må inneholde dette ordet.",
@@ -450,5 +449,10 @@
  "Traffic|sound": "Trafikk",
  "Nature|sound": "Natur",
  "Machines|sound": "Maskiner",
- "Steps|sound": "Skritt"
+ "Steps|sound": "Skritt",
+ "Find a question or an answer": "Finn et spørsmål eller et svar",
+ "Main results": "Viktigste resultater",
+ "Nothing has this text.": "Ingenting har denne teksten.",
+ "Questions": "Spørsmål",
+ "Show in the city": "Vis i byen"
 }

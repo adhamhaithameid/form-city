@@ -196,7 +196,6 @@
  "Show all details": "顯示所有細節",
  "Show fewer details": "減少細節",
  "Show more details": "增加細節",
- "Show “{name}” in the city": "在城市中顯示「{name}」",
  "Shuffle details": "隨機變換細節",
  "Snow": "下雪",
  "Some, but not all, answers of the theme must have this word.": "此主題中的部分答案（而非全部）必須包含這個詞。",
@@ -432,5 +431,10 @@
  "Traffic|sound": "交通",
  "Nature|sound": "自然",
  "Machines|sound": "機器",
- "Steps|sound": "腳步"
+ "Steps|sound": "腳步",
+ "Find a question or an answer": "尋找問題或回答",
+ "Main results": "主要結果",
+ "Nothing has this text.": "沒有內容包含這段文字。",
+ "Questions": "問題清單",
+ "Show in the city": "在城市中顯示"
 }

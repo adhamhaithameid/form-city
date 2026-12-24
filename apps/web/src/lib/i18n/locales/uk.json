@@ -196,7 +196,6 @@
  "Show all details": "Показати всі деталі",
  "Show fewer details": "Менше деталей",
  "Show more details": "Більше деталей",
- "Show “{name}” in the city": "Показати «{name}» у місті",
  "Shuffle details": "Перемішати деталі",
  "Snow": "Сніг",
  "Some, but not all, answers of the theme must have this word.": "Це слово має бути в деяких, але не в усіх відповідях теми.",
@@ -486,5 +485,10 @@
  "Traffic|sound": "Транспорт",
  "Nature|sound": "Природа",
  "Machines|sound": "Машини й механізми",
- "Steps|sound": "Кроки"
+ "Steps|sound": "Кроки",
+ "Find a question or an answer": "Знайти запитання або відповідь",
+ "Main results": "Головні результати",
+ "Nothing has this text.": "Такого тексту ніде немає.",
+ "Questions": "Запитання",
+ "Show in the city": "Показати в місті"
 }

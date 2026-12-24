@@ -196,7 +196,6 @@
  "Show all details": "Alle details tonen",
  "Show fewer details": "Minder details tonen",
  "Show more details": "Meer details tonen",
- "Show “{name}” in the city": "‘{name}’ in de stad tonen",
  "Shuffle details": "Details husselen",
  "Snow": "Sneeuw",
  "Some, but not all, answers of the theme must have this word.": "Sommige, maar niet alle antwoorden van het thema moeten dit woord bevatten.",
@@ -450,5 +449,10 @@
  "Traffic|sound": "Verkeer",
  "Nature|sound": "Natuur",
  "Machines|sound": "Machines",
- "Steps|sound": "Voetstappen"
+ "Steps|sound": "Voetstappen",
+ "Find a question or an answer": "Zoek een vraag of antwoord",
+ "Main results": "Belangrijkste resultaten",
+ "Nothing has this text.": "Niets bevat deze tekst.",
+ "Questions": "Vragen",
+ "Show in the city": "Toon in de stad"
 }

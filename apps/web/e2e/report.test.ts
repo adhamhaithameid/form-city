@@ -7,6 +7,7 @@ test('the report has every question, its numbers, and only paper in print', asyn
   const report = page.getByTestId('report');
   await expect(report.getByRole('heading', { level: 1, name: 'Cafe survey' })).toBeVisible();
   await expect(report.getByRole('heading', { level: 3 })).toHaveCount(7);
+  await expect(report.getByTestId('main-results')).toContainText('Weekly37%');
   await expect(report).toContainText('Made with Form City');
   await expect(report).toContainText('1 floor = 4% of answers');
   await page.emulateMedia({ media: 'print' });

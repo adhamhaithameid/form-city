@@ -196,7 +196,6 @@
  "Show all details": "Afișați toate detaliile",
  "Show fewer details": "Afișați mai puține detalii",
  "Show more details": "Afișați mai multe detalii",
- "Show “{name}” in the city": "Afișați „{name}” în oraș",
  "Shuffle details": "Amestecați detaliile",
  "Snow": "Ninsoare",
  "Some, but not all, answers of the theme must have this word.": "Unele răspunsuri din temă, dar nu toate, trebuie să conțină acest cuvânt.",
@@ -468,5 +467,10 @@
  "Traffic|sound": "Trafic",
  "Nature|sound": "Natură",
  "Machines|sound": "Utilaje",
- "Steps|sound": "Pași"
+ "Steps|sound": "Pași",
+ "Find a question or an answer": "Căutați o întrebare sau un răspuns",
+ "Main results": "Rezultate principale",
+ "Nothing has this text.": "Nimic nu conține acest text.",
+ "Questions": "Întrebări",
+ "Show in the city": "Arată în oraș"
 }

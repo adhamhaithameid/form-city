@@ -196,7 +196,6 @@
  "Show all details": "عرض كل التفاصيل",
  "Show fewer details": "عرض تفاصيل أقل",
  "Show more details": "عرض تفاصيل أكثر",
- "Show “{name}” in the city": "اعرض «{name}» في المدينة",
  "Shuffle details": "تبديل التفاصيل",
  "Snow": "ثلج",
  "Some, but not all, answers of the theme must have this word.": "يجب أن تحتوي بعض إجابات الموضوع، لا كلها، على هذه الكلمة.",
@@ -522,5 +521,10 @@
  "Traffic|sound": "حركة المرور",
  "Nature|sound": "الطبيعة",
  "Machines|sound": "الآلات",
- "Steps|sound": "الخطوات"
+ "Steps|sound": "الخطوات",
+ "Find a question or an answer": "ابحث عن سؤال أو إجابة",
+ "Main results": "أهم النتائج",
+ "Nothing has this text.": "لا يوجد شيء بهذا النص.",
+ "Questions": "الأسئلة",
+ "Show in the city": "اعرض في المدينة"
 }

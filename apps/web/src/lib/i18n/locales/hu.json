@@ -196,7 +196,6 @@
  "Show all details": "Minden részlet mutatása",
  "Show fewer details": "Kevesebb részlet",
  "Show more details": "Több részlet",
- "Show “{name}” in the city": "„{name}” mutatása a városban",
  "Shuffle details": "Részletek megkeverése",
  "Snow": "Hó",
  "Some, but not all, answers of the theme must have this word.": "A téma válaszai közül néhányban, de nem mindben, benne kell lennie ennek a szónak.",
@@ -450,5 +449,10 @@
  "Traffic|sound": "Forgalom",
  "Nature|sound": "Természet",
  "Machines|sound": "Gépek",
- "Steps|sound": "Lépések"
+ "Steps|sound": "Lépések",
+ "Find a question or an answer": "Kérdés vagy válasz keresése",
+ "Main results": "Fő eredmények",
+ "Nothing has this text.": "Ez a szöveg sehol sem szerepel.",
+ "Questions": "Kérdések",
+ "Show in the city": "Megjelenítés a városban"
 }

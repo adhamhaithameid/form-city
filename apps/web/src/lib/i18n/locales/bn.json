@@ -196,7 +196,6 @@
  "Show all details": "সব বিস্তারিত দেখান",
  "Show fewer details": "কম বিস্তারিত দেখান",
  "Show more details": "আরও বিস্তারিত দেখান",
- "Show “{name}” in the city": "শহরে “{name}” দেখান",
  "Shuffle details": "খুঁটিনাটি অদলবদল করুন",
  "Snow": "তুষার",
  "Some, but not all, answers of the theme must have this word.": "বিষয়ের কিছু উত্তরে, সবগুলোতে নয়, এই শব্দটি থাকতে হবে।",
@@ -450,5 +449,10 @@
  "Traffic|sound": "যানবাহন",
  "Nature|sound": "প্রকৃতি",
  "Machines|sound": "যন্ত্র",
- "Steps|sound": "পায়ের শব্দ"
+ "Steps|sound": "পায়ের শব্দ",
+ "Find a question or an answer": "প্রশ্ন বা উত্তর খুঁজুন",
+ "Main results": "প্রধান ফলাফল",
+ "Nothing has this text.": "এই লেখা কোথাও নেই।",
+ "Questions": "প্রশ্নগুলো",
+ "Show in the city": "শহরে দেখান"
 }
