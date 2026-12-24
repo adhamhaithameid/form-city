@@ -4,6 +4,20 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-24
+
+Weight: 3 of 5. 16 to go to 1.0.0.
+
+### Added
+- A shared file opens as you saw the city: the same open question, the same side, day or night.
+- The Share window has a Cancel button. It also gives the address of the app and the steps for a computer or a phone.
+
+### Fixed
+- In Safari, a held arrow key could stop the app with an error.
+
+### Security
+- The view in a file is checked, as the data is. A wrong view is ignored. A file with only the results never names a question that it leaves out.
+
 ## [0.8.1] - 2026-12-24
 
 Weight: 3 of 5. 19 to go to 1.0.0.
