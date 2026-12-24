@@ -70,11 +70,12 @@ export interface Calm {
   /** Seconds since the last drawn frame. */
   owed: number;
   frames: number;
-  time: number;
+  /** How many of those frames were too slow. */
+  slow: number;
   /** Seconds that the city stays still, because the frames were too slow. */
   rest: number;
 }
-export const startCalm = (): Calm => ({ owed: 0, frames: 0, time: 0, rest: 0 });
+export const startCalm = (): Calm => ({ owed: 0, frames: 0, slow: 0, rest: 0 });
 const CALM_FRAME = 1 / 31;
 const TOO_SLOW = 1 / 12;
 const REST = 60;
@@ -91,11 +92,12 @@ export function calmStep(c: Calm, dt: number): number {
   c.owed = 0;
   if (step < 1.5) { // longer is a tab that slept
     c.frames++;
-    c.time += step;
+    if (step > TOO_SLOW) c.slow++;
   }
   if (c.frames >= 24) {
-    if (c.time / c.frames > TOO_SLOW) c.rest = REST;
-    c.frames = c.time = 0;
+    // Most of them must be slow. A few long frames at the start are the page that loads, and not a slow computer.
+    if (c.slow > c.frames / 2) c.rest = REST;
+    c.frames = c.slow = 0;
   }
   return Math.min(step, 0.1);
 }

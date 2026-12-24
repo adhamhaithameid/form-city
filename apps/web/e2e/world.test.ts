@@ -152,15 +152,17 @@ test('the city moves by default, and the switch stops it', async ({ page }) => {
   await skipWithoutGraphicsCard(page);
   await page.goto('/app');
   await expect(page.locator('main[data-hydrated="true"]')).toBeAttached({ timeout: 30000 });
-  const frames = async () => Number(await page.getByTestId('city-summary').getAttribute('data-frames'));
+  // The page gives its frames and its own clock together: on a busy computer a wait of 3 seconds takes longer.
+  const frames = () => page.getByTestId('city-summary').evaluate((el) => ({ n: Number(el.dataset.frames), at: performance.now() / 1000 }));
   await page.waitForTimeout(4000);
   const a = await frames();
   await page.waitForTimeout(3000);
-  const drawn = (await frames()) - a;
+  const b = await frames();
+  const drawn = b.n - a.n;
   // WebKit hides the name of the renderer, so the check above cannot see that a CI computer has no graphics card. The app
   // measures it. The city stands still there (ADR-0010).
   if ((await page.locator('main').getAttribute('data-weak')) === 'false') expect(drawn).toBeGreaterThan(10);
-  expect(drawn).toBeLessThan(110); // at most about 30 each second
+  expect(drawn / (b.at - a.at)).toBeLessThan(36); // about 30 each second
   await fromMenu(page, 'settings-open');
   await page.getByTestId('set-alive').uncheck();
   await page.keyboard.press('Escape');
