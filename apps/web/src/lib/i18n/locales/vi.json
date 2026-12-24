@@ -420,5 +420,15 @@
  "Hidden for privacy": "Đã ẩn để bảo vệ quyền riêng tư",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Chỉ chia sẻ lại sau khi có nhiều phản hồi mới. Sự khác nhau giữa hai tệp có thể cho thấy người mới đã trả lời gì.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "Người nhận mở {site}, chọn “{action}” trong menu rồi chọn tệp.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Thành phố mở ra cho họ đúng như bạn đang thấy: cùng câu hỏi đang mở, cùng hướng nhìn, ngày hoặc đêm."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Thành phố mở ra cho họ đúng như bạn đang thấy: cùng câu hỏi đang mở, cùng hướng nhìn, ngày hoặc đêm.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "Máy tính đã dịch bản này. Hãy báo cho chúng tôi từ sai bằng “{action}”.",
+ "Beta|a new function that is not finished": "Beta",
+ "Continue on GitHub": "Tiếp tục trên GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Ai cũng có thể đọc báo cáo này. Đừng viết tên hay câu trả lời trong khảo sát của bạn.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub sẽ mở với nội dung này và bạn gửi ở đó. Bạn cần một tài khoản GitHub miễn phí.",
+ "Help": "Trợ giúp",
+ "Report a problem": "Báo cáo sự cố",
+ "See what else is in the report": "Xem báo cáo còn có gì",
+ "Send the file": "Gửi tệp",
+ "What went wrong?": "Đã xảy ra lỗi gì?"
 }

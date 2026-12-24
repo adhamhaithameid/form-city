@@ -30,7 +30,7 @@ Needs Node 24 and pnpm. Run `pnpm install`, then `pnpm dev`. `pnpm check` runs e
 | [`docs/research/blueprint-2026-12-11.md`](docs/research/blueprint-2026-12-11.md) | Full product, system design, and business blueprint |
 | [`docs/research/owner-notes-2026-12-11.md`](docs/research/owner-notes-2026-12-11.md) | Owner requests and where the plan covers them |
 | [`docs/research/prototype-session-2026-12-11.md`](docs/research/prototype-session-2026-12-11.md) | How v0.0.1 was built and tested |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Order of work, critical path, what needs the owner |
+| [`docs/WAY-TO-1.0.md`](docs/WAY-TO-1.0.md) | Decisions of the owner, order of work, open questions |
 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | Daily loop, agent tools, machine setup |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records |
 | [`CHANGELOG.md`](CHANGELOG.md) | Released versions |

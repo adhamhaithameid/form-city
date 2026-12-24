@@ -14,8 +14,8 @@ This file says what only you can do, what the agent does, what we do together, w
 | --- | --- | --- | --- | --- |
 | 1 | Try the app on a real phone, and listen to the sound | 30 min | 0 | We do not know the speed on a phone, and nobody has judged the sound |
 | 2 | Read the privacy page and the terms | 30 min | 0, or a lawyer | We publish rules that you did not check |
-| 3 | Give one support email address | 5 min | 0 | The contact is the public list of issues on GitHub |
-| 4 | Choose a domain | 20 min | about 10 to 15 US dollars a year | The address stays `form-city.adhamhaithameid.is-a.dev` |
+| 3 | Make a free Sentry account for crash reports, and turn on Web Analytics in Cloudflare | 15 min | 0 | We do not know about crashes, or how many people visit |
+| 4 | Nothing for a domain: the address is `form-city.adhamhaithameid.is-a.dev` (your decision, 2026-12-24) | - | 0 | - |
 | 5 | Interview 10 people, after the public release | 6 hours | 0 | We guess what people want |
 | 6 | Say yes or no to the server functions (section 4) | 10 min | see there | Everything stays on the device of the user |
 
@@ -97,7 +97,7 @@ Each pull request is one release, and it has a weight. The weight is added to th
 | 3 | A normal feature, or an important fix |
 | 4 or 5 | Heavy, and necessary for the public release |
 
-**Where we are.** 51 pull requests were merged up to 2026-12-23, so the count starts at 0.5.1. (The numbers on GitHub go to 53, because two were closed and never merged.) Release 0.5.4 had the weight 3, and 0.5.8 (quick on weak computers and phones) has the weight 4. Release 0.6.3 (walking by touch, and the phone screen) has the weight 5. Release 0.6.7 (the first visit, and more shapes of form exports) has the weight 4. Release 0.7.2 (compare two surveys) has the weight 5. Release 0.7.4 (a picture of one question) has the weight 2. Release 0.7.8 (keyboard and screen reader) has the weight 4. Release 0.8.1 (security check, and reports of crashes) has the weight 3. Release 0.8.4 (a shared file opens with the same view) has the weight 3. We need 16 more to reach 1.0.0.
+**Where we are.** 51 pull requests were merged up to 2026-12-23, so the count starts at 0.5.1. (The numbers on GitHub go to 53, because two were closed and never merged.) Release 0.5.4 had the weight 3, and 0.5.8 (quick on weak computers and phones) has the weight 4. Release 0.6.3 (walking by touch, and the phone screen) has the weight 5. Release 0.6.7 (the first visit, and more shapes of form exports) has the weight 4. Release 0.7.2 (compare two surveys) has the weight 5. Release 0.7.4 (a picture of one question) has the weight 2. Release 0.7.8 (keyboard and screen reader) has the weight 4. Release 0.8.1 (security check, and reports of crashes) has the weight 3. Release 0.8.4 (a shared file opens with the same view) has the weight 3. Release 0.8.7 (a city file opens at once, and reports of problems) has the weight 3. We need 13 more to reach 1.0.0.
 
 **The plan, every recommendation, and the questions for you** are in `docs/WAY-TO-1.0.md`.
 

@@ -139,3 +139,24 @@ test('on its side: an open question does not cover the buttons, and the whole me
   await expect(page.getByTestId('whats-new')).toBeInViewport({ ratio: 1 });
   expect(await sticksOut(page)).toBeLessThanOrEqual(0);
 });
+
+test('Share gives the file to the apps of the phone, and that file opens as a city', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const got = globalThis as unknown as { sent?: Promise<[string, string]> };
+    Object.assign(navigator, { canShare: () => true, share: (d: ShareData) => { got.sent = d.files![0]!.text().then((text) => [d.files![0]!.name, text]); return Promise.resolve(); } });
+  });
+  await page.getByTestId('menu-button').tap();
+  await page.getByTestId('share-button').tap();
+  await expect(page.getByTestId('share-dialog').locator('ol').getByRole('listitem')).toHaveCount(2);
+  await page.getByTestId('share-download').tap();
+  const [name, text] = await page.evaluate(() => (globalThis as unknown as { sent: Promise<[string, string]> }).sent);
+  expect(name).toBe('Cafe-survey.formcity.txt'); // Chrome on Android shares no unknown kind of file
+  await page.getByTestId('share-cancel').tap();
+  await page.getByTestId('menu-button').tap();
+  await page.getByTestId('import').tap();
+  await page.getByTestId('file').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
+  await page.getByTestId('next').tap();
+  await expect(page.getByTestId('wizard')).toBeHidden();
+  await expect(page.locator('main')).toHaveAttribute('data-kept', 'true');
+});

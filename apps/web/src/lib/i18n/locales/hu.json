@@ -438,5 +438,15 @@
  "Hidden for privacy": "Adatvédelem miatt rejtve",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Csak sok új válasz után ossza meg újra. Két fájl különbsége megmutathatja, mit válaszolt egy új ember.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "Nyissák meg a(z) {site} címet, válasszák a menüben a „{action}” pontot, majd a fájlt.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "A város náluk úgy nyílik meg, ahogyan Ön most látja: ugyanaz a nyitott kérdés, ugyanaz az oldal, nappal vagy éjszaka."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "A város náluk úgy nyílik meg, ahogyan Ön most látja: ugyanaz a nyitott kérdés, ugyanaz az oldal, nappal vagy éjszaka.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "Ezt a fordítást számítógép készítette. Hibás szót itt jelezhet: „{action}”.",
+ "Beta|a new function that is not finished": "Béta",
+ "Continue on GitHub": "Tovább a GitHubra",
+ "Everybody can read the report. Do not write names or answers from your survey.": "A jelentést bárki elolvashatja. Ne írjon bele neveket vagy válaszokat a felméréséből.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "A GitHub megnyílik ezzel a szöveggel, és ott küldheti el. Ingyenes GitHub-fiók szükséges.",
+ "Help": "Súgó",
+ "Report a problem": "Hiba jelentése",
+ "See what else is in the report": "Mi van még a jelentésben",
+ "Send the file": "Fájl küldése",
+ "What went wrong?": "Mi romlott el?"
 }

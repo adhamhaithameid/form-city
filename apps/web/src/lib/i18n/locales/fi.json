@@ -438,5 +438,15 @@
  "Hidden for privacy": "Piilotettu yksityisyyden vuoksi",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Jaa uudelleen vasta, kun uusia vastauksia on paljon. Kahden tiedoston ero voi näyttää, mitä uusi henkilö vastasi.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "He avaavat osoitteen {site}, valitsevat valikosta ”{action}” ja valitsevat tiedoston.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Kaupunki avautuu heille sellaisena kuin näet sen nyt: sama avoin kysymys, sama puoli, päivä tai yö."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Kaupunki avautuu heille sellaisena kuin näet sen nyt: sama avoin kysymys, sama puoli, päivä tai yö.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "Tietokone teki tämän käännöksen. Kerro väärästä sanasta kohdassa ”{action}”.",
+ "Beta|a new function that is not finished": "Beeta",
+ "Continue on GitHub": "Jatka GitHubiin",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Kaikki voivat lukea ilmoituksen. Älä kirjoita nimiä tai vastauksia kyselystäsi.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub avautuu tämän tekstin kanssa, ja lähetät sen siellä. Tarvitset ilmaisen GitHub-tilin.",
+ "Help": "Ohje",
+ "Report a problem": "Ilmoita ongelmasta",
+ "See what else is in the report": "Katso, mitä muuta ilmoituksessa on",
+ "Send the file": "Lähetä tiedosto",
+ "What went wrong?": "Mikä meni vikaan?"
 }

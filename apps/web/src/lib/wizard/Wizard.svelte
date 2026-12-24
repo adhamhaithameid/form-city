@@ -5,7 +5,7 @@
   import { SAMPLES } from '../sample';
   import { createPipeline } from './pipeline';
   import { legendLines } from '../i18n/labels';
-  import { KINDS, KIND_NAMES, MAX_BYTES, TOO_LARGE, importReason, type AnalyzeOptions, type Project } from './wizard';
+  import { KINDS, KIND_NAMES, MAX_BYTES, TOO_LARGE, importReason, type Project } from './wizard';
   import { telemetry } from '../telemetry';
   import { fromFile } from '../storage/saved';
   import type { SharedView } from '../storage/view';
@@ -31,9 +31,6 @@
   let source = $state<SourceKind>('csv');
   let overrides = $state<Record<number, QuestionKind>>({});
   let sectionSize = $state(4);
-  let seed = 1;
-  let extra: Pick<AnalyzeOptions, 'scaleMode' | 'themes'> = {}; // what a city file adds to the table
-  let view: SharedView | undefined; // what the sender of a city file had on the screen
   const steps = $derived([t('Source|of the data'), t('Review columns'), t('Build|the city')]);
 
   /** The title of a grid question, for its rows. Other sections have a number and no title of their own. */
@@ -62,20 +59,19 @@
     const id = ++seq;
     busy = true;
     pipeline
-      .analyze(table, { name, source, overrides: $state.snapshot(overrides), sectionSize, seed, ...extra })
+      .analyze(table, { name, source, overrides: $state.snapshot(overrides), sectionSize })
       .then((p) => id === seq && (preview = p))
       .catch(() => id === seq && (error = msg('Could not analyze this file.')))
       .finally(() => id === seq && (busy = false));
   });
 
-  const isCity = (f: File | null) => /\.(formcity|json)$/i.test(f?.name ?? '');
+  // A phone sends a city as a text file (see give.ts).
+  const isCity = (f: File | null) => /\.(formcity|json)(\.txt)?$/i.test(f?.name ?? '');
 
   async function next() {
     error = '';
     sheets = [];
     xlsxBytes = null;
-    extra = {};
-    view = undefined;
     if (mode === 'file' && file && /\.xlsx$/i.test(file.name)) return nextXlsx(file);
     // Paste never reads the file: a stale picked file must not block this mode.
     if (mode !== 'paste' && file && file.size > MAX_BYTES) {
@@ -99,21 +95,11 @@
         busy = false;
         return;
       }
-      // A city that someone made is ready. Results alone have no columns to check, so they open at once.
-      if (opened.saved.results) {
-        const ready = await pipeline.analyze(opened.saved.table, { ...opened.saved }).catch(() => null);
-        busy = false;
-        if (ready) onbuilt(ready, opened.saved.view);
-        else error = msg('Could not analyze this file.');
-        return;
-      }
-      ({ name, source, sectionSize, seed } = opened.saved);
-      extra = { ...(opened.saved.scaleMode ? { scaleMode: opened.saved.scaleMode } : {}), ...(opened.saved.themes ? { themes: opened.saved.themes } : {}) };
-      view = opened.saved.view;
-      overrides = opened.saved.overrides;
-      table = opened.saved.table;
-      preview = null;
-      step = 2;
+      // Someone made this city already, so it opens at once.
+      const ready = await pipeline.analyze(opened.saved.table, { ...opened.saved }).catch(() => null);
+      busy = false;
+      if (ready?.dataset.questions.length) onbuilt(ready, opened.saved.view);
+      else error = ready ? msg('No question has any answers. Check the file.') : msg('Could not analyze this file.');
       return;
     }
     const result = await pipeline.load(text).catch(() => ({ ok: false as const, error: msg('Could not read this file.') }));
@@ -124,7 +110,6 @@
     }
     table = result.table;
     name = mode === 'paste' ? t('Pasted data') : (file?.name ?? t('Imported data'));
-    seed = 1;
     source = mode === 'paste' ? 'paste' : 'csv';
     overrides = {};
     preview = null;
@@ -146,7 +131,6 @@
     }
     name = f.name;
     source = 'xlsx';
-    seed = 1;
     overrides = {};
     preview = null;
     step = 2;
@@ -270,7 +254,7 @@
           <button type="button" class="fc-btn fc-btn-primary min-w-24" data-testid="next" disabled={!preview || preview.dataset.questions.length === 0} onclick={() => (step = 3)}>{t('Next')}</button>
         {:else if preview}
           {@const ready = preview}
-          <button type="button" class="fc-btn fc-btn-primary" data-testid="build" onclick={() => onbuilt(ready, view)}>{t('Build my city')}</button>
+          <button type="button" class="fc-btn fc-btn-primary" data-testid="build" onclick={() => onbuilt(ready)}>{t('Build my city')}</button>
         {/if}
       </div>
     </footer>

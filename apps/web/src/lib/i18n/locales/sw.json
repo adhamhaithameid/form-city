@@ -438,5 +438,15 @@
  "Hidden for privacy": "Imefichwa kwa faragha",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Shiriki tena baada tu ya majibu mengi mapya. Tofauti kati ya faili mbili inaweza kuonyesha mtu mpya alijibu nini.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "Wanafungua {site}, wanachagua “{action}” kwenye menyu, kisha wanachagua faili.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Jiji linafunguka kwao kama unavyoliona sasa: swali lile lile lililo wazi, upande ule ule, mchana au usiku."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Jiji linafunguka kwao kama unavyoliona sasa: swali lile lile lililo wazi, upande ule ule, mchana au usiku.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "Kompyuta ndiyo iliyotafsiri. Tuambie neno lenye kosa kupitia “{action}”.",
+ "Beta|a new function that is not finished": "Beta",
+ "Continue on GitHub": "Endelea kwenye GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Kila mtu anaweza kusoma ripoti. Usiandike majina au majibu ya utafiti wako.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub itafunguka ikiwa na maandishi haya, nawe utayatuma huko. Unahitaji akaunti ya GitHub ya bure.",
+ "Help": "Msaada",
+ "Report a problem": "Ripoti tatizo",
+ "See what else is in the report": "Ona kingine kilicho kwenye ripoti",
+ "Send the file": "Tuma faili",
+ "What went wrong?": "Nini kimeharibika?"
 }

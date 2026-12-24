@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fromMenu, open, reload } from './helpers';
@@ -44,12 +44,14 @@ test('save a .formcity file and open it in a fresh browser profile', async ({ pa
   const wizard = other.getByTestId('wizard');
   await wizard.getByTestId('file').setInputFiles(path);
   await wizard.getByTestId('next').click();
-  // The user's type fix came along in the file.
-  await expect(wizard.getByLabel('Type of Rating')).toHaveValue('single');
-  await wizard.getByTestId('next').click();
-  await wizard.getByTestId('build').click();
+  await expect(wizard).toBeHidden(); // no more steps: the city is ready
   await expect(other.getByTestId('breadcrumbs')).toContainText('Pasted data');
   await expect(other.getByTestId('city-summary')).toContainText('3 buildings');
+  // The user's type fix came along in the file.
+  await fromMenu(other, 'share-button');
+  await other.getByTestId('share-all').check();
+  const [again] = await Promise.all([other.waitForEvent('download'), other.getByTestId('share-download').click()]);
+  expect(Object.values(JSON.parse(readFileSync(await again.path(), 'utf8')).overrides)).toEqual(['single']);
 });
 
 test('a bad file is refused with a message', async ({ page }) => {

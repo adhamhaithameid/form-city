@@ -510,5 +510,15 @@
  "Hidden for privacy": "مخفي لحماية الخصوصية",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "شارك مرة أخرى فقط بعد وصول ردود جديدة كثيرة. الفرق بين ملفين قد يكشف ما أجاب به شخص جديد.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "يفتحون {site} ويختارون «{action}» من القائمة ثم يحددون الملف.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "تُفتح المدينة لديهم كما تراها الآن: السؤال المفتوح نفسه، والجهة نفسها، ليلًا أو نهارًا."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "تُفتح المدينة لديهم كما تراها الآن: السؤال المفتوح نفسه، والجهة نفسها، ليلًا أو نهارًا.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "هذه الترجمة من عمل الحاسوب. أخبرنا عن أي كلمة خاطئة عبر «{action}».",
+ "Beta|a new function that is not finished": "تجريبي",
+ "Continue on GitHub": "المتابعة على GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "يمكن للجميع قراءة البلاغ. لا تكتب أسماء أو إجابات من استبيانك.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "يفتح GitHub ومعه هذا النص، وترسله من هناك. تحتاج إلى حساب GitHub مجاني.",
+ "Help": "المساعدة",
+ "Report a problem": "الإبلاغ عن مشكلة",
+ "See what else is in the report": "عرض ما في البلاغ أيضًا",
+ "Send the file": "إرسال الملف",
+ "What went wrong?": "ما المشكلة؟"
 }

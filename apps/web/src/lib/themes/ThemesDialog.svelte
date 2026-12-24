@@ -82,7 +82,7 @@
   }
 </script>
 
-<Dialog title={step === 'edit' ? t('Themes|of answers') : t('Group into themes')} testid="themes-dialog" {onclose}>
+<Dialog title={step === 'edit' ? t('Themes|of answers') : `${t('Group into themes')} (${t('Beta|a new function that is not finished')})`} testid="themes-dialog" {onclose}>
   <p class="font-medium break-words" dir="auto">{question.title}</p>
   {#if error}<p class="fc-alert fc-alert-danger mt-3" role="alert" data-testid="themes-error"><Icon name="alert" /><span>{t(error)}</span></p>{/if}
 

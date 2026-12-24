@@ -4,6 +4,22 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.8.7] - 2026-12-24
+
+Weight: 3 of 5. 13 to go to 1.0.0.
+
+### Added
+- On a phone, Share opens the share sheet, so you can send a city with WhatsApp, email, or another app.
+- Settings has "Report a problem". You write what went wrong, and GitHub opens with your text. Nothing is sent before you send it there.
+- Each translation says that a computer made it.
+- "Group into themes" has the label "Beta".
+
+### Changed
+- A city file with every response opens at once. Before, it stopped at "Review columns".
+
+### Fixed
+- The link on the error page opens a form with the report in it. Before, you had to copy the report by hand.
+
 ## [0.8.4] - 2026-12-24
 
 Weight: 3 of 5. 16 to go to 1.0.0.

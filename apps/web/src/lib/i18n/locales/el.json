@@ -438,5 +438,15 @@
  "Hidden for privacy": "Κρυφό για λόγους απορρήτου",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Μοιραστείτε ξανά μόνο μετά από πολλές νέες απαντήσεις. Η διαφορά ανάμεσα σε δύο αρχεία μπορεί να δείξει τι απάντησε ένα νέο άτομο.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "Ο παραλήπτης ανοίγει το {site}, επιλέγει «{action}» στο μενού και διαλέγει το αρχείο.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Η πόλη ανοίγει όπως τη βλέπετε τώρα: η ίδια ανοιχτή ερώτηση, η ίδια πλευρά, μέρα ή νύχτα."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Η πόλη ανοίγει όπως τη βλέπετε τώρα: η ίδια ανοιχτή ερώτηση, η ίδια πλευρά, μέρα ή νύχτα.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "Αυτή η μετάφραση έγινε από υπολογιστή. Πείτε μας για μια λάθος λέξη με το «{action}».",
+ "Beta|a new function that is not finished": "Δοκιμαστικό",
+ "Continue on GitHub": "Συνέχεια στο GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Όλοι μπορούν να διαβάσουν την αναφορά. Μη γράψετε ονόματα ή απαντήσεις από την έρευνά σας.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "Το GitHub ανοίγει με αυτό το κείμενο και το στέλνετε από εκεί. Χρειάζεστε έναν δωρεάν λογαριασμό GitHub.",
+ "Help": "Βοήθεια",
+ "Report a problem": "Αναφορά προβλήματος",
+ "See what else is in the report": "Δείτε τι άλλο έχει η αναφορά",
+ "Send the file": "Αποστολή του αρχείου",
+ "What went wrong?": "Τι πήγε στραβά;"
 }

@@ -420,5 +420,15 @@
  "Hidden for privacy": "为保护隐私已隐藏",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "收到很多新回复后再重新分享。两个文件之间的差别可能会显示新的人回答了什么。",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "对方打开 {site}，在菜单中选择“{action}”，然后选择文件。",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "对方看到的城市与你现在看到的一样：同一个打开的问题、同一个角度、白天或夜晚。"
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "对方看到的城市与你现在看到的一样：同一个打开的问题、同一个角度、白天或夜晚。",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "此翻译由计算机完成。如有错词，请用“{action}”告诉我们。",
+ "Beta|a new function that is not finished": "测试版",
+ "Continue on GitHub": "前往 GitHub 继续",
+ "Everybody can read the report. Do not write names or answers from your survey.": "所有人都能看到这份报告。不要写下问卷中的姓名或回答。",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub 会打开并填好这段文字，你在那里发送。你需要一个免费的 GitHub 账号。",
+ "Help": "帮助",
+ "Report a problem": "报告问题",
+ "See what else is in the report": "查看报告中的其他内容",
+ "Send the file": "发送文件",
+ "What went wrong?": "出了什么问题？"
 }

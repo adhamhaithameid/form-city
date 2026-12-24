@@ -1,7 +1,9 @@
+/** A phone that can hand a file to WhatsApp, email, and other apps. */
+export const canSend = () => matchMedia('(pointer: coarse)').matches && !!navigator.canShare;
 /** Give a file to the person: the share sheet on a phone, and a download everywhere else. */
 export async function give(blob: Blob, name: string, share = false): Promise<void> {
   const file = new File([blob], name, { type: blob.type });
-  if (share && matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+  if (share && canSend() && navigator.canShare({ files: [file] })) {
     try {
       return await navigator.share({ files: [file] });
     } catch (e) {

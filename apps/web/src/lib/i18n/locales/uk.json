@@ -474,5 +474,15 @@
  "Hidden for privacy": "Приховано задля приватності",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Діліться знову лише після багатьох нових відповідей. Різниця між двома файлами може показати, що відповіла нова людина.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "Нехай відкриють {site}, виберуть у меню «{action}» і вкажуть файл.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Місто відкриється в них таким, яким його видно зараз: те саме відкрите запитання, той самий бік, день або ніч."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Місто відкриється в них таким, яким його видно зараз: те саме відкрите запитання, той самий бік, день або ніч.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "Цей переклад зробив комп’ютер. Повідомте про хибне слово через «{action}».",
+ "Beta|a new function that is not finished": "Бета",
+ "Continue on GitHub": "Продовжити на GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Звіт може прочитати кожен. Не пишіть імен і відповідей із вашого опитування.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub відкриється з цим текстом, і ви надішлете його там. Потрібен безкоштовний обліковий запис GitHub.",
+ "Help": "Допомога",
+ "Report a problem": "Повідомити про проблему",
+ "See what else is in the report": "Подивитися, що ще є у звіті",
+ "Send the file": "Надіслати файл",
+ "What went wrong?": "Що пішло не так?"
 }
