@@ -138,7 +138,15 @@ test('save video: a film of the city goes into a file', async ({ page }) => {
   await expect(page.getByTestId('photo-save')).toBeVisible();
 });
 
-test('the city moves by default, and the switch stops it', async ({ page, browserName }) => {
+test('the app knows whether the computer has a graphics card, in each browser', async ({ page }) => {
+  await open(page);
+  await skipWithoutWebGL(page);
+  // CI computers have none. Your own computer has one, and E2E_SOFTWARE turns it off for Chromium.
+  const none = !!process.env.CI || (!!process.env.E2E_SOFTWARE && test.info().project.name === 'chromium');
+  await expect(page.locator('main')).toHaveAttribute('data-weak', String(none));
+});
+
+test('the city moves by default, and the switch stops it', async ({ page }) => {
   await page.goto('/');
   await skipWithoutWebGL(page);
   await skipWithoutGraphicsCard(page);
@@ -149,9 +157,9 @@ test('the city moves by default, and the switch stops it', async ({ page, browse
   const a = await frames();
   await page.waitForTimeout(3000);
   const drawn = (await frames()) - a;
-  // WebKit hides the name of the renderer, so the check above cannot see that a CI computer has no graphics card. There the
-  // frames are too slow, and the city rests for a minute (ADR-0010). The unit test of `calmStep` covers that rule.
-  if (!(process.env.CI && browserName === 'webkit')) expect(drawn).toBeGreaterThan(10);
+  // WebKit hides the name of the renderer, so the check above cannot see that a CI computer has no graphics card. The app
+  // measures it. The city stands still there (ADR-0010).
+  if ((await page.locator('main').getAttribute('data-weak')) === 'false') expect(drawn).toBeGreaterThan(10);
   expect(drawn).toBeLessThan(110); // at most about 30 each second
   await fromMenu(page, 'settings-open');
   await page.getByTestId('set-alive').uncheck();

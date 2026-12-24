@@ -11,6 +11,8 @@ Weight: 3 of 5. 46 to go to 1.0.0.
 ### Changed
 - Each release has a weight, and the weight says how much nearer it brings us to 1.0.0.
 - On a slow computer, the replay takes longer and shows each step. Before, it could skip to the end.
+- Safari on a computer with no graphics card now gets the light city too. Before, each picture there could take six seconds.
+- In the studio, a held arrow key no longer causes an error in Safari.
 - On a very slow computer, the sky changes at once when you choose day or night.
 
 ### Removed
