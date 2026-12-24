@@ -62,8 +62,8 @@
           {#each p.questions as { id, q, rows, colors } (id)}
             <article id={`q-${id}`} class="fc-card scroll-mt-24">
               <table class="fc-table w-full text-start" data-testid={q.kind === 'text' ? 'themes-table' : undefined}>
-                <caption class="pb-2 text-start">
-                  <span class="block text-base leading-snug font-semibold break-words" dir="auto">{q.title}{#if q.kind === 'text'}: {q.grouped ? t('themes') : t('top words')}{/if}</span>
+                <caption class="pb-2 text-start" dir="auto">
+                  <span class="block text-base leading-snug font-semibold break-words">{q.title}{#if q.kind === 'text'}: {q.grouped ? t('themes') : t('top words')}{/if}</span>
                   <span class="fc-muted block">{t(KIND_NAMES[q.kind])}. {t('{n} of {all} answered.', { n: q.answered, all: q.responses })}</span>
                 </caption>
                 <thead>
