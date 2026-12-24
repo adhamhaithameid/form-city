@@ -38,13 +38,13 @@
 
 ## 2. The plan
 
-8 more to 1.0.0 after release 0.9.2. Each step is one pull request and one release. The tasks are in beads (`bd ready`).
+7 more to 1.0.0 after release 0.9.3, which fixed the sound button. Each step is one pull request and one release. The tasks are in beads (`bd ready`).
 
 | Step | Contains | Weight | Needs | Done when |
 | --- | --- | --- | --- | --- |
 | 1 | City files open at once, Share on a phone, Report a problem | 3 | - | **Done in 0.8.7** |
 | 2 | Your notes: a sharp picture, a loader, sound, controls, collisions, roads, trees, water, and an endless world | 5 | - | **Done in 0.9.2** |
-| 3 | The table, the report, the flat map, the buttons, and the import step. No AI: unclear answers come first | 2 | - | Each view has a picture before and after, and all checks pass. |
+| 3 | The table, the report, the flat map, the buttons, and the import step. No AI: unclear answers come first | 1 | - | Each view has a picture before and after, and all checks pass. |
 | 4 | Show one group, with two levels | 3 | - | The floors and the table show only the chosen group, and the legend says so. |
 | 5 | Reports from the app to GitHub, crash reports, and visitor counts | 2 | Accounts and a deploy | A test report makes an issue. A test crash arrives with no text of a survey. |
 | 6 | A last check of everything, and the online Beta for the testers | 1 | You approve the deploy | All checks pass in Chrome, Firefox, Safari, and on a phone. |

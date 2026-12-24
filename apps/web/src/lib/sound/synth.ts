@@ -99,11 +99,14 @@ export const LOOPS = {
   room: () => { const n = noise(58); const a = low(240); return loop(4, (t) => a(n()) * 2 + Math.sin(TAU * 100 * t) * 0.05, 0.5); }
 } as const satisfies Record<string, () => Float32Array>;
 export type LoopKind = keyof typeof LOOPS;
-/** The last part of a room or a street: what comes back from the walls. Left and right are not the same, so it sounds wide. */
-export function echo(side: 0 | 1): Float32Array {
+/**
+ * The last part of a room or a street: what comes back from the walls. Left and right are not the same, so it sounds wide.
+ * `rate` is the rate of the computer: an echo filter takes no other one, and throws.
+ */
+export function echo(side: 0 | 1, rate: number): Float32Array {
   const n = noise(300 + side);
-  const soft = low(2400);
-  return level(make(0.9, (t) => soft(n()) * Math.exp(-t * 6.5) * Math.min(1, t * 60)), 0.5);
+  const soft = low((2400 * RATE) / rate);
+  return level(Float32Array.from({ length: Math.round(0.9 * rate) }, (_, i) => soft(n()) * Math.exp((-i / rate) * 6.5) * Math.min(1, (i / rate) * 60)), 0.5);
 }
 
 /** Short sounds. `variant` gives another bird, or another step. */
