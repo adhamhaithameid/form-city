@@ -4,6 +4,21 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.7.8] - 2026-12-24
+
+Weight: 4 of 5. 22 to go to 1.0.0.
+
+### Added
+- A list of the keyboard keys: press "?", or open it from the menu.
+- The left and right arrows turn your head when you walk or fly a drone, so you do not need a mouse.
+- A screen reader hears which building you are beside when you walk.
+
+### Fixed
+- The keyboard stays where you were. After a report, a picture, a walk, or a replay, the focus goes back to the button that you used.
+- With the table view open, the keyboard no longer reaches the buttons behind it.
+- In the high contrast mode of Windows, switches, bars, and chosen buttons show their state again.
+- Links in the privacy and terms pages have a line under them.
+
 ## [0.7.4] - 2026-12-24
 
 Weight: 2 of 5. 26 to go to 1.0.0.
