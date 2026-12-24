@@ -435,5 +435,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D para lumipad, E at Q para pataas at pababa, mga arrow para lumiko",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D para maglakad, Shift para tumakbo, mga arrow o i-drag para tumingin",
  "You are beside: {name}": "Nasa tabi ka ng: {name}",
- "Zoom": "Mag-zoom"
+ "Zoom": "Mag-zoom",
+ "Hidden for privacy": "Nakatago para sa privacy",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Magbahagi muli kapag marami nang bagong sagot. Maaaring ipakita ng pagkakaiba ng dalawang file ang sinagot ng isang bagong tao."
 }

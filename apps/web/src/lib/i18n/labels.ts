@@ -1,5 +1,5 @@
 /** Labels that the data core makes in English: section titles, "Other", and periods of time. Labels of the survey itself never change. */
-import type { Aggregates, Dataset, OptionAggregate } from '@form-city/core';
+import { HIDDEN_LABEL, type Aggregates, type Dataset, type OptionAggregate } from '@form-city/core';
 import type { CitySpec, LegendSpec } from '@form-city/city';
 import { shortDate, t, tn } from './i18n.svelte';
 
@@ -25,7 +25,7 @@ function period(label: string): string {
 /** The same results with the labels of the app in the language of the reader. */
 export function localAggregates(aggregates: Aggregates, dataset: Dataset): Aggregates {
   const dates = new Set(dataset.questions.filter((q) => q.kind === 'date').map((q) => q.id));
-  const label = (o: OptionAggregate, date: boolean) => (o.isOther && o.label === 'Other' ? t('Other|answers') : date ? period(o.label) : o.label);
+  const label = (o: OptionAggregate, date: boolean) => (o.isOther && o.label === 'Other' ? t('Other|answers') : o.hidden && o.label === HIDDEN_LABEL ? t('Hidden for privacy') : date ? period(o.label) : o.label);
   return { ...aggregates, questions: aggregates.questions.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o, label: label(o, dates.has(q.questionId)) })) })) };
 }
 export const localCity = (city: CitySpec): CitySpec => ({ ...city, districts: city.districts.map((d) => ({ ...d, title: sectionTitle(d.title) })) });

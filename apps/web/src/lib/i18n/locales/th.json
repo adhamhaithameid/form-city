@@ -417,5 +417,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D เพื่อบิน E และ Q เพื่อขึ้นและลง ปุ่มลูกศรเพื่อหมุน",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D เพื่อเดิน Shift เพื่อวิ่ง ปุ่มลูกศรหรือลากเพื่อมองรอบๆ",
  "You are beside: {name}": "คุณอยู่ข้าง: {name}",
- "Zoom": "ซูม"
+ "Zoom": "ซูม",
+ "Hidden for privacy": "ซ่อนไว้เพื่อความเป็นส่วนตัว",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "แชร์อีกครั้งเมื่อมีคำตอบใหม่จำนวนมากแล้วเท่านั้น ความต่างระหว่างสองไฟล์อาจแสดงว่าคนใหม่ตอบอะไร"
 }

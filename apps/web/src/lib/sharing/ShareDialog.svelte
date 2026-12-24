@@ -33,6 +33,7 @@
       {#if results.report.countOnlyQuestions.length}<li>{t('Only the number of answers: {list}.', { list: names(results.report.countOnlyQuestions) })}</li>{/if}
       {#if results.report.hiddenOptions}<li>{tn('Hidden, because very few people gave it: {n} answer.', 'Hidden, because very few people gave them: {n} answers.', results.report.hiddenOptions)}</li>{/if}
       <li>{t('No row of your table is in the file.')}</li>
+      <li>{t('Share again only after many new responses. The difference between two files can show what a new person answered.')}</li>
     </ul>
   {/if}
   {#snippet foot()}

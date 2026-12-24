@@ -417,5 +417,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D để bay, E và Q để lên xuống, phím mũi tên để xoay",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D để đi bộ, Shift để chạy, phím mũi tên hoặc kéo để nhìn quanh",
  "You are beside: {name}": "Bạn đang ở cạnh: {name}",
- "Zoom": "Thu phóng"
+ "Zoom": "Thu phóng",
+ "Hidden for privacy": "Đã ẩn để bảo vệ quyền riêng tư",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Chỉ chia sẻ lại sau khi có nhiều phản hồi mới. Sự khác nhau giữa hai tệp có thể cho thấy người mới đã trả lời gì."
 }

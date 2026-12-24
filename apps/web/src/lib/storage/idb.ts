@@ -34,6 +34,8 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 
 export const saveProject = (s: SavedProject) => run('readwrite', (st) => st.put(toRecord(s), KEY)).then(() => undefined);
 
+export const deleteProject = () => run('readwrite', (st) => st.delete(KEY)).then(() => undefined);
+
 /** The saved project, or null when there is none or it is damaged. */
 export async function loadProject(): Promise<SavedProject | null> {
   const parsed = parseSaved(await run('readonly', (st) => st.get(KEY)).catch(() => undefined));

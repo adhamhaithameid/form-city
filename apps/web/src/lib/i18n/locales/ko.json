@@ -417,5 +417,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D로 비행, E와 Q로 상승·하강, 화살표로 방향 전환",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D로 걷기, Shift로 달리기, 화살표 또는 드래그로 둘러보기",
  "You are beside: {name}": "{name} 옆에 있습니다",
- "Zoom": "확대/축소"
+ "Zoom": "확대/축소",
+ "Hidden for privacy": "개인정보 보호를 위해 숨김",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "새 응답이 많이 쌓인 뒤에만 다시 공유하세요. 두 파일의 차이로 새로 응답한 사람의 답변이 드러날 수 있어요."
 }

@@ -471,5 +471,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D: lot, E i Q: w górę i w dół, strzałki: obrót",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D: chodzenie, Shift: bieg, strzałki lub przeciągnięcie: rozglądanie się",
  "You are beside: {name}": "Jesteś obok: {name}",
- "Zoom": "Powiększenie"
+ "Zoom": "Powiększenie",
+ "Hidden for privacy": "Ukryte dla ochrony prywatności",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Udostępnij ponownie dopiero po wielu nowych odpowiedziach. Różnica między dwoma plikami może pokazać, co odpowiedziała nowa osoba."
 }

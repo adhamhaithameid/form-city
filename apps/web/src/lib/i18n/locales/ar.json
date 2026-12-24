@@ -507,5 +507,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D للطيران، وE وQ للصعود والنزول، والأسهم للدوران",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D للمشي، وShift للجري، والأسهم أو السحب للنظر",
  "You are beside: {name}": "أنت بجانب: {name}",
- "Zoom": "تكبير وتصغير"
+ "Zoom": "تكبير وتصغير",
+ "Hidden for privacy": "مخفي لحماية الخصوصية",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "شارك مرة أخرى فقط بعد وصول ردود جديدة كثيرة. الفرق بين ملفين قد يكشف ما أجاب به شخص جديد."
 }

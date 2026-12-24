@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
           runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true)
         },
         // Static output for milestones 1-4 (docs/PLAN.md 3.3).
-        adapter: adapter()
+        adapter: adapter({ fallback: '404.html' }) // the host shows it for an unknown address (routes/+error.svelte)
       })
     ]
   };

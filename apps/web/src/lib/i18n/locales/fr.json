@@ -453,5 +453,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D pour voler, E et Q pour monter et descendre, flèches pour tourner",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D pour marcher, Shift pour courir, flèches ou faites glisser pour regarder",
  "You are beside: {name}": "Vous êtes à côté de : {name}",
- "Zoom": "Zoom"
+ "Zoom": "Zoom",
+ "Hidden for privacy": "Masqué pour la confidentialité",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Ne partagez à nouveau qu’après de nombreuses nouvelles réponses. La différence entre deux fichiers peut montrer ce qu’une nouvelle personne a répondu."
 }

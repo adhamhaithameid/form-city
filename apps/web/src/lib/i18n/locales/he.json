@@ -453,5 +453,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D לטיסה, E ו־Q למעלה ולמטה, חיצים לסיבוב",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D להליכה, Shift לריצה, חיצים או גרירה כדי להסתכל",
  "You are beside: {name}": "אתם לצד: {name}",
- "Zoom": "זום"
+ "Zoom": "זום",
+ "Hidden for privacy": "מוסתר לשמירה על הפרטיות",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "שתפו שוב רק אחרי תשובות חדשות רבות. ההבדל בין שני קבצים יכול להראות מה ענה אדם חדש."
 }

@@ -417,5 +417,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D で飛行、E と Q で上昇・下降、矢印キーで向きを変える",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D で歩く、Shift で走る、矢印キーまたはドラッグで見回す",
  "You are beside: {name}": "{name} のそばにいます",
- "Zoom": "ズーム"
+ "Zoom": "ズーム",
+ "Hidden for privacy": "プライバシー保護のため非表示",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "新しい回答が多く集まってから、もう一度共有してください。2つのファイルの差から、新しい人の回答がわかることがあります。"
 }

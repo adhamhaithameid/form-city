@@ -435,5 +435,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "Uçmak için W A S D, yukarı ve aşağı için E ve Q, dönmek için oklar",
  "W A S D to walk, Shift to run, arrows or drag to look": "Yürümek için W A S D, koşmak için Shift, bakmak için oklar veya sürükleyin",
  "You are beside: {name}": "Şunun yanındasınız: {name}",
- "Zoom": "Yakınlaştırma"
+ "Zoom": "Yakınlaştırma",
+ "Hidden for privacy": "Gizlilik için saklandı",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Ancak çok sayıda yeni yanıttan sonra yeniden paylaşın. İki dosya arasındaki fark, yeni bir kişinin ne yanıtladığını gösterebilir."
 }

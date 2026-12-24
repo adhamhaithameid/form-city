@@ -417,10 +417,6 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
       signs = makeSigns(labels, u);
       if (signs.meshes.length) root.add(...signs.meshes);
     },
-    /** The signs of the answers can show a number that a picture must not have. */
-    showSigns(on: boolean) {
-      for (const m of signs?.meshes ?? []) m.visible = on;
-    },
     setCrowd(c: Crowd, faded: (questionId: string) => boolean, t: number) {
       crowd = c;
       fadedOf = faded;

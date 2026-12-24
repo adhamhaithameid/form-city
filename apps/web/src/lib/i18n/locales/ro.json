@@ -453,5 +453,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D pentru zbor, E și Q pentru sus și jos, săgețile pentru a vă întoarce",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D pentru mers, Shift pentru alergare, săgețile sau trageți pentru a privi",
  "You are beside: {name}": "Sunteți lângă: {name}",
- "Zoom": "Zoom"
+ "Zoom": "Zoom",
+ "Hidden for privacy": "Ascuns pentru confidențialitate",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Distribuiți din nou doar după multe răspunsuri noi. Diferența dintre două fișiere poate arăta ce a răspuns o persoană nouă."
 }

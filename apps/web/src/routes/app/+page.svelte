@@ -5,7 +5,7 @@
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { resolve as route } from '$app/paths';
-  import { SMALL_GROUP_K, buildTimeline, applySmallGroupRule, compareSurveys, type SavedThemes } from '@form-city/core';
+  import { SMALL_GROUP_K, buildTimeline, compareSurveys, type SavedThemes } from '@form-city/core';
   import { FAMILY_OF, generateCity, type ScaleMode } from '@form-city/city';
   import City, { type Hover } from '../../lib/city/City.svelte';
   import FlatMap from '../../lib/city/FlatMap.svelte';
@@ -17,7 +17,7 @@
   import Breadcrumbs from '../../lib/explorer/Breadcrumbs.svelte';
   import Sheet from '../../lib/explorer/Sheet.svelte';
   import TableView from '../../lib/explorer/TableView.svelte';
-  import { crumbs, detailOf, fromHash, optionInfo, rowsOf, parentOf, selectBuilding, step, toHash, type Selection } from '../../lib/explorer/explorer';
+  import { crumbs, detailOf, fromHash, optionInfo, parentOf, selectBuilding, step, toHash, type Selection } from '../../lib/explorer/explorer';
   import ExploreHud from '../../lib/hud/ExploreHud.svelte';
   import Hints from '../../lib/hud/Hints.svelte';
   import Legend from '../../lib/hud/Legend.svelte';
@@ -35,7 +35,7 @@
   import { currentLanguage, direction, num, pct, readLanguage, setLanguage, t, tn, together } from '../../lib/i18n/i18n.svelte';
   import { legendLines, localAggregates, localCity } from '../../lib/i18n/labels';
   import ShareDialog from '../../lib/sharing/ShareDialog.svelte';
-  import { loadProject, putCity, saveProject, type StoredCity } from '../../lib/storage/idb';
+  import { deleteProject, loadProject, putCity, saveProject, type StoredCity } from '../../lib/storage/idb';
   import { savedOf, toFile, type SavedProject } from '../../lib/storage/saved';
   import { bucketRows, telemetry } from '../../lib/telemetry';
   import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../../lib/theme/theme';
@@ -52,6 +52,7 @@
   import { MOST, composeCard, topRows } from '../../lib/hud/card';
   import KeysDialog from '../../lib/hud/KeysDialog.svelte';
   import { remember as rememberFocus } from '../../lib/ui/focus';
+  import { safeAnswers, safeCity } from '../../lib/hud/safe';
   import { fileName, give } from '../../lib/hud/give';
   import Wizard from '../../lib/wizard/Wizard.svelte';
   import type { Project } from '../../lib/wizard/wizard';
@@ -274,6 +275,21 @@
       })
       .catch(() => (saveState = 'failed'));
   }
+  /** Deleting the open city also deletes the copy that opens on the next visit. It stays on the screen until the page closes. */
+  function forget(id: string) {
+    if (id !== cityId) return;
+    cityId = null;
+    void deleteProject().catch(() => {});
+    try {
+      localStorage.removeItem(ID_KEY);
+    } catch { /* nothing was kept */ }
+  }
+  function keepAgain(c: StoredCity) {
+    if (cityId === null && project.name === c.saved.name) {
+      remember(c.id);
+      void saveProject(c.saved).catch(() => {});
+    }
+  }
   async function openCity(c: StoredCity) {
     close();
     if (!(await analyzeSaved(c.saved))) return;
@@ -404,12 +420,10 @@
   async function questionPicture() {
     if (detail.level !== 'question' || !selection.questionId) return;
     const id = selection.questionId;
-    const safe = applySmallGroupRule({ ...aggregates, questions: aggregates.questions.filter((q) => q.questionId === id) }).questions[0];
-    const all = rowsOf(detail).filter((r) => r.count > 0);
-    const rows = detail.kind === 'text' ? all.filter((r) => r.count >= SMALL_GROUP_K) : all.filter((r) => safe?.options.some((o) => o.id === r.id && !o.hidden));
-    const hidden = rows.length < all.length;
-    const facts = [t('{n} of {all} answered.', { n: detail.answered, all: detail.responses }), ...(rows.length > MOST ? [t('The {n} biggest answers.', { n: MOST })] : []), ...(hidden ? [t('Answers of fewer than {n} people are not shown.', { n: SMALL_GROUP_K })] : [])].join(' ');
-    const picture = composeCard({ title: detail.title, rows: topRows(rows).map((r) => ({ ...r, color: colors.get(r.id) ?? '#57534d' })), facts, survey: dataset.title, night: resolved === 'night', pct: (x) => pct(x, 0) }, (w, h) => (no3d ? null : (scene?.portrait(w, h, !hidden) ?? null)));
+    const safe = safeAnswers(dataset, aggregates);
+    const { rows, hidden } = safe.get(id)!;
+    const facts = [t('{n} of {all} answered.', { n: detail.answered, all: detail.responses }), ...(rows.length > MOST ? [t('The {n} biggest answers.', { n: MOST })] : []), ...(hidden.size ? [t('Answers of fewer than {n} people are not shown.', { n: SMALL_GROUP_K })] : [])].join(' ');
+    const picture = composeCard({ title: detail.title, rows: topRows(rows).map((r) => ({ ...r, color: colors.get(r.id) ?? '#57534d' })), facts, survey: dataset.title, night: resolved === 'night', pct: (x) => pct(x, 0) }, (w, h) => (no3d ? null : (scene?.portrait(w, h, safeCity(city, safe), !hidden.size && detail.kind !== 'number') ?? null)));
     const blob = await new Promise<Blob | null>((done) => (picture ? picture.toBlob(done, 'image/png') : done(null)));
     if (blob) await give(blob, fileName(detail.title, 'png'), true);
   }
@@ -640,7 +654,7 @@
   {:else if panel === 'themes' && selection.questionId}
     <ThemesDialog {project} questionId={selection.questionId} onchange={setThemes} onclose={() => panel === 'themes' && close()} />
   {:else if panel === 'library'}
-    <Library currentId={cityId} onopen={openCity} onrename={(id, name) => id === cityId && (project = { ...project, name, dataset: { ...project.dataset, title: name } })} onnew={openWizard} onclose={() => panel === 'library' && close()} />
+    <Library currentId={cityId} onopen={openCity} ondeleted={forget} onrestored={keepAgain} onrename={(id, name) => id === cityId && (project = { ...project, name, dataset: { ...project.dataset, title: name } })} onnew={openWizard} onclose={() => panel === 'library' && close()} />
   {:else if panel === 'keys'}
     <KeysDialog onclose={() => panel === 'keys' && close()} />
   {:else if panel === 'compare'}

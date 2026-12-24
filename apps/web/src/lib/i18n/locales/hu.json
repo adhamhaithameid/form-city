@@ -435,5 +435,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D: repülés, E és Q: fel és le, nyilak: fordulás",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D: séta, Shift: futás, nyilak vagy húzás: körbenézés",
  "You are beside: {name}": "Mellette áll: {name}",
- "Zoom": "Nagyítás"
+ "Zoom": "Nagyítás",
+ "Hidden for privacy": "Adatvédelem miatt rejtve",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Csak sok új válasz után ossza meg újra. Két fájl különbsége megmutathatja, mit válaszolt egy új ember."
 }

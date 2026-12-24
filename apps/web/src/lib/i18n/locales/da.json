@@ -435,5 +435,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D for at flyve, E og Q for op og ned, piletaster for at dreje",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D for at gå, Shift for at løbe, piletaster eller træk for at se dig omkring",
  "You are beside: {name}": "Du står ved siden af: {name}",
- "Zoom": "Zoom"
+ "Zoom": "Zoom",
+ "Hidden for privacy": "Skjult af hensyn til privatlivet",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Del først igen efter mange nye svar. Forskellen mellem to filer kan vise, hvad en ny person svarede."
 }

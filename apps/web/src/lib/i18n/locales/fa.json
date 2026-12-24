@@ -435,5 +435,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D برای پرواز، E و Q برای بالا و پایین، کلیدهای جهت‌نما برای چرخیدن",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D برای راه رفتن، Shift برای دویدن، کلیدهای جهت‌نما یا کشیدن برای نگاه کردن",
  "You are beside: {name}": "شما کنار این هستید: {name}",
- "Zoom": "بزرگ‌نمایی و کوچک‌نمایی"
+ "Zoom": "بزرگ‌نمایی و کوچک‌نمایی",
+ "Hidden for privacy": "پنهان برای حفظ حریم خصوصی",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "فقط پس از پاسخ‌های جدید زیاد دوباره به اشتراک بگذارید. تفاوت دو فایل می‌تواند پاسخ یک فرد جدید را نشان دهد."
 }
