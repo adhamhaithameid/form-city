@@ -38,4 +38,6 @@
   main :global(p) { margin: 0.75rem 0; max-width: 68ch; text-wrap: pretty; }
   main :global(ul) { margin: 0.75rem 0; padding-inline-start: 1.25rem; list-style: disc; }
   main :global(li) { margin: 0.375rem 0; }
+  /* In a text, a link needs more than a colour. */
+  main :global(a) { text-decoration: underline; }
 </style>

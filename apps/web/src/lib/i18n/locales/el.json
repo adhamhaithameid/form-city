@@ -269,8 +269,6 @@
  "Undo": "Αναίρεση",
  "Up|fly": "Άνοδος",
  "View from above (M)": "Προβολή από ψηλά (M)",
- "W A S D to fly, E and Q for up and down": "W A S D για πτήση, E και Q για πάνω και κάτω",
- "W A S D to walk, Shift to run, drag to look": "W A S D για περπάτημα, Shift για τρέξιμο, σύρετε για να κοιτάξετε",
  "W and S to drive, A and D to steer": "W και S για οδήγηση, A και D για στροφή",
  "W and S to ride, A and D to steer": "W και S για πετάλι, A και D για στροφή",
  "Walk": "Περπάτημα",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "Αποθήκευση εικόνας αυτής της ερώτησης",
  "Answers of fewer than {n} people are not shown.": "Οι απαντήσεις λιγότερων από {n} ατόμων δεν εμφανίζονται.",
- "The {n} biggest answers.": "Οι {n} μεγαλύτερες απαντήσεις."
+ "The {n} biggest answers.": "Οι {n} μεγαλύτερες απαντήσεις.",
+ "Inside: {name}": "Μέσα: {name}",
+ "Keys|of the keyboard": "Πλήκτρα",
+ "Next or previous question": "Επόμενη ή προηγούμενη ερώτηση",
+ "One step back": "Ένα βήμα πίσω",
+ "The whole city again": "Ολόκληρη η πόλη ξανά",
+ "This list of keys": "Αυτή η λίστα πλήκτρων",
+ "Turn the city": "Περιστροφή της πόλης",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D για πτήση, E και Q για πάνω και κάτω, βέλη για στροφή",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D για περπάτημα, Shift για τρέξιμο, βέλη ή σύρετε για να κοιτάξετε",
+ "You are beside: {name}": "Βρίσκεστε δίπλα σε: {name}",
+ "Zoom": "Ζουμ"
 }

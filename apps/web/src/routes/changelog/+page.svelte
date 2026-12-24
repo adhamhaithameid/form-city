@@ -17,7 +17,7 @@
 </svelte:head>
 
 <div class="wrap">
-  <a class="back" href={resolve('/')}>Form City</a>
+  <header><a class="back" href={resolve('/')}>Form City</a></header>
   <main id="main" tabindex="-1" data-hydrated="true" data-testid="changelog">
     <h1>What’s new</h1>
     {#if APP_VERSION}<p class="ver" data-testid="app-version">Version {APP_VERSION}</p>{/if}

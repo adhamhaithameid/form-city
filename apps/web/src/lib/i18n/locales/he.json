@@ -269,8 +269,6 @@
  "Undo": "ביטול פעולה",
  "Up|fly": "למעלה",
  "View from above (M)": "מבט מלמעלה (M)",
- "W A S D to fly, E and Q for up and down": "W A S D לטיסה, E ו־Q למעלה ולמטה",
- "W A S D to walk, Shift to run, drag to look": "W A S D להליכה, Shift לריצה, גררו כדי להסתכל",
  "W and S to drive, A and D to steer": "W ו־S לנהיגה, A ו־D להיגוי",
  "W and S to ride, A and D to steer": "W ו־S לרכיבה, A ו־D להיגוי",
  "Walk": "הליכה",
@@ -444,5 +442,16 @@
  },
  "Save a picture of this question": "שמירת תמונה של השאלה הזאת",
  "Answers of fewer than {n} people are not shown.": "תשובות של פחות מ-{n} אנשים אינן מוצגות.",
- "The {n} biggest answers.": "{n} התשובות הגדולות ביותר."
+ "The {n} biggest answers.": "{n} התשובות הגדולות ביותר.",
+ "Inside: {name}": "בפנים: {name}",
+ "Keys|of the keyboard": "מקשים",
+ "Next or previous question": "השאלה הבאה או הקודמת",
+ "One step back": "צעד אחורה",
+ "The whole city again": "כל העיר שוב",
+ "This list of keys": "רשימת המקשים הזו",
+ "Turn the city": "סיבוב העיר",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D לטיסה, E ו־Q למעלה ולמטה, חיצים לסיבוב",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D להליכה, Shift לריצה, חיצים או גרירה כדי להסתכל",
+ "You are beside: {name}": "אתם לצד: {name}",
+ "Zoom": "זום"
 }

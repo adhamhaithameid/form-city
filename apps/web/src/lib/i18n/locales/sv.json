@@ -269,8 +269,6 @@
  "Undo": "Ångra",
  "Up|fly": "Upp",
  "View from above (M)": "Vy ovanifrån (M)",
- "W A S D to fly, E and Q for up and down": "W A S D för att flyga, E och Q för upp och ner",
- "W A S D to walk, Shift to run, drag to look": "W A S D för att gå, Shift för att springa, dra för att se dig omkring",
  "W and S to drive, A and D to steer": "W och S för att köra, A och D för att styra",
  "W and S to ride, A and D to steer": "W och S för att cykla, A och D för att styra",
  "Walk": "Gå",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "Spara en bild av den här frågan",
  "Answers of fewer than {n} people are not shown.": "Svar från färre än {n} personer visas inte.",
- "The {n} biggest answers.": "De {n} största svaren."
+ "The {n} biggest answers.": "De {n} största svaren.",
+ "Inside: {name}": "Inne: {name}",
+ "Keys|of the keyboard": "Tangenter",
+ "Next or previous question": "Nästa eller föregående fråga",
+ "One step back": "Ett steg tillbaka",
+ "The whole city again": "Hela staden igen",
+ "This list of keys": "Den här listan över tangenter",
+ "Turn the city": "Vrid staden",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D för att flyga, E och Q för upp och ner, piltangenter för att vrida",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D för att gå, Shift för att springa, piltangenter eller dra för att se dig omkring",
+ "You are beside: {name}": "Du står bredvid: {name}",
+ "Zoom": "Zoom"
 }

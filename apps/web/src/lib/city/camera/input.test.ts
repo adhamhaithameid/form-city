@@ -37,12 +37,20 @@ test('keys add up, opposite keys cancel, and Shift runs', () => {
   expect(fire(page, 'keydown', { code: 'KeyW' }).defaultPrevented).toBe(true);
   fire(page, 'keydown', { code: 'ArrowUp' });
   fire(page, 'keydown', { code: 'ShiftLeft' });
-  expect(input.drive()).toEqual({ forward: 1, side: 0, up: 0, run: true });
+  expect(input.drive()).toEqual({ forward: 1, side: 0, up: 0, turn: 0, run: true });
   fire(page, 'keyup', { code: 'ArrowUp' });
   fire(page, 'keydown', { code: 'KeyS' });
   expect(input.drive().forward).toBe(0);
   fire(page, 'keyup', { code: 'ShiftLeft' });
   expect(input.drive().run).toBe(false);
+});
+
+test('the left and right arrows turn, so a person with no mouse can look around', () => {
+  const { input } = make();
+  fire(page, 'keydown', { code: 'ArrowRight' });
+  expect(input.drive()).toMatchObject({ side: 0, turn: 1 });
+  fire(page, 'keydown', { code: 'ArrowLeft' });
+  expect(input.drive().turn).toBe(0);
 });
 
 test('shortcuts, other keys, and typing in a field do not move the camera', () => {
@@ -53,7 +61,7 @@ test('shortcuts, other keys, and typing in a field do not move the camera', () =
   const typed = Object.assign(new Event('keydown', { cancelable: true }), { code: 'KeyW' });
   Object.defineProperty(typed, 'target', { value: field });
   page.dispatchEvent(typed);
-  expect(input.drive()).toEqual({ forward: 0, side: 0, up: 0, run: false });
+  expect(input.drive()).toEqual({ forward: 0, side: 0, up: 0, turn: 0, run: false });
 });
 
 test('a lost focus lets go of every key, so the camera never runs away', () => {
@@ -120,5 +128,5 @@ test('detach stops everything', () => {
   expect(input.drive().up).toBe(1);
   input.detach();
   fire(page, 'keydown', { code: 'KeyW' });
-  expect(input.drive()).toEqual({ forward: 0, side: 0, up: 0, run: false });
+  expect(input.drive()).toEqual({ forward: 0, side: 0, up: 0, turn: 0, run: false });
 });

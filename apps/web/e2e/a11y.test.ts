@@ -68,3 +68,26 @@ test('a11y: an open building, the menu, settings, my cities, and walking have no
     await page.goto('about:blank');
   }
 });
+
+test('a11y: every other screen has no serious or critical axe violations, and the page has a title for a reader', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto('/');
+  await skipWithoutWebGL(page);
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await open(page, '/app');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cafe survey');
+    for (const [item, panel] of [['share-button', 'share-all'], ['compare-open', 'compare-surveys'], ['keys-open', 'keys'], ['present-open', 'present'], ['photo-open', 'photo'], ['report-open', 'report']] as const) {
+      await fromMenu(page, item);
+      await expect(page.getByTestId(panel)).toBeVisible();
+      expect(await seriousViolations(page), `${item}, ${scheme}`).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId(panel)).toBeHidden();
+    }
+    for (const path of ['/privacy', '/terms', '/changelog', '/studio']) {
+      await page.goto(path);
+      await expect(page.locator('[data-hydrated="true"]')).toBeAttached({ timeout: 30_000 });
+      expect(await seriousViolations(page), `${path}, ${scheme}`).toEqual([]);
+    }
+  }
+});

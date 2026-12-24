@@ -269,8 +269,6 @@
  "Undo": "실행 취소",
  "Up|fly": "상승",
  "View from above (M)": "위에서 보기(M)",
- "W A S D to fly, E and Q for up and down": "W A S D로 비행, E와 Q로 상승·하강",
- "W A S D to walk, Shift to run, drag to look": "W A S D로 걷기, Shift로 달리기, 드래그로 둘러보기",
  "W and S to drive, A and D to steer": "W와 S로 주행, A와 D로 방향 조종",
  "W and S to ride, A and D to steer": "W와 S로 타고, A와 D로 방향 조종",
  "Walk": "걷기",
@@ -408,5 +406,16 @@
  },
  "Save a picture of this question": "이 질문의 이미지 저장",
  "Answers of fewer than {n} people are not shown.": "{n}명 미만의 답변은 표시되지 않습니다.",
- "The {n} biggest answers.": "상위 {n}개 답변."
+ "The {n} biggest answers.": "상위 {n}개 답변.",
+ "Inside: {name}": "안: {name}",
+ "Keys|of the keyboard": "키",
+ "Next or previous question": "다음 또는 이전 질문",
+ "One step back": "한 단계 뒤로",
+ "The whole city again": "다시 도시 전체",
+ "This list of keys": "키 목록",
+ "Turn the city": "도시 돌리기",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D로 비행, E와 Q로 상승·하강, 화살표로 방향 전환",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D로 걷기, Shift로 달리기, 화살표 또는 드래그로 둘러보기",
+ "You are beside: {name}": "{name} 옆에 있습니다",
+ "Zoom": "확대/축소"
 }

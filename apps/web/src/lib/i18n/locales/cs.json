@@ -269,8 +269,6 @@
  "Undo": "Vrátit zpět",
  "Up|fly": "Nahoru",
  "View from above (M)": "Pohled shora (M)",
- "W A S D to fly, E and Q for up and down": "W A S D: let, E a Q: nahoru a dolů",
- "W A S D to walk, Shift to run, drag to look": "W A S D: chůze, Shift: běh, tažením se rozhlížíte",
  "W and S to drive, A and D to steer": "W a S: jízda, A a D: zatáčení",
  "W and S to ride, A and D to steer": "W a S: šlapání, A a D: zatáčení",
  "Walk": "Pěšky",
@@ -462,5 +460,16 @@
  },
  "Save a picture of this question": "Uložit obrázek této otázky",
  "Answers of fewer than {n} people are not shown.": "Odpovědi méně než {n} lidí se nezobrazují.",
- "The {n} biggest answers.": "{n} největších odpovědí."
+ "The {n} biggest answers.": "{n} největších odpovědí.",
+ "Inside: {name}": "Uvnitř: {name}",
+ "Keys|of the keyboard": "Klávesy",
+ "Next or previous question": "Další nebo předchozí otázka",
+ "One step back": "O krok zpět",
+ "The whole city again": "Znovu celé město",
+ "This list of keys": "Tento seznam kláves",
+ "Turn the city": "Otočit město",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D: let, E a Q: nahoru a dolů, šipky: otáčení",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D: chůze, Shift: běh, šipkami nebo tažením se rozhlížíte",
+ "You are beside: {name}": "Jste vedle: {name}",
+ "Zoom": "Přiblížení a oddálení"
 }

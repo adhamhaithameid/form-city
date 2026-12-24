@@ -70,6 +70,7 @@
 <svelte:window {onkeydown} onhashchange={fromHash} />
 
 <main class="flex h-dvh w-full overflow-hidden text-[var(--fc-text)] max-md:flex-col-reverse" data-testid="studio" data-asset={id} data-hydrated={ready}>
+  <h1 class="sr-only">Studio</h1>
   {#if !bare}
     <nav aria-label="Assets" class="flex w-60 shrink-0 flex-col border-e border-[var(--fc-border)] bg-[var(--fc-surface-solid)] max-md:h-2/5 max-md:w-full max-md:border-t">
       <input type="search" class="fc-field m-2" placeholder="Find an asset" aria-label="Find an asset" bind:value={query} />

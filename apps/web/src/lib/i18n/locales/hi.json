@@ -269,8 +269,6 @@
  "Undo": "पहले जैसा करें",
  "Up|fly": "ऊपर",
  "View from above (M)": "ऊपर से नज़ारा (M)",
- "W A S D to fly, E and Q for up and down": "उड़ने के लिए W A S D, ऊपर-नीचे के लिए E और Q",
- "W A S D to walk, Shift to run, drag to look": "चलने के लिए W A S D, दौड़ने के लिए Shift, देखने के लिए खींचें",
  "W and S to drive, A and D to steer": "चलाने के लिए W और S, मोड़ने के लिए A और D",
  "W and S to ride, A and D to steer": "सवारी के लिए W और S, मोड़ने के लिए A और D",
  "Walk": "पैदल",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "इस सवाल की तस्वीर सहेजें",
  "Answers of fewer than {n} people are not shown.": "{n} से कम लोगों के जवाब नहीं दिखाए जाते।",
- "The {n} biggest answers.": "सबसे बड़े {n} जवाब।"
+ "The {n} biggest answers.": "सबसे बड़े {n} जवाब।",
+ "Inside: {name}": "अंदर: {name}",
+ "Keys|of the keyboard": "कुंजियाँ",
+ "Next or previous question": "अगला या पिछला प्रश्न",
+ "One step back": "एक कदम पीछे",
+ "The whole city again": "फिर से पूरा शहर",
+ "This list of keys": "कुंजियों की यह सूची",
+ "Turn the city": "शहर घुमाएँ",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "उड़ने के लिए W A S D, ऊपर-नीचे के लिए E और Q, मुड़ने के लिए तीर",
+ "W A S D to walk, Shift to run, arrows or drag to look": "चलने के लिए W A S D, दौड़ने के लिए Shift, देखने के लिए तीर या खींचें",
+ "You are beside: {name}": "आप इसके पास हैं: {name}",
+ "Zoom": "ज़ूम"
 }

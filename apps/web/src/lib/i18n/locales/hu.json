@@ -269,8 +269,6 @@
  "Undo": "Visszavonás",
  "Up|fly": "Fel",
  "View from above (M)": "Felülnézet (M)",
- "W A S D to fly, E and Q for up and down": "W A S D: repülés, E és Q: fel és le",
- "W A S D to walk, Shift to run, drag to look": "W A S D: séta, Shift: futás, húzás: körbenézés",
  "W and S to drive, A and D to steer": "W és S: vezetés, A és D: kormányzás",
  "W and S to ride, A and D to steer": "W és S: tekerés, A és D: kormányzás",
  "Walk": "Séta",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "Kép mentése erről a kérdésről",
  "Answers of fewer than {n} people are not shown.": "A {n} főnél kevesebb ember válaszai nem látszanak.",
- "The {n} biggest answers.": "A {n} leggyakoribb válasz."
+ "The {n} biggest answers.": "A {n} leggyakoribb válasz.",
+ "Inside: {name}": "Belül: {name}",
+ "Keys|of the keyboard": "Billentyűk",
+ "Next or previous question": "Következő vagy előző kérdés",
+ "One step back": "Egy lépés vissza",
+ "The whole city again": "Újra az egész város",
+ "This list of keys": "A billentyűk listája",
+ "Turn the city": "A város elforgatása",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D: repülés, E és Q: fel és le, nyilak: fordulás",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D: séta, Shift: futás, nyilak vagy húzás: körbenézés",
+ "You are beside: {name}": "Mellette áll: {name}",
+ "Zoom": "Nagyítás"
 }

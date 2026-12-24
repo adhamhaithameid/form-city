@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeFocus } from '../ui/focus';
   import type { Aggregates, Dataset, SavedThemes } from '@form-city/core';
   import type { CitySpec } from '@form-city/city';
   import { day, num, pct, t, tn } from '../i18n/i18n.svelte';
@@ -11,7 +12,7 @@
   let { city, dataset, aggregates, themes = {}, picture, onclose }: { city: CitySpec; dataset: Dataset; aggregates: Aggregates; themes?: Record<number, SavedThemes>; /** A PNG of the city, when this browser has 3D. */ picture: string | null; onclose: () => void } = $props();
 </script>
 
-<section aria-label={t('Report|to print')} class="fc-report" data-testid="report">
+<section aria-label={t('Report|to print')} data-focus {@attach takeFocus} class="fc-report outline-none" data-testid="report">
   <div class="fc-report-bar">
     <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" onclick={onclose}><Icon name="left" size={18} />{t('Back to the city')}</button>
     <button type="button" class="fc-btn fc-btn-primary fc-btn-sm" data-testid="report-print" onclick={() => print()}>{t('Print, or save as PDF')}</button>

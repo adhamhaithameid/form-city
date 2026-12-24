@@ -269,8 +269,6 @@
  "Undo": "Відмінити дію",
  "Up|fly": "Вгору",
  "View from above (M)": "Вигляд згори (M)",
- "W A S D to fly, E and Q for up and down": "W A S D: летіти, E і Q: вгору та вниз",
- "W A S D to walk, Shift to run, drag to look": "W A S D: іти, Shift: бігти, тягніть, щоб озирнутися",
  "W and S to drive, A and D to steer": "W і S: газ і гальмо, A і D: кермо",
  "W and S to ride, A and D to steer": "W і S: їхати, A і D: кермо",
  "Walk": "Пішки",
@@ -462,5 +460,16 @@
  },
  "Save a picture of this question": "Зберегти зображення цього запитання",
  "Answers of fewer than {n} people are not shown.": "Відповіді, які дали менше ніж {n} людей, не показано.",
- "The {n} biggest answers.": "{n} найчастіших відповідей."
+ "The {n} biggest answers.": "{n} найчастіших відповідей.",
+ "Inside: {name}": "Всередині: {name}",
+ "Keys|of the keyboard": "Клавіші",
+ "Next or previous question": "Наступне або попереднє запитання",
+ "One step back": "Крок назад",
+ "The whole city again": "Знову все місто",
+ "This list of keys": "Цей список клавіш",
+ "Turn the city": "Повернути місто",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D: летіти, E і Q: вгору та вниз, стрілки: повертати",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D: іти, Shift: бігти, стрілки або тягніть, щоб озирнутися",
+ "You are beside: {name}": "Ви поруч: {name}",
+ "Zoom": "Масштаб"
 }

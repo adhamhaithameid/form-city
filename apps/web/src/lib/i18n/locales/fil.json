@@ -269,8 +269,6 @@
  "Undo": "I-undo",
  "Up|fly": "Pataas",
  "View from above (M)": "Tanaw mula sa itaas (M)",
- "W A S D to fly, E and Q for up and down": "W A S D para lumipad, E at Q para pataas at pababa",
- "W A S D to walk, Shift to run, drag to look": "W A S D para maglakad, Shift para tumakbo, i-drag para tumingin",
  "W and S to drive, A and D to steer": "W at S para magmaneho, A at D para lumiko",
  "W and S to ride, A and D to steer": "W at S para magpadyak, A at D para lumiko",
  "Walk": "Maglakad",
@@ -426,5 +424,16 @@
  },
  "Save a picture of this question": "I-save ang larawan ng tanong na ito",
  "Answers of fewer than {n} people are not shown.": "Hindi ipinapakita ang mga sagot ng wala pang {n} tao.",
- "The {n} biggest answers.": "Ang {n} pinakamalaking sagot."
+ "The {n} biggest answers.": "Ang {n} pinakamalaking sagot.",
+ "Inside: {name}": "Sa loob: {name}",
+ "Keys|of the keyboard": "Mga key",
+ "Next or previous question": "Susunod o nakaraang tanong",
+ "One step back": "Isang hakbang pabalik",
+ "The whole city again": "Ang buong lungsod ulit",
+ "This list of keys": "Listahang ito ng mga key",
+ "Turn the city": "Iikot ang lungsod",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D para lumipad, E at Q para pataas at pababa, mga arrow para lumiko",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D para maglakad, Shift para tumakbo, mga arrow o i-drag para tumingin",
+ "You are beside: {name}": "Nasa tabi ka ng: {name}",
+ "Zoom": "Mag-zoom"
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeFocus } from '../ui/focus';
   import { num, pct, t, together } from '../i18n/i18n.svelte';
   import { onMount } from 'svelte';
   import type { QuestionAggregate } from '@form-city/core';
@@ -50,7 +51,7 @@
     {#snippet foot()}<button type="button" class="fc-btn fc-btn-primary" disabled={tour.length === 0} data-testid="present-start" onclick={start}>{t('Start|the presentation')}</button>{/snippet}
   </Dialog>
 {:else if now}
-  <section class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4" aria-label={t('Presentation')} data-testid="presenting">
+  <section data-focus {@attach takeFocus} class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4 outline-none" aria-label={t('Presentation')} data-testid="presenting">
     <div class="fc-panel pointer-events-auto flex w-full max-w-3xl items-center gap-3 p-4">
       <IconButton icon="left" label={t('Previous')} tip="top" disabled={at === 0} onclick={() => go(at - 1)} />
       <div class="min-w-0 flex-1 text-center" aria-live="polite">

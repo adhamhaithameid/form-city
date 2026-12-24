@@ -269,8 +269,6 @@
  "Undo": "تراجع",
  "Up|fly": "صعود",
  "View from above (M)": "عرض من الأعلى (M)",
- "W A S D to fly, E and Q for up and down": "W A S D للطيران، وE وQ للصعود والنزول",
- "W A S D to walk, Shift to run, drag to look": "W A S D للمشي، وShift للجري، واسحب للنظر",
  "W and S to drive, A and D to steer": "W وS للقيادة، وA وD للتوجيه",
  "W and S to ride, A and D to steer": "W وS للركوب، وA وD للتوجيه",
  "Walk": "مشي",
@@ -498,5 +496,16 @@
  },
  "Save a picture of this question": "احفظ صورة لهذا السؤال",
  "Answers of fewer than {n} people are not shown.": "لا تظهر إجابات أقل من {n} أشخاص.",
- "The {n} biggest answers.": "أكبر {n} إجابات."
+ "The {n} biggest answers.": "أكبر {n} إجابات.",
+ "Inside: {name}": "داخل: {name}",
+ "Keys|of the keyboard": "المفاتيح",
+ "Next or previous question": "السؤال التالي أو السابق",
+ "One step back": "خطوة للخلف",
+ "The whole city again": "المدينة كلها من جديد",
+ "This list of keys": "قائمة المفاتيح هذه",
+ "Turn the city": "تدوير المدينة",
+ "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D للطيران، وE وQ للصعود والنزول، والأسهم للدوران",
+ "W A S D to walk, Shift to run, arrows or drag to look": "W A S D للمشي، وShift للجري، والأسهم أو السحب للنظر",
+ "You are beside: {name}": "أنت بجانب: {name}",
+ "Zoom": "تكبير وتصغير"
 }
