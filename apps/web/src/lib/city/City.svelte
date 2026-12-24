@@ -12,7 +12,7 @@
 <script lang="ts">
   import { direction } from '../i18n/i18n.svelte';
   import { T, useTask, useThrelte } from '@threlte/core';
-  import { onMount, tick, untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { OrbitControls, interactivity } from '@threlte/extras';
   import { BackSide, BoxGeometry, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, Vector2, Vector3, type PerspectiveCamera } from 'three';
   import type { CitySpec } from '@form-city/city';
@@ -576,43 +576,50 @@
     let gone = false;
     const soon = (ms: number) => new Promise((r) => setTimeout(r, ms));
     async function prepare() {
-      await tick();
-      if (!camera) return;
+      while (!camera && !gone) await soon(16); // the camera can come a moment later
+      if (gone) return;
       onprogress?.(0.3);
       await soon(0); // the page draws its number
       if (!weak) {
         post ??= makePost(renderer);
         // A driver that never answers must not hide the city for ever.
-        await Promise.race([Promise.all([post.warm(scene, camera, stage.uniforms), document.fonts.ready]), soon(9000)]);
+        await Promise.race([Promise.all([post.warm(scene, camera!, stage.uniforms), document.fonts.ready]), soon(9000)]);
       }
       if (gone) return;
       onprogress?.(0.75);
       await soon(0);
       stage.roam(0, 0);
       solidsNear(0, 0); // reads every model once: not in the first second of a walk
-      if (!weak) {
-        const gl = renderer.getContext();
-        const pixel = new Uint8Array(4);
-        const time = (share: number, simple: boolean) => {
-          renderer.setPixelRatio(fullPixels * share);
-          const once = () => { renderer.shadowMap.needsUpdate = true; draw(simple); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); }; // reading waits for the card
-          once(); // new sizes take time once
-          const from = performance.now();
-          once();
-          once();
-          return (performance.now() - from) / 2;
-        };
-        calmShare = calmPixels(time(1, !rich));
-        quality.level = pickLevel(time, quality.level);
-        if (quality.level >= PLAIN_LEVEL) tooSlow = true;
-        renderer.setPixelRatio(fullPixels * pixels);
-      }
+      if (!weak) findLevel();
+      show();
+    }
+    function findLevel() {
+      const gl = renderer.getContext();
+      const pixel = new Uint8Array(4);
+      const time = (share: number, simple: boolean) => {
+        renderer.setPixelRatio(fullPixels * share);
+        const once = () => { renderer.shadowMap.needsUpdate = true; draw(simple); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); }; // reading waits for the card
+        once(); // new sizes take time once
+        const from = performance.now();
+        once();
+        once();
+        return (performance.now() - from) / 2;
+      };
+      calmShare = calmPixels(time(1, !rich));
+      quality.level = pickLevel(time, quality.level);
+      if (quality.level >= PLAIN_LEVEL) tooSlow = true;
+      renderer.setPixelRatio(fullPixels * pixels);
+    }
+    function show() {
+      if (prepared || gone) return;
       prepared = true;
       redraw();
       requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone) { onprogress?.(1); onshown?.(); } }));
     }
-    void prepare();
-    return () => (gone = true);
+    // Whatever goes wrong here, the city shows. It then finds its level while it moves.
+    void prepare().catch(show);
+    const late = setTimeout(show, 15000);
+    return () => { gone = true; clearTimeout(late); };
   });
   autoRender.set(false);
   useTask(() => { if (prepared) draw(); }, { stage: renderStage, autoInvalidate: false });

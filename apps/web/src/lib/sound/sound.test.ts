@@ -117,16 +117,19 @@ describe('the player', () => {
   class Param { value = 0; setTargetAtTime(v: number) { this.value = v; } }
   class Node { gain = new Param(); frequency = new Param(); playbackRate = new Param(); positionX = new Param(); positionY = new Param(); positionZ = new Param(); buffer = { duration: 1 }; connect<T>(to: T) { return to; } start() { log.push('start'); } stop() { log.push('stop'); } }
   class Context {
-    state = 'running'; currentTime = 0; destination = {}; listener = { positionX: new Param(), positionY: new Param(), positionZ: new Param(), forwardX: new Param(), forwardY: new Param(), forwardZ: new Param(), upX: new Param(), upY: new Param(), upZ: new Param() };
+    state = 'running'; currentTime = 0; sampleRate = 48000; destination = {}; listener = { positionX: new Param(), positionY: new Param(), positionZ: new Param(), forwardX: new Param(), forwardY: new Param(), forwardZ: new Param(), upX: new Param(), upY: new Param(), upZ: new Param() };
     constructor() { log.push('open'); }
-    createBuffer(_: number, n: number) { const d = new Float32Array(n); return { getChannelData: () => d }; }
+    createBuffer(_: number, n: number, rate: number) { const d = new Float32Array(n); return { sampleRate: rate, getChannelData: () => d }; }
     resume() { log.push('resume'); return Promise.resolve(); } suspend() { log.push('suspend'); return Promise.resolve(); } close() { log.push('close'); return Promise.resolve(); }
   }
+  /** A real echo filter refuses a buffer with another rate than its context (Web Audio, 1.13). */
+  class Echo extends Node { constructor(c: Context, o: { buffer: { sampleRate: number } }) { super(); if (o.buffer.sampleRate !== c.sampleRate) throw new Error('NotSupportedError'); } }
   afterEach(() => { vi.unstubAllGlobals(); log.length = 0; });
   const start = () => {
     vi.stubGlobal('AudioContext', Context);
     vi.stubGlobal('addEventListener', () => {});
-    for (const n of ['AudioBufferSourceNode', 'BiquadFilterNode', 'GainNode', 'PannerNode', 'ConvolverNode', 'DynamicsCompressorNode']) vi.stubGlobal(n, Node);
+    for (const n of ['AudioBufferSourceNode', 'BiquadFilterNode', 'GainNode', 'PannerNode', 'DynamicsCompressorNode']) vi.stubGlobal(n, Node);
+    vi.stubGlobal('ConvolverNode', Echo);
     return createPlayer();
   };
 

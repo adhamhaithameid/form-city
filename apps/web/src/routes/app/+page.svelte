@@ -231,7 +231,13 @@
       sound.close();
     };
   });
-  $effect(() => sound.set(prefs.sound, prefs.volume, prefs.quiet));
+  $effect(() => {
+    try {
+      sound.set(prefs.sound, prefs.volume, prefs.quiet);
+    } catch {
+      // This browser cannot play it. A city with no sound is better than no city.
+    }
+  });
   function setPrefs(p: Prefs) {
     prefs = p;
     savePrefs(p);

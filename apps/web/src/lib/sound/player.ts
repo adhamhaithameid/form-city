@@ -57,8 +57,9 @@ export function createPlayer() {
     out = new GainNode(c, { gain: 0 });
     walls = new BiquadFilterNode(c, { type: 'lowpass', frequency: 20000, Q: 0.3 });
     walls.connect(out);
-    const hall = c.createBuffer(2, Math.round(RATE * 0.9), RATE);
-    for (const side of [0, 1] as const) hall.getChannelData(side).set(echo(side));
+    const sides = ([0, 1] as const).map((side) => echo(side, c.sampleRate));
+    const hall = c.createBuffer(2, sides[0].length, c.sampleRate);
+    sides.forEach((s, i) => hall.getChannelData(i).set(s));
     wet = new GainNode(c, { gain: 0.1 });
     walls.connect(new ConvolverNode(c, { buffer: hall })).connect(wet).connect(out);
     out.connect(limit).connect(c.destination);
