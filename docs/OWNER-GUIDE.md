@@ -97,7 +97,7 @@ Each pull request is one release, and it has a weight. The weight is added to th
 | 3 | A normal feature, or an important fix |
 | 4 or 5 | Heavy, and necessary for the public release |
 
-**Where we are.** 51 pull requests were merged up to 2026-12-23, so the count starts at 0.5.1. (The numbers on GitHub go to 53, because two were closed and never merged.) Release 0.5.4 had the weight 3, and 0.5.8 (quick on weak computers and phones) has the weight 4. Release 0.6.3 (walking by touch, and the phone screen) has the weight 5. Release 0.6.7 (the first visit, and more shapes of form exports) has the weight 4. Release 0.7.2 (compare two surveys) has the weight 5. Release 0.7.4 (a picture of one question) has the weight 2. Release 0.7.8 (keyboard and screen reader) has the weight 4. We need 22 more to reach 1.0.0.
+**Where we are.** 51 pull requests were merged up to 2026-12-23, so the count starts at 0.5.1. (The numbers on GitHub go to 53, because two were closed and never merged.) Release 0.5.4 had the weight 3, and 0.5.8 (quick on weak computers and phones) has the weight 4. Release 0.6.3 (walking by touch, and the phone screen) has the weight 5. Release 0.6.7 (the first visit, and more shapes of form exports) has the weight 4. Release 0.7.2 (compare two surveys) has the weight 5. Release 0.7.4 (a picture of one question) has the weight 2. Release 0.7.8 (keyboard and screen reader) has the weight 4. Release 0.8.1 (security check, and reports of crashes) has the weight 3. We need 19 more to reach 1.0.0.
 
 **The plan.** You can change the order, the weights, and the list.
 
@@ -108,7 +108,6 @@ Each pull request is one release, and it has a weight. The weight is added to th
 | Sound and models, after you judge them | 3 |
 | What the first testers tell us | 5 |
 | Translations, read by people who speak the language | 2 |
-| Security check, and reports of crashes | 3 |
 | **1.0.0: the new home page and the public release, when you say so** | |
 
 The home page does not change before the public release (your decision, 2026-12-23).

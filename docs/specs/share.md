@@ -23,7 +23,7 @@ The owner clicks **Publish**. Form City checks the data for privacy risks, shows
 2. As an owner, I want a privacy check before publishing, so that I do not leak personal data by accident.
 3. As an owner, I want columns that look like email, phone, or name to be left out by default, so that the safe choice is the default.
 4. As an owner, I want to see which columns are left out and why, so that I can trust the check.
-5. As an owner, I want answer options chosen by fewer than 3 people to show as "Fewer than 3", so that small groups cannot be identified.
+5. As an owner, I want answer options chosen by fewer than 3 people to be hidden, so that small groups cannot be identified.
 6. As an owner, I want free-text answers to stay off the server, so that written answers never leave my device.
 7. As an owner, I want to be told that unlisted is not private, so that I share with the right people.
 8. As an owner, I want a copyable link after publishing, so that I can paste it anywhere.
@@ -46,7 +46,7 @@ The owner clicks **Publish**. Form City checks the data for privacy risks, shows
 2. **Privacy rules live in `packages/core` as pure functions**, so the browser and the Worker run the same code:
    - `detectPersonalColumns(table)`: header names and cell patterns for email, phone, and personal names. It returns column indexes with a reason.
    - `applySmallGroupRule(aggregates, k = 3)`: options with a count below `k` (and above 0) get their count and share hidden and a flag. Other buckets are unchanged. Totals stay honest: `answered` is kept.
-     - **Complement suppression.** When the option counts add up to `answered`, a viewer could subtract the visible counts from the total and read a hidden option. So `applySmallGroupRule` also hides the next smallest options until the hidden total reaches `k`. These options have `hiddenReason: 'complement'` and the label "Hidden for privacy".
+     - **Complement suppression.** When the option counts add up to `answered`, a viewer could subtract the visible counts from the total and read a hidden option. So `applySmallGroupRule` also hides the next smallest options until the hidden total reaches `k`. Since 0.8.1 all hidden options are one entry at the end, "Hidden for privacy", with no reason and no number. A place between the ratings 3 and 5, or the number of hidden options, says too much. When every person gave a rare answer, only the number of answers is published.
      - **Number questions.** `stats.min` and `stats.max` are single people's answers: they are never published. Bin edges are rounded to a step taken from the bin width (1, 2 or 5 times a power of ten), and the first and last edge move outward past the extremes.
      - **Stats and median.** A question with a hidden option publishes no stats at all. The median is published only from 10 answers, because with fewer it is one person's answer. The mean can stay.
      - **Recheck of complement suppression.** For single, scale and number questions, `checkPublishable` refuses a snapshot when an option is hidden and `answered` minus the visible counts is below `k`. If every option is hidden, nothing more can be learned, so it passes.

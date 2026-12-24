@@ -435,5 +435,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D kuruka, E na Q kwenda juu na chini, mishale kugeuka",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D kutembea, Shift kukimbia, mishale au buruta ili kutazama",
  "You are beside: {name}": "Uko karibu na: {name}",
- "Zoom": "Kuza"
+ "Zoom": "Kuza",
+ "Hidden for privacy": "Imefichwa kwa faragha",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Shiriki tena baada tu ya majibu mengi mapya. Tofauti kati ya faili mbili inaweza kuonyesha mtu mpya alijibu nini."
 }

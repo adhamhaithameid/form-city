@@ -18,7 +18,7 @@ const KINDS: PersonalKind[] = ['email', 'phone', 'name'];
 const EMAIL_CELL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_CELL = (c: string) => /^[\d\s()+\-.]+$/.test(c) && /^\d{8,15}$/.test(c.replace(/[\s()+\-.]/g, ''));
 const CELLS: Array<[PersonalKind, (c: string) => boolean]> = [
-  ['email', (c) => EMAIL_CELL.test(c)],
+  ['email', (c) => c.length <= 254 && EMAIL_CELL.test(c)],
   ['phone', (c) => PHONE_CELL(normalizeDigits(c))]
 ];
 

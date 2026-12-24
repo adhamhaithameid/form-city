@@ -11,7 +11,7 @@ const HASHED = '/_app/immutable/';
 /** Languages and fonts of other alphabets come when they are needed. The rest is the app itself. */
 const later = (path: string) => path.endsWith('.json') || /inter-(?!latin-wght)/.test(path);
 const rooted = (list: readonly { path: string }[]) => list.map(({ path }) => (path.startsWith('/') ? path : `/${path}`));
-const ASSETS = [...rooted(immutable).filter((p) => !later(p)), ...rooted(assets).filter((p) => !p.includes('og-default')), ...rooted(prerendered)];
+const ASSETS = [...rooted(immutable).filter((p) => !later(p)), ...rooted(assets).filter((p) => !p.includes('og-default') && !p.startsWith('/.well-known/')), ...rooted(prerendered)];
 
 worker.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => worker.skipWaiting()));

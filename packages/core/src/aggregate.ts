@@ -43,9 +43,12 @@ const fmt = (x: number) => String(+x.toFixed(2));
 /** The distinct, non-empty answer keys of one cell's parts. */
 export const answerKeys = (parts: string[]): string[] => [...new Set(parts.map(answerKey))].filter(Boolean);
 
+/** A scale with more steps than this is a number. A file can call any column a scale, and one bin for each step can fill the memory. */
+const MAX_STEPS = 100;
+
 /** Bins of a scale or number question, from its min and max. The timeline replay uses the same bins. */
 export function binner(kind: 'scale' | 'number', min: number, max: number) {
-  if (kind === 'scale') {
+  if (kind === 'scale' && max - min <= MAX_STEPS) {
     return { size: Math.round(max) - Math.round(min) + 1, labelAt: (i: number) => String(Math.round(min) + i), bucket: (v: number) => Math.round(v) - Math.round(min) };
   }
   const width = (max - min) / BINS;

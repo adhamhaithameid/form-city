@@ -4,6 +4,21 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-24
+
+Weight: 3 of 5. 19 to go to 1.0.0.
+
+### Security
+- A small file with a strange date, a huge rating, or a workbook that grows to gigabytes can no longer freeze the app.
+- The picture of a question follows the same privacy rules as a shared city. Before, it could show the exact lowest and highest number.
+- A file with only the results no longer shows the place, the number, or the reason of hidden answers.
+- "Delete" in "My cities" also deletes the copy that opened on your next visit.
+- Take the tick away from "Keep the key", and the key is deleted at once.
+- Before you share results again, the app tells you what two files can show together.
+
+### Added
+- A page for errors, with a report that you can read and send. It has no text of your survey.
+
 ## [0.7.8] - 2026-12-24
 
 Weight: 4 of 5. 22 to go to 1.0.0.

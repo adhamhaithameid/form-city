@@ -417,5 +417,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D 飞行，E 和 Q 上升和下降，方向键转向",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D 步行，Shift 奔跑，方向键或拖动环顾",
  "You are beside: {name}": "你在 {name} 旁边",
- "Zoom": "缩放"
+ "Zoom": "缩放",
+ "Hidden for privacy": "为保护隐私已隐藏",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "收到很多新回复后再重新分享。两个文件之间的差别可能会显示新的人回答了什么。"
 }

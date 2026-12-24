@@ -435,5 +435,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "उड़ने के लिए W A S D, ऊपर-नीचे के लिए E और Q, मुड़ने के लिए तीर",
  "W A S D to walk, Shift to run, arrows or drag to look": "चलने के लिए W A S D, दौड़ने के लिए Shift, देखने के लिए तीर या खींचें",
  "You are beside: {name}": "आप इसके पास हैं: {name}",
- "Zoom": "ज़ूम"
+ "Zoom": "ज़ूम",
+ "Hidden for privacy": "निजता के लिए छिपाया गया",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "बहुत से नए जवाब आने के बाद ही दोबारा साझा करें। दो फ़ाइलों का अंतर दिखा सकता है कि किसी नए व्यक्ति ने क्या जवाब दिया।"
 }

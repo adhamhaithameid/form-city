@@ -105,7 +105,7 @@
       <span class="block">{t('Your Claude API key')}</span>
       <input class="fc-field mt-1 w-full" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" bind:value={key} data-testid="themes-key" />
     </label>
-    <label class="fc-choice"><input type="checkbox" bind:checked={keep} data-testid="themes-keep" /><span>{t('Keep the key in this browser')}</span></label>
+    <label class="fc-choice"><input type="checkbox" bind:checked={keep} onchange={() => keep || writeKey(key.trim(), false)} data-testid="themes-keep" /><span>{t('Keep the key in this browser')}</span></label>
     <label class="fc-choice"><input type="checkbox" bind:checked={agreed} data-testid="themes-agree" /><span>{t('I may share these answers with {company}', { company: ANTHROPIC.company })}</span></label>
   {:else if step === 'busy'}
     <p class="mt-3" role="status">{tn('Reading {n} answer…', 'Reading {n} answers…', plan.texts.length)}</p>

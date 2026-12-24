@@ -435,5 +435,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D om te vliegen, E en Q voor omhoog en omlaag, pijltjes om te draaien",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D om te lopen, Shift om te rennen, pijltjes of slepen om rond te kijken",
  "You are beside: {name}": "Je staat naast: {name}",
- "Zoom": "Zoomen"
+ "Zoom": "Zoomen",
+ "Hidden for privacy": "Verborgen voor de privacy",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Deel pas opnieuw na veel nieuwe reacties. Het verschil tussen twee bestanden kan laten zien wat een nieuwe persoon heeft geantwoord."
 }

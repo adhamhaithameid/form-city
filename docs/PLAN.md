@@ -175,7 +175,7 @@ interface OptionAggregate {
 1. Skip known meta columns: timestamp, email, response ID. Keep the timestamp for the timeline feature (section 7.5).
 2. Type detection gives a **suggestion**. The import wizard shows it, and the user can change it.
 3. Long tail: keep the top `N` options (default 8). Merge the rest into "Other". A person counts once in "Other", even if they picked two merged options.
-4. **Small-group protection:** when you publish, hide any option with a count below `k` (default 3). Show it as "Fewer than 3". Small counts can identify people.
+4. **Small-group protection:** when you publish, hide any option with a count below `k` (default 3). Show all hidden options as one entry, "Hidden for privacy", at the end. Small counts can identify people.
 5. All cell values are untrusted text. Render them with text nodes only. Never execute or evaluate them (formula injection, XSS).
 
 ---

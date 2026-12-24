@@ -202,13 +202,14 @@
     redraw();
   });
   $effect(() => {
-    const { props, labels } = dressCity(city, selection, infoOf, titleOf, { numbers, full: building ? full : undefined, autumn: weather === 'autumn' });
+    const { props, labels } = dressed(city);
     answers.dress(props, labels);
     seen.setX(1e9);
     redraw();
     // The signs use the page font. Draw them again when it has loaded.
     if (document.fonts.status !== 'loaded') void document.fonts.ready.then(() => { answers.dress(props, labels); redraw(); });
   });
+  const dressed = (c: CitySpec) => dressCity(c, selection, infoOf, titleOf, { numbers, full: building ? full : undefined, autumn: weather === 'autumn' });
   const crowd = $derived(planCrowd(city, (q, o) => infoOf(q, o)?.count ?? 0, crowdSize === 'off' ? 0 : crowdSize === 'low' ? PEOPLE * 0.35 : PEOPLE, allAnswers));
   $effect(() => {
     const sel = selection;
@@ -331,17 +332,22 @@
     return copy;
   };
 
-  /** A picture of what is open, in any size, with nothing of the page in the way. The view of the person does not move. */
-  export const portrait = (width: number, height: number, signs: boolean): HTMLCanvasElement | null => {
+  /**
+   * A picture of what is open, in any size, with nothing of the page in the way. The view of the person does not move.
+   * `safe` is the city that everybody may see. The people go away: they stand at the answers that are hidden.
+   */
+  export const portrait = (width: number, height: number, safe: CitySpec, signs: boolean): HTMLCanvasElement | null => {
     const cam = camera;
     if (!cam) return null;
     const size = renderer.getSize(new Vector2());
     const ratio = renderer.getPixelRatio();
     const [position, turned, wide, open] = [cam.position.clone(), cam.quaternion.clone(), cam.aspect, cam.fov];
     const f = focusFrame(city, selection, width / height, 0, { top: 0.02, bottom: 0.04 });
-    const shown = [outline, frames.mesh].map((m) => [m, m.visible] as const);
+    const shown = [outline, frames.mesh, answers.near, answers.far].map((m) => [m, m.visible] as const);
     for (const [m] of shown) m.visible = false;
-    answers.showSigns(signs);
+    answers.fill(boxesOf(safe, selection), infoOf, riseAt);
+    const forAll = dressed(safe);
+    answers.dress(forAll.props, signs ? forAll.labels : forAll.labels.filter((l) => !l.facing)); // a sign on a roof has the exact answer
     cam.position.set(...eyeOf(f));
     cam.lookAt(...f.target);
     Object.assign(cam, { aspect: width / height, fov: FOV });
@@ -362,7 +368,9 @@
     Object.assign(cam, { aspect: wide, fov: open });
     cam.updateProjectionMatrix();
     for (const [m, v] of shown) m.visible = v;
-    answers.showSigns(true);
+    answers.fill(boxes, infoOf, riseAt);
+    const own = dressed(city);
+    answers.dress(own.props, own.labels);
     redraw();
     return copy;
   };

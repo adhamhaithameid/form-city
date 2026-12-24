@@ -3,10 +3,10 @@ import { applySmallGroupRule, SMALL_GROUP_K } from './smallgroup';
 import type { Aggregates, Dataset, OptionAggregate, Question, QuestionAggregate, QuestionKind, Section } from './types';
 
 export const SNAPSHOT_VERSION = 1;
-export const HIDDEN_LABEL = 'Fewer than 3';
+/** One label and one place for all hidden answers: which answer it is, and how many there are, would say too much. */
+export const HIDDEN_LABEL = 'Hidden for privacy';
 /** A median of fewer answers than this is one person's answer, or close to it. */
 const MIN_MEDIAN_ANSWERS = 10;
-export const COMPLEMENT_LABEL = 'Hidden for privacy';
 
 /** Limits shared by the builder, the validator, and the Worker. */
 export const LIMITS = { questions: 500, options: 200, title: 300, label: 200, id: 64 } as const;
@@ -91,7 +91,8 @@ function boundedLabels(options: OptionAggregate[], min: number, max: number): st
  * Floors: the city is generated from these hidden aggregates, for the owner and for every viewer.
  * A hidden option has count 0, so it has 0 floors. The city never shows a size for a group
  * smaller than k, in either scale mode. The price: a hidden option looks like an empty lot.
- * The label and id of a hidden option are replaced too: a typed "Other" answer is its own label.
+ * All hidden options become one, at the end: a typed "Other" answer is its own label, and an empty place between the
+ * ratings 3 and 5 is a 4. Their number and the reason stay on the device too, because a viewer can calculate with them.
  */
 export function buildSnapshot(input: SnapshotInput, options: SnapshotOptions = {}): { snapshot: Snapshot; report: SnapshotReport } {
   const personal = options.personalColumns ?? [];
@@ -119,12 +120,13 @@ export function buildSnapshot(input: SnapshotInput, options: SnapshotOptions = {
         hiddenOptions += hidden;
         hiddenInQuestions.push(title);
       }
-      let n = 0;
-      const opts: OptionAggregate[] = q.options.map((o) => (o.hidden ? { ...o, id: `hidden${n++}`, label: o.hiddenReason === 'complement' ? COMPLEMENT_LABEL : HIDDEN_LABEL } : o));
       // The owner-side stats hold the exact extremes. Published bin labels use rounded, outward bounds instead.
       const exact = input.aggregates.questions.find((a) => a.questionId === q.questionId)?.stats;
-      const labels = kind === 'number' && exact && exact.min !== undefined && exact.max !== undefined ? boundedLabels(opts, exact.min, exact.max) : undefined;
-      const published = labels ? opts.map((o, i) => ({ ...o, label: labels[i] as string })) : opts;
+      const labels = kind === 'number' && exact && exact.min !== undefined && exact.max !== undefined ? boundedLabels(q.options, exact.min, exact.max) : undefined;
+      const visible = q.options.flatMap((o, i) => (o.hidden ? [] : [labels ? { ...o, label: labels[i] as string } : o]));
+      // Nobody is in the visible answers: then even the list of empty answers says what these few people did not choose.
+      const none = hidden > 0 && visible.every((o) => o.count === 0);
+      const published: OptionAggregate[] = none ? [] : hidden ? [...visible, { id: 'hidden0', label: HIDDEN_LABEL, count: 0, share: 0, hidden: true }] : visible;
       // min and max belong to single people: only the mean and, from MIN_MEDIAN_ANSWERS answers, the median leave the device.
       // With few answers the median is one person's answer. Themes are raw words: never published.
       const stats = q.stats ? { mean: q.stats.mean, ...(q.answered >= MIN_MEDIAN_ANSWERS ? { median: q.stats.median } : {}) } : undefined;
@@ -206,6 +208,7 @@ function parseQuestionAggregate(raw: unknown, path: string, answeredMax: number)
   const answered = int(q.answered, `${path}.answered`);
   if (answered > answeredMax) fail(`${path}.answered`, 'is more than the response count');
   const options = arr(q.options, `${path}.options`, LIMITS.options).map((o, i) => parseOption(o, `${path}.options[${i}]`));
+  if (new Set(options.map((o) => o.id)).size !== options.length) fail(`${path}.options`, 'has a duplicate id');
   options.forEach((o, i) => {
     if (o.count > answered) fail(`${path}.options[${i}].count`, 'is more than the answered count');
   });
@@ -254,15 +257,20 @@ function parseData(root: Obj): Snapshot {
       columnIndex: int(q.columnIndex, `${path}.columnIndex`)
     };
   });
+  const placed = new Set<string>(); // a question is one building: a file that repeats it can fill the memory
   const sections: Section[] = arr(d.sections, 'dataset.sections', LIMITS.questions).map((raw, i) => {
     const path = `dataset.sections[${i}]`;
     const s = obj(raw, path);
     const questionIds = arr(s.questionIds, `${path}.questionIds`, LIMITS.questions).map((v, j) => {
       const qid = id(v, `${path}.questionIds[${j}]`);
-      return seen.has(qid) ? qid : fail(`${path}.questionIds[${j}]`, 'is not a question');
+      if (!seen.has(qid)) fail(`${path}.questionIds[${j}]`, 'is not a question');
+      if (placed.has(qid)) fail(`${path}.questionIds[${j}]`, 'is in the sections two times');
+      placed.add(qid);
+      return qid;
     });
     return { id: id(s.id, `${path}.id`), title: str(s.title, `${path}.title`, LIMITS.title), questionIds };
   });
+  if (new Set(sections.map((s) => s.id)).size !== sections.length) fail('dataset.sections', 'has a duplicate id');
   const src = obj(d.source, 'dataset.source');
   const title = str(d.title, 'dataset.title', LIMITS.title);
   const dataset: Dataset = {

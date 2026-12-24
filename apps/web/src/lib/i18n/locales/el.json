@@ -435,5 +435,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D για πτήση, E και Q για πάνω και κάτω, βέλη για στροφή",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D για περπάτημα, Shift για τρέξιμο, βέλη ή σύρετε για να κοιτάξετε",
  "You are beside: {name}": "Βρίσκεστε δίπλα σε: {name}",
- "Zoom": "Ζουμ"
+ "Zoom": "Ζουμ",
+ "Hidden for privacy": "Κρυφό για λόγους απορρήτου",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Μοιραστείτε ξανά μόνο μετά από πολλές νέες απαντήσεις. Η διαφορά ανάμεσα σε δύο αρχεία μπορεί να δείξει τι απάντησε ένα νέο άτομο."
 }

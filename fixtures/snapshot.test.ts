@@ -28,18 +28,22 @@ describe.each(['cafe-survey.csv', 'arabic-club-survey.csv'])('snapshot of %s', (
   });
 
   // The words of a text question never leave the device, so a viewer gets an empty site for it.
-  test('a viewer regenerates the owner city: same buildings and floors, without the words of text answers', () => {
+  test('a viewer gets the same buildings and towers, and the hidden answers are one empty place at the end', () => {
     const { dataset, aggregates, snapshot } = publish(name);
     expect(snapshot.dataset.questions).toHaveLength(dataset.questions.length); // these fixtures hold no personal column
-    // The owner sees the city built from the hidden aggregates. Only hidden option ids differ.
+    // The towers that everybody may see are the same, in the same order. Their old places would say which answers are hidden.
     const shape = (c: ReturnType<typeof generateCity>) =>
-      c.buildings.map((b) => ({ ...b, units: b.kind === 'text' ? [] : b.units.map((u) => u.floors) }));
+      c.buildings.map((b) => ({ ...b, units: b.kind === 'text' ? [] : b.units.map((u) => u.floors).filter(Boolean) }));
     const owner = generateCity(applySmallGroupRule(aggregates), dataset, { seed: 42 });
     const sent = parseSnapshot(JSON.parse(JSON.stringify(snapshot)));
     if (!sent.ok) throw new Error(sent.error);
     const viewer = generateCity(sent.snapshot.aggregates, sent.snapshot.dataset, sent.snapshot.city);
     expect(shape(viewer)).toEqual(shape(owner));
     expect(viewer.buildings.filter((b) => b.kind === 'text').every((b) => b.units.length === 0)).toBe(true);
+    for (const q of sent.snapshot.aggregates.questions) {
+      const at = q.options.flatMap((o, i) => (o.hidden ? [i] : []));
+      expect(at.length === 0 || (at.length === 1 && at[0] === q.options.length - 1)).toBe(true);
+    }
     expect(viewer.districts).toEqual(owner.districts);
     expect(viewer.legend).toEqual(owner.legend);
   });

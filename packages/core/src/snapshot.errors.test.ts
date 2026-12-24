@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { buildSnapshot, checkPublishable, COMPLEMENT_LABEL, HIDDEN_LABEL, parseSnapshot } from './snapshot';
+import { buildSnapshot, checkPublishable, HIDDEN_LABEL, parseSnapshot } from './snapshot';
 import type { Aggregates, Dataset } from './types';
 
 /** A small snapshot in which every field is there. */
@@ -153,7 +153,7 @@ describe('what buildSnapshot publishes', () => {
   const labels = (r: ReturnType<typeof make>) => r.snapshot.aggregates.questions[0]!.options.map((o) => o.label);
 
   test('the words for hidden answers', () => {
-    expect([HIDDEN_LABEL, COMPLEMENT_LABEL]).toEqual(['Fewer than 3', 'Hidden for privacy']);
+    expect(HIDDEN_LABEL).toBe('Hidden for privacy');
   });
   test('with no personal columns the report is empty, and nothing is hidden in large groups', () => {
     expect(make('single', [5, 6]).report).toEqual({ removedColumns: [], hiddenOptions: 0, hiddenInQuestions: [], countOnlyQuestions: [] });

@@ -471,5 +471,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D: лететь, E и Q: вверх и вниз, стрелки: повернуть",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D: идти, Shift: бежать, стрелки или перетаскивание: осмотреться",
  "You are beside: {name}": "Вы рядом: {name}",
- "Zoom": "Масштаб"
+ "Zoom": "Масштаб",
+ "Hidden for privacy": "Скрыто ради конфиденциальности",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Делитесь снова только после многих новых ответов. По разнице между двумя файлами можно узнать, что ответил новый человек."
 }

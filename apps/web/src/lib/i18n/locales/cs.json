@@ -471,5 +471,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "W A S D: let, E a Q: nahoru a dolů, šipky: otáčení",
  "W A S D to walk, Shift to run, arrows or drag to look": "W A S D: chůze, Shift: běh, šipkami nebo tažením se rozhlížíte",
  "You are beside: {name}": "Jste vedle: {name}",
- "Zoom": "Přiblížení a oddálení"
+ "Zoom": "Přiblížení a oddálení",
+ "Hidden for privacy": "Skryto kvůli soukromí",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Sdílejte znovu až po mnoha nových odpovědích. Rozdíl mezi dvěma soubory může ukázat, co odpověděl nový člověk."
 }

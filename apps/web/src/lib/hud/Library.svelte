@@ -6,7 +6,7 @@
   import IconButton from '../ui/IconButton.svelte';
 
   /** Every city that this device keeps. */
-  let { currentId, onopen, onrename, onnew, onclose }: { currentId: string | null; onopen: (c: StoredCity) => void; onrename: (id: string, name: string) => void; onnew: () => void; onclose: () => void } = $props();
+  let { currentId, onopen, onrename, ondeleted, onrestored, onnew, onclose }: { currentId: string | null; onopen: (c: StoredCity) => void; onrename: (id: string, name: string) => void; ondeleted: (id: string) => void; onrestored: (c: StoredCity) => void; onnew: () => void; onclose: () => void } = $props();
   let cities = $state.raw<StoredCity[] | null>(null);
   let removed = $state.raw<StoredCity | null>(null);
   let renaming = $state<string | null>(null);
@@ -23,12 +23,14 @@
 
   async function remove(c: StoredCity) {
     await deleteCity(c.id);
+    ondeleted(c.id);
     removed = c;
     await load();
   }
   async function undo() {
     if (!removed) return;
     await putCity(removed);
+    onrestored(removed);
     removed = null;
     await load();
   }

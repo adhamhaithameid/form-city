@@ -435,5 +435,7 @@
  "W A S D to fly, E and Q for up and down, arrows to turn": "উড়তে W A S D, ওপর-নিচে যেতে E ও Q, ঘুরতে অ্যারো",
  "W A S D to walk, Shift to run, arrows or drag to look": "হাঁটতে W A S D, দৌড়াতে Shift, তাকাতে অ্যারো বা টানুন",
  "You are beside: {name}": "আপনি এর পাশে: {name}",
- "Zoom": "জুম"
+ "Zoom": "জুম",
+ "Hidden for privacy": "গোপনীয়তার জন্য লুকানো",
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "অনেক নতুন উত্তর আসার পরেই আবার শেয়ার করুন। দুটি ফাইলের পার্থক্য দেখাতে পারে নতুন একজন কী উত্তর দিয়েছেন।"
 }

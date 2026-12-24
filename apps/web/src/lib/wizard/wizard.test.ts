@@ -1,8 +1,10 @@
 import { parseTable } from '@form-city/core';
 import { describe, expect, test } from 'vitest';
+import { deflateRawSync } from 'node:zlib';
 import { utils, write } from 'xlsx';
 import { MAX_BYTES, MAX_COLUMNS, MAX_ROWS, analyze, gridToTable, importReason, loadText } from './wizard';
 import { loadXlsx } from './xlsx';
+import { unzippedSize } from './zip';
 
 const CSV = 'Name,Drink,Rating\nAda,tea,5\nBo,tea,4\nCy,latte,4\nDi,tea,3';
 
@@ -130,4 +132,38 @@ describe('loadXlsx range guard', () => {
     const r = loadXlsx(buffer);
     expect(r.ok && r.table.rows.length).toBe(1);
   });
+});
+
+/** A zip with one file. `claims` is the size that its list tells. */
+function zip(name: string, data: Buffer, claims = data.length, comment = 0): ArrayBuffer {
+  const packed = deflateRawSync(data);
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(8, 8); local.writeUInt32LE(packed.length, 18); local.writeUInt32LE(claims, 22); local.writeUInt16LE(name.length, 26);
+  const entry = Buffer.alloc(46);
+  entry.writeUInt32LE(0x02014b50, 0); entry.writeUInt16LE(8, 10); entry.writeUInt32LE(packed.length, 20); entry.writeUInt32LE(claims, 24); entry.writeUInt16LE(name.length, 28);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 10); end.writeUInt32LE(46 + name.length, 12); end.writeUInt32LE(30 + name.length + packed.length, 16); end.writeUInt16LE(comment, 20);
+  return new Uint8Array(Buffer.concat([local, Buffer.from(name), packed, entry, Buffer.from(name), end, Buffer.alloc(comment)])).buffer;
+}
+
+test('the size of a zip comes from its list, also with a comment behind it', () => {
+  expect(unzippedSize(zip('a.xml', Buffer.alloc(5000)))).toBe(5000);
+  expect(unzippedSize(zip('a.xml', Buffer.alloc(5000), 5000, 300))).toBe(5000);
+});
+
+test('a small file that grows to 400 MB is refused before it is unpacked', () => {
+  const bomb = zip('xl/worksheets/sheet1.xml', Buffer.alloc(1000), 400 * 1024 * 1024);
+  expect(bomb.byteLength).toBeLessThan(1000);
+  expect(loadXlsx(bomb)).toMatchObject({ ok: false, error: expect.stringContaining('too large') });
+});
+
+test('a zip with a broken list is refused, and a real workbook opens', () => {
+  expect(unzippedSize(new ArrayBuffer(100))).toBe(Infinity);
+  expect(unzippedSize(new ArrayBuffer(3))).toBe(Infinity);
+  const broken = zip('a.xml', Buffer.alloc(100));
+  new DataView(broken).setUint32(broken.byteLength - 6, 0xffffff, true); // the list starts behind the end of the file
+  expect(unzippedSize(broken)).toBe(Infinity);
+  const book = utils.book_new();
+  utils.book_append_sheet(book, utils.aoa_to_sheet([['Name', 'Drink'], ['Ada', 'tea']]), 'One');
+  expect(loadXlsx(write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)).toMatchObject({ ok: true });
 });

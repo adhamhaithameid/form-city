@@ -4,7 +4,7 @@ import { aggregate } from './aggregate';
 import { buildDataset } from './dataset';
 import { parseTable } from './parse';
 import { detectPersonalColumns } from './personal';
-import { buildSnapshot, checkPublishable, COMPLEMENT_LABEL, HIDDEN_LABEL, LIMITS, parseSnapshot, type SnapshotInput } from './snapshot';
+import { buildSnapshot, checkPublishable, HIDDEN_LABEL, LIMITS, parseSnapshot, type SnapshotInput } from './snapshot';
 
 const secretNotes = ['alpha secret note', 'bravo secret note', 'charlie secret note', 'delta secret note', 'echo secret note', 'foxtrot secret note'];
 const rows = Array.from({ length: 14 }, (_, i) => [
@@ -51,11 +51,9 @@ describe('buildSnapshot', () => {
   test('hides small groups and replaces their label and id', () => {
     const { snapshot, report } = build();
     const drink = snapshot.aggregates.questions.find((q) => q.questionId === dataset.questions.find((x) => x.title === 'Drink')!.id)!;
-    const mango = drink.options.find((o) => o.hiddenReason === 'small')!;
-    expect(mango).toMatchObject({ count: 0, share: 0, label: HIDDEN_LABEL });
-    expect(mango.id).toMatch(/^hidden\d+$/);
-    // The counts add up to `answered`, so one more option is hidden: Mango cannot be worked out by subtraction.
-    expect(drink.options.filter((o) => o.hiddenReason === 'complement').map((o) => o.label)).toEqual([COMPLEMENT_LABEL]);
+    // Mango, and one more that stops a subtraction, are one entry at the end. Nothing says how many they are, or why.
+    expect(drink.options.filter((o) => o.hidden)).toEqual([{ id: 'hidden0', label: HIDDEN_LABEL, count: 0, share: 0, hidden: true }]);
+    expect(drink.options.at(-1)!.hidden).toBe(true);
     expect(JSON.stringify(snapshot)).not.toContain('Mango');
     expect(drink.answered).toBe(14);
     expect(report.hiddenOptions).toBeGreaterThanOrEqual(1);
@@ -472,5 +470,36 @@ describe('checkPublishable', () => {
     const parsed = parseSnapshot(s);
     expect(parsed.ok && parsed.snapshot.aggregates.questions[0]!.stats).toMatchObject({ min: 0, max: 2 });
     expect(parsed.ok && checkPublishable(parsed.snapshot).ok).toBe(false);
+  });
+});
+
+describe('what a viewer can calculate from the hidden answers', () => {
+  const publish = (header: string, cells: string[]) => {
+    const table = parseTable([header, ...cells].join('\n'));
+    const ds = buildDataset(table, { name: 'x' });
+    const { snapshot } = buildSnapshot({ dataset: ds, aggregates: aggregate(ds, table), city: { seed: 1 }, theme: 'system' });
+    expect(checkPublishable(snapshot)).toEqual({ ok: true });
+    return snapshot.aggregates.questions[0]!;
+  };
+  test('the place of a hidden rating does not say which rating it is', () => {
+    const q = publish('Rate', [...Array(6).fill('5'), ...Array(5).fill('4'), ...Array(5).fill('3'), ...Array(3).fill('2'), '1']);
+    expect(q.options.map((o) => o.label)).toEqual(['3', '4', '5', HIDDEN_LABEL]);
+    expect(JSON.stringify(q)).not.toMatch(/small|complement/);
+  });
+  test('when all answers are of few people, only their number is there', () => {
+    expect(publish('Rate', ['2', '5'])).toEqual({ questionId: expect.any(String), answered: 2, options: [] });
+  });
+});
+
+describe('a file that repeats things to fill the memory', () => {
+  const good = () => structuredClone(build().snapshot);
+  test.each([
+    ['a question in two sections', (s: ReturnType<typeof good>) => s.dataset.sections.push({ ...s.dataset.sections[0]!, id: 'again' }), 'is in the sections two times'],
+    ['two sections with one id', (s: ReturnType<typeof good>) => s.dataset.sections.push({ ...s.dataset.sections[0]!, questionIds: [] }), 'has a duplicate id'],
+    ['two answers with one id', (s: ReturnType<typeof good>) => { const q = s.aggregates.questions.find((x) => x.options.length)!; q.options.push(q.options[0]!); }, 'has a duplicate id']
+  ])('%s', (_, change, why) => {
+    const s = good();
+    change(s);
+    expect(parseSnapshot(s)).toMatchObject({ ok: false, error: expect.stringContaining(why) });
   });
 });
