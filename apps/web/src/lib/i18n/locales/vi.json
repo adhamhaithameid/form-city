@@ -405,5 +405,8 @@
  "{share} before. Clearly lower now.": "Trước {share}. Nay thấp hơn rõ rệt.",
  "{n} answers were compared.": {
   "other": "Đã so sánh {n} câu trả lời."
- }
+ },
+ "Save a picture of this question": "Lưu ảnh của câu hỏi này",
+ "Answers of fewer than {n} people are not shown.": "Không hiển thị câu trả lời của ít hơn {n} người.",
+ "The {n} biggest answers.": "{n} câu trả lời nhiều nhất."
 }

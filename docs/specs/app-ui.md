@@ -44,6 +44,7 @@ Mark each line: keep, remove, or change.
 | 23 | Go inside | Opens the lobby and the rooms |
 | 24 | Compare with | Shows a second question below, on the same scale, and both in one table |
 | 24c | Compare with another survey | In the menu. Lists the clear changes, marks the older share in the panel, and draws thin lines in the city (ADR-0019) |
+| 24d | Picture of this question | Top of the panel. A tall picture (1080 x 1350) with the building, the answers, and the shares. Answers of fewer than 3 people are not in it |
 | 24b | Group into themes | Only for written answers. Opens the consent dialog (ADR-0011) |
 | 25 | Handle, on a phone | Drag to three heights |
 

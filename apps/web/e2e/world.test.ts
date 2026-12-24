@@ -138,6 +138,21 @@ test('save video: a film of the city goes into a file', async ({ page }) => {
   await expect(page.getByTestId('photo-save')).toBeVisible();
 });
 
+test('a picture of one question: 1080 by 1350, and the view of the person stays', async ({ page }) => {
+  await open(page, '/app#district-1/question-2');
+  await skipWithoutWebGL(page);
+  await waitForIdleCity(page);
+  const size = () => page.locator('canvas').first().evaluate((c: HTMLCanvasElement) => [c.width, c.height]);
+  const before = await size();
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.getByTestId('question-picture').click()]);
+  expect(file.suggestedFilename()).toBe('Which-drinks-do-you-order-select-all.png');
+  const png = await file.createReadStream().then(async (s) => { const parts: Buffer[] = []; for await (const c of s) parts.push(c as Buffer); return Buffer.concat(parts); });
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
+  expect(png.length).toBeGreaterThan(200_000); // a city, and not one colour
+  await waitForIdleCity(page);
+  expect(await size()).toEqual(before);
+});
+
 test('the app knows whether the computer has a graphics card, in each browser', async ({ page }) => {
   await open(page);
   await skipWithoutWebGL(page);

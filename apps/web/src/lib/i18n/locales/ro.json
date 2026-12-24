@@ -441,5 +441,8 @@
   "one": "A fost comparat {n} răspuns.",
   "few": "Au fost comparate {n} răspunsuri.",
   "other": "Au fost comparate {n} de răspunsuri."
- }
+ },
+ "Save a picture of this question": "Salvați o imagine a acestei întrebări",
+ "Answers of fewer than {n} people are not shown.": "Răspunsurile date de mai puțin de {n} persoane nu sunt afișate.",
+ "The {n} biggest answers.": "Cele mai mari {n} răspunsuri."
 }

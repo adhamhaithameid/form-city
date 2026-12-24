@@ -423,5 +423,8 @@
  "{n} answers were compared.": {
   "one": "{n} sagot ang inihambing.",
   "other": "{n} na sagot ang inihambing."
- }
+ },
+ "Save a picture of this question": "I-save ang larawan ng tanong na ito",
+ "Answers of fewer than {n} people are not shown.": "Hindi ipinapakita ang mga sagot ng wala pang {n} tao.",
+ "The {n} biggest answers.": "Ang {n} pinakamalaking sagot."
 }

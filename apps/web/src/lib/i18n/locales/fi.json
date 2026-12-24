@@ -423,5 +423,8 @@
  "{n} answers were compared.": {
   "one": "{n} vastausta verrattiin.",
   "other": "{n} vastausta verrattiin."
- }
+ },
+ "Save a picture of this question": "Tallenna kuva tästä kysymyksestä",
+ "Answers of fewer than {n} people are not shown.": "Alle {n} henkilön vastauksia ei näytetä.",
+ "The {n} biggest answers.": "{n} suurinta vastausta."
 }

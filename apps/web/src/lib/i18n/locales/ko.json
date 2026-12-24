@@ -405,5 +405,8 @@
  "{share} before. Clearly lower now.": "이전 {share}. 지금은 뚜렷하게 낮아요.",
  "{n} answers were compared.": {
   "other": "답변 {n}개를 비교했어요."
- }
+ },
+ "Save a picture of this question": "이 질문의 이미지 저장",
+ "Answers of fewer than {n} people are not shown.": "{n}명 미만의 답변은 표시되지 않습니다.",
+ "The {n} biggest answers.": "상위 {n}개 답변."
 }

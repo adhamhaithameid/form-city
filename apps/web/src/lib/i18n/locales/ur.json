@@ -423,5 +423,8 @@
  "{n} answers were compared.": {
   "one": "{n} جواب کا موازنہ کیا گیا۔",
   "other": "{n} جوابات کا موازنہ کیا گیا۔"
- }
+ },
+ "Save a picture of this question": "اس سوال کی تصویر محفوظ کریں",
+ "Answers of fewer than {n} people are not shown.": "{n} سے کم لوگوں کے جوابات نہیں دکھائے جاتے۔",
+ "The {n} biggest answers.": "سب سے بڑے {n} جوابات۔"
 }

@@ -423,5 +423,8 @@
  "{n} answers were compared.": {
   "one": "Συγκρίθηκε {n} απάντηση.",
   "other": "Συγκρίθηκαν {n} απαντήσεις."
- }
+ },
+ "Save a picture of this question": "Αποθήκευση εικόνας αυτής της ερώτησης",
+ "Answers of fewer than {n} people are not shown.": "Οι απαντήσεις λιγότερων από {n} ατόμων δεν εμφανίζονται.",
+ "The {n} biggest answers.": "Οι {n} μεγαλύτερες απαντήσεις."
 }

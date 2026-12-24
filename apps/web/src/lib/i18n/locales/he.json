@@ -441,5 +441,8 @@
   "one": "תשובה אחת הושוותה.",
   "two": "שתי תשובות הושוו.",
   "other": "{n} תשובות הושוו."
- }
+ },
+ "Save a picture of this question": "שמירת תמונה של השאלה הזאת",
+ "Answers of fewer than {n} people are not shown.": "תשובות של פחות מ-{n} אנשים אינן מוצגות.",
+ "The {n} biggest answers.": "{n} התשובות הגדולות ביותר."
 }

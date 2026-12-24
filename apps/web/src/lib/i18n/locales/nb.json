@@ -423,5 +423,8 @@
  "{n} answers were compared.": {
   "one": "{n} svar ble sammenlignet.",
   "other": "{n} svar ble sammenlignet."
- }
+ },
+ "Save a picture of this question": "Lagre et bilde av dette spørsmålet",
+ "Answers of fewer than {n} people are not shown.": "Svar fra færre enn {n} personer vises ikke.",
+ "The {n} biggest answers.": "De {n} største svarene."
 }

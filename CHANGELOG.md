@@ -4,6 +4,14 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-24
+
+Weight: 2 of 5. 26 to go to 1.0.0.
+
+### Added
+- A picture of one question for social media, with one click in its panel: the building, the answers, and their shares. A phone opens its share sheet.
+- The picture leaves out answers of fewer than 3 people, and says so.
+
 ## [0.7.2] - 2026-12-24
 
 Weight: 5 of 5. 28 to go to 1.0.0.

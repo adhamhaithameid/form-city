@@ -441,5 +441,8 @@
   "one": "{n} réponse a été comparée.",
   "many": "{n} de réponses ont été comparées.",
   "other": "{n} réponses ont été comparées."
- }
+ },
+ "Save a picture of this question": "Enregistrer une image de cette question",
+ "Answers of fewer than {n} people are not shown.": "Les réponses de moins de {n} personnes ne sont pas affichées.",
+ "The {n} biggest answers.": "Les {n} réponses les plus données."
 }

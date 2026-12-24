@@ -459,5 +459,8 @@
   "few": "Porównano {n} odpowiedzi.",
   "many": "Porównano {n} odpowiedzi.",
   "other": "Porównano {n} odpowiedzi."
- }
+ },
+ "Save a picture of this question": "Zapisz obraz tego pytania",
+ "Answers of fewer than {n} people are not shown.": "Odpowiedzi mniej niż {n} osób nie są pokazane.",
+ "The {n} biggest answers.": "{n} najczęstszych odpowiedzi."
 }

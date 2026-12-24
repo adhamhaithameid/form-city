@@ -405,5 +405,8 @@
  "{share} before. Clearly lower now.": "ก่อนหน้านี้ {share} ตอนนี้ต่ำลงชัดเจน",
  "{n} answers were compared.": {
   "other": "เปรียบเทียบ {n} คำตอบแล้ว"
- }
+ },
+ "Save a picture of this question": "บันทึกภาพของคำถามนี้",
+ "Answers of fewer than {n} people are not shown.": "คำตอบที่มีคนตอบน้อยกว่า {n} คนจะไม่แสดง",
+ "The {n} biggest answers.": "{n} คำตอบที่มากที่สุด"
 }

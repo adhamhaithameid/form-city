@@ -2,6 +2,7 @@
   import { msg, t, tn } from '../i18n/i18n.svelte';
   import IconButton from '../ui/IconButton.svelte';
   import Icon from '../ui/Icon.svelte';
+  import { fileName, give } from './give';
   import { composePhoto } from './photo';
 
   import { FILM_SECONDS, filmName, filmType, record } from './film';
@@ -10,11 +11,6 @@
   let failed = $state('');
   let filming = $state(false);
   const type = filmType();
-  function give(blob: Blob, name: string) {
-    const url = URL.createObjectURL(blob);
-    Object.assign(document.createElement('a'), { href: url, download: name }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
   async function shootFilm() {
     if (!type) return;
     failed = '';
@@ -22,7 +18,7 @@
     let end: (() => Promise<Blob>) | undefined;
     try {
       await film(FILM_SECONDS, (c) => (end = record(c, type)));
-      if (end) give(await end(), filmName(title, type));
+      if (end) await give(await end(), filmName(title, type));
     } catch {
       failed = msg('The video could not be saved.');
     }
@@ -33,7 +29,7 @@
     failed = '';
     composePhoto(shoot(), title, legend, night).toBlob((blob) => {
       if (!blob) return void (failed = msg('The image could not be saved.'));
-      give(blob, `${title.replace(/[^\p{L}\p{N}_-]+/gu, '-') || 'city'}.png`);
+      void give(blob, fileName(title, 'png'));
     }, 'image/png');
   }
 </script>
