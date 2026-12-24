@@ -1,6 +1,8 @@
 import { normalizeDigits } from './text';
 
 const MAX_OFFSET = 14 * 60; // minutes: the largest real UTC offset
+/** No date is longer. The patterns below get very slow on a long cell of spaces, and a file can hold one on purpose. */
+const LONGEST = 64;
 
 /**
  * One timestamp cell to a UTC instant in milliseconds, or null when it cannot be read.
@@ -10,7 +12,7 @@ const MAX_OFFSET = 14 * 60; // minutes: the largest real UTC offset
  */
 export function parseTimestamp(cell: string): number | null {
   const s = cell.trim();
-  if (!s) return null;
+  if (!s || s.length > LONGEST) return null;
   if (/^\d+(\.\d+)?$/.test(s)) {
     const n = Number(s); // Excel serial day: days since 1899-12-30. Only a plausible range counts (1954 to 2119).
     return n >= 20000 && n <= 80000 ? Math.round((n - 25569) * 86400000) : null;
@@ -41,6 +43,7 @@ const YEAR_LAST = /^(\d{1,2})([./-])\s?(\d{1,2})[./-]\s?(\d{4})(?=\s|,|$),?(.*)$
 
 /** Digits, "上午" and "p. m." in the one form that parseTimestamp reads. */
 function plain(cell: string): string {
+  if (cell.length > LONGEST * 4) return '';
   let s = normalizeDigits(cell).replace(/[\u200e\u200f]/g, '').replace(/[\u00a0\u202f]/g, ' ').trim().replace(/^(\d{4})\s?[.年]\s?(\d{1,2})\s?[.月]\s?(\d{1,2})[.日]?(?=\s|$)/, '$1-$2-$3');
   for (const { half, after, before } of HALVES) s = s.replace(before, `$1 ${half}`).replace(after, `$1 ${half}`);
   return s;
