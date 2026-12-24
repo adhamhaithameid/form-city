@@ -35,11 +35,16 @@
   import { LEVELS, PLAIN_LEVEL, calmPixels, calmStep, measure, pickLevel, startCalm, startQuality, stillPixels } from './quality';
   import { makePost, type Post } from '../world/post';
   import { makeAnswers, makeStage } from './stage';
+  import { makeField } from './solids';
+  import { makeTerrain } from './terrain';
+  import { WHEELS } from '../world/models/vehicles';
+  import type { Placed } from '../world/batch';
   import type { Player } from '../sound/player';
   import type { Source } from '../sound/scape';
   import type { Weather } from '../world/weather';
   import { raising } from './works';
   import { BUILT, planWorld, type Density } from './world';
+  import { FOOT_BRIDGE } from './outskirts';
 
   let {
     city,
@@ -417,6 +422,20 @@
   const CRAFT: Partial<Record<ExploreId, ModelName>> = { car: 'car.sedan', bird: 'bird' };
   /** What you see of your own car when you look out of it. */
   const COCKPIT: Partial<Record<ExploreId, ModelName>> = { car: 'cockpit.car' };
+  /** Your car: a body that leans in a bend and dips when you brake, and four wheels that turn. The front ones steer. */
+  function carParts(b: Body, y: number): Placed[] {
+    const ry = b.yaw + Math.PI;
+    const [c, n] = [Math.cos(ry), Math.sin(ry)];
+    const tint: Placed['tint'] = [0.88, 0.42, 0.3];
+    return [
+      { model: 'car.body', x: b.x, y, z: b.z, ry, rz: b.roll, rx: -b.push * 0.035, tint },
+      ...[1, -1].flatMap((side) => [1, -1].map((end): Placed => {
+        const [x, z] = [side * WHEELS.side, end * WHEELS.axle];
+        // The wheels of the left side are turned round, so their rims look outside. Then they roll the other way.
+        return { model: 'car.wheel', x: b.x + x * c + z * n, y: y + WHEELS.r, z: b.z - x * n + z * c, ry: ry + (side < 0 ? Math.PI : 0) - (end > 0 ? b.steer * 0.5 : 0), rx: (side * b.rolled) / WHEELS.r };
+      }))
+    ];
+  }
   const craft = $derived(makeBatch(stage.material, true));
   const avatar = $derived(makePeople(stage.uniforms, 1));
   $effect(() => {
@@ -425,12 +444,26 @@
     return () => { c.dispose(); a.mesh.dispose(); };
   });
 
-  const solids = $derived<Solid[]>(boxesOf(city).filter((b) => b.part === 'body' && b.scale[1] > 0.5).map((b) => ({ x0: b.position[0] - b.scale[0] / 2, x1: b.position[0] + b.scale[0] / 2, z0: b.position[2] - b.scale[2] / 2, z1: b.position[2] + b.scale[2] / 2, h: b.position[1] + b.scale[1] / 2 })));
-  const outside = $derived<Place>({
-    solids,
-    built: (i, j) => stage.world.map.at(i, j) === BUILT,
-    groundAt: (x, z) => (stage.world.map.at(Math.round(x / LOT), Math.round(z / LOT)) === BUILT && Math.max(Math.abs(x - Math.round(x / LOT) * LOT), Math.abs(z - Math.round(z / LOT) * LOT)) < INNER / 2 ? PODIUM_H : 0),
-    bounds: { x0: -3 * LOT, x1: (city.bounds.w + 1) * LOT, z0: -3 * LOT, z1: (city.bounds.d + 2) * LOT }
+  const walls = $derived(makeField(boxesOf(city).filter((b) => b.part === 'body' && b.scale[1] > 0.5).map((b) => ({ x0: b.position[0] - b.scale[0] / 2, x1: b.position[0] + b.scale[0] / 2, z0: b.position[2] - b.scale[2] / 2, z1: b.position[2] + b.scale[2] / 2, h: b.position[1] + b.scale[1] / 2 }))));
+  const FAR_LAND = 600; // the edge of the world that you can reach
+  /** Everything solid near a place. The same answer serves all the small steps of one picture. */
+  let found: { x: number; z: number; at: number; list: readonly Solid[] } | null = null;
+  function solidsNear(x: number, z: number): readonly Solid[] {
+    const [i, j] = [Math.round(x), Math.round(z)];
+    if (found?.x !== i || found.z !== j || found.at !== time) found = { x: i, z: j, at: time, list: [...walls(x, z), ...stage.solidsNear(x, z), ...answers.solidsNear(x, z)] };
+    return found.list;
+  }
+  const onSquare = (x: number, z: number) => stage.world.map.at(Math.round(x / LOT), Math.round(z / LOT)) === BUILT && Math.max(Math.abs(x - Math.round(x / LOT) * LOT), Math.abs(z - Math.round(z / LOT) * LOT)) < INNER / 2;
+  const outside = $derived.by<Place>(() => {
+    const land = makeTerrain(stage.world.land, FOOT_BRIDGE);
+    return {
+      near: solidsNear,
+      built: (i, j) => stage.world.map.at(i, j) === BUILT,
+      groundAt: (x, z) => (onSquare(x, z) ? PODIUM_H : land.height(x, z)),
+      closed: (x, z, car) => land.wet(x, z) || (car && onSquare(x, z)),
+      paved: land.paved,
+      bounds: { x0: -FAR_LAND, x1: FAR_LAND, z0: -FAR_LAND, z1: FAR_LAND }
+    };
   });
 
   const room = $derived.by(() => {
@@ -622,7 +655,7 @@
         if (orbit.travel(keys, dt, { middle: [((city.bounds.w - 1) / 2) * LOT, ((city.bounds.d - 1) / 2) * LOT], reach: ROAM, near: NEAREST, far: whole.distance * FARTHEST })) busy = true;
         if (orbit.moving) { orbit.update(dt, { reducedMotion: reduced || quality.level === LEVELS.length - 1 }); busy = true; }
       } else {
-        const place = inside && room ? { solids: room.plan.solids, built: () => false, bounds: room.plan.bounds } : outside;
+        const place = inside && room ? { near: () => room.plan.solids, built: () => false, bounds: room.plan.bounds } : outside;
         const id = inside ? 'walk' : mode;
         const wish = input.drive();
         // On foot the arrows turn the head. A car and a bird steer with them.
@@ -631,7 +664,7 @@
         move(body, id, wish, dt, place);
         const spec = MODES[id];
         const follow = third && !inside;
-        const back = follow ? clearBehind(body, spec.chase[0], spec.chase[1], place.solids) : 0;
+        const back = follow ? clearBehind(body, spec.chase[0], spec.chase[1], place.near) : 0;
         const cosP = Math.cos(body.pitch);
         camera.position.set(body.x + Math.sin(body.yaw) * cosP * back, Math.max(0.2, body.y + (follow ? spec.chase[1] : 0) - Math.sin(body.pitch) * back), body.z + Math.cos(body.yaw) * cosP * back);
         camera.rotation.set(body.pitch, body.yaw, reduced ? 0 : -body.roll * (follow ? 0.35 : 1), 'YXZ');
@@ -642,7 +675,7 @@
         craft.mesh.visible = (follow && !!model) || !!cockpit;
         if (cockpit) craft.fill([{ model: cockpit, x: body.x, y: body.y, z: body.z, ry: body.yaw, s: 0.5, tint: [0.88, 0.42, 0.3] }]);
         else if (craft.mesh.visible && model) {
-          craft.fill([{ model, x: body.x, y: spec.eye ? 0 : body.y, z: body.z, ry: body.yaw + Math.PI, s: mode === 'bird' ? 1.5 : 1, tint: [0.88, 0.42, 0.3] }]);
+          craft.fill(mode === 'car' ? carParts(body, body.y - spec.eye!) : [{ model, x: body.x, y: body.y, z: body.z, ry: body.yaw + Math.PI, rz: body.roll, rx: -body.pitch * 0.6, s: 1.5, tint: [0.88, 0.42, 0.3] }]);
         }
         avatar.mesh.visible = follow && mode === 'walk';
         if (avatar.mesh.visible) { avatar.pose(0, body.x, body.y - spec.eye!, body.z, body.yaw + Math.PI, 1.12, Math.abs(body.v) + Math.abs(body.vs) > 0.2 ? POSE.walk : POSE.stand, body.walked * 8); avatar.commit(1); }
@@ -682,7 +715,7 @@
       if ((alive || film || mode !== 'orbit') && !reduced && !quiet) {
         time += dt;
         if (inside && room) room.live(time);
-        else { stage.live(dt); answers.walk(time); }
+        else { stage.live(dt, mode === 'orbit' || film || body.y > 3 ? null : { x: body.x, z: body.z, r: mode === 'car' ? 0.9 : 0.3 }); answers.walk(time); }
         shadows = true;
         busy = true;
       }
@@ -739,7 +772,7 @@
       : stage.sources(p, lives || mode !== 'orbit');
     if (around?.talk) sources.push({ id: 'talk', kind: 'talk', y: 0.8, ...around.talk });
     if (rising >= 0) city.buildings.forEach((b, i) => { if (riseAt(b.districtId) < 1) sources.push({ id: `raise${i}`, kind: i % 3 === 0 ? 'digger' : i % 3 === 1 ? 'hammer' : 'crane', x: b.x * LOT, y: 2, z: b.z * LOT, level: 1 }); });
-    if (mode === 'car') sources.push({ id: 'me', kind: 'car', x: p.x, y: p.y - 0.3, z: p.z, level: 0.7, rate: 0.7 + Math.abs(body.v) * 0.07 });
+    if (mode === 'car') sources.push({ id: 'me', kind: 'car', x: p.x, y: p.y - 0.3, z: p.z, level: 0.7, rate: 0.75 + Math.abs(body.v) * 0.05 + Math.max(0, body.push) * 0.25 });
     sound.hear({ ear: { x: p.x, y: p.y, z: p.z, ahead: [forward.x, forward.y, forward.z], up: [upward.x, upward.y, upward.z] }, sources, day: 1 - phase, weather, inside: !!room, speed: orbit.moving ? 0 : speed, birds: stage.birds, dogs: stage.dogs, walkers: lives ? (around?.walkers ?? []) : [] }, now / 1000);
   }
 

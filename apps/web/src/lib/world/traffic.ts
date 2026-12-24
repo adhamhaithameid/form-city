@@ -78,8 +78,23 @@ export function makeFleet(loops: Loop[], max: number): Car[] {
   return cars;
 }
 
-/** Move every car by `dt` seconds. Cars keep a gap and stop at a red light. */
-export function stepTraffic(cars: Car[], loops: Loop[], time: number, dt: number) {
+/** You, on the street. `r` is about how wide you are. */
+export interface Player { x: number; z: number; r: number }
+/** The room that a vehicle leaves between its front and you. */
+const SAFE = 1.6;
+const LOOK = 10; // units that a driver looks ahead
+const spot = { x: 0, z: 0, yaw: 0 };
+/** How far the front of a vehicle may still go before it must stand. `at` gives its way ahead. */
+export function roomFor(you: Player, len: number, at: (ahead: number) => { x: number; z: number }): number {
+  for (let d = -len / 2; d < LOOK + len / 2; d += 0.4) {
+    const p = at(d);
+    if (Math.hypot(p.x - you.x, p.z - you.z) < 1.15 + you.r) return d - len / 2 - SAFE;
+  }
+  return Infinity;
+}
+
+/** Move every car by `dt` seconds. Cars keep a gap, stop at a red light, and stop for you. */
+export function stepTraffic(cars: Car[], loops: Loop[], time: number, dt: number, you?: Player | null) {
   const byLoop = new Map<number, Car[]>();
   for (const c of cars) (byLoop.get(c.loop) ?? byLoop.set(c.loop, []).get(c.loop)!).push(c);
   for (const [k, list] of byLoop) {
@@ -91,6 +106,8 @@ export function stepTraffic(cars: Car[], loops: Loop[], time: number, dt: number
       const leg = Math.floor(t / LEG);
       const stop = STOP - c.len / 2 - (t - leg * LEG);
       if (stop > -0.4 && !green(loops[k], leg, time)) gap = Math.min(gap, stop + 0.8);
+      const near = you && Math.hypot(loops[k].x - you.x, loops[k].z - you.z) < PITCH + 8;
+      if (near) gap = Math.min(gap, 0.4 + Math.max(0, roomFor(you, c.len, (d) => along(loops[k], c.s + d, spot))));
       const want = c.vmax * Math.min(1, Math.max(0, (gap - 0.8) / 6));
       c.v += Math.max(-14 * dt, Math.min(3.2 * dt, want - c.v));
       c.v = Math.max(0, Math.min(c.v, Math.max(0, gap - 0.4) / Math.max(dt, 1e-3))); // never into the car ahead

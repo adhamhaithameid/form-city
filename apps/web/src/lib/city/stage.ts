@@ -10,15 +10,17 @@ import { propMaterial } from '../world/material';
 import { makePeople, POSE } from '../world/people';
 import { makeSigns, type Label } from '../world/signs';
 import { makeHills, makeMoon, makeSkyDome, makeSkyLight, makeStars } from '../world/sky';
-import { along, makeFleet, stepTraffic, type Car, type Loop } from '../world/traffic';
+import { along, makeFleet, stepTraffic, type Car, type Loop, type Player } from '../world/traffic';
 import { PITCH, hexToRgb, makeUniforms } from '../world/units';
 import type { Box } from './boxes';
 import { placeOf, type Crowd } from './crowd';
-import { BANK, BEND, BOATS, boatAt, riverAt, roadCar, roadCount, trainAt, tramAt } from './outskirts';
+import { BANK, BEND, BOATS, boatAt, riverAt, onTime, railPace, roadCar, roadCount, stepRoad, trainAt, tramAt } from './outskirts';
 import type { Source } from '../sound/scape';
 import type { LoopKind } from '../sound/synth';
 import { makeWeather, type Weather } from '../world/weather';
 import { OTHER_COLOR, type InfoOf } from './dress';
+import { makeField, solidsOf } from './solids';
+import type { Solid } from './camera/explore';
 import { FACADE, isRound } from './styles';
 import { worksAt } from './works';
 import type { World } from './world';
@@ -157,18 +159,25 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   };
   // The land around: a train, a tram, boats, and the vehicles of the country road. They follow the clock.
   const n = roadCount(o.small);
+  const north = onTime(n);
+  const south = onTime(n);
+  // The train and the tram have clocks of their own: they stand still while you are in their way.
+  const rails = { train: 0, tram: 0, trainPace: 1, tramPace: 1 };
   const away = (t: number): Placed[] => [
-    { model: 'train', x: trainAt(land, t), y: BANK, z: land.rail.z, ry: Math.PI / 2, tint: [0.16, 0.38, 0.55] },
-    { model: 'tram', x: tramAt(land, t), y: 0.02, z: land.tram.z, ry: Math.PI / 2, tint: [0.78, 0.2, 0.16] },
+    { model: 'train', x: trainAt(land, rails.train), y: BANK, z: land.rail.z, ry: Math.PI / 2, tint: [0.16, 0.38, 0.55] },
+    { model: 'tram', x: tramAt(land, rails.tram), y: 0.02, z: land.tram.z, ry: Math.PI / 2, tint: [0.78, 0.2, 0.16] },
     ...Array.from({ length: BOATS }, (_, i) => boatAt(land, i, t)),
-    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t)),
-    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t, true)),
+    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t, false, north[i].late)),
+    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t, true, south[i].late)),
     ...worksAt(land.works, t).placed,
     ...land.spinning.map((p, i) => ({ ...p, rz: t * (p.model === 'mill.sails' ? 0.5 : 0.8) + i }))
   ];
   const places = world.props.filter((p) => PLACES[p.model]);
   const still = [...air, ...cars.map(carAt)];
-  moving.fill([...still, ...away(0)]);
+  let outside = away(0);
+  moving.fill([...still, ...outside]);
+  let field: ((x: number, z: number) => readonly Solid[]) | undefined;
+  let things = world.props;
   const banner = makeSigns([{ text: o.title, x: 0, y: 0, z: 0, width: 24, ink: '#7a2e1d', paper: '#fffaf0', weight: 750 }], u);
   const towed = new Group();
   towed.add(...banner.meshes);
@@ -293,6 +302,8 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       return true;
     },
     setProps(items: Placed[]) {
+      things = items;
+      field = undefined;
       scenery.fill(items);
     },
     /** Things near the camera get all their detail. */
@@ -301,13 +312,27 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       const a = scenery.detail(p.x, p.y, p.z, near);
       return moving.detail(p.x, p.y, p.z, near * 0.6) || a;
     },
-    /** Move the traffic and the air by `dt` seconds. */
-    live(dt: number) {
+    /** What stands or drives near a place, for a body that must not go through it. */
+    solidsNear(x: number, z: number): Solid[] {
+      field ??= makeField(things.flatMap(solidsOf));
+      const drives = [...cars.map(carAt), ...outside].filter((p) => Math.hypot(p.x - x, p.z - z) < 14 && (p.y ?? 0) > -5);
+      return [...field(x, z), ...drives.flatMap(solidsOf)];
+    },
+    /** Move the traffic and the air by `dt` seconds. Everything with wheels keeps away from `you`. */
+    live(dt: number, you: Player | null = null) {
       clock += dt;
       u.uTime.value = clock;
-      stepTraffic(cars, o.loops, clock, dt);
+      stepTraffic(cars, o.loops, clock, dt, you);
+      stepRoad(north, land, clock, dt, false, you);
+      stepRoad(south, land, clock, dt, true, you);
+      for (const [kind, at, half, z] of [['train', trainAt, 9, land.rail.z], ['tram', tramAt, 3, land.tram.z]] as const) {
+        const x = at(land, rails[kind]);
+        const pace = (rails[`${kind}Pace`] = railPace(rails[`${kind}Pace`], dt, x, Math.sign(at(land, rails[kind] + 0.1) - x) || 1, half, z, you));
+        rails[kind] += dt * pace;
+      }
+      outside = away(clock);
       cars.forEach((c, i) => moving.move(i + air.length, carAt(c)));
-      away(clock).forEach((p, i) => moving.move(i + still.length, p));
+      outside.forEach((p, i) => moving.move(i + still.length, p));
       moving.detail(eye.x, eye.y, eye.z, near * 0.6); // cars drive up to you, too
       fly();
     },
@@ -325,13 +350,13 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
         const p = along(o.loops[c.loop], c.s, flight);
         out.push({ id: `car${i}`, kind: e[0], x: p.x, y: 0.3, z: p.z, level: 0.35 + Math.min(0.65, c.v / 8), rate: e[1] * (0.75 + c.v * 0.06) });
       });
-      for (const south of [false, true]) for (let i = 0; i < n; i++) {
-        const p = roadCar(land, i, n, clock, south);
+      for (const [name, list] of [['n', north], ['s', south]] as const) for (let i = 0; i < n; i++) {
+        const p = roadCar(land, i, n, clock, name === 's', list[i].late);
         const e = ENGINE[p.model];
-        if (e) out.push({ id: `road${south ? 's' : 'n'}${i}`, kind: e[0], x: p.x, y: 0.3, z: p.z, level: 1, rate: e[1] * 1.25 });
+        if (e) out.push({ id: `road${name}${i}`, kind: e[0], x: p.x, y: 0.3, z: p.z, level: 1, rate: e[1] * 1.25 });
       }
-      const runs = (at: (o: typeof land, t: number) => number) => Math.min(1, Math.abs(at(land, clock) - at(land, clock - 0.2)) * 1.4);
-      out.push({ id: 'train', kind: 'train', x: trainAt(land, clock), y: BANK, z: land.rail.z, level: runs(trainAt) }, { id: 'tram', kind: 'tram', x: tramAt(land, clock), y: 0.5, z: land.tram.z, level: runs(tramAt) });
+      const runs = (at: (o: typeof land, t: number) => number, t: number, pace: number) => Math.min(1, Math.abs(at(land, t) - at(land, t - 0.2)) * 1.4) * pace;
+      out.push({ id: 'train', kind: 'train', x: trainAt(land, rails.train), y: BANK, z: land.rail.z, level: runs(trainAt, rails.train, rails.trainPace) }, { id: 'tram', kind: 'tram', x: tramAt(land, rails.tram), y: 0.5, z: land.tram.z, level: runs(tramAt, rails.tram, rails.tramPace) });
       if (flies) { const p = planeAt(clock); out.push({ id: 'plane', kind: 'plane', x: p.x, y: 52, z: p.z, level: 1 }); }
       land.spinning.forEach((p, i) => out.push({ id: `wind${i}`, kind: 'turbine', x: p.x, y: p.y ?? 0, z: p.z, level: p.model === 'mill.sails' ? 0.4 : 1, rate: p.model === 'mill.sails' ? 0.7 : 1 }));
       worksAt(land.works, clock).noises.forEach((w, i) => out.push({ id: `work${w.kind}${i}`, ...w }));
@@ -367,6 +392,8 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
   let signs: ReturnType<typeof makeSigns> | undefined;
   let shown: { square: Box[]; round: Box[] } = { square: [], round: [] };
   let crowd: Crowd = { k: 1, people: [] };
+  let things: Placed[] = [];
+  let field: ((x: number, z: number) => readonly Solid[]) | undefined;
   let fadedOf: (questionId: string) => boolean = () => false;
   const at = { x: 0, z: 0, yaw: 0, y: 0, walked: 0, inside: false };
 
@@ -415,6 +442,8 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
       return dressing.detail(p.x, p.y, p.z, stage.near);
     },
     dress(props: Placed[], labels: Label[]) {
+      things = props;
+      field = undefined;
       dressing.fill(props);
       signs?.meshes.forEach((m) => root.remove(m));
       signs?.dispose();
@@ -438,6 +467,16 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
         if (w.pose === POSE.walk) walkers.push({ x: at.x, z: at.z, step: (w.phase + at.walked * 9) / Math.PI, id });
       });
       return { walkers, talk: n > 1 ? { x: sx / n, z: sz / n, level: Math.min(1, n / 14) } : null };
+    },
+    /** The benches, fences, and tables of the squares, and the people who stand or walk beside you. */
+    solidsNear(x: number, z: number): Solid[] {
+      field ??= makeField(things.flatMap(solidsOf));
+      const out = [...field(x, z)];
+      crowd.people.slice(0, maxPeople).forEach((w) => {
+        placeOf(w, clock, at);
+        if (!at.inside && Math.abs(at.x - x) < 1.5 && Math.abs(at.z - z) < 1.5) out.push({ x0: at.x - 0.1, x1: at.x + 0.1, z0: at.z - 0.1, z1: at.z + 0.1, h: 0.8 });
+      });
+      return out;
     },
     boxAt: (layer: 'square' | 'round', id: number | undefined) => (id === undefined ? undefined : shown[layer][id]),
     personAt: (layer: 'near' | 'mid' | 'far', id: number | undefined) => (id === undefined ? undefined : crowd.people[who[layer][id] ?? -1]),
