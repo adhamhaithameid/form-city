@@ -464,5 +464,9 @@
  "Space|key": "Spațiu",
  "Travel over the city": "Deplasare deasupra orașului",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D pentru mers, Shift pentru alergare, Spațiu pentru săritură, trageți pentru a privi",
- "W and S to drive, A and D to steer, Shift for more speed": "W și S pentru condus, A și D pentru viraj, Shift pentru viteză mai mare"
+ "W and S to drive, A and D to steer, Shift for more speed": "W și S pentru condus, A și D pentru viraj, Shift pentru viteză mai mare",
+ "Traffic|sound": "Trafic",
+ "Nature|sound": "Natură",
+ "Machines|sound": "Utilaje",
+ "Steps|sound": "Pași"
 }

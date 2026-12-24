@@ -428,5 +428,9 @@
  "Space|key": "Spasi",
  "Travel over the city": "Jelajahi kota dari atas",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D untuk berjalan, Shift untuk berlari, Spasi untuk melompat, seret untuk melihat",
- "W and S to drive, A and D to steer, Shift for more speed": "W dan S untuk mengemudi, A dan D untuk berbelok, Shift untuk lebih cepat"
+ "W and S to drive, A and D to steer, Shift for more speed": "W dan S untuk mengemudi, A dan D untuk berbelok, Shift untuk lebih cepat",
+ "Traffic|sound": "Lalu lintas",
+ "Nature|sound": "Alam",
+ "Machines|sound": "Mesin",
+ "Steps|sound": "Langkah kaki"
 }

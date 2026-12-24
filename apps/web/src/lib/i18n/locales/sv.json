@@ -446,5 +446,9 @@
  "Space|key": "Blanksteg",
  "Travel over the city": "Res över staden",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D för att gå, Skift för att springa, blanksteg för att hoppa, dra för att titta",
- "W and S to drive, A and D to steer, Shift for more speed": "W och S för att köra, A och D för att svänga, Skift för mer fart"
+ "W and S to drive, A and D to steer, Shift for more speed": "W och S för att köra, A och D för att svänga, Skift för mer fart",
+ "Traffic|sound": "Trafik",
+ "Nature|sound": "Natur",
+ "Machines|sound": "Maskiner",
+ "Steps|sound": "Steg"
 }

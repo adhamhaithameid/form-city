@@ -2,7 +2,7 @@
  * Every sound of the city, made from numbers: no sound files, no licences, and nothing to download. Pure: a sound is a list
  * of samples from -1 to 1. A loop ends where it starts, so it has no click.
  */
-export const RATE = 24000;
+export const RATE = 44100;
 const TAU = Math.PI * 2;
 
 /** Noise that is the same at every start. */
@@ -39,8 +39,10 @@ function level(a: Float32Array, peak: number) {
   for (const v of a) top = Math.max(top, Math.abs(v));
   return a.map((v) => (v / top) * peak);
 }
+/** Comes up in `rise` seconds and dies away: a sound that starts at once has a click. */
+const swell = (t: number, rise: number, die: number) => (t <= 0 ? 0 : (1 - Math.exp((-t * 3) / rise)) * Math.exp(-t / die));
 /** A hit with several pitches that die away: metal, wood, a bell. */
-const hit = (t: number, tones: readonly (readonly [hz: number, loud: number, die: number])[]) => (t < 0 ? 0 : tones.reduce((n, [hz, loud, die]) => n + Math.sin(TAU * hz * t) * loud * Math.exp(-t * die), 0));
+const hit = (t: number, tones: readonly (readonly [hz: number, loud: number, die: number])[]) => (t < 0 ? 0 : tones.reduce((n, [hz, loud, die]) => n + Math.sin(TAU * hz * t) * loud * Math.exp(-t * die), 0) * Math.min(1, t * 500));
 /** A diesel engine: bursts of low noise, `beat` times each second, over a deep tone. */
 function diesel(beat: number, seed: number, rattle: number) {
   const n = noise(seed);
@@ -86,7 +88,6 @@ export const LOOPS = {
   /** Fans of a data centre, and the hum of its transformers. */
   fans: () => { const n = noise(38); const air = band(700, 0.5); return loop(3, (t) => air(n()) * 1.5 + Math.sin(TAU * 120 * t) * 0.3 + Math.sin(TAU * 240 * t) * 0.16 + Math.sin(TAU * 360 * t) * 0.07, 0.7); },
   factory: () => { const n = noise(40); const [steam, deep] = [band(3100, 0.8), low(160)]; return loop(4, (t) => { const r = n(); return deep(r) * 2.4 + hit(t % 1, [[95, 0.9, 14], [240, 0.3, 24], [610, 0.14, 30]]) + steam(r) * (t % 2 > 1.5 ? 0.6 * Math.exp(-(t % 2 - 1.5) * 5) : 0); }); },
-  drone: () => loop(2, (t) => [181, 187, 193, 203].reduce((s, hz) => s + (((t * hz) % 1) - 0.5) * 0.3 + Math.sin(TAU * hz * 2 * t) * 0.1, 0), 0.6),
 
   // ── All round you: these have no place. ──
   wind: () => { const n = noise(50); const [a, b] = [band(260, 0.5), band(700, 0.9)]; return loop(8, (t) => { const r = n(); const gust = 0.55 + 0.3 * Math.sin((TAU * t) / 8) + 0.15 * Math.sin((TAU * t * 3) / 8); return a(r) * gust + b(r) * gust * gust * 0.6; }); },
@@ -98,6 +99,12 @@ export const LOOPS = {
   room: () => { const n = noise(58); const a = low(240); return loop(4, (t) => a(n()) * 2 + Math.sin(TAU * 100 * t) * 0.05, 0.5); }
 } as const satisfies Record<string, () => Float32Array>;
 export type LoopKind = keyof typeof LOOPS;
+/** The last part of a room or a street: what comes back from the walls. Left and right are not the same, so it sounds wide. */
+export function echo(side: 0 | 1): Float32Array {
+  const n = noise(300 + side);
+  const soft = low(2400);
+  return level(make(0.9, (t) => soft(n()) * Math.exp(-t * 6.5) * Math.min(1, t * 60)), 0.5);
+}
 
 /** Short sounds. `variant` gives another bird, or another step. */
 export const SHOTS = {
@@ -117,17 +124,23 @@ export const SHOTS = {
       return u < 1 ? Math.sin(phase) * Math.sin(Math.max(0, u) * Math.PI) ** 1.3 : 0;
     }), 0.8);
   },
-  /** A shoe on stone. */
+  /** A soft shoe on stone: the heel lands with a dull knock, and then the sole rolls down. */
   step(variant: number) {
     const n = noise(200 + variant);
-    const [heel, sole] = [band(260 + variant * 23, 1.4), band(1900 + variant * 140, 0.9)];
-    return level(make(0.16, (t) => { const r = n(); return heel(r) * Math.exp(-t * 48) * 2.4 + sole(r) * Math.exp(-Math.abs(t - 0.045) * 70) * 0.8; }), 0.8);
+    const [body, sole, dust] = [low(420 + variant * 35), band(900 + variant * 70, 0.7), band(2600 + variant * 160, 0.6)];
+    const pitch = 96 + variant * 5;
+    return level(make(0.24, (t) => {
+      const r = n();
+      const knock = (body(r) * 3 + Math.sin(TAU * (pitch - 90 * t) * t) * 0.5) * swell(t, 0.004, 0.022);
+      const roll = (sole(r) * 0.55 + dust(r) * 0.18) * swell(t - 0.055, 0.02, 0.03);
+      return (knock + roll) * Math.min(1, (0.24 - t) * 40);
+    }), 0.8);
   },
-  /** A shoe on grass. */
+  /** A shoe on grass: no knock, only blades that bend. */
   grass(variant: number) {
     const n = noise(230 + variant);
-    const [a, b] = [band(1100, 0.6), band(3400 + variant * 200, 0.8)];
-    return level(make(0.22, (t) => { const r = n(); return (a(r) + b(r) * 0.7) * Math.sin(Math.min(1, t / 0.2) * Math.PI) ** 2 * (0.6 + 0.4 * Math.abs(n())); }), 0.6);
+    const [body, a, b] = [low(260), band(1300, 0.5), band(3000 + variant * 200, 0.6)];
+    return level(make(0.3, (t) => { const r = n(); return (body(r) * 1.6 * swell(t, 0.01, 0.03) + (a(r) + b(r) * 0.5) * swell(t - 0.02, 0.035, 0.05)) * Math.min(1, (0.3 - t) * 30); }), 0.6);
   },
   dog(variant: number) {
     const n = noise(260 + variant);
@@ -138,6 +151,6 @@ export const SHOTS = {
   /** The bell of the tram. */
   bell: () => level(make(1.6, (t) => hit(t, [[880, 0.6, 3], [2217, 0.4, 5], [3520, 0.25, 8]]) + hit(t - 0.35, [[880, 0.6, 3], [2217, 0.4, 5], [3520, 0.25, 8]])), 0.7),
   horn: (variant: number) => level(make(0.34, (t) => ([392 + variant * 22, 494 + variant * 22].reduce((s, hz) => s + Math.sign(Math.sin(TAU * hz * t)) * 0.3 + Math.sin(TAU * hz * t) * 0.4, 0)) * Math.min(1, t * 60, (0.34 - t) * 60)), 0.6),
-  click: () => level(make(0.09, (t) => Math.sin(TAU * (520 - 2200 * t) * t) * Math.exp(-t * 55)), 0.5)
+  click: () => level(make(0.12, (t) => Math.sin(TAU * 440 * t) * swell(t, 0.006, 0.02) * Math.min(1, (0.12 - t) * 50)), 0.5)
 } as const satisfies Record<string, (variant: number) => Float32Array>;
 export type ShotKind = keyof typeof SHOTS;

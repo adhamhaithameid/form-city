@@ -428,5 +428,9 @@
  "Space|key": "스페이스",
  "Travel over the city": "도시 위로 이동",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D로 걷기, Shift로 달리기, 스페이스로 점프, 드래그로 둘러보기",
- "W and S to drive, A and D to steer, Shift for more speed": "W와 S로 운전, A와 D로 방향 전환, Shift로 가속"
+ "W and S to drive, A and D to steer, Shift for more speed": "W와 S로 운전, A와 D로 방향 전환, Shift로 가속",
+ "Traffic|sound": "교통",
+ "Nature|sound": "자연",
+ "Machines|sound": "기계",
+ "Steps|sound": "발소리"
 }

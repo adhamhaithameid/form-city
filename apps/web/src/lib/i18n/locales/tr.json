@@ -446,5 +446,9 @@
  "Space|key": "Boşluk",
  "Travel over the city": "Şehrin üzerinde gezin",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "Yürümek için W A S D, koşmak için Shift, zıplamak için Boşluk, bakmak için sürükleyin",
- "W and S to drive, A and D to steer, Shift for more speed": "Sürmek için W ve S, dönmek için A ve D, hızlanmak için Shift"
+ "W and S to drive, A and D to steer, Shift for more speed": "Sürmek için W ve S, dönmek için A ve D, hızlanmak için Shift",
+ "Traffic|sound": "Trafik",
+ "Nature|sound": "Doğa",
+ "Machines|sound": "Makineler",
+ "Steps|sound": "Adımlar"
 }

@@ -446,5 +446,9 @@
  "Space|key": "Spatie",
  "Travel over the city": "Over de stad reizen",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D om te lopen, Shift om te rennen, spatie om te springen, sleep om te kijken",
- "W and S to drive, A and D to steer, Shift for more speed": "W en S om te rijden, A en D om te sturen, Shift voor meer snelheid"
+ "W and S to drive, A and D to steer, Shift for more speed": "W en S om te rijden, A en D om te sturen, Shift voor meer snelheid",
+ "Traffic|sound": "Verkeer",
+ "Nature|sound": "Natuur",
+ "Machines|sound": "Machines",
+ "Steps|sound": "Voetstappen"
 }

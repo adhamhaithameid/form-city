@@ -446,5 +446,9 @@
  "Space|key": "Space",
  "Travel over the city": "Safiri juu ya jiji",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D kutembea, Shift kukimbia, Space kuruka, buruta kuangalia",
- "W and S to drive, A and D to steer, Shift for more speed": "W na S kuendesha, A na D kugeuza, Shift kuongeza kasi"
+ "W and S to drive, A and D to steer, Shift for more speed": "W na S kuendesha, A na D kugeuza, Shift kuongeza kasi",
+ "Traffic|sound": "Magari barabarani",
+ "Nature|sound": "Mazingira asilia",
+ "Machines|sound": "Mashine",
+ "Steps|sound": "Hatua za miguu"
 }

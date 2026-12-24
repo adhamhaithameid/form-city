@@ -446,5 +446,9 @@
  "Space|key": "Space",
  "Travel over the city": "शहर के ऊपर घूमें",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "चलने के लिए W A S D, दौड़ने के लिए Shift, कूदने के लिए Space, देखने के लिए खींचें",
- "W and S to drive, A and D to steer, Shift for more speed": "चलाने के लिए W और S, मुड़ने के लिए A और D, तेज़ी के लिए Shift"
+ "W and S to drive, A and D to steer, Shift for more speed": "चलाने के लिए W और S, मुड़ने के लिए A और D, तेज़ी के लिए Shift",
+ "Traffic|sound": "यातायात",
+ "Nature|sound": "प्रकृति",
+ "Machines|sound": "मशीनें",
+ "Steps|sound": "कदम"
 }

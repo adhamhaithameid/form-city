@@ -428,5 +428,9 @@
  "Space|key": "Space",
  "Travel over the city": "เดินทางเหนือเมือง",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D เพื่อเดิน, Shift เพื่อวิ่ง, Space เพื่อกระโดด, ลากเพื่อมอง",
- "W and S to drive, A and D to steer, Shift for more speed": "W และ S เพื่อขับ, A และ D เพื่อเลี้ยว, Shift เพื่อเร่งความเร็ว"
+ "W and S to drive, A and D to steer, Shift for more speed": "W และ S เพื่อขับ, A และ D เพื่อเลี้ยว, Shift เพื่อเร่งความเร็ว",
+ "Traffic|sound": "การจราจร",
+ "Nature|sound": "ธรรมชาติ",
+ "Machines|sound": "เครื่องจักร",
+ "Steps|sound": "เสียงฝีเท้า"
 }

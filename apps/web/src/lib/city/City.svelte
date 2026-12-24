@@ -722,7 +722,9 @@
   const upward = new Vector3();
   const lastEar = new Vector3();
   function hear(now: number) {
-    if (!sound?.on || !camera || now - heardAt < 80) return;
+    if (!sound?.on || !camera) return;
+    footstep(sound, camera.position);
+    if (now - heardAt < 80) return;
     const dt = Math.min(0.5, (now - heardAt) / 1000);
     heardAt = now;
     const p = camera.position;
@@ -739,7 +741,11 @@
     if (rising >= 0) city.buildings.forEach((b, i) => { if (riseAt(b.districtId) < 1) sources.push({ id: `raise${i}`, kind: i % 3 === 0 ? 'digger' : i % 3 === 1 ? 'hammer' : 'crane', x: b.x * LOT, y: 2, z: b.z * LOT, level: 1 }); });
     if (mode === 'car') sources.push({ id: 'me', kind: 'car', x: p.x, y: p.y - 0.3, z: p.z, level: 0.7, rate: 0.7 + Math.abs(body.v) * 0.07 });
     sound.hear({ ear: { x: p.x, y: p.y, z: p.z, ahead: [forward.x, forward.y, forward.z], up: [upward.x, upward.y, upward.z] }, sources, day: 1 - phase, weather, inside: !!room, speed: orbit.moving ? 0 : speed, birds: stage.birds, dogs: stage.dogs, walkers: lives ? (around?.walkers ?? []) : [] }, now / 1000);
-    if (mode === 'walk' && Math.floor(body.walked / 0.62) !== stepped) {
+  }
+
+  /** Looked at on every picture, or your own steps have no even beat. */
+  function footstep(sound: Player, p: Vector3) {
+    if (mode === 'walk' && body.air === 0 && Math.floor(body.walked / 0.62) !== stepped) {
       stepped = Math.floor(body.walked / 0.62);
       // Streets and squares are stone. A park and the open land are grass.
       const toRoad = (v: number) => LOT / 2 - Math.abs(v - Math.round(v / LOT) * LOT);

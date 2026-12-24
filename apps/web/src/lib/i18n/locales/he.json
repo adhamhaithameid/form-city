@@ -464,5 +464,9 @@
  "Space|key": "רווח",
  "Travel over the city": "תנועה מעל העיר",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D להליכה, Shift לריצה, רווח לקפיצה, גררו כדי להביט",
- "W and S to drive, A and D to steer, Shift for more speed": "W ו-S לנסיעה, A ו-D לפנייה, Shift למהירות גבוהה יותר"
+ "W and S to drive, A and D to steer, Shift for more speed": "W ו-S לנסיעה, A ו-D לפנייה, Shift למהירות גבוהה יותר",
+ "Traffic|sound": "תנועה",
+ "Nature|sound": "טבע",
+ "Machines|sound": "מכונות",
+ "Steps|sound": "צעדים"
 }

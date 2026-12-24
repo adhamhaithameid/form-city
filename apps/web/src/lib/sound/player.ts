@@ -1,12 +1,12 @@
 /**
- * Plays what scape.ts chooses. Each voice has a place in space (the browser's HRTF panner), so with headphones you hear
- * where it is. A thing that comes nearer sounds higher, and one that leaves sounds lower.
+ * Plays what scape.ts chooses. Each voice has a place in space: left, right, near, or far. A thing that comes nearer sounds
+ * higher, and one that leaves sounds lower. The panner is the simple one: the HRTF panner clicks when things move.
  */
-import { REACH, beds, chosen, shots, type Bed, type Moment } from './scape';
-import { LOOPS, RATE, SHOTS, type LoopKind, type ShotKind } from './synth';
+import { GROUP_OF, REACH, beds, chosen, shots, type Bed, type Group, type Moment } from './scape';
+import { LOOPS, RATE, SHOTS, echo, type LoopKind, type ShotKind } from './synth';
 
 const SOUND = 137; // the speed of sound, in units of 2.5 m each second
-const SOFT = 0.12; // seconds in which a value follows
+const SOFT = 0.18; // seconds in which a value follows
 
 interface Voice { source: AudioBufferSourceNode; gain: GainNode; place: PannerNode; far: number }
 
@@ -17,6 +17,10 @@ export function createPlayer() {
   let out: GainNode | null = null;
   /** What is outside goes through here. Walls make it dull. */
   let walls: BiquadFilterNode | null = null;
+  /** A little of everything comes back from the walls. */
+  let wet: GainNode | null = null;
+  let quiet: readonly Group[] = [];
+  const may = (kind: LoopKind | ShotKind) => { const g = GROUP_OF[kind]; return !g || !quiet.includes(g); };
   let on = false;
   let volume = 0.8;
   const buffers = new Map<string, AudioBuffer>();
@@ -25,19 +29,25 @@ export function createPlayer() {
   const steps = new Map<number, number>();
   let last = 0;
 
-  const buffer = (c: AudioContext, name: string, build: () => Float32Array) => {
+  /** `wide` gives the right ear the same loop from its middle, so rain and wind are all round you. */
+  const buffer = (c: AudioContext, name: string, build: () => Float32Array, wide = false) => {
     let b = buffers.get(name);
     if (!b) {
       const data = build();
-      b = c.createBuffer(1, data.length, RATE);
+      b = c.createBuffer(wide ? 2 : 1, data.length, RATE);
       b.getChannelData(0).set(data);
+      if (wide) {
+        const half = data.length >> 1;
+        b.getChannelData(1).set(data.subarray(half));
+        b.getChannelData(1).set(data.subarray(0, half), data.length - half);
+      }
       buffers.set(name, b);
     }
     return b;
   };
   const follow = (p: AudioParam, v: number, c: AudioContext, time = SOFT) => p.setTargetAtTime(v, c.currentTime, time);
   const placeOf = (c: AudioContext, kind: LoopKind | null, x: number, y: number, z: number) =>
-    new PannerNode(c, { panningModel: 'HRTF', distanceModel: 'exponential', refDistance: kind ? REACH[kind].near : 2.5, rolloffFactor: kind ? REACH[kind].fall : 1.2, maxDistance: 10000, positionX: x, positionY: y, positionZ: z });
+    new PannerNode(c, { panningModel: 'equalpower', distanceModel: 'exponential', refDistance: kind ? REACH[kind].near : 2.5, rolloffFactor: kind ? REACH[kind].fall : 1.2, maxDistance: 10000, positionX: x, positionY: y, positionZ: z });
 
   function open(): AudioContext {
     if (ctx) return ctx;
@@ -47,6 +57,10 @@ export function createPlayer() {
     out = new GainNode(c, { gain: 0 });
     walls = new BiquadFilterNode(c, { type: 'lowpass', frequency: 20000, Q: 0.3 });
     walls.connect(out);
+    const hall = c.createBuffer(2, Math.round(RATE * 0.9), RATE);
+    for (const side of [0, 1] as const) hall.getChannelData(side).set(echo(side));
+    wet = new GainNode(c, { gain: 0.1 });
+    walls.connect(new ConvolverNode(c, { buffer: hall })).connect(wet).connect(out);
     out.connect(limit).connect(c.destination);
     // After a reload the browser waits for a touch or a key before it lets a page make sound.
     const wake = () => { if (on) void c.resume(); if (c.state === 'running') for (const e of ['pointerdown', 'keydown']) removeEventListener(e, wake); };
@@ -55,7 +69,7 @@ export function createPlayer() {
   }
 
   function hearLoops(c: AudioContext, m: Moment, dt: number) {
-    const now = chosen(m);
+    const now = chosen({ ear: m.ear, sources: m.sources.filter((s) => may(s.kind)) }, (id) => voices.has(id));
     const ids = new Set(now.map((s) => s.id));
     for (const [id, v] of voices) {
       if (ids.has(id)) continue;
@@ -91,30 +105,31 @@ export function createPlayer() {
     for (const [name, level] of Object.entries(beds(m)) as [Bed, number][]) {
       let g = around.get(name);
       if (!g) {
-        if (level < 0.01) continue;
-        const source = new AudioBufferSourceNode(c, { buffer: buffer(c, name, LOOPS[name]), loop: true });
+        if (level < 0.01 || !may(name)) continue;
+        const source = new AudioBufferSourceNode(c, { buffer: buffer(c, name, LOOPS[name], true), loop: true });
         g = new GainNode(c, { gain: 0 });
         source.connect(g).connect(out!);
         source.start();
         around.set(name, g);
       }
-      follow(g.gain, level * REACH[name].loud, c, 0.5);
+      follow(g.gain, may(name) ? level * REACH[name].loud : 0, c, 0.5);
     }
   }
   function once(kind: ShotKind, variant: number, gain: number, at?: { x: number; y: number; z: number }, rate = 1) {
-    if (!ctx || !out || ctx.state !== 'running') return;
+    if (!ctx || !out || ctx.state !== 'running' || !may(kind)) return;
     const source = new AudioBufferSourceNode(ctx, { buffer: buffer(ctx, `${kind}${variant}`, () => SHOTS[kind](variant)), playbackRate: rate });
     const g = new GainNode(ctx, { gain });
     source.connect(g);
     if (at) g.connect(placeOf(ctx, null, at.x, at.y, at.z)).connect(walls!);
-    else g.connect(out);
+    else g.connect(kind === 'click' ? out : walls!);
     source.start();
   }
 
   return {
     /** Must start from a click or a key, or the browser keeps it silent until the next one. */
-    set(next: boolean, loud = volume) {
+    set(next: boolean, loud = volume, without: readonly Group[] = quiet) {
       volume = loud;
+      quiet = without;
       on = next;
       if (!on) {
         if (ctx && out) { follow(out.gain, 0, ctx, 0.08); const c = ctx; setTimeout(() => !on && void c.suspend(), 400); }
@@ -145,12 +160,13 @@ export function createPlayer() {
         l.setOrientation(...m.ear.ahead, ...m.ear.up);
       }
       follow(walls.frequency, m.inside ? 420 : 20000, ctx, 0.25);
+      if (wet) follow(wet.gain, m.inside ? 0.3 : 0.1, ctx, 0.25);
       hearLoops(ctx, m, dt);
       hearBeds(ctx, m);
       for (const s of shots(m, dt, Math.random, steps)) once(s.kind, s.variant, s.gain, s, 0.94 + Math.random() * 0.12);
     },
     /** Your own step. */
-    step: (grass: boolean, variant: number) => once(grass ? 'grass' : 'step', variant % 6, grass ? 0.16 : 0.2, undefined, 0.92 + Math.random() * 0.16),
+    step: (grass: boolean, variant: number) => once(grass ? 'grass' : 'step', variant % 6, grass ? 0.2 : 0.24, undefined, 0.92 + Math.random() * 0.16),
     once,
     click: () => once('click', 0, 0.16),
     close() {

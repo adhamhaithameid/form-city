@@ -446,5 +446,9 @@
  "Space|key": "Szóköz",
  "Travel over the city": "Mozgás a város felett",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D a sétához, Shift a futáshoz, szóköz az ugráshoz, húzással nézhet körül",
- "W and S to drive, A and D to steer, Shift for more speed": "W és S a vezetéshez, A és D a kanyarodáshoz, Shift a gyorsításhoz"
+ "W and S to drive, A and D to steer, Shift for more speed": "W és S a vezetéshez, A és D a kanyarodáshoz, Shift a gyorsításhoz",
+ "Traffic|sound": "Forgalom",
+ "Nature|sound": "Természet",
+ "Machines|sound": "Gépek",
+ "Steps|sound": "Lépések"
 }

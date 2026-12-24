@@ -231,7 +231,7 @@
       sound.close();
     };
   });
-  $effect(() => sound.set(prefs.sound, prefs.volume));
+  $effect(() => sound.set(prefs.sound, prefs.volume, prefs.quiet));
   function setPrefs(p: Prefs) {
     prefs = p;
     savePrefs(p);

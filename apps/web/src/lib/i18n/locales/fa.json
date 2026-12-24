@@ -446,5 +446,9 @@
  "Space|key": "فاصله",
  "Travel over the city": "حرکت بر فراز شهر",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D برای راه رفتن، Shift برای دویدن، فاصله برای پرش، برای نگاه کردن بکشید",
- "W and S to drive, A and D to steer, Shift for more speed": "W و S برای رانندگی، A و D برای چرخیدن، Shift برای سرعت بیشتر"
+ "W and S to drive, A and D to steer, Shift for more speed": "W و S برای رانندگی، A و D برای چرخیدن، Shift برای سرعت بیشتر",
+ "Traffic|sound": "ترافیک",
+ "Nature|sound": "طبیعت",
+ "Machines|sound": "ماشین‌آلات",
+ "Steps|sound": "قدم‌ها"
 }

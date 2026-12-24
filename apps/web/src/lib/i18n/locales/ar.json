@@ -518,5 +518,9 @@
  "Space|key": "المسافة",
  "Travel over the city": "التنقل فوق المدينة",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D للمشي، وShift للجري، والمسافة للقفز، واسحب للنظر",
- "W and S to drive, A and D to steer, Shift for more speed": "W وS للقيادة، وA وD للتوجيه، وShift لسرعة أكبر"
+ "W and S to drive, A and D to steer, Shift for more speed": "W وS للقيادة، وA وD للتوجيه، وShift لسرعة أكبر",
+ "Traffic|sound": "حركة المرور",
+ "Nature|sound": "الطبيعة",
+ "Machines|sound": "الآلات",
+ "Steps|sound": "الخطوات"
 }

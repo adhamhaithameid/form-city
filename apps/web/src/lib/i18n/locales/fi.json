@@ -446,5 +446,9 @@
  "Space|key": "Välilyönti",
  "Travel over the city": "Liiku kaupungin yllä",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D kävelyyn, Vaihto juoksuun, välilyönti hyppyyn, katso vetämällä",
- "W and S to drive, A and D to steer, Shift for more speed": "W ja S ajoon, A ja D ohjaukseen, Vaihto lisää vauhtia"
+ "W and S to drive, A and D to steer, Shift for more speed": "W ja S ajoon, A ja D ohjaukseen, Vaihto lisää vauhtia",
+ "Traffic|sound": "Liikenne",
+ "Nature|sound": "Luonto",
+ "Machines|sound": "Koneet",
+ "Steps|sound": "Askeleet"
 }

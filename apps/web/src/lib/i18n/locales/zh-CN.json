@@ -428,5 +428,9 @@
  "Space|key": "空格",
  "Travel over the city": "在城市上空移动",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D 行走，Shift 奔跑，空格跳跃，拖动查看四周",
- "W and S to drive, A and D to steer, Shift for more speed": "W 和 S 驾驶，A 和 D 转向，Shift 加速"
+ "W and S to drive, A and D to steer, Shift for more speed": "W 和 S 驾驶，A 和 D 转向，Shift 加速",
+ "Traffic|sound": "交通",
+ "Nature|sound": "自然",
+ "Machines|sound": "机器",
+ "Steps|sound": "脚步"
 }

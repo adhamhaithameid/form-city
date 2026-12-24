@@ -482,5 +482,9 @@
  "Space|key": "Пробел",
  "Travel over the city": "Перемещение над городом",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D — идти, Shift — бежать, пробел — прыгать, перетаскивайте, чтобы осмотреться",
- "W and S to drive, A and D to steer, Shift for more speed": "W и S — ехать, A и D — поворот, Shift — быстрее"
+ "W and S to drive, A and D to steer, Shift for more speed": "W и S — ехать, A и D — поворот, Shift — быстрее",
+ "Traffic|sound": "Транспорт",
+ "Nature|sound": "Природа",
+ "Machines|sound": "Машины и механизмы",
+ "Steps|sound": "Шаги"
 }

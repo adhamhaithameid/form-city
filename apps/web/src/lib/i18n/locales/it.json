@@ -464,5 +464,9 @@
  "Space|key": "Spazio",
  "Travel over the city": "Viaggia sopra la città",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D per camminare, Maiusc per correre, Spazio per saltare, trascina per guardare",
- "W and S to drive, A and D to steer, Shift for more speed": "W e S per guidare, A e D per girare, Maiusc per andare più veloce"
+ "W and S to drive, A and D to steer, Shift for more speed": "W e S per guidare, A e D per girare, Maiusc per andare più veloce",
+ "Traffic|sound": "Traffico",
+ "Nature|sound": "Natura",
+ "Machines|sound": "Macchine",
+ "Steps|sound": "Passi"
 }

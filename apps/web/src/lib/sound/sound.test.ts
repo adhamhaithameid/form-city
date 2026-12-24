@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createPlayer } from './player';
-import { REACH, VOICES, beds, chosen, distance, heard, shots, type Ear, type Moment, type Source } from './scape';
+import { GROUPS, GROUP_OF, REACH, VOICES, beds, chosen, distance, heard, shots, type Ear, type Moment, type Source } from './scape';
 import { LOOPS, RATE, SHOTS, type LoopKind, type ShotKind } from './synth';
 
 describe('made sounds', () => {
@@ -15,12 +15,13 @@ describe('made sounds', () => {
     expect(Math.abs(a[0]! - a[a.length - 1]!)).toBeLessThanOrEqual(step + 0.05); // no larger than the steps inside it
     expect(LOOPS[kind]()).toEqual(a); // the same at every visit
   });
-  test.each(Object.keys(SHOTS) as ShotKind[])('%s: starts and ends in silence', (kind) => {
+  test.each(Object.keys(SHOTS) as ShotKind[])('%s: starts and ends in silence, with no click', (kind) => {
     for (const variant of [0, 3, 7]) {
       const a = SHOTS[kind](variant);
       expect(a.every((v) => Number.isFinite(v) && Math.abs(v) <= 1)).toBe(true);
       expect(Math.max(...a.map(Math.abs))).toBeGreaterThan(0.4);
-      expect(Math.abs(a[a.length - 1]!)).toBeLessThan(0.12);
+      expect(Math.abs(a[0]!)).toBeLessThan(0.02);
+      expect(Math.abs(a[a.length - 1]!)).toBeLessThan(0.03);
     }
   });
   test('birds do not all sing the same song', () => expect(SHOTS.bird(1)).not.toEqual(SHOTS.bird(2)));
@@ -63,7 +64,7 @@ describe('what you hear depends on where you are', () => {
     const many = [...Array.from({ length: 40 }, (_, i) => source(`c${i}`, 'car', i * 0.5)), source('crane', 'crane', 9)];
     const list = chosen({ ear: ear(0, 0.7, 0), sources: many });
     expect(list.length).toBeLessThanOrEqual(VOICES);
-    expect(list.filter((s) => s.kind === 'car').length).toBe(5);
+    expect(list.filter((s) => s.kind === 'car').length).toBe(4);
     expect(list.some((s) => s.id === 'crane')).toBe(true);
   });
   test('every sound gets quieter with distance', () => {
@@ -91,10 +92,22 @@ describe('short sounds', () => {
     expect(count({ birds: trees, ear: ear(0, 90, 0) }).bird).toBeUndefined();
   });
   test('a dog barks now and then', () => expect(count({ dogs: [{ x: 4, z: 4 }] }).dog).toBeGreaterThan(5));
-  test('each step of a person near you is one sound', () => {
+  test('each step of the person beside you is one soft sound', () => {
     const steps = new Map<number, number>();
     const at = (step: number, x = 2) => shots(moment({ walkers: [{ x, z: 0, step, id: 4 }] }), 0.1, () => 1, steps).length;
     expect([at(1.2), at(1.8), at(2.1), at(2.4), at(3), at(4, 30)]).toEqual([0, 0, 1, 0, 1, 0]);
+  });
+  test('a busy place has no steps, only its murmur', () => {
+    const steps = new Map<number, number>();
+    const crowd = (step: number) => shots(moment({ walkers: Array.from({ length: 12 }, (_, i) => ({ x: i * 0.3, z: 1, step: step + i / 12, id: i })) }), 0.1, () => 1, steps);
+    for (let i = 0; i < 100; i++) expect(crowd(i / 7).filter((s) => s.kind === 'step')).toEqual([]);
+  });
+  test('a voice that plays stays when another one is as loud', () => {
+    const cars = Array.from({ length: 5 }, (_, i) => source(`c${i}`, 'car', 5 + i * 0.1));
+    expect(chosen({ ear: ear(0, 0.7, 0), sources: cars }, (id) => id === 'c4').map((s) => s.id)).toContain('c4');
+  });
+  test('every sound belongs to a kind that you can turn off, but not the click of a button', () => {
+    for (const kind of [...Object.keys(LOOPS), ...Object.keys(SHOTS)] as (LoopKind | ShotKind)[]) if (kind !== 'click') expect(GROUPS).toContain(GROUP_OF[kind]);
   });
   test('nothing sings in a room', () => expect(count({ birds: trees, inside: true })).toEqual({}));
 });
@@ -113,7 +126,7 @@ describe('the player', () => {
   const start = () => {
     vi.stubGlobal('AudioContext', Context);
     vi.stubGlobal('addEventListener', () => {});
-    for (const n of ['AudioBufferSourceNode', 'BiquadFilterNode', 'GainNode', 'PannerNode', 'DynamicsCompressorNode']) vi.stubGlobal(n, Node);
+    for (const n of ['AudioBufferSourceNode', 'BiquadFilterNode', 'GainNode', 'PannerNode', 'ConvolverNode', 'DynamicsCompressorNode']) vi.stubGlobal(n, Node);
     return createPlayer();
   };
 
@@ -133,8 +146,9 @@ describe('the player', () => {
     expect(begun).toBeGreaterThan(0);
     p.hear(moment({ sources: [source('a', 'hammer', 2)] }), 1.1);
     expect(log.filter((l) => l === 'start').length).toBe(begun); // the same voice goes on
-    p.hear(moment(), 1.2);
-    expect(log).toContain('stop');
+    p.set(true, 1, ['machines']);
+    p.hear(moment({ sources: [source('a', 'hammer', 2)] }), 1.15);
+    expect(log).toContain('stop'); // the person turned this kind off
     p.close();
     expect(log.at(-1)).toBe('close');
   });

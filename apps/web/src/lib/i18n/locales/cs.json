@@ -482,5 +482,9 @@
  "Space|key": "Mezerník",
  "Travel over the city": "Pohyb nad městem",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D pro chůzi, Shift pro běh, mezerník pro skok, tažením se rozhlížíte",
- "W and S to drive, A and D to steer, Shift for more speed": "W a S pro jízdu, A a D pro zatáčení, Shift zrychlí"
+ "W and S to drive, A and D to steer, Shift for more speed": "W a S pro jízdu, A a D pro zatáčení, Shift zrychlí",
+ "Traffic|sound": "Doprava",
+ "Nature|sound": "Příroda",
+ "Machines|sound": "Stroje",
+ "Steps|sound": "Kroky"
 }

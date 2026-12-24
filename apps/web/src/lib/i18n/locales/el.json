@@ -446,5 +446,9 @@
  "Space|key": "Κενό",
  "Travel over the city": "Μετακίνηση πάνω από την πόλη",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D για περπάτημα, Shift για τρέξιμο, κενό για άλμα, σύρετε για να κοιτάξετε",
- "W and S to drive, A and D to steer, Shift for more speed": "W και S για οδήγηση, A και D για στροφή, Shift για μεγαλύτερη ταχύτητα"
+ "W and S to drive, A and D to steer, Shift for more speed": "W και S για οδήγηση, A και D για στροφή, Shift για μεγαλύτερη ταχύτητα",
+ "Traffic|sound": "Κίνηση",
+ "Nature|sound": "Φύση",
+ "Machines|sound": "Μηχανήματα",
+ "Steps|sound": "Βήματα"
 }

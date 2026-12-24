@@ -446,5 +446,9 @@
  "Space|key": "Space",
  "Travel over the city": "شہر کے اوپر سفر کریں",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "چلنے کے لیے W A S D، دوڑنے کے لیے Shift، کودنے کے لیے Space، دیکھنے کے لیے گھسیٹیں",
- "W and S to drive, A and D to steer, Shift for more speed": "چلانے کے لیے W اور S، مڑنے کے لیے A اور D، تیزی کے لیے Shift"
+ "W and S to drive, A and D to steer, Shift for more speed": "چلانے کے لیے W اور S، مڑنے کے لیے A اور D، تیزی کے لیے Shift",
+ "Traffic|sound": "ٹریفک",
+ "Nature|sound": "فطرت",
+ "Machines|sound": "مشینیں",
+ "Steps|sound": "قدموں کی آواز"
 }

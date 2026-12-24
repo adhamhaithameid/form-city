@@ -446,5 +446,9 @@
  "Space|key": "Mellemrum",
  "Travel over the city": "Bevæg dig over byen",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D for at gå, Shift for at løbe, mellemrum for at hoppe, træk for at se",
- "W and S to drive, A and D to steer, Shift for more speed": "W og S for at køre, A og D for at styre, Shift for mere fart"
+ "W and S to drive, A and D to steer, Shift for more speed": "W og S for at køre, A og D for at styre, Shift for mere fart",
+ "Traffic|sound": "Trafik",
+ "Nature|sound": "Natur",
+ "Machines|sound": "Maskiner",
+ "Steps|sound": "Skridt"
 }

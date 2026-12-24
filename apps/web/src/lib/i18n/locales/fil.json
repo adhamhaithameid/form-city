@@ -446,5 +446,9 @@
  "Space|key": "Space",
  "Travel over the city": "Maglakbay sa ibabaw ng lungsod",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D para maglakad, Shift para tumakbo, Space para tumalon, i-drag para tumingin",
- "W and S to drive, A and D to steer, Shift for more speed": "W at S para magmaneho, A at D para lumiko, Shift para bumilis"
+ "W and S to drive, A and D to steer, Shift for more speed": "W at S para magmaneho, A at D para lumiko, Shift para bumilis",
+ "Traffic|sound": "Trapiko",
+ "Nature|sound": "Kalikasan",
+ "Machines|sound": "Mga makina",
+ "Steps|sound": "Mga yabag"
 }

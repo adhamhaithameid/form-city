@@ -428,5 +428,9 @@
  "Space|key": "Space",
  "Travel over the city": "Di chuyển trên thành phố",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D để đi, Shift để chạy, Space để nhảy, kéo để nhìn",
- "W and S to drive, A and D to steer, Shift for more speed": "W và S để lái, A và D để rẽ, Shift để nhanh hơn"
+ "W and S to drive, A and D to steer, Shift for more speed": "W và S để lái, A và D để rẽ, Shift để nhanh hơn",
+ "Traffic|sound": "Giao thông",
+ "Nature|sound": "Thiên nhiên",
+ "Machines|sound": "Máy móc",
+ "Steps|sound": "Tiếng bước chân"
 }

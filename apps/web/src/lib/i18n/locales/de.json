@@ -446,5 +446,9 @@
  "Space|key": "Leertaste",
  "Travel over the city": "Über die Stadt reisen",
  "W A S D to walk, Shift to run, Space to jump, drag to look": "W A S D zum Gehen, Umschalt zum Laufen, Leertaste zum Springen, Ziehen zum Umsehen",
- "W and S to drive, A and D to steer, Shift for more speed": "W und S zum Fahren, A und D zum Lenken, Umschalt für mehr Tempo"
+ "W and S to drive, A and D to steer, Shift for more speed": "W und S zum Fahren, A und D zum Lenken, Umschalt für mehr Tempo",
+ "Traffic|sound": "Verkehr",
+ "Nature|sound": "Natur",
+ "Machines|sound": "Maschinen",
+ "Steps|sound": "Schritte"
 }
