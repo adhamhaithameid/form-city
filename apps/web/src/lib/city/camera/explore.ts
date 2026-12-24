@@ -84,6 +84,12 @@ export function onRoad(x: number, z: number, built: (i: number, j: number) => bo
   return false;
 }
 
+/** The view of an upright phone is narrow. There it opens up, so that you see a street and not one wall. */
+export function viewAngle(fov: number, aspect: number): number {
+  const least = (2 * Math.atan(Math.tan((25 * Math.PI) / 180) / aspect) * 180) / Math.PI;
+  return Math.max(fov, Math.min(86, least));
+}
+
 /** Push a circle out of every box that it touches. It slides along a wall and never sticks. */
 function pushOut(p: { x: number; z: number }, y: number, r: number, solids: readonly Solid[]) {
   for (const s of solids) {

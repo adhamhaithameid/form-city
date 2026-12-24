@@ -94,3 +94,48 @@ test('nothing sticks out of the screen, in any state', async ({ page }) => {
   await expect(page.getByTestId('settings')).toBeVisible();
   expect(await wide()).toBeLessThanOrEqual(0);
 });
+
+/** A finger on the 3D view. Playwright can tap but not hold, so the test sends the events that a finger makes. */
+const finger = (page: Page, type: string, x: number, y: number) =>
+  page.locator('canvas').first().evaluate((el, [t, clientX, clientY]) => el.dispatchEvent(new PointerEvent(t, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, clientX, clientY })), [type, x, y] as const);
+const arrow = (page: Page) => page.getByTestId('minimap').locator('path').getAttribute('transform');
+
+test('walking with a thumb: the stick shows, the player moves, and the map takes you to a block', async ({ page }) => {
+  await open(page);
+  await skipWithoutWebGL(page);
+  await page.getByTestId('mode-walk').tap();
+  await expect(page.getByTestId('minimap').locator('path')).toBeAttached();
+  await expect(page.getByText('Left thumb to move, right thumb to look')).toBeVisible();
+  await expect(page.getByTestId('stick')).toBeVisible();
+  const before = await arrow(page);
+  const y = page.viewportSize()!.height * 0.7;
+  await finger(page, 'pointerdown', 90, y);
+  await finger(page, 'pointermove', 90, y + 100); // back, away from the building, and far: run
+  await expect(page.getByTestId('stick')).toHaveAttribute('data-run', 'true');
+  await expect.poll(() => arrow(page), { timeout: 15000 }).not.toBe(before);
+  await finger(page, 'pointerup', 90, y + 100);
+  await expect(page.getByTestId('stick')).toHaveAttribute('data-held', 'false');
+  const walked = await arrow(page);
+  await page.getByTestId('minimap').tap({ position: { x: 90, y: 30 } }); // the last block, without a good aim
+  await expect.poll(() => arrow(page), { timeout: 15000 }).not.toBe(walked);
+  await page.getByTestId('explore-exit').tap();
+  await expect(page.getByTestId('dock')).toBeVisible();
+});
+
+test('on its side: an open question does not cover the buttons, and the whole menu can be reached', async ({ page }) => {
+  const height = 390;
+  await page.setViewportSize({ width: 844, height });
+  await open(page, '/app#district-1/question-2');
+  await skipWithoutWebGL(page);
+  const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
+  await expect(page.getByTestId('dock')).toBeVisible();
+  const [dock, sheet] = [await box('dock'), await box('sheet')];
+  expect(dock.x).toBeGreaterThanOrEqual(0);
+  expect(dock.x + dock.width).toBeLessThanOrEqual(sheet.x);
+  await page.getByTestId('menu-button').tap();
+  const menu = await box('menu');
+  expect(menu.y + menu.height).toBeLessThanOrEqual(height);
+  await page.getByTestId('whats-new').scrollIntoViewIfNeeded();
+  await expect(page.getByTestId('whats-new')).toBeInViewport({ ratio: 1 });
+  expect(await sticksOut(page)).toBeLessThanOrEqual(0);
+});

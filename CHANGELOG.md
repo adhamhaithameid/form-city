@@ -4,6 +4,21 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-24
+
+Weight: 5 of 5. 37 to go to 1.0.0.
+
+### Added
+- A stick for the left thumb when you walk, fly, or drive on a touch screen. Push it far to run. The right thumb looks around.
+
+### Changed
+- An upright phone has a wider view in the streets and in the rooms.
+- A tap on the small map goes to the nearest block, so you do not need a good aim.
+
+### Fixed
+- On a phone on its side, an open question covered the buttons at the bottom, and the last items of the menu were out of reach.
+- The help on a touch screen talked about keys. Now it talks about thumbs.
+
 ## [0.5.8] - 2026-12-24
 
 Weight: 4 of 5. 42 to go to 1.0.0.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { DEFAULT_SETTINGS, createInput, type Settings } from './input';
+import { DEFAULT_SETTINGS, STICK, createInput, push, type Settings, type Stick } from './input';
 
 class Element extends EventTarget {
   constructor(private inside = '') { super(); }
@@ -8,6 +8,7 @@ class Element extends EventTarget {
 let page: EventTarget;
 let settings: Settings;
 const looks: [number, number][] = [];
+const sticks: (Stick | null)[] = [];
 const fire = (target: EventTarget, type: string, more: object) => {
   const e = Object.assign(new Event(type, { cancelable: true }), more);
   target.dispatchEvent(e);
@@ -15,7 +16,7 @@ const fire = (target: EventTarget, type: string, more: object) => {
 };
 const make = () => {
   const el = new Element();
-  const input = createInput(() => settings, (x, y) => looks.push([x, y]));
+  const input = createInput(() => settings, (x, y) => looks.push([x, y]), (s) => sticks.push(s));
   input.attach(el as unknown as HTMLElement);
   return { el, input };
 };
@@ -23,7 +24,7 @@ const make = () => {
 beforeEach(() => {
   page = new EventTarget();
   settings = { ...DEFAULT_SETTINGS };
-  looks.length = 0;
+  looks.length = sticks.length = 0;
   vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
   vi.stubGlobal('HTMLElement', Element);
   vi.stubGlobal('document', { pointerLockElement: null });
@@ -66,13 +67,42 @@ test('touch: the left side is a stick with a limit, the right side looks, and bo
   const { el, input } = make();
   fire(el, 'pointerdown', { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 500 });
   fire(el, 'pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 800, clientY: 300 });
-  fire(page, 'pointermove', { pointerId: 1, clientX: 128, clientY: 100 });
+  fire(page, 'pointermove', { pointerId: 1, clientX: 100, clientY: 440 });
   fire(page, 'pointermove', { pointerId: 2, clientX: 810, clientY: 320 });
-  expect(input.drive()).toMatchObject({ forward: 1, side: 0.5 });
+  expect(input.drive()).toMatchObject({ forward: 1, side: 0, run: false });
   expect(looks[0]![0]).toBeCloseTo(0.052);
   expect(looks[0]![1]).toBeCloseTo(0.104);
   fire(page, 'pointercancel', { pointerId: 1 });
   expect(input.drive()).toMatchObject({ forward: 0, side: 0 });
+});
+
+test('the stick is round, forgives a thumb that shakes, and runs when you push far', () => {
+  expect(push(3, -4)).toEqual({ forward: 0, side: 0, run: false });
+  for (const a of [0, 0.7, 2, 4]) {
+    const p = push(Math.cos(a) * STICK * 1.2, Math.sin(a) * STICK * 1.2);
+    expect(Math.hypot(p.forward, p.side)).toBeCloseTo(1); // as fast in every direction
+    expect(p.run).toBe(false);
+  }
+  const half = push(0, -STICK / 2);
+  expect(half.forward).toBeGreaterThan(0.3);
+  expect(half.forward).toBeLessThan(0.6);
+  expect(push(0, -STICK * 1.6)).toMatchObject({ forward: 1, run: true });
+});
+
+test('the screen can draw the stick: it starts at the thumb, stays in its ring, and goes away', () => {
+  const { el, input } = make();
+  const down = (pointerId: number, clientX: number) => fire(el, 'pointerdown', { pointerId, pointerType: 'touch', clientX, clientY: 500 });
+  down(1, 100);
+  expect(sticks.at(-1)).toEqual({ x: 100, y: 500, dx: 0, dy: 0, run: false });
+  fire(page, 'pointermove', { pointerId: 1, clientX: 100, clientY: 300 });
+  expect(sticks.at(-1)).toEqual({ x: 100, y: 500, dx: 0, dy: expect.closeTo(-STICK), run: true });
+  expect(input.drive()).toMatchObject({ forward: 1, run: true });
+  down(2, 200); // a second finger on the left looks around, and does not take the stick
+  fire(page, 'pointerup', { pointerId: 2 });
+  expect(input.drive().forward).toBe(1);
+  fire(page, 'pointerup', { pointerId: 1 });
+  expect(sticks.at(-1)).toBeNull();
+  expect(input.drive()).toMatchObject({ forward: 0, run: false });
 });
 
 test('the look speed comes from the settings', () => {

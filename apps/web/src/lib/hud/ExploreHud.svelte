@@ -5,9 +5,10 @@
   import { LOT, hslToHex, huesOf } from '../city/boxes';
   import Icon from '../ui/Icon.svelte';
   import IconButton from '../ui/IconButton.svelte';
+  import { STICK, type Stick } from '../city/camera/input';
 
   let {
-    mode, sound, onsound, city, place, inside, near, titleOf, onexit, onenter, onleave, onview, onup, ontravel
+    mode, sound, onsound, city, place, inside, near, titleOf, onexit, onenter, onleave, onview, onup, ontravel, stick = null
   }: {
     mode: ExploreId;
     sound: boolean;
@@ -24,9 +25,19 @@
     onview: () => void;
     onup: (v: number) => void;
     ontravel: (id: string) => void;
+    /** The thumb on the left side of a touch screen. */
+    stick?: Stick | null;
   } = $props();
 
+  const door = $derived(!inside && mode === 'walk' ? near : null);
   const flies = $derived(mode === 'drone' || mode === 'bird');
+  /** A block is small for a finger, so a tap on the map goes to the block that is nearest. */
+  function tapMap(e: MouseEvent & { currentTarget: SVGSVGElement }) {
+    const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse());
+    const far = (b: { x: number; z: number }) => Math.hypot(b.x * LOT - at.x, b.z * LOT - at.y);
+    const to = city.buildings.reduce((a, b) => (far(b) < far(a) ? b : a));
+    ontravel(to.questionId);
+  }
   const hues = $derived(huesOf(city));
   const box = $derived({ x: -LOT, z: -LOT, w: (city.bounds.w + 1) * LOT, h: (city.bounds.d + 1) * LOT });
   const KEYS: Record<ExploreId, string> = {
@@ -54,20 +65,29 @@
     </div>
     {#if !inside}
       <!-- The map: districts by colour, you as the arrow. A tap on a block takes you there. -->
-      <svg class="fc-panel pointer-events-auto max-h-36 w-32 p-1.5 max-sm:w-24" viewBox={`${box.x} ${box.z} ${box.w} ${box.h}`} role="group" aria-label={t('Map')} data-testid="minimap">
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+      <svg onclick={tapMap} class="fc-panel pointer-events-auto max-h-36 w-32 p-1.5 max-sm:w-24" viewBox={`${box.x} ${box.z} ${box.w} ${box.h}`} role="group" aria-label={t('Map')} data-testid="minimap">
         {#each city.buildings as b (b.questionId)}
-          <rect x={b.x * LOT - 12} y={b.z * LOT - 12} width="24" height="24" rx="3" fill={hslToHex(hues.get(b.districtId) ?? 0, 55, near === b.questionId ? 42 : 62)} role="button" tabindex="-1" aria-label={t('Go to {name}', { name: titleOf(b.questionId) })} class="cursor-pointer" onclick={() => ontravel(b.questionId)} onkeydown={(e) => e.key === 'Enter' && ontravel(b.questionId)}><title>{titleOf(b.questionId)}</title></rect>
+          <rect x={b.x * LOT - 12} y={b.z * LOT - 12} width="24" height="24" rx="3" fill={hslToHex(hues.get(b.districtId) ?? 0, 55, near === b.questionId ? 42 : 62)} role="button" tabindex="-1" aria-label={t('Go to {name}', { name: titleOf(b.questionId) })} class="cursor-pointer" onkeydown={(e) => e.key === 'Enter' && ontravel(b.questionId)}><title>{titleOf(b.questionId)}</title></rect>
         {/each}
         {#if place}<path d="M0,-11 L8,9 L0,4 L-8,9 Z" fill="var(--fc-text)" stroke="var(--fc-surface-solid)" stroke-width="2.5" transform={`translate(${place.x} ${place.z}) rotate(${(-place.yaw * 180) / Math.PI})`} />{/if}
       </svg>
     {/if}
   </div>
+  <!-- The stick of a touch screen: it waits at the left, and goes to where the thumb is. -->
+  <div class="fc-stick" class:fc-stick-run={stick?.run} style:--r="{STICK}px" style:left={stick ? `${stick.x}px` : undefined} style:top={stick ? `${stick.y}px` : undefined} data-testid="stick" data-held={stick !== null} data-run={stick?.run ?? false} aria-hidden="true">
+    <span style:transform="translate({stick?.dx ?? 0}px, {stick?.dy ?? 0}px)"></span>
+  </div>
   <div class="flex items-end justify-center gap-2">
-    {#if near && !inside && mode === 'walk'}
-      <button type="button" class="fc-btn fc-btn-primary pointer-events-auto max-w-[min(26rem,70vw)] shadow-md" data-testid="go-inside" onclick={() => onenter(near)}><Icon name="enter" size={18} /><span class="truncate">{t('Go inside: {name}', { name: titleOf(near) })}</span></button>
-    {:else if help}
-      <p class="fc-panel hidden sm:block" role="status">{inside ? t('Walk down the hall. Each room is one answer.') : t(KEYS[mode])}</p>
-    {/if}
+    <div class="flex flex-col items-center gap-2">
+      {#if help}
+        <p class="fc-panel max-w-[60vw] text-center pointer-fine:hidden" role="status">{t('Left thumb to move, right thumb to look')}</p>
+        {#if !door}<p class="fc-panel hidden sm:pointer-fine:block" role="status">{inside ? t('Walk down the hall. Each room is one answer.') : t(KEYS[mode])}</p>{/if}
+      {/if}
+      {#if door}
+        <button type="button" class="fc-btn fc-btn-primary pointer-events-auto max-w-[min(26rem,70vw)] shadow-md" data-testid="go-inside" onclick={() => onenter(door)}><Icon name="enter" size={18} /><span class="truncate">{t('Go inside: {name}', { name: titleOf(door) })}</span></button>
+      {/if}
+    </div>
     {#if flies}
       <div class="fc-bar absolute end-3 bottom-3 hidden flex-col pointer-coarse:flex">
         <IconButton icon="up" label={t('Up|fly')} tip="top" onpointerdown={() => onup(1)} onpointerup={() => onup(0)} onpointerleave={() => onup(0)} />

@@ -15,11 +15,32 @@ const KEYS: Record<string, [axis: 'forward' | 'side' | 'up', value: number]> = {
   Space: ['up', 1], KeyE: ['up', 1], KeyQ: ['up', -1], KeyC: ['up', -1]
 };
 /** Finger travel for full speed, in pixels. */
-const STICK = 56;
+export const STICK = 56;
+/** A thumb is never still: this much of the travel does nothing. */
+const DEAD = 0.12;
+/** Push this much past the edge to run. */
+const RUN = 1.5;
 
-export function createInput(settings: () => Settings, onlook: (dx: number, dy: number) => void) {
+/** What the screen shows of the stick: where the thumb went down, and where the knob is, in pixels. */
+export interface Stick {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  run: boolean;
+}
+/** The wish of a thumb that is `dx`, `dy` pixels from where it went down. The stick is round, so all directions are as fast. */
+export function push(dx: number, dy: number): { forward: number; side: number; run: boolean } {
+  const far = Math.hypot(dx, dy) / STICK;
+  if (far < DEAD) return { forward: 0, side: 0, run: false };
+  const k = Math.min(1, (far - DEAD) / (1 - DEAD)) / (far * STICK);
+  return { forward: -dy * k, side: dx * k, run: far > RUN };
+}
+
+export function createInput(settings: () => Settings, onlook: (dx: number, dy: number) => void, onstick: (s: Stick | null) => void = () => {}) {
   const held = new Set<string>();
-  const stick = { forward: 0, side: 0 };
+  const rest = { forward: 0, side: 0, run: false };
+  let stick = rest;
   let up = 0;
   let detach = () => {};
   const turn = (dx: number, dy: number, k: number) => {
@@ -32,7 +53,7 @@ export function createInput(settings: () => Settings, onlook: (dx: number, dy: n
       const d = { forward: stick.forward, side: stick.side, up };
       for (const k of held) if (KEYS[k]) d[KEYS[k][0]] += KEYS[k][1];
       const clamp = (v: number) => Math.max(-1, Math.min(1, v));
-      return { forward: clamp(d.forward), side: clamp(d.side), up: clamp(d.up), run: held.has('ShiftLeft') || held.has('ShiftRight') };
+      return { forward: clamp(d.forward), side: clamp(d.side), up: clamp(d.up), run: stick.run || held.has('ShiftLeft') || held.has('ShiftRight') };
     },
     setUp: (v: number) => void (up = v),
     attach(el: HTMLElement) {
@@ -51,7 +72,8 @@ export function createInput(settings: () => Settings, onlook: (dx: number, dy: n
       const fingers = new Map<number, { x: number; y: number; x0: number; y0: number; stick: boolean }>();
       el.addEventListener('pointerdown', (e) => {
         // Touch: the left part of the screen is a stick, and the rest looks around.
-        const isStick = e.pointerType === 'touch' && e.clientX < innerWidth * 0.42;
+        const isStick = e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && ![...fingers.values()].some((f) => f.stick);
+        if (isStick) onstick({ x: e.clientX, y: e.clientY, dx: 0, dy: 0, run: false });
         fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick: isStick });
         if (e.pointerType === 'mouse' && e.button === 0 && !document.pointerLockElement) {
           // The browser may refuse. Dragging still works then.
@@ -65,14 +87,19 @@ export function createInput(settings: () => Settings, onlook: (dx: number, dy: n
         const f = fingers.get(e.pointerId);
         if (!f) return;
         if (f.stick) {
-          stick.side = Math.max(-1, Math.min(1, (e.clientX - f.x0) / STICK));
-          stick.forward = Math.max(-1, Math.min(1, (f.y0 - e.clientY) / STICK));
+          const [dx, dy] = [e.clientX - f.x0, e.clientY - f.y0];
+          stick = push(dx, dy);
+          const k = Math.min(1, STICK / (Math.hypot(dx, dy) || 1));
+          onstick({ x: f.x0, y: f.y0, dx: dx * k, dy: dy * k, run: stick.run });
         } else turn(e.clientX - f.x, e.clientY - f.y, 0.0052);
         f.x = e.clientX;
         f.y = e.clientY;
       }, o);
       const lift = (e: PointerEvent) => {
-        if (fingers.get(e.pointerId)?.stick) stick.forward = stick.side = 0;
+        if (fingers.get(e.pointerId)?.stick) {
+          stick = rest;
+          onstick(null);
+        }
         fingers.delete(e.pointerId);
       };
       addEventListener('pointerup', lift, o);
@@ -80,7 +107,9 @@ export function createInput(settings: () => Settings, onlook: (dx: number, dy: n
       detach = () => {
         off.abort();
         held.clear();
-        stick.forward = stick.side = up = 0;
+        stick = rest;
+        up = 0;
+        onstick(null);
         if (document.pointerLockElement === el) document.exitPointerLock();
       };
     },

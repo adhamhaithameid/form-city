@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { PITCH } from '../../world/units';
-import { clearBehind, look, move, onRoad, startBody, type Drive, type Place, type Solid } from './explore';
+import { clearBehind, look, move, onRoad, startBody, type Drive, type Place, type Solid, viewAngle } from './explore';
 
 const still: Drive = { forward: 0, side: 0, up: 0, run: false };
 const go: Drive = { ...still, forward: 1 };
@@ -55,4 +55,11 @@ test('nobody leaves the world, and looking up stops before straight up', () => {
 test('the camera behind the player comes closer when a wall is there', () => {
   expect(clearBehind(startBody(0, 0.7, -11, 0), 3, 0.5, [wall])).toBeLessThan(1.2);
   expect(clearBehind(startBody(40, 0.7, 40, 0), 3, 0.5, [wall])).toBe(3);
+});
+
+test('an upright phone gets a wider view, and a wide screen keeps the setting', () => {
+  expect(viewAngle(65, 16 / 9)).toBe(65);
+  expect(viewAngle(65, 0.5)).toBeGreaterThan(80);
+  expect(viewAngle(65, 0.1)).toBe(86); // never a fish eye
+  expect(viewAngle(90, 0.1)).toBe(90);
 });

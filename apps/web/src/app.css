@@ -223,6 +223,10 @@ html[data-theme='night'] {
     width: max-content;
     min-width: 11rem;
     padding: 0.25rem;
+    /* On a phone on its side, a long menu scrolls. */
+    max-height: calc(100dvh - var(--fc-control-h) - 2.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--fc-surface-solid);
     color: var(--fc-text);
     border: 1px solid var(--fc-border);
@@ -255,6 +259,44 @@ html[data-theme='night'] {
   @media (prefers-reduced-motion: reduce) {
     .fc-menu {
       transition: none;
+    }
+  }
+
+  /* The stick of the explore modes. It is a sign and not a button: the whole left side of the screen takes the thumb. */
+  .fc-stick {
+    display: none;
+    position: fixed;
+    left: calc(env(safe-area-inset-left) + var(--r) + 1.5rem);
+    top: calc(100dvh - env(safe-area-inset-bottom) - var(--r) - 8.5rem);
+    width: calc(var(--r) * 2);
+    height: calc(var(--r) * 2);
+    margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1);
+    border: 2px solid var(--fc-surface-solid);
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--fc-surface-solid) 22%, transparent);
+    box-shadow: var(--fc-shadow-low);
+    opacity: 0.6;
+    place-items: center;
+  }
+  .fc-stick[data-held='true'] {
+    opacity: 1;
+  }
+  .fc-stick > span {
+    width: 42%;
+    height: 42%;
+    border-radius: 50%;
+    background: var(--fc-surface-solid);
+    box-shadow: var(--fc-shadow-low);
+  }
+  .fc-stick-run {
+    border-color: var(--fc-accent);
+  }
+  .fc-stick-run > span {
+    background: var(--fc-accent);
+  }
+  @media (pointer: coarse) {
+    .fc-stick {
+      display: grid;
     }
   }
 
