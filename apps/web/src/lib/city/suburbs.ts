@@ -9,7 +9,7 @@ import { ROAD, h2, type RGB } from '../world/units';
 
 /** A strip of ground from one point to another, `half` wide to each side of its middle. */
 export interface Way {
-  kind: 'lawn' | 'yard' | 'drive' | 'lane' | 'road';
+  kind: 'wood' | 'meadow' | 'lawn' | 'yard' | 'drive' | 'lane' | 'road';
   a: readonly [number, number];
   b: readonly [number, number];
   half: number;

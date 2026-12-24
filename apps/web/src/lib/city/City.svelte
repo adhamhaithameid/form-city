@@ -37,6 +37,7 @@
   import { makeAnswers, makeStage } from './stage';
   import { makeField } from './solids';
   import { makeTerrain } from './terrain';
+  import { WORLD } from './wilds';
   import { WHEELS } from '../world/models/vehicles';
   import type { Placed } from '../world/batch';
   import type { Player } from '../sound/player';
@@ -164,12 +165,13 @@
   const weak = isWeak();
   const isSmall = untrack(() => small) || weak;
   const trees = $derived(weak && density === 'normal' ? 'low' : density);
+  const SOME: Record<Density, number> = { off: 0, low: 0.45, normal: 1 };
   const stage = $derived.by(() => {
     void layout;
     return untrack(() => {
       const world = planWorld(city, trees, weather === 'autumn');
       const loops = city.buildings.map((b) => ({ x: b.x * LOT, z: b.z * LOT, i: b.x, j: b.z }));
-      return { ...makeStage(world, { reach: whole.distance, size: city.bounds, small: isSmall, weak, title, loops }, renderer, scene), world };
+      return { ...makeStage(world, { reach: whole.distance, size: city.bounds, small: isSmall, weak, title, loops, trees: SOME[trees] }, renderer, scene), world };
     });
   });
   $effect(() => {
@@ -177,7 +179,7 @@
     return () => s.dispose();
   });
   $effect(() => {
-    stage.setProps(planWorld(untrack(() => city), trees, weather === 'autumn').props);
+    stage.setProps(planWorld(untrack(() => city), trees, weather === 'autumn').props, SOME[trees], weather === 'autumn');
     seen.setX(1e9);
     redraw();
   });
@@ -296,7 +298,6 @@
   onMount(() => () => frames.dispose());
 
   // ── The overview camera ──
-  const ROAM = 420; // how far from the city the view can go
   const NEAREST = 5;
   const FARTHEST = 1.7; // times the distance that shows the whole city
   const orbit = createOrbit();
@@ -445,7 +446,6 @@
   });
 
   const walls = $derived(makeField(boxesOf(city).filter((b) => b.part === 'body' && b.scale[1] > 0.5).map((b) => ({ x0: b.position[0] - b.scale[0] / 2, x1: b.position[0] + b.scale[0] / 2, z0: b.position[2] - b.scale[2] / 2, z1: b.position[2] + b.scale[2] / 2, h: b.position[1] + b.scale[1] / 2 }))));
-  const FAR_LAND = 600; // the edge of the world that you can reach
   /** Everything solid near a place. The same answer serves all the small steps of one picture. */
   let found: { x: number; z: number; at: number; list: readonly Solid[] } | null = null;
   function solidsNear(x: number, z: number): readonly Solid[] {
@@ -455,14 +455,14 @@
   }
   const onSquare = (x: number, z: number) => stage.world.map.at(Math.round(x / LOT), Math.round(z / LOT)) === BUILT && Math.max(Math.abs(x - Math.round(x / LOT) * LOT), Math.abs(z - Math.round(z / LOT) * LOT)) < INNER / 2;
   const outside = $derived.by<Place>(() => {
-    const land = makeTerrain(stage.world.land, FOOT_BRIDGE);
+    const land = makeTerrain(stage.world.land, FOOT_BRIDGE, stage.core, stage.lakes);
     return {
       near: solidsNear,
       built: (i, j) => stage.world.map.at(i, j) === BUILT,
       groundAt: (x, z) => (onSquare(x, z) ? PODIUM_H : land.height(x, z)),
       closed: (x, z, car) => land.wet(x, z) || (car && onSquare(x, z)),
       paved: land.paved,
-      bounds: { x0: -FAR_LAND, x1: FAR_LAND, z0: -FAR_LAND, z1: FAR_LAND }
+      bounds: { x0: -WORLD, x1: WORLD, z0: -WORLD, z1: WORLD }
     };
   });
 
@@ -496,8 +496,8 @@
       const spec = MODES[m];
       const b = city.buildings.find((x) => x.questionId === selection.questionId) ?? city.buildings.find((x) => x.districtId === selection.districtId) ?? city.buildings[0];
       const [cx, cz] = b ? [b.x * LOT, b.z * LOT] : [0, 0];
-      if (m === 'bird') Object.assign(body, startBody(from.x, Math.min(from.y, 60), from.z, cam.rotation.y || 0), { pitch: -0.35 });
-      else if (m === 'car') Object.assign(body, startBody(cx, spec.eye!, cz + LOT / 2 - 1.6, Math.PI / 2));
+      if (m === 'bird') Object.assign(body, startBody(from.x, Math.min(60, Math.max(14, from.y)), from.z, cam.rotation.y || 0), { pitch: from.y > 30 ? -0.35 : -0.12 });
+      else if (m === 'car') Object.assign(body, startBody(cx, spec.eye!, cz + LOT / 2 - 1.6, Math.PI / 2), { pitch: -0.1 });
       else Object.assign(body, startBody(cx + 5.4, spec.eye!, cz + INNER / 2 - 0.9, 0.2));
       if (m === 'bird') {
         const d = cam.getWorldDirection(new Vector3());
@@ -540,6 +540,11 @@
   const fullPixels = Math.min(devicePixelRatio, isSmall ? 1.75 : 2);
   let pixels = 1;
   let shot = 0;
+  let changed = 0; // when the view became another one
+  $effect(() => {
+    void [mode, inside];
+    changed = performance.now();
+  });
   let flowing = false; // was the last frame also part of a movement?
   let clock = 0; // Threlte gives at most 0.1 s as `delta`, which hides very slow frames
   /** A moving picture may have fewer pixels. A still one has all of them, or almost all on a very slow computer. */
@@ -583,6 +588,8 @@
       if (gone) return;
       onprogress?.(0.75);
       await soon(0);
+      stage.roam(0, 0);
+      solidsNear(0, 0); // reads every model once: not in the first second of a walk
       if (!weak) {
         const gl = renderer.getContext();
         const pixel = new Uint8Array(4);
@@ -652,7 +659,7 @@
         // A very slow computer needs many seconds for the frames of a flight, so there the camera jumps.
         const keys = input.drive();
         if (keys.up || keys.forward || keys.side) finishOpening();
-        if (orbit.travel(keys, dt, { middle: [((city.bounds.w - 1) / 2) * LOT, ((city.bounds.d - 1) / 2) * LOT], reach: ROAM, near: NEAREST, far: whole.distance * FARTHEST })) busy = true;
+        if (orbit.travel(keys, dt, { middle: [((city.bounds.w - 1) / 2) * LOT, ((city.bounds.d - 1) / 2) * LOT], reach: WORLD, near: NEAREST, far: whole.distance * FARTHEST })) busy = true;
         if (orbit.moving) { orbit.update(dt, { reducedMotion: reduced || quality.level === LEVELS.length - 1 }); busy = true; }
       } else {
         const place = inside && room ? { near: () => room.plan.solids, built: () => false, bounds: room.plan.bounds } : outside;
@@ -692,6 +699,8 @@
         const far = t ? camera.position.distanceTo(t) : 0;
         // On foot, the middle of the shadows is a little in front of you. A film sees the whole city.
         const moved = t ? stage.aim(t.x, t.z, far * 0.95) : film ? stage.aim(0, 0, 1e9) : stage.aim(camera.position.x - Math.sin(body.yaw) * 22, camera.position.z - Math.cos(body.yaw) * 22, 45 + body.y * 1.6);
+        const [mx, mz] = t ? [t.x, t.z] : film ? [0, 0] : [camera.position.x, camera.position.z];
+        if (stage.roam(mx, mz)) { seen.setX(1e9); renderer.shadowMap.needsUpdate = true; invalidate(); }
         if (moved) { renderer.shadowMap.needsUpdate = true; invalidate(); }
       }
       camera.updateMatrixWorld();
@@ -727,7 +736,8 @@
         if (a || b) redraw(); // one more picture. The city does not move, so it keeps all its pixels
       }
       if (busy) {
-        if (flowing && measure(quality, real)) {
+        // The first pictures of a new view build new things. They say nothing about this computer.
+        if (flowing && now - changed > 2500 && measure(quality, real)) {
           if (quality.level >= PLAIN_LEVEL) tooSlow = true;
           if (quality.level === LEVELS.length - 1) stage.lighten();
         }

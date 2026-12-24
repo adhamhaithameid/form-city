@@ -52,7 +52,7 @@ async function contrast(page: Page, testid: string, selector: string, backdrop: 
   }, backdrop);
 }
 
-test('the button cycles system, day, night and changes the page and the sky', async ({ page }) => {
+test('one click on the sun or the moon changes the page and the sky', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await open(page);
   await expect(toggle(page)).toHaveAttribute('data-mode', 'system');
@@ -60,15 +60,13 @@ test('the button cycles system, day, night and changes the page and the sky', as
   expect(await html(page)).toBe('day');
   const daySky = await skyBrightness(page);
 
-  await toggle(page).click(); // day
-  await expect(toggle(page)).toHaveAttribute('data-mode', 'day');
   await toggle(page).click(); // night
   await expect(toggle(page)).toHaveAttribute('data-resolved', 'night');
   expect(await html(page)).toBe('night');
   await expect.poll(() => skyBrightness(page), { timeout: REACT_BUDGET_MS }).toBeLessThan(daySky - 100); // dusk ends in the dark
 
-  await toggle(page).click(); // back to system
-  await expect(toggle(page)).toHaveAttribute('data-mode', 'system');
+  await toggle(page).click(); // and back to day
+  await expect(toggle(page)).toHaveAttribute('data-mode', 'day');
   await expect(toggle(page)).toHaveAttribute('data-resolved', 'day');
   await expect.poll(() => skyBrightness(page), { timeout: REACT_BUDGET_MS }).toBeGreaterThan(daySky - 5);
 });
@@ -85,7 +83,6 @@ test('system follows the operating system, also while the page is open', async (
 test('the choice survives a reload, and the page has the right theme before the app starts', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await open(page);
-  await toggle(page).click();
   await toggle(page).click(); // night
   await page.reload({ waitUntil: 'domcontentloaded' });
   expect(await html(page)).toBe('night'); // set by the inline script, no flash of day
@@ -102,7 +99,6 @@ test('with reduced motion, dusk is a jump, not an animation', async ({ page }) =
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await open(page);
   const day = await skyBrightness(page);
-  await toggle(page).click();
   await toggle(page).click(); // night
   // Every picture on the way is day or night, and never dusk. A time limit would fail on a slow computer only.
   const seen: number[] = [];

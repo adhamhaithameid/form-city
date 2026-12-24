@@ -1,5 +1,5 @@
 /** The ground of a city: worn roads with marks and crossings, paved sidewalks, squares, parks, and open grass. One shader on one flat disc. */
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, DataTexture, Mesh, MeshStandardMaterial, NearestFilter, Points, RGBAFormat, ShaderMaterial, Vector2 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, DataTexture, Mesh, MeshStandardMaterial, NearestFilter, Points, RGBAFormat, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { FINISH, shared } from './material';
 import { GLSL_SURFACE } from './surface';
 import { GLSL_COMMON, PITCH, ROAD, WALK, roadCentre, type Uniforms } from './units';
@@ -19,7 +19,13 @@ export interface Land {
   tram: { z: number; x0: number; x1: number };
   /** The south-east block of the city. */
   last: [number, number];
+  /** The road to the south, and the rectangle that the net of country roads goes round, with the width of the net. */
+  southZ: number;
+  core: { x0: number; x1: number; z0: number; z1: number };
+  net: number;
 }
+/** Lakes near the camera: x, z, and radius. The ground draws them. */
+const MOST_LAKES = 8;
 const groundPars = (land: Land) => /* glsl */ `
   uniform sampler2D uParks;
   uniform vec2 uParkOrg;
@@ -31,6 +37,7 @@ const groundPars = (land: Land) => /* glsl */ `
   uniform float uSnow;
   uniform float uPrint;
   uniform float uPost;
+  uniform vec3 uLakes[${MOST_LAKES}];
   varying vec3 vWorldP;
   float gMirror = 0.0;
   const float vFade = 0.0;
@@ -86,7 +93,13 @@ const groundPars = (land: Land) => /* glsl */ `
     col = mix(col, crop, in_ * 0.92);
     float hedge = (1.0 - smoothstep(0.7, 1.5, inset + 0.7 * vnoise(p * 0.8))) * away;
     col = mix(col, vec3(0.13, 0.2, 0.08) * (0.7 + 0.7 * vnoise(p * 2.3)), hedge * 0.85);
-    bump += rows * seen_ * 0.05 * in_ * near;
+    bump += rows * seen_ * 0.025 * in_ * near;
+  }
+  // From here to the nearest road of the net, across it.
+  float netRoad(float v, float lo, float hi) {
+    if (v > lo && v < hi) return v - lo < hi - v ? v - lo : v - hi;
+    float w = v >= hi ? v - hi : v - lo;
+    return w - floor(w / ${N(land.net)} + 0.5) * ${N(land.net)};
   }
   /** Everything outside the city. Returns 1 on water. */
   float outside(vec2 p, float near, inout vec3 col, inout float rough, inout float bump, inout float drive) {
@@ -99,6 +112,16 @@ const groundPars = (land: Land) => /* glsl */ `
     if (abs(p.y - ${N(land.roadZ)}) < 6.0) countryRoad(p.y - ${N(land.roadZ)}, p.x, p, near, col, rough, bump);
     if (abs(p.x - ${N(land.spurX)}) < 6.0 && p.y < ${N(-PITCH / 2 - ROAD)} && p.y > ${N(land.roadZ + ROAD)}) countryRoad(p.x - ${N(land.spurX)}, p.y, p, near, col, rough, bump);
     if (abs(p.y - ${N(land.roadZ)}) < ${N(ROAD)} || (abs(p.x - ${N(land.spurX)}) < ${N(ROAD)} && p.y < ${N(-PITCH / 2)} && p.y > ${N(land.roadZ)})) drive = 1.0;
+    // The net of country roads. Where two meet, there is a crossing with no lines.
+    float nx = netRoad(p.x, ${N(land.core.x0)}, ${N(land.core.x1)}), nz = netRoad(p.y, ${N(land.core.z0)}, ${N(land.core.z1)});
+    bool inner = p.x > ${N(land.core.x0 + 6)} && p.x < ${N(land.core.x1 - 6)} && p.y > ${N(land.core.z0 + 6)} && p.y < ${N(land.core.z1 - 6)};
+    if (!inner) {
+      if (abs(nz) < 6.0) countryRoad(nz, p.x, p, near, col, rough, bump);
+      if (abs(nx) < 6.0) countryRoad(abs(nz) < ${N(ROAD)} ? 1.0 : nx, p.y, p, near, col, rough, bump);
+      if (abs(nx) < ${N(ROAD)} || abs(nz) < ${N(ROAD)}) drive = 1.0;
+    }
+    // The road to the south begins as a strip of its own (ways.ts), and goes on here.
+    if (abs(p.x) > 638.0 && abs(p.y - ${N(land.southZ)}) < 6.0) { countryRoad(p.y - ${N(land.southZ)}, p.x, p, near, col, rough, bump); if (abs(p.y - ${N(land.southZ)}) < ${N(ROAD)}) drive = 1.0; }
     // The river: wet mud at the edge, shallow, then deep. The water moves slowly to the south.
     float d = abs(p.x - (${N(land.river.x)} + ${N(land.bend[0])} * sin(p.y * ${land.bend[1].toFixed(4)} + 1.0) + ${N(land.bend[2])} * sin(p.y * ${land.bend[3].toFixed(4)})));
     d += (vnoise(p * 0.32) - 0.5) * 1.6;
@@ -106,11 +129,26 @@ const groundPars = (land: Land) => /* glsl */ `
     float bank = 1.0 - smoothstep(half_ + 0.4, half_ + 3.4, d);
     col = mix(col, vec3(0.5, 0.42, 0.3) * (0.7 + 0.5 * vnoise(p * 5.0)), bank * 0.85);
     float water = 1.0 - smoothstep(half_ - 0.12, half_ + 0.12, d);
+    float still_ = 0.0;
+    for (int k = 0; k < ${MOST_LAKES}; k++) {
+      vec2 q = p - uLakes[k].xy;
+      float r = uLakes[k].z;
+      if (r <= 0.0 || abs(q.x) > r * 1.3 || abs(q.y) > r * 1.3) continue;
+      float a = atan(q.y, q.x);
+      float edge = length(q) - r * (0.96 + 0.05 * sin(a * 3.0 + r) + 0.03 * sin(a * 5.0 + r * 2.0));
+      col = mix(col, vec3(0.7, 0.62, 0.46) * (0.8 + 0.3 * vnoise(p * 5.0)), 1.0 - smoothstep(0.5, 3.6, edge));
+      still_ = max(still_, 1.0 - smoothstep(-0.1, 0.1, edge));
+      if (edge < 0.0) d = half_ + edge * 0.6; // shallow at the shore, as in the river
+    }
+    water = max(water, still_);
     if (water > 0.0) {
       float t = uTime;
-      vec2 flow = p + vec2(0.0, -t * 0.5);
-      float ripple = vnoise(flow * vec2(1.1, 0.55)) + 0.5 * vnoise(flow * vec2(3.1, 1.7) + t * 0.2);
-      vec3 deep = mix(vec3(0.12, 0.22, 0.24), vec3(0.2, 0.33, 0.32), ripple * 0.6);
+      // Two layers of waves go down the river at their own pace, so the water never looks like a picture that slides.
+      float run = mix(1.0, 0.22, still_); // a lake has waves, and no current
+      vec2 flow = p + vec2(still_ * t * 0.35, -t * 1.7 * run), other = p + vec2(0.5 * sin(t * 0.3), -t * 1.05 * run);
+      float ripple = 0.75 * vnoise(flow * vec2(1.1, 0.5)) + 0.45 * vnoise(other * vec2(2.3, 0.9) + 4.0) + 0.3 * vnoise(flow * vec2(5.1, 2.3) - t * 0.4);
+      vec3 deep = mix(vec3(0.08, 0.2, 0.25), vec3(0.24, 0.4, 0.42), smoothstep(0.35, 1.15, ripple));
+      deep += vec3(0.5, 0.58, 0.6) * smoothstep(1.02, 1.3, ripple) * 0.22; // light on the crests
       vec3 w = mix(deep, vec3(0.42, 0.43, 0.33), smoothstep(half_ - 2.6, half_, d) * 0.8);
       w = mix(w, vec3(0.86, 0.9, 0.9), smoothstep(half_ - 0.5, half_ - 0.05, d) * smoothstep(0.75, 1.05, ripple) * 0.4);
       col = mix(col, w, water);
@@ -141,25 +179,35 @@ const groundPars = (land: Land) => /* glsl */ `
     bool goneS = dv < ${N(WALK + 0.6)} && (du < ${N(ROAD)} ? four : (green(bx, j0) && green(bx, j0 + 1.0)));
     if (goneA) { avenue = false; du = 99.0; }
     if (goneS) { street = false; dv = 99.0; }
+    // Where a road only goes round one built block, it is a bend and not a crossing. "turned" has that block at + and +.
+    vec2 turned = vec2(u, v);
+    float built = 0.0;
+    for (int k = 0; k < 4; k++) {
+      vec2 side = vec2(float(k & 1), float(k >> 1));
+      if (!green(i0 + side.x, j0 + side.y)) { built += 1.0; turned = vec2(u, v) * (side * 2.0 - 1.0); }
+    }
+    bool bend = built > 0.5 && built < 1.5 && !(abs(p.x - ${N(land.spurX)}) < ${N(WALK)} && abs(j0 + 1.0) < 0.5);
+    if (bend && turned.x < 0.0 && turned.y < 0.0) {
+      // The outer side is round: asphalt, then the sidewalk, then grass.
+      float r = length(turned);
+      avenue = street = r < ${N(ROAD)};
+      du = r; dv = 99.0;
+    }
     // The side road to the country road leaves the city here.
     if (!street && abs(p.x - ${N(land.spurX)}) < ${N(ROAD)} && p.y < ${N(-PITCH / 2)} && p.y > ${N(-PITCH / 2 - WALK)}) { avenue = true; du = abs(u); }
 
     if (avenue || street) {
       drive = 1.0;
-      // Asphalt: small stones in tar, oil in the middle of a lane, polished wheel tracks, repairs, and sealed cracks.
+      // Asphalt: small stones in tar, oil in the middle of a lane, polished wheel tracks, and sealed cracks.
       float stones = near > 0.0 ? vnoise(p * 62.0) * 0.6 + vnoise(p * 150.0) * 0.4 : 0.5;
       float wear = cloudy(p * 0.5);
-      float lane = avenue && !street ? du : (street && !avenue ? dv : 1.6);
-      float tracks = line(abs(lane - 1.6) - 0.36, 0.16);
-      float oil = line(lane - 1.6, 0.16) * (0.4 + 0.6 * vnoise(p * 1.7));
-      vec2 cell = floor(p / vec2(4.3, 3.1));
-      vec2 pf = fract(p / vec2(4.3, 3.1));
-      float repair = step(0.95, hash(cell)) * step(0.16, pf.x) * step(pf.x, 0.7) * step(0.2, pf.y) * step(pf.y, 0.75);
+      float lane = avenue && !street ? du : (street && !avenue ? dv : 9.0);
+      float laneA = fwidth(p.x) + fwidth(p.y); // the lane jumps at a crossing, and p does not
+      float tracks = soft(abs(lane - 1.6) - 0.36, 0.16, laneA);
+      float oil = soft(lane - 1.6, 0.16, laneA) * (0.4 + 0.6 * vnoise(p * 1.7));
       col = vec3(0.38, 0.38, 0.385) * (0.8 + 0.34 * wear) * mix(1.0, 0.72 + 0.56 * stones, near);
       col *= 1.0 - 0.1 * tracks * mid - 0.22 * oil * mid;
-      col = mix(col, vec3(0.2, 0.2, 0.21) * (0.85 + 0.3 * stones), repair * 0.45);
-      float crackN = near > 0.0 ? abs(fbm(p * 0.9 + 9.0) - 0.5) : 1.0;
-      float crack = (1.0 - smoothstep(0.002, 0.007, crackN)) * smoothstep(0.62, 0.75, vnoise(p * 0.12 + 3.0)) * near;
+      float crack = near <= 0.0 ? 0.0 : crackAt(fbm(p * 0.9 + 9.0)) * smoothstep(0.62, 0.75, vnoise(p * 0.12 + 3.0)) * near;
       col = mix(col, vec3(0.13), crack * 0.8);
       rough = 0.94 - 0.18 * tracks - 0.25 * oil;
       bump += (stones * 0.0055 - crack * 0.006) * near;
@@ -168,16 +216,24 @@ const groundPars = (land: Land) => /* glsl */ `
       vec3 yellow = vec3(0.86, 0.66, 0.2), white = vec3(0.86, 0.86, 0.83);
       float y = 0.0, w = 0.0;
       if (avenue && !street) {
-        float nearA = step(dv, 11.0);
+        float nearA = bend ? 0.0 : step(dv, 11.0);
         y = line(u, 0.055) * max(step(0.45, fract(p.y / 2.4)), nearA);
-        w = max(line(du - 3.0, 0.04), step(abs(dv - 5.0), 0.12) * step(0.15, u * sign(v)) * step(du, 2.8));
-        w = max(w, step(0.5, fract(p.x * 1.25)) * step(${N(ROAD + 0.3)}, dv) * step(dv, ${N(WALK - 0.2)}) * step(du, 2.8));
+        w = bend ? 0.0 : max(line(du - 3.0, 0.04), step(abs(dv - 5.0), 0.12) * step(0.15, u * sign(v)) * step(du, 2.8));
+        if (bend) w = line(du - 3.0, 0.04);
+        else w = max(w, step(0.5, fract(p.x * 1.25)) * step(${N(ROAD + 0.3)}, dv) * step(dv, ${N(WALK - 0.2)}) * step(du, 2.8));
       }
       if (street && !avenue) {
-        float nearS = step(du, 11.0);
+        float nearS = bend ? 0.0 : step(du, 11.0);
         y = line(v, 0.055) * max(step(0.45, fract(p.x / 2.4)), nearS);
-        w = max(line(dv - 3.0, 0.04), step(abs(du - 5.0), 0.12) * step(0.15, -v * sign(u)) * step(dv, 2.8));
-        w = max(w, step(0.5, fract(p.y * 1.25)) * step(${N(ROAD + 0.3)}, du) * step(du, ${N(WALK - 0.2)}) * step(dv, 2.8));
+        w = bend ? 0.0 : max(line(dv - 3.0, 0.04), step(abs(du - 5.0), 0.12) * step(0.15, -v * sign(u)) * step(dv, 2.8));
+        if (bend) w = line(dv - 3.0, 0.04);
+        else w = max(w, step(0.5, fract(p.y * 1.25)) * step(${N(ROAD + 0.3)}, du) * step(du, ${N(WALK - 0.2)}) * step(dv, 2.8));
+      }
+      if (bend && avenue && street) {
+        // The middle line and the white edge go round the bend.
+        vec2 c = turned - 2.2;
+        y = max(c.x, c.y) < 0.0 ? line(length(c) - 2.2, 0.055) : line(c.x > c.y ? turned.y : turned.x, 0.055);
+        w = min(turned.x, turned.y) > 0.0 ? 0.0 : line((max(turned.x, turned.y) < 0.0 ? length(turned) : max(-turned.x, -turned.y)) - 3.0, 0.04);
       }
       col = mix(col, yellow * (0.86 + 0.2 * stones), y * worn * 0.92);
       col = mix(col, white * (0.86 + 0.2 * stones), w * worn * 0.94);
@@ -233,8 +289,12 @@ const groundPars = (land: Land) => /* glsl */ `
         if (blk < 2.5) {
           float wob = (vnoise(p * 1.7) - 0.5) * 0.12;
           float ringD = length(q) - 3.6;
-          float path = max(max(soft(q.x + wob, 1.0, 0.04), soft(q.y + wob, 1.0, 0.04)), soft(ringD, 0.95, 0.04));
-          float rim = max(max(soft(abs(q.x) - 1.06, 0.07, 0.01), soft(abs(q.y) - 1.06, 0.07, 0.01)) * step(4.5, length(q)), soft(abs(ringD) - 1.0, 0.07, 0.01) * step(1.1, min(abs(q.x), abs(q.y)) + step(ringD, 0.0) * 2.0));
+          // A path leads to a street or to the next park. Where open land begins, there is none.
+          float toX = step(blockAt(vec2(bx + sign(q.x), bz)), 2.5), toZ = step(blockAt(vec2(bx, bz + sign(q.y))), 2.5);
+          float armX = max(toX, step(abs(q.x), 3.6)), armZ = max(toZ, step(abs(q.y), 3.6));
+          float path = max(max(soft(q.x + wob, 1.0, 0.04) * armZ, soft(q.y + wob, 1.0, 0.04) * armX), soft(ringD, 0.95, 0.04));
+          float leaves_ = max(toX * step(abs(q.y), 1.1), toZ * step(abs(q.x), 1.1)) * step(0.0, ringD); // here a path goes through the edge
+          float rim = max(max(soft(abs(q.x) - 1.06, 0.07, 0.01) * toZ, soft(abs(q.y) - 1.06, 0.07, 0.01) * toX) * step(4.5, length(q)), soft(abs(ringD) - 1.0, 0.07, 0.01) * (1.0 - leaves_));
           float gravel = near > 0.0 ? vnoise(p * 44.0) * 0.6 + vnoise(p * 110.0) * 0.4 : 0.5;
           vec3 sand = vec3(0.68, 0.6, 0.47) * (0.78 + 0.36 * mix(0.5, gravel, near) + 0.2 * (tuft - 0.5));
           col = mix(col, sand, path);
@@ -290,9 +350,10 @@ export function makeGround(uniforms: Uniforms, kinds: Uint8Array, n: number, org
   const tex = new DataTexture(data, n, n, RGBAFormat);
   tex.magFilter = tex.minFilter = NearestFilter;
   tex.needsUpdate = true;
+  const lakes = Array.from({ length: MOST_LAKES }, () => new Vector3());
   const material = new MeshStandardMaterial();
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, shared(uniforms), { uParks: { value: tex }, uParkOrg: { value: new Vector2(...org) }, uParkN: { value: n } });
+    Object.assign(shader.uniforms, shared(uniforms), { uParks: { value: tex }, uParkOrg: { value: new Vector2(...org) }, uParkN: { value: n }, uLakes: { value: lakes } });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorldP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldP = (modelMatrix * vec4(position, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${groundPars(land)}`)
@@ -307,7 +368,7 @@ export function makeGround(uniforms: Uniforms, kinds: Uint8Array, n: number, org
   mesh.rotation.x = -Math.PI / 2;
   mesh.frustumCulled = false;
   mesh.receiveShadow = true;
-  return { mesh, tex };
+  return { mesh, tex, lakes };
 }
 
 const LIGHT_VERT = /* glsl */ `

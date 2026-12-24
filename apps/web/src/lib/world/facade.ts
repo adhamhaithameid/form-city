@@ -149,7 +149,7 @@ const FRAG_PARS = /* glsl */ `
       // Painted render: soft trowel marks, and fine cracks.
       float coat = cloudy(p * 1.4 + vSeed);
       s.color = mix(vec3(0.9, 0.86, 0.77), vTint, vLook > 1.5 ? 0.22 : 0.5) * (0.88 + 0.2 * coat);
-      float crack = near <= 0.0 ? 0.0 : (1.0 - smoothstep(0.0, 0.006, abs(fbm(p * 1.3 + 4.0) - 0.5))) * smoothstep(0.55, 0.7, vnoise(p * 0.4 + vSeed));
+      float crack = near <= 0.0 ? 0.0 : crackAt(fbm(p * 1.3 + 4.0)) * smoothstep(0.55, 0.7, vnoise(p * 0.4 + vSeed));
       s.color *= 1.0 - 0.3 * crack * near;
       s.rough = 0.95; s.metal = 0.0;
       if (near > 0.0) s.bump += (vnoise(p * 34.0) * 0.003 + fbm(p * 9.0, 2) * 0.004) * near;

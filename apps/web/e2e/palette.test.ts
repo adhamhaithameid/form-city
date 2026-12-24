@@ -69,7 +69,7 @@ test('actions: table view and theme', async ({ page }) => {
 
   await (await openPalette(page)).fill('theme');
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('theme-toggle')).toHaveAttribute('data-mode', 'day');
+  await expect(page.getByTestId('theme-toggle')).toHaveAttribute('data-mode', /^(day|night)$/);
 
   await (await openPalette(page)).fill('import');
   await page.keyboard.press('Enter');

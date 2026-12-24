@@ -46,11 +46,11 @@ test('walking by keyboard: the arrows turn, a reader hears the place, and the wa
   await page.keyboard.down('ArrowRight');
   await expect.poll(async () => Math.abs((await turned()) - before), { timeout: 20_000 }).toBeGreaterThan(10);
   await page.keyboard.up('ArrowRight');
-  await page.keyboard.press('f');
+  await page.keyboard.press('Enter'); // into the building in front of you
   await expect(page.getByTestId('beside')).toContainText('Inside:');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('dock')).toBeVisible();
+  await expect(page.locator('main')).toHaveAttribute('data-camera', 'orbit');
   await expect.poll(() => focus(page)).toBe('mode-walk');
 });
 

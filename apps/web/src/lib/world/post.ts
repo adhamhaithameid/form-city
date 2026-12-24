@@ -250,8 +250,8 @@ export function makePost(renderer: WebGLRenderer) {
   const resize = () => {
     renderer.getDrawingBufferSize(size);
     if (picture.width === size.x && picture.height === size.y) return;
-    // With two pixels for each point of the screen, two samples give the same smooth edges as four.
-    picture.samples = renderer.getPixelRatio() > 1.7 ? 2 : 4;
+    // With more pixels than the points of the screen, two samples give the same smooth edges as four.
+    picture.samples = renderer.getPixelRatio() > 1.3 ? 2 : 4;
     picture.setSize(size.x, size.y);
     full.value.copy(size);
     half.value.set(Math.ceil(size.x / 2), Math.ceil(size.y / 2));

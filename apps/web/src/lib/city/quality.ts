@@ -4,8 +4,8 @@ export interface Quality {
   /** Frames and seconds since the last decision. */
   frames: number;
   time: number;
-  /** After a step up that failed, it does not try again. */
-  settled: boolean;
+  /** Frames to wait before the next step up. After a step up that failed, it is a long time. */
+  wait: number;
   rose: boolean;
   /** Goes up with each very slow frame, and slowly down with each quick one. */
   stuck: number;
@@ -39,13 +39,14 @@ const isSoftware = (renderer: string) => /swiftshader|llvmpipe|softpipe|basic re
  * `measure` decides: the time in ms of the picture in renderer.ts. Cards need about 5 ms, processors 150 ms and more.
  */
 export const hasNoCard = (renderer: string, measure: () => number) => isSoftware(renderer) || (/^apple gpu$/i.test(renderer.trim()) && measure() > 50);
-export const startQuality = (level = 1): Quality => ({ level, frames: 0, time: 0, settled: level === LEVELS.length - 1, rose: false, stuck: 0 });
+export const startQuality = (level = 1): Quality => ({ level, frames: 0, time: 0, wait: level === LEVELS.length - 1 ? Infinity : 0, rose: false, stuck: 0 });
 /** Even a still picture has fewer pixels at the last level: one full frame can stop such a computer for seconds. */
 export const stillPixels = (q: Quality) => (q.level === LEVELS.length - 1 ? 0.6 : 1);
 
 const SLOW = 1 / 32;
-const FAST = 1 / 57;
-const CRAWL = 1 / 14; // only this gives up the last pixels
+const FAST = 1 / 40; // clearly quicker than SLOW, so it does not go up and down
+const CRAWL = 1 / 8; // only this gives up the last pixels
+const LONG = 3600; // frames: about a minute or two. What made the computer slow may be over by then
 
 /** Add one frame of `dt` seconds. Returns true when the level changed. */
 export function measure(q: Quality, dt: number): boolean {
@@ -54,22 +55,25 @@ export function measure(q: Quality, dt: number): boolean {
     // Software drawing gives one quick frame after every two long ones, so a quick frame must not clear the count.
     // Frames of more than a second are worse: two are enough.
     q.stuck += dt > 1 ? 1.5 : 1;
-    if (q.stuck < 3 || q.level === LEVELS.length - 1) return false;
-    Object.assign(q, { level: LEVELS.length - 1, frames: 0, time: 0, stuck: 0, settled: true, rose: false });
+    // First without the effects. Another program can be the cause, and a blurred city would be the wrong answer to that.
+    const last = q.level >= PLAIN_LEVEL;
+    if (q.stuck < (last ? 9 : 3) || q.level === LEVELS.length - 1) return false;
+    Object.assign(q, { level: last ? LEVELS.length - 1 : PLAIN_LEVEL, frames: 0, time: 0, stuck: 0, wait: last ? Infinity : LONG, rose: false });
     return true;
   }
   q.stuck = Math.max(0, q.stuck - 0.25);
   q.frames++;
+  q.wait--;
   q.time += dt;
   if (q.frames < 30 && (q.time < 1.2 || q.frames < 6)) return false; // slow frames: decide sooner
   const mean = q.time / q.frames;
-  // Under 10 frames each second, small steps down take too long.
   if (mean > (q.level === PLAIN_LEVEL ? CRAWL : SLOW) && q.level < LEVELS.length - 1) {
-    if (q.rose) q.settled = true;
-    Object.assign(q, { level: mean > 0.1 ? LEVELS.length - 1 : q.level + 1, frames: 0, time: 0, rose: false });
+    if (q.rose) q.wait = LONG;
+    // Under 10 frames each second, small steps down take too long.
+    Object.assign(q, { level: mean > 0.1 && q.level < PLAIN_LEVEL ? PLAIN_LEVEL : q.level + 1, frames: 0, time: 0, rose: false });
     return true;
   }
-  if (mean < FAST && q.frames >= 240 && q.level > 0 && !q.settled) {
+  if (mean < FAST && q.frames >= 240 && q.level > 0 && q.wait <= 0) {
     Object.assign(q, { level: q.level - 1, frames: 0, time: 0, rose: true });
     return true;
   }

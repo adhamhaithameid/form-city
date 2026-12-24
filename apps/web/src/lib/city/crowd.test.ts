@@ -81,9 +81,9 @@ test('quality goes down when frames are slow, comes back when they are fast, and
   run(1 / 20, 400);
   expect(q.level).toBe(PLAIN_LEVEL); // slow, but sharp
   expect(LEVELS[PLAIN_LEVEL].pixels).toBeGreaterThanOrEqual(0.7);
-  expect(next(1 / 12)).toBe(LEVELS.length - 1);
+  expect(next(1 / 6)).toBe(LEVELS.length - 1); // only a crawl gives up the pixels
   expect(next(1 / 60)).toBe(PLAIN_LEVEL);
-  expect(next(1 / 12)).toBe(LEVELS.length - 1); // the step up was too much
+  expect(next(1 / 6)).toBe(LEVELS.length - 1); // the step up was too much
   expect(run(1 / 60, 2000)).toBe(0);
   expect(measure(startQuality(), 3)).toBe(false); // a sleeping tab is not a slow scene
 });
@@ -104,10 +104,20 @@ test('one person stands for the same number of answers at every step of a replay
   expect(step.people.length).toBeLessThan(all.people.length);
 });
 
-test('a scene with 6 frames each second goes to the lowest level in one step', () => {
+test('a scene with 6 frames each second loses its effects in one step, and its pixels only after that', () => {
   const q = startQuality();
   for (let i = 0; i < 8; i++) measure(q, 0.16);
+  expect(q.level).toBe(PLAIN_LEVEL);
+  for (let i = 0; i < 8; i++) measure(q, 0.16);
   expect(q.level).toBe(LEVELS.length - 1);
+});
+
+test('the sharpness comes back when another program does not slow the computer any more', () => {
+  const q = startQuality(1);
+  for (let i = 0; i < 3; i++) measure(q, 0.5);
+  expect(q.level).toBe(PLAIN_LEVEL);
+  for (let i = 0; i < 6000; i++) measure(q, 1 / 58);
+  expect(q.level).toBeLessThanOrEqual(1);
 });
 
 test('the names of software renderers are known, and real graphics cards are not among them', () => {
@@ -120,17 +130,20 @@ test('Safari hides the name of the renderer, so the time of one picture decides'
   expect([5, 50, 160].map((ms) => hasNoCard('Apple GPU', () => ms))).toEqual([false, false, true]);
 });
 
-test('a computer with no graphics card gets the lowest level after three frames, and stays there', () => {
+test('a computer with no graphics card gets the lowest level soon, and stays there', () => {
   const q = startQuality();
-  expect([0.6, 0.6, 0.6].map((dt) => measure(q, dt))).toEqual([false, false, true]);
+  const long = (dt: number) => measure(q, dt);
+  expect([0.6, 0.6, 0.6].map(long)).toEqual([false, false, true]);
+  expect(q.level).toBe(PLAIN_LEVEL);
+  expect(Array.from({ length: 9 }, () => long(0.6)).indexOf(true)).toBe(8); // a few long frames come from a new view, and not from a slow card
   expect(q.level).toBe(LEVELS.length - 1);
   expect(stillPixels(q)).toBeLessThan(1);
   for (let i = 0; i < 1000; i++) measure(q, 1 / 60);
   expect(q.level).toBe(LEVELS.length - 1);
   const crawling = startQuality();
-  expect([2.4, 2.4].map((dt) => measure(crawling, dt))).toEqual([false, true]);
+  expect([2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4].map((dt) => measure(crawling, dt)).lastIndexOf(true)).toBe(7);
   const software = startQuality(); // measured with SwiftShader: one quick frame after every two long ones
-  for (const dt of [1.4, 1.2, 0.016, 1.5, 1.3]) measure(software, dt);
+  for (let i = 0; i < 5; i++) for (const dt of [1.4, 1.2, 0.016]) measure(software, dt);
   expect(software.level).toBe(LEVELS.length - 1);
   const loads = startQuality();
   for (let i = 0; i < 5; i++) { measure(loads, 0.6); for (let k = 0; k < 10; k++) measure(loads, 1 / 60); }

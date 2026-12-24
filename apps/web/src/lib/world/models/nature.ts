@@ -1,9 +1,10 @@
 /**
  * Trees and plants, grown from a seed: a trunk that bends, branches that split, and real folded leaves.
- * Tint colours the leaves. Each tree has a `.far` version with fewer, larger leaves, for a tree that is only a few pixels.
+ * Tint colours the leaves. Each tree has a `.mid` and a `.far` version with fewer, larger leaves. A dark heart fills the
+ * crown, so no version looks like a few leaves in the air.
  */
-import { Vector3, type BufferGeometry } from 'three';
-import { P, ball, block, cone, cyl, leaves, lump, merge, tube, type Paint } from '../geo';
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { P, ball, block, cone, cyl, leaves, lump, merge, painted, tube, type Paint } from '../geo';
 
 type V = [number, number, number];
 const random = (seed: number) => {
@@ -29,7 +30,12 @@ interface Grow {
   loose?: number;
 }
 
-function grow(o: Grow, far: boolean): BufferGeometry {
+/** How near you can go to a tree: all its leaves, a third of them, or a tenth. */
+type Range = 'near' | 'mid' | 'far';
+const LEAVES = { near: [1.3, 0.92], mid: [0.4, 1.6], far: [0.12, 2.7] } as const; // their number, and their size
+
+function grow(o: Grow, range: Range): BufferGeometry {
+  const far = range !== 'near';
   const rand = random(o.seed);
   const parts: BufferGeometry[] = [];
   const bark = o.bark ?? P.bark;
@@ -62,8 +68,11 @@ function grow(o: Grow, far: boolean): BufferGeometry {
       }
   }
   tips.push({ p: centre.clone().add(new Vector3(0, o.spread * o.tall * 0.5, 0)), r: o.spread * 0.5 });
-  const n = far ? Math.round(o.leaf * 0.12) : o.leaf;
-  const size = far ? o.size * 2.7 : o.size;
+  const [many, large] = LEAVES[range];
+  const [n, size] = [Math.round(o.leaf * many), o.size * large];
+  // The heart: the shade inside the crown. A loose tree has a small one, and light still comes through it.
+  const heart: Paint = { c: [0.86, 0.9, 0.8], tint: true, sway: 1, rough: 0.9, kind: 'leaf' };
+  for (const tip of range === 'far' ? tips.filter((_, i) => i % 3 === 0) : tips.filter((_, i) => i % 3 !== 1)) parts.push(lump(tip.r * (o.loose ? 0.34 : 0.46), tip.p.x, tip.p.y, tip.p.z, heart, 0.8, range === 'near' ? 1 : 0, 0.5));
   parts.push(
     leaves(n, size, P.leafTint, (i, r) => {
       const tip = tips[i % tips.length];
@@ -190,14 +199,18 @@ const TREES: Record<'broadleaf' | 'round' | 'oak' | 'birch', Grow> = {
 };
 
 export const nature = {
-  'tree.broadleaf': () => grow(TREES.broadleaf, false),
-  'tree.broadleaf.far': () => grow(TREES.broadleaf, true),
-  'tree.round': () => grow(TREES.round, false),
-  'tree.round.far': () => grow(TREES.round, true),
-  'tree.oak': () => grow(TREES.oak, false),
-  'tree.oak.far': () => grow(TREES.oak, true),
-  'tree.birch': () => grow(TREES.birch, false),
-  'tree.birch.far': () => grow(TREES.birch, true),
+  'tree.broadleaf': () => grow(TREES.broadleaf, 'near'),
+  'tree.broadleaf.mid': () => grow(TREES.broadleaf, 'mid'),
+  'tree.broadleaf.far': () => grow(TREES.broadleaf, 'far'),
+  'tree.round': () => grow(TREES.round, 'near'),
+  'tree.round.mid': () => grow(TREES.round, 'mid'),
+  'tree.round.far': () => grow(TREES.round, 'far'),
+  'tree.oak': () => grow(TREES.oak, 'near'),
+  'tree.oak.mid': () => grow(TREES.oak, 'mid'),
+  'tree.oak.far': () => grow(TREES.oak, 'far'),
+  'tree.birch': () => grow(TREES.birch, 'near'),
+  'tree.birch.mid': () => grow(TREES.birch, 'mid'),
+  'tree.birch.far': () => grow(TREES.birch, 'far'),
   'tree.pine': () => needles(7, false, 3.7, 1.05, 15, 0.72),
   'tree.pine.far': () => needles(7, true, 3.7, 1.05, 15, 0.72),
   'tree.cypress': () => cypress(false),
@@ -236,6 +249,44 @@ export const nature = {
       const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
       return leaves(1, h, { ...P.grass, sway: 1.6 }, () => ({ p: new Vector3(x, 0, z), dir: new Vector3(Math.cos(a) * 0.34, 1, Math.sin(a) * 0.34).normalize(), out: new Vector3(0, 1, 0) }), i + 1, 0.09);
     })),
+  /** A mountain, one unit wide to each side: green at the foot, bare rock higher up, and snow on the top. */
+  mountain: () => {
+    const RINGS = 22;
+    const ROUND = 56;
+    // Ridges run down from the top and split on their way, and small rocks break the lines.
+    const high = (x: number, z: number) => {
+      const far = Math.min(1, Math.hypot(x, z));
+      const a = Math.atan2(z, x);
+      const ridge = Math.abs(Math.sin(a * 2.5 + 1 + far * 1.4)) * 0.5 + Math.abs(Math.sin(a * 6.5 + far * 3)) * 0.22 + Math.abs(Math.sin(a * 14 + far * 9)) * 0.1;
+      const rough = 0.03 * Math.sin(x * 21 + z * 13) * Math.sin(z * 19 - x * 11);
+      return (1 - far) ** 1.2 * (0.72 + ridge * Math.min(1, far * 2.4)) + rough * far * (1 - far) * 3;
+    };
+    const pos: number[] = [];
+    const nor: number[] = [];
+    const col: number[] = [];
+    const point = (r: number, k: number) => {
+      const far = (r / RINGS) ** 0.85 * (1 + 0.08 * Math.sin((k / ROUND) * 6.283 * 3) * (r / RINGS));
+      const a = ((k % ROUND) / ROUND) * 6.283185;
+      const [x, z] = [Math.cos(a) * far, Math.sin(a) * far];
+      const y = r === RINGS ? -0.03 : high(x, z);
+      const e = 0.02;
+      const n = new Vector3(high(x - e, z) - high(x + e, z), 2 * e, high(x, z - e) - high(x, z + e)).normalize();
+      pos.push(x, y, z);
+      nor.push(n.x, n.y, n.z);
+      // Snow and grass lie where it is not steep.
+      const wave = y + 0.05 * Math.sin(x * 23 + z * 17) + 0.16 * (n.y - 0.6);
+      const mix = (p: number[], q: number[], t: number) => p.map((v, i) => v + (q[i] - v) * Math.min(1, Math.max(0, t)));
+      const rock = mix([0.4, 0.38, 0.35], [0.56, 0.54, 0.51], n.y);
+      col.push(...(wave > 0.4 ? mix(rock, [0.93, 0.95, 0.98], (wave - 0.46) * 9) : mix([0.27, 0.36, 0.17], rock, (wave - 0.16) * 7)));
+    };
+    for (let r = 0; r < RINGS; r++) for (let k = 0; k < ROUND; k++) for (const [i, j] of [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]]) point(r + i, k + j);
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+    const done = painted(g, { ...P.stone, rough: 0.95, kind: 'stone' });
+    done.setAttribute('color', new BufferAttribute(new Float32Array(col), 3));
+    return done;
+  },
   rock: () => merge([lump(0.5, 0, 0.16, 0, P.stone, 0.62, 3, 0.5), lump(0.24, 0.46, 0.07, 0.18, P.stoneDark, 0.6, 2, 0.5)]),
   reeds: () =>
     merge(Array.from({ length: 13 }, (_, i) => {

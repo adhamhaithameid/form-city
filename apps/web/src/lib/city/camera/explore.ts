@@ -71,7 +71,7 @@ interface Spec {
 
 export const MODES: Record<ExploreId, Spec> = {
   walk: { eye: 0.72, radius: 0.28, speed: 2.4, run: 5.6, accel: 9, chase: [2.3, 0.5] },
-  car: { eye: 0.72, radius: 0.6, speed: 12, run: 22, accel: 3, wheels: true, chase: [4.6, 1.35] },
+  car: { eye: 0.72, radius: 0.6, speed: 12, run: 22, accel: 3, wheels: true, chase: [4.8, 1.5] },
   bird: { radius: 0.5, speed: 15, run: 34, accel: 1.8, steer: 1.1, glide: 7, minY: 1.2, maxY: 170, chase: [2.8, 0.7] }
 };
 

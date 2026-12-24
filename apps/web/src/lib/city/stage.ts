@@ -4,7 +4,8 @@ import { mulberry32 } from '@form-city/city';
 import { makeBatch, type Placed } from '../world/batch';
 import { makeFacades, type Body } from '../world/facade';
 import { makeGround, makeLights } from '../world/ground';
-import { makeWays } from '../world/ways';
+import { makeWays, wayGeometry } from '../world/ways';
+import { NET, planWilds, type Piece } from './wilds';
 import { makeLake } from '../world/lake';
 import { propMaterial } from '../world/material';
 import { makePeople, POSE } from '../world/people';
@@ -89,11 +90,14 @@ export interface StageOptions {
   weak: boolean;
   title: string;
   loops: Loop[];
+  /** How many trees there are, from 0 to 1. */
+  trees: number;
 }
 
 const NEAR_MAX = 60;
 const MID_MAX = 160;
 const GULLS = 9;
+const REACH = 430; // units round you that have land with things on it. The haze hides what comes and goes
 
 export type Stage = ReturnType<typeof makeStage>;
 
@@ -107,8 +111,15 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   const props = propMaterial(u);
 
   const { land } = world;
-  const ground = makeGround(u, world.map.kinds, world.map.n, world.map.org, u.uFogFar.value * 1.5, { river: land.river, bend: BEND, roadZ: land.road.z, spurX: land.road.spur, tram: land.tram, last: [o.size.w - 1, o.size.d - 1] });
+  // The land without an end: only the pieces near you exist (wilds.ts).
+  let wilds = planWilds(land, o.size, o.trees);
+  const country = makeBatch(props);
+  let pieces: Piece[] = [];
+  let countryField: ((x: number, z: number) => readonly Solid[]) | undefined;
+  const roamed = new Vector3(1e9, 0, 0);
+  const ground = makeGround(u, world.map.kinds, world.map.n, world.map.org, u.uFogFar.value * 1.5, { river: land.river, bend: BEND, roadZ: land.road.z, spurX: land.road.spur, tram: land.tram, last: [o.size.w - 1, o.size.d - 1], southZ: land.south.z, core: wilds.core, net: NET });
   const ways = makeWays(u, land.ways);
+  const lanes = makeWays(u, []);
   const lake = makeLake(u, land.lake.x, land.lake.z, land.lake.r);
   const weather = makeWeather(u, o.small);
   // The light of the sky. To make it from the picture of the sky takes seconds with no graphics card: 256 samples for each
@@ -158,6 +169,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     return { model: c.model, x: p.x, z: p.z, ry: p.yaw, tint: c.tint };
   };
   // The land around: a train, a tram, boats, and the vehicles of the country road. They follow the clock.
+  const eyeX = () => (roamed.x < 1e8 ? roamed.x : 0);
   const n = roadCount(o.small);
   const north = onTime(n);
   const south = onTime(n);
@@ -167,8 +179,8 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     { model: 'train', x: trainAt(land, rails.train), y: BANK, z: land.rail.z, ry: Math.PI / 2, tint: [0.16, 0.38, 0.55] },
     { model: 'tram', x: tramAt(land, rails.tram), y: 0.02, z: land.tram.z, ry: Math.PI / 2, tint: [0.78, 0.2, 0.16] },
     ...Array.from({ length: BOATS }, (_, i) => boatAt(land, i, t)),
-    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t, false, north[i].late)),
-    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t, true, south[i].late)),
+    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t, false, north[i].late, eyeX())),
+    ...Array.from({ length: n }, (_, i) => roadCar(land, i, n, t, true, south[i].late, eyeX())),
     ...worksAt(land.works, t).placed,
     ...land.spinning.map((p, i) => ({ ...p, rz: t * (p.model === 'mill.sails' ? 0.5 : 0.8) + i }))
   ];
@@ -182,7 +194,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   const towed = new Group();
   towed.add(...banner.meshes);
 
-  root.add(ground.mesh, ways, lake, sun, sun.target, scenery.mesh, lights.points, sky, hills, moving.mesh, towed, weather.root);
+  root.add(ground.mesh, ways, lanes, country.mesh, lake, sun, sun.target, scenery.mesh, lights.points, sky, hills, moving.mesh, towed, weather.root);
   if (softLight) root.add(softLight);
 
   const near = o.weak ? 10 : o.small ? 26 : 48;
@@ -266,7 +278,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     setPrint(on: boolean) {
       u.uPrint.value = on ? 1 : 0;
       sun.castShadow = !on;
-      sky.visible = hills.visible = lights.points.visible = moving.mesh.visible = lake.visible = !on;
+      sky.visible = hills.visible = country.mesh.visible = lanes.visible = lights.points.visible = moving.mesh.visible = lake.visible = !on;
       printed = on;
       towed.visible = !on && flies;
     },
@@ -301,30 +313,58 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       sun.shadow.normalBias = 0.05 * Math.max(0.35, r / half);
       return true;
     },
-    setProps(items: Placed[]) {
+    setProps(items: Placed[], trees: number, autumn: boolean) {
+      wilds = planWilds(land, o.size, trees, autumn);
+      roamed.setX(1e9);
+      pieces = [];
       things = items;
       field = undefined;
       scenery.fill(items);
     },
+    /**
+     * The land follows you. Call it when the camera moved: `x` and `z` are the place that you look at. Returns true when
+     * other pieces of land are there now.
+     */
+    roam(x: number, z: number): boolean {
+      ground.mesh.position.set(x, 0, z);
+      hills.position.set(x, 0, z);
+      if (Math.hypot(roamed.x - x, roamed.z - z) < 48) return false;
+      roamed.set(x, 0, z);
+      const reach = o.weak ? 200 : o.small ? 300 : REACH;
+      const next = wilds.near(x, z, reach);
+      if (next.length === pieces.length && next.every((p, i) => p === pieces[i])) return false;
+      pieces = next;
+      country.fill([...pieces.flatMap((p) => p.props), ...wilds.crossings(x, z, reach)]);
+      if (printed) country.mesh.visible = false;
+      lanes.geometry.dispose();
+      lanes.geometry = wayGeometry(pieces.flatMap((p) => p.ways));
+      countryField = undefined;
+      const pools = pieces.flatMap((p) => p.lake ?? []).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+      ground.lakes.forEach((v, i) => { const l = pools[i]; v.set(l?.x ?? 0, l?.z ?? 0, l?.r ?? 0); });
+      return true;
+    },
+    get core() { return wilds.core; },
+    lakes: () => pieces.flatMap((p) => p.lake ?? []),
     /** Things near the camera get all their detail. */
     detail(p: Vector3) {
       eye.copy(p);
-      const a = scenery.detail(p.x, p.y, p.z, near);
+      const a = [scenery.detail(p.x, p.y, p.z, near), country.detail(p.x, p.y, p.z, near)].some(Boolean);
       return moving.detail(p.x, p.y, p.z, near * 0.6) || a;
     },
     /** What stands or drives near a place, for a body that must not go through it. */
     solidsNear(x: number, z: number): Solid[] {
       field ??= makeField(things.flatMap(solidsOf));
       const drives = [...cars.map(carAt), ...outside].filter((p) => Math.hypot(p.x - x, p.z - z) < 14 && (p.y ?? 0) > -5);
-      return [...field(x, z), ...drives.flatMap(solidsOf)];
+      countryField ??= makeField(country.mesh.visible ? pieces.flatMap((p) => p.props).flatMap(solidsOf) : []);
+      return [...field(x, z), ...countryField(x, z), ...drives.flatMap(solidsOf)];
     },
     /** Move the traffic and the air by `dt` seconds. Everything with wheels keeps away from `you`. */
     live(dt: number, you: Player | null = null) {
       clock += dt;
       u.uTime.value = clock;
       stepTraffic(cars, o.loops, clock, dt, you);
-      stepRoad(north, land, clock, dt, false, you);
-      stepRoad(south, land, clock, dt, true, you);
+      stepRoad(north, land, clock, dt, false, you, eyeX());
+      stepRoad(south, land, clock, dt, true, you, eyeX());
       for (const [kind, at, half, z] of [['train', trainAt, 9, land.rail.z], ['tram', tramAt, 3, land.tram.z]] as const) {
         const x = at(land, rails[kind]);
         const pace = (rails[`${kind}Pace`] = railPace(rails[`${kind}Pace`], dt, x, Math.sign(at(land, rails[kind] + 0.1) - x) || 1, half, z, you));
@@ -351,7 +391,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
         out.push({ id: `car${i}`, kind: e[0], x: p.x, y: 0.3, z: p.z, level: 0.35 + Math.min(0.65, c.v / 8), rate: e[1] * (0.75 + c.v * 0.06) });
       });
       for (const [name, list] of [['n', north], ['s', south]] as const) for (let i = 0; i < n; i++) {
-        const p = roadCar(land, i, n, clock, name === 's', list[i].late);
+        const p = roadCar(land, i, n, clock, name === 's', list[i].late, eyeX());
         const e = ENGINE[p.model];
         if (e) out.push({ id: `road${name}${i}`, kind: e[0], x: p.x, y: 0.3, z: p.z, level: 1, rate: e[1] * 1.25 });
       }
@@ -364,7 +404,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     },
     dispose() {
       ground.tex.dispose();
-      for (const b of [scenery, moving]) b.dispose();
+      for (const b of [scenery, moving, country]) b.dispose();
       skyLight?.dispose();
       banner.dispose();
       disposeAll(root);
@@ -404,7 +444,7 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
       placeOf(w, t, at);
       const phase = w.pose === POSE.walk ? w.phase + at.walked * 9 : w.phase + t * 2;
       const away = Math.hypot(at.x - eye.x, eye.y, at.z - eye.z);
-      const [mesh, list] = away < 17 && who.near.length < NEAR_MAX ? [near, who.near] : away < 60 && who.mid.length < MID_MAX ? [mid, who.mid] : [far, who.far];
+      const [mesh, list] = away < 9 && who.near.length < NEAR_MAX ? [near, who.near] : away < 60 && who.mid.length < MID_MAX ? [mid, who.mid] : [far, who.far];
       mesh.dress(list.length, w.look);
       mesh.pose(list.length, at.x, at.y, at.z, at.yaw, at.inside ? 0 : w.look.size * 1.12, w.pose, phase, fadedOf(w.questionId) ? 1 : 0);
       list.push(i);

@@ -35,6 +35,7 @@ export function partsOf(name: ModelName): Part[] {
   const box = g.boundingBox!;
   let made: Part[];
   if (SOFT.test(name)) made = [];
+  else if (name === 'mountain') made = [{ x0: -0.62, x1: 0.62, z0: -0.62, z1: 0.62, h: 0.75 }];
   else if (name.startsWith('tree.')) { const r = name === 'tree.oak' ? 0.2 : 0.13; made = [{ x0: -r, x1: r, z0: -r, z1: r, h: box.max.y * 0.9 }]; }
   else {
     const p = g.attributes.position.array;

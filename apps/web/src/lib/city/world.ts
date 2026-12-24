@@ -119,8 +119,6 @@ function corners(city: CitySpec, map: BlockMap): Placed[] {
     for (let i = -1; i < w; i++) {
       const [x, z] = [roadCentre(i), roadCentre(j)];
       const near = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].filter(([a, b]) => map.at(a, b) === BUILT).length;
-      // A quiet corner has a stop sign instead of lights.
-      if (near === 1) props.push({ model: 'sign.stop', x: x - 3.9, z: z + 3.9, s: 1.1 }, { model: 'sign.stop', x: x + 3.9, z: z - 3.9, ry: Math.PI, s: 1.1 });
       if (near < 2) continue;
       props.push({ model: 'traffic.light', x: x - 3.8, z: z + 3.8, ry: 0 }, { model: 'traffic.light', x: x + 3.8, z: z - 3.8, ry: Math.PI });
     }

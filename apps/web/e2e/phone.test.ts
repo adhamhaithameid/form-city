@@ -118,8 +118,8 @@ test('walking with a thumb: the stick shows, the player moves, and the map takes
   const walked = await arrow(page);
   await page.getByTestId('minimap').tap({ position: { x: 90, y: 30 } }); // the last block, without a good aim
   await expect.poll(() => arrow(page), { timeout: 15000 }).not.toBe(walked);
-  await page.getByTestId('explore-exit').tap();
-  await expect(page.getByTestId('dock')).toBeVisible();
+  await page.getByTestId('view-city').tap();
+  await expect(page.locator('main')).toHaveAttribute('data-camera', 'orbit');
 });
 
 test('on its side: an open question does not cover the buttons, and the whole menu can be reached', async ({ page }) => {

@@ -6,6 +6,7 @@ import { pushOut } from './camera/explore';
 import { makeField, partsOf, solidsOf } from './solids';
 import { makeTerrain } from './terrain';
 import { FOOT_BRIDGE, onTime, planOutskirts, railPace, riverAt, roadCar, stepRoad } from './outskirts';
+import { coreOf } from './wilds';
 import { LOOP, along, makeFleet, stepTraffic } from '../world/traffic';
 
 const city: CitySpec = { version: 3, bounds: { w: 2, d: 2 }, legend: { mode: 'share', perFloor: 4, text: '' }, districts: [{ id: 's', title: 'S', x: 0, z: 0, w: 2, d: 2 }], buildings: [0, 1, 2, 3].map((i) => ({ questionId: `q${i}`, districtId: 's', kind: 'single', archetype: 'residential.house', x: i % 2, z: i >> 1, seed: i, units: [{ optionId: 'o', floors: 5 }] })) };
@@ -31,7 +32,7 @@ test('you walk through a gate, and not through its pillars', () => {
 
 test('the bridges carry you over the river, and the water stops you beside them', () => {
   const land = planOutskirts(city);
-  const t = makeTerrain(land, FOOT_BRIDGE);
+  const t = makeTerrain(land, FOOT_BRIDGE, coreOf(land, city.bounds));
   for (const z of [land.road.z, land.south.z, FOOT_BRIDGE]) {
     const x = riverAt(land.river, z);
     expect(t.wet(x, z)).toBe(false);

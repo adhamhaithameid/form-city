@@ -9,13 +9,14 @@ import { GLSL_SURFACE } from './surface';
 import { GLSL_COMMON, type Uniforms } from './units';
 
 export interface Strip {
-  kind: 'lawn' | 'yard' | 'drive' | 'lane' | 'road';
+  /** 'wood' is the floor of a forest, and 'meadow' is wild grass. */
+  kind: 'wood' | 'meadow' | 'lawn' | 'yard' | 'drive' | 'lane' | 'road';
   a: readonly [number, number];
   b: readonly [number, number];
   half: number;
 }
-const KIND = { lawn: 0, yard: 1, drive: 2, shoulder: 3, lane: 4, road: 5 } as const;
-const ORDER = ['lawn', 'yard', 'drive', 'shoulder', 'lane', 'road'] as const;
+const KIND = { lawn: 0, yard: 1, drive: 2, shoulder: 3, lane: 4, road: 5, wood: 6, meadow: 7 } as const;
+const ORDER = ['wood', 'meadow', 'lawn', 'yard', 'drive', 'shoulder', 'lane', 'road'] as const;
 const SOFT = 0.5; // the strip is this much wider than its surface, for an uneven edge
 const SHOULDER = 1.5;
 
@@ -50,6 +51,15 @@ const PARS = /* glsl */ `
       col = vec3(0.3, 0.42, 0.17) * (0.8 + 0.34 * fbm(p * 1.9)) * mix(1.0, 0.6 + 0.8 * blades, near) * (0.95 + 0.1 * step(0.5, fract(vWay.x * 0.8)));
       rough = 0.96; bump = blades * 0.02 * near;
       cover = (1.0 - smoothstep(half_ - 0.45, half_ + 0.1, ad + wob)) * smoothstep(-0.1, 0.45, ends + wob) * 0.85;
+    } else if (kind > 5) {
+      // Natural ground, with a wide edge that no ruler made.
+      float tuft = fbm(p * 1.9, 4), spots = cloudy(p * 0.05 + 3.0);
+      float blades = near > 0.0 ? vnoise(p * vec2(70.0, 26.0)) * 0.55 + vnoise(p * vec2(31.0, 88.0)) * 0.45 : 0.5;
+      col = kind == 6 ? mix(vec3(0.17, 0.24, 0.1), vec3(0.31, 0.25, 0.15), smoothstep(0.45, 0.7, cloudy(p * 0.13))) : mix(vec3(0.3, 0.4, 0.17), vec3(0.46, 0.46, 0.24), smoothstep(0.4, 0.7, spots));
+      col *= (0.74 + 0.5 * tuft) * mix(1.0, 0.6 + 0.8 * blades, near);
+      rough = 0.96; bump = (blades * 0.02 + tuft * 0.03) * near;
+      float uneven = (cloudy(p * 0.09) - 0.5) * 16.0;
+      cover = (1.0 - smoothstep(half_ - 9.0, half_ - 1.0, ad + uneven)) * smoothstep(1.0, 9.0, ends + uneven);
     } else if (kind == 1) {
       vec2 slab = abs(fract(p / 3.0) - 0.5) * 3.0;
       float joint = 1.0 - smoothstep(0.02, 0.05, 1.5 - max(slab.x, slab.y));
@@ -77,7 +87,7 @@ const PARS = /* glsl */ `
         float stop_ = step(abs(ends - 3.9), 0.13) * step(0.2, ad) * step(ad, 2.8);
         col = mix(col, vec3(0.86, 0.86, 0.82), max(paint * worn, stop_ * 0.85) * 0.92);
       }
-      float crack = near <= 0.0 ? 0.0 : (1.0 - smoothstep(0.002, 0.007, abs(fbm(p * 0.9 + 9.0) - 0.5))) * smoothstep(0.62, 0.75, vnoise(p * 0.12 + 3.0)) * near;
+      float crack = near <= 0.0 ? 0.0 : crackAt(fbm(p * 0.9 + 9.0)) * smoothstep(0.62, 0.75, vnoise(p * 0.12 + 3.0)) * near;
       col = mix(col, vec3(0.13), crack * 0.8);
       rough = 0.92; bump = (stones * 0.0055 - crack * 0.006) * near;
     }

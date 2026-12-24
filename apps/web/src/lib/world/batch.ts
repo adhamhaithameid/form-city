@@ -20,6 +20,8 @@ export interface Placed {
 }
 
 const FAR_NAMES = new Set(MODEL_NAMES.filter((n) => n.endsWith('.far')));
+const MID_NAMES = new Set(MODEL_NAMES.filter((n) => n.endsWith('.mid')));
+const MIDDLE = 2; // times the near distance: where a tree has its middle version
 const UP = new Vector3(0, 1, 0);
 const SIDE = new Vector3(1, 0, 0);
 const FRONT = new Vector3(0, 0, 1);
@@ -52,7 +54,7 @@ export function makeBatch(material: Material, whole = false) {
   mesh.visible = false; // an empty mesh has no shape to draw
   const ids = new Map<ModelName | `${ModelName}.plain`, number>();
   /** Where each thing stands, and which of its two versions shows. */
-  const simple = new Map<number, { x: number; z: number; near: number; far: number; now: number }>();
+  const simple = new Map<number, { x: number; z: number; near: number; mid: number; far: number; now: number }>();
   let used = 0; // instances that exist
   let shown = 0;
   const m = new Matrix4();
@@ -81,7 +83,7 @@ export function makeBatch(material: Material, whole = false) {
       items.forEach((item, i) => {
         const made = `${item.model}.far` as ModelName;
         const geometry = whole ? idOf(item.model) : FAR_NAMES.has(made) ? idOf(made) : idOf(item.model, true);
-        if (!whole) simple.set(i, { x: item.x, z: item.z, near: -1, far: geometry, now: geometry });
+        if (!whole) simple.set(i, { x: item.x, z: item.z, near: -1, mid: -1, far: geometry, now: geometry });
         if (i >= used) {
           mesh.addInstance(geometry);
           used++;
@@ -99,8 +101,15 @@ export function makeBatch(material: Material, whole = false) {
     detail(x: number, y: number, z: number, reach: number): boolean {
       let changed = false;
       for (const [i, t] of simple) {
-        const close = Math.hypot(t.x - x, y, t.z - z) < (t.now === t.far ? reach : reach * 1.15);
-        const want = close ? (t.near < 0 ? (t.near = idOf(nameOf(t.far))) : t.near) : t.far;
+        const away = Math.hypot(t.x - x, y, t.z - z);
+        // A thing keeps its version a little longer than it takes to get it, so nothing changes to and fro.
+        if (away > reach * MIDDLE * 1.1 && t.now === t.far) continue;
+        if (t.mid < 0) { const name = `${nameOf(t.far)}.mid` as ModelName; t.mid = MID_NAMES.has(name) ? idOf(name) : t.far; }
+        const full = t.mid === t.far ? reach : reach * 0.5; // a tree with a middle version needs all its leaves only when you stand before it
+        const close = away < (t.now === t.near ? full * 1.15 : full);
+        const middle = !close && away < (t.now === t.far ? reach * MIDDLE : reach * MIDDLE * 1.1);
+        if (close && t.near < 0) t.near = idOf(nameOf(t.far));
+        const want = close ? t.near : middle ? t.mid : t.far;
         if (want === t.now) continue;
         mesh.setGeometryIdAt(i, want);
         t.now = want;

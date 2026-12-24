@@ -67,7 +67,7 @@
         {#each city.buildings as b (b.questionId)}
           <rect x={b.x * LOT - 12} y={b.z * LOT - 12} width="24" height="24" rx="3" fill={hslToHex(hues.get(b.districtId) ?? 0, 55, near === b.questionId ? 42 : 62)} role="button" tabindex="0" aria-label={t('Go to {name}', { name: titleOf(b.questionId) })} class="cursor-pointer" onkeydown={(e) => e.key === 'Enter' && ontravel(b.questionId)}><title>{titleOf(b.questionId)}</title></rect>
         {/each}
-        {#if place}<path d="M0,-11 L8,9 L0,4 L-8,9 Z" fill="var(--fc-text)" stroke="var(--fc-surface-solid)" stroke-width="2.5" transform={`translate(${place.x} ${place.z}) rotate(${(-place.yaw * 180) / Math.PI})`} />{/if}
+        {#if place}{@const at = { x: Math.max(box.x + 9, Math.min(box.x + box.w - 9, place.x)), z: Math.max(box.z + 9, Math.min(box.z + box.h - 9, place.z)) }}<!-- Far from the city, the arrow waits at the edge. --><path d="M0,-11 L8,9 L0,4 L-8,9 Z" fill="var(--fc-text)" stroke="var(--fc-surface-solid)" stroke-width="2.5" transform={`translate(${at.x} ${at.z}) rotate(${(-place.yaw * 180) / Math.PI})`} />{/if}
       </svg>
     {/if}
   </div>

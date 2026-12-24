@@ -27,6 +27,8 @@ export const riverAt = (r: Outskirts['river'], z: number) => r.x + BEND[0] * Mat
 
 /** How far the road, the rails, and their traffic go. The haze hides the ends. */
 export const FAR = 640;
+/** The rails themselves go on to the edge of the world. */
+const RAILS = 4600;
 /** Where the foot bridge crosses the river: at the end of the first street of the city. */
 export const FOOT_BRIDGE = roadCentre(0) - 8;
 export const BANK = 1.2; // height of the railway over the land
@@ -90,7 +92,7 @@ export function dressOutskirts(o: Outskirts): Placed[] {
   const start = railX + gap - 0.4;
   track(start, start + near);
   track(railX - gap + 0.4 - 72, railX - gap + 0.4);
-  for (const [a, b] of [[-FAR, railX - gap + 0.4 - 72], [start + near, FAR]]) out.push({ model: 'rail.strip', x: (a + b) / 2, z: o.rail.z, ry: Math.PI / 2, s: [1, 1, (b - a) / 8] });
+  for (const [a, b] of [[-RAILS, railX - gap + 0.4 - 72], [start + near, RAILS]]) out.push({ model: 'rail.strip', x: (a + b) / 2, z: o.rail.z, ry: Math.PI / 2, s: [1, 1, (b - a) / 8] });
   for (let x = railX - 72; x < start + near; x += 24) if (Math.abs(x - railX) > gap) out.push({ model: 'rail.mast', x, y: BANK, z: o.rail.z - 1.6 });
   // The halt: a platform on the city side, with a path from the road.
   for (const k of [-1, 0, 1]) out.push({ model: 'platform', x: o.rail.halt + k * 5.6, y: BANK + 0.02, z: o.rail.z + 1.5, tint: [0.32, 0.45, 0.5] }, { model: 'platform.base', x: o.rail.halt + k * 5.6, z: o.rail.z + 1.5 });
@@ -152,13 +154,14 @@ const roadSpeed = (i: number) => (i % 2 === 0 ? 9.5 : 8.6);
 /** Vehicles on the country road. One lane has one speed, so they never meet. */
 export const roadCount = (small: boolean) => (small ? 6 : 14);
 /** `late` is how many units a car is behind its plan, because it had to stop for you. */
-export function roadCar(o: Outskirts, i: number, n: number, clock: number, south = false, late = 0): Placed {
+export function roadCar(o: Outskirts, i: number, n: number, clock: number, south = false, late = 0, eye = 0): Placed {
   const middle = south ? o.south.z : o.road.z;
   const east = i % 2 === 0;
   const [model, tint] = WAYFARERS[(i + (south ? 3 : 0)) % WAYFARERS.length];
   const slot = Math.floor(i / 2) / Math.ceil(n / 2) + h2(i, south ? 6 : 5) * 0.06;
   const s = (((slot * 2 * FAR + clock * roadSpeed(i) - late) % (2 * FAR)) + 2 * FAR) % (2 * FAR);
-  const x = east ? s - FAR : FAR - s;
+  const near = east ? s - FAR : FAR - s;
+  const x = near + Math.round((eye - near) / (2 * FAR)) * 2 * FAR; // the same traffic goes on past the city: this is the part near you
   return { model, x, y: roadHeight(o, x, middle), z: middle + (east ? LANE : -LANE), ry: east ? Math.PI / 2 : -Math.PI / 2, tint };
 }
 
@@ -167,11 +170,11 @@ export interface Late { late: number; v: number }
  * The drivers of one country road. Each follows its plan, and stops for you and for the car ahead. After a stop it drives
  * a little faster until it is back on its plan.
  */
-export function stepRoad(list: Late[], o: Outskirts, clock: number, dt: number, south: boolean, you: Player | null) {
+export function stepRoad(list: Late[], o: Outskirts, clock: number, dt: number, south: boolean, you: Player | null, eye = 0) {
   const n = list.length;
   const half = Math.ceil(n / 2);
   const dir = (i: number) => (i % 2 === 0 ? 1 : -1);
-  const at = list.map((c, i) => roadCar(o, i, n, clock, south, c.late));
+  const at = list.map((c, i) => roadCar(o, i, n, clock, south, c.late, eye));
   list.forEach((c, i) => {
     const plan = roadSpeed(i);
     const lane = at.filter((_, k) => k % 2 === i % 2);

@@ -138,6 +138,18 @@ describe('the player', () => {
     p.close();
     expect(log).toEqual([]);
   });
+  test('steps, birds, and clicks play once, and a kind that is off stays silent', () => {
+    const p = start();
+    p.set(true);
+    const plays = (f: () => void) => { const n = log.filter((l) => l === 'start').length; f(); return log.filter((l) => l === 'start').length - n; };
+    expect(plays(() => p.step(true, 3))).toBe(1);
+    expect(plays(() => p.once('bird', 2, 0.5, { x: 1, y: 2, z: 3 }))).toBe(1);
+    p.set(true, 0.5, ['steps', 'nature']);
+    expect(plays(() => { p.step(false, 1); p.once('bird', 2, 0.5); })).toBe(0);
+    expect(plays(() => p.click())).toBe(1); // the buttons of the app
+    p.close();
+    expect(plays(() => p.click())).toBe(0);
+  });
   test('a voice starts when a source comes near, and stops when it is gone', () => {
     const p = start();
     p.set(true);
