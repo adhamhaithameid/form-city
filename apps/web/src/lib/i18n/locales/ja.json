@@ -420,5 +420,15 @@
  "Hidden for privacy": "プライバシー保護のため非表示",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "新しい回答が多く集まってから、もう一度共有してください。2つのファイルの差から、新しい人の回答がわかることがあります。",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "受け取った人は {site} を開き、メニューで「{action}」を選んで、ファイルを選択します。",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "街は今の表示のまま開きます。開いている質問、見ている向き、昼か夜かも同じです。"
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "街は今の表示のまま開きます。開いている質問、見ている向き、昼か夜かも同じです。",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "この翻訳はコンピューターによるものです。間違った言葉は「{action}」からお知らせください。",
+ "Beta|a new function that is not finished": "ベータ版",
+ "Continue on GitHub": "GitHub で続ける",
+ "Everybody can read the report. Do not write names or answers from your survey.": "報告は誰でも読めます。アンケートの名前や回答は書かないでください。",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "この文章が入った状態で GitHub が開き、そこで送信します。無料の GitHub アカウントが必要です。",
+ "Help": "ヘルプ",
+ "Report a problem": "問題を報告",
+ "See what else is in the report": "報告に含まれるほかの内容を見る",
+ "Send the file": "ファイルを送る",
+ "What went wrong?": "何が起きましたか？"
 }

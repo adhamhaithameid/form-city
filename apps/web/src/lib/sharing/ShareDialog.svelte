@@ -4,10 +4,12 @@
   import Dialog from '../ui/Dialog.svelte';
   import Icon from '../ui/Icon.svelte';
   import { resultsOf, savedOf, type SavedProject } from '../storage/saved';
+  import { canSend } from '../hud/give';
   import type { Project } from '../wizard/wizard';
 
   let { project, ondownload, onclose }: { project: Project; ondownload: (s: SavedProject) => void; onclose: () => void } = $props();
   let what = $state<'results' | 'all'>('results');
+  const sends = canSend();
   const results = $derived(resultsOf(project));
   const names = (list: string[]) => together([...list.slice(0, 3).map((name) => `“${name}”`), ...(list.length > 3 ? [tn('{n} more', '{n} more', list.length - 3)] : [])]);
   const save = () => (what === 'all' ? ondownload(savedOf(project)) : results.ok && ondownload(results.saved));
@@ -15,7 +17,7 @@
 
 <Dialog title={t('Share this city')} testid="share-dialog" {onclose}>
   <ol class="list-decimal space-y-1 ps-5">
-    <li>{t('Download the file.')}</li>
+    {#if !sends}<li>{t('Download the file.')}</li>{/if}
     <li>{t('Send it by email or chat.')}</li>
     <li>{t('They open {site}, choose “{action}” in the menu, and pick the file.', { site: location.host + resolve('/app'), action: t('Import data') })}</li>
   </ol>
@@ -40,6 +42,6 @@
   {/if}
   {#snippet foot()}
     <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" data-testid="share-cancel" onclick={onclose}>{t('Cancel')}</button>
-    <button type="button" class="fc-btn fc-btn-primary fc-btn-sm" data-testid="share-download" disabled={what === 'results' && !results.ok} onclick={save}>{t('Download .formcity file')}</button>
+    <button type="button" class="fc-btn fc-btn-primary fc-btn-sm" data-testid="share-download" disabled={what === 'results' && !results.ok} onclick={save}>{sends ? t('Send the file') : t('Download .formcity file')}</button>
   {/snippet}
 </Dialog>

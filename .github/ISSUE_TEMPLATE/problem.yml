@@ -1,0 +1,19 @@
+name: Report from the app
+description: Settings, then "Report a problem" in the app, fills this form.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Everybody can read this. Do not write names or answers from your survey. You can write in any language.
+  - type: textarea
+    id: words
+    attributes:
+      label: What went wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report of the app
+      description: The version, the browser, and the place of an error in the code.
+      render: text

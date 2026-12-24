@@ -420,5 +420,15 @@
  "Hidden for privacy": "ซ่อนไว้เพื่อความเป็นส่วนตัว",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "แชร์อีกครั้งเมื่อมีคำตอบใหม่จำนวนมากแล้วเท่านั้น ความต่างระหว่างสองไฟล์อาจแสดงว่าคนใหม่ตอบอะไร",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "ผู้รับเปิด {site} เลือก “{action}” ในเมนู แล้วเลือกไฟล์",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "เมืองจะเปิดให้ผู้รับเห็นเหมือนที่คุณเห็นตอนนี้ ทั้งคำถามที่เปิดอยู่ มุมมอง และกลางวันหรือกลางคืน"
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "เมืองจะเปิดให้ผู้รับเห็นเหมือนที่คุณเห็นตอนนี้ ทั้งคำถามที่เปิดอยู่ มุมมอง และกลางวันหรือกลางคืน",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "คอมพิวเตอร์เป็นผู้แปลข้อความนี้ แจ้งคำที่ผิดให้เราทราบได้ที่ “{action}”",
+ "Beta|a new function that is not finished": "เบต้า",
+ "Continue on GitHub": "ไปต่อที่ GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "ทุกคนอ่านรายงานนี้ได้ อย่าเขียนชื่อหรือคำตอบจากแบบสำรวจของคุณ",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub จะเปิดขึ้นพร้อมข้อความนี้ แล้วคุณส่งจากที่นั่น คุณต้องมีบัญชี GitHub ซึ่งสมัครฟรี",
+ "Help": "ความช่วยเหลือ",
+ "Report a problem": "แจ้งปัญหา",
+ "See what else is in the report": "ดูว่ามีอะไรอีกในรายงาน",
+ "Send the file": "ส่งไฟล์",
+ "What went wrong?": "เกิดปัญหาอะไรขึ้น"
 }

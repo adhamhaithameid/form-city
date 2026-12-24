@@ -438,5 +438,15 @@
  "Hidden for privacy": "Nakatago para sa privacy",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Magbahagi muli kapag marami nang bagong sagot. Maaaring ipakita ng pagkakaiba ng dalawang file ang sinagot ng isang bagong tao.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "Bubuksan nila ang {site}, pipiliin ang “{action}” sa menu, at pipiliin ang file.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Magbubukas sa kanila ang lungsod gaya ng nakikita mo ngayon: parehong bukas na tanong, parehong panig, araw o gabi."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Magbubukas sa kanila ang lungsod gaya ng nakikita mo ngayon: parehong bukas na tanong, parehong panig, araw o gabi.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "Computer ang gumawa ng saling ito. Sabihin sa amin ang maling salita gamit ang “{action}”.",
+ "Beta|a new function that is not finished": "Beta",
+ "Continue on GitHub": "Magpatuloy sa GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Mababasa ng lahat ang ulat. Huwag sumulat ng mga pangalan o sagot mula sa iyong survey.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "Magbubukas ang GitHub na may ganitong teksto, at doon mo ito ipapadala. Kailangan mo ng libreng GitHub account.",
+ "Help": "Tulong",
+ "Report a problem": "Mag-ulat ng problema",
+ "See what else is in the report": "Tingnan ang iba pang laman ng ulat",
+ "Send the file": "Ipadala ang file",
+ "What went wrong?": "Ano ang naging problema?"
 }

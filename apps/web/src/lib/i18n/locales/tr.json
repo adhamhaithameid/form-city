@@ -438,5 +438,15 @@
  "Hidden for privacy": "Gizlilik için saklandı",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Ancak çok sayıda yeni yanıttan sonra yeniden paylaşın. İki dosya arasındaki fark, yeni bir kişinin ne yanıtladığını gösterebilir.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "{site} adresini açar, menüden “{action}” seçeneğini ve ardından dosyayı seçerler.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Şehir onlarda şu an gördüğünüz gibi açılır: aynı açık soru, aynı yön, gündüz veya gece."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Şehir onlarda şu an gördüğünüz gibi açılır: aynı açık soru, aynı yön, gündüz veya gece.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "Bu çeviriyi bir bilgisayar yaptı. Yanlış bir kelimeyi “{action}” ile bize bildirin.",
+ "Beta|a new function that is not finished": "Beta",
+ "Continue on GitHub": "GitHub’da devam et",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Raporu herkes okuyabilir. Anketinizden isim veya yanıt yazmayın.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub bu metinle açılır ve metni oradan gönderirsiniz. Ücretsiz bir GitHub hesabı gerekir.",
+ "Help": "Yardım",
+ "Report a problem": "Sorun bildir",
+ "See what else is in the report": "Raporda başka ne olduğunu gör",
+ "Send the file": "Dosyayı gönder",
+ "What went wrong?": "Ne yanlış gitti?"
 }

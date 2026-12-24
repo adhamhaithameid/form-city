@@ -5,7 +5,7 @@
   import Dialog from '../ui/Dialog.svelte';
   import { DEFAULT_PREFS, LOOKS, type Prefs } from './prefs';
 
-  let { prefs, scale, onprefs, onscale, onshuffle, ontheme, onclose }: { prefs: Prefs; scale: ScaleMode; onprefs: (p: Prefs) => void; onscale: (s: ScaleMode) => void; onshuffle: () => void; ontheme: (t: 'day' | 'night') => void; onclose: () => void } = $props();
+  let { prefs, scale, onprefs, onscale, onshuffle, ontheme, onproblem, onclose }: { prefs: Prefs; scale: ScaleMode; onprefs: (p: Prefs) => void; onscale: (s: ScaleMode) => void; onshuffle: () => void; ontheme: (t: 'day' | 'night') => void; onproblem: () => void; onclose: () => void } = $props();
   const set = (p: Partial<Prefs>) => onprefs({ ...prefs, ...p });
   const move = (m: Partial<Prefs['move']>) => set({ move: { ...prefs.move, ...m } });
   const DENSITY = [['off', msg('None')], ['low', msg('Few')], ['normal', msg('Many')]] as const;
@@ -31,6 +31,7 @@
       {#each LANGUAGES as [id, name] (id)}<option value={id} lang={id} dir="auto">{name}</option>{/each}
     </select>
   </label>
+  {#if currentLanguage() !== 'en'}<p class="fc-muted mb-2" data-testid="translated">{t('A computer made this translation. Tell us about a wrong word with “{action}”.', { action: t('Report a problem') })}</p>{/if}
   <div role="group" aria-label={t('Look|style of the city')}>
     <span>{t('Look|style of the city')}</span>
     <div class="mt-1 mb-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -51,6 +52,8 @@
   <h3 class="fc-group">{t('Walking and flying')}</h3>
   <label class="fc-setting"><span>{t('Look speed')}</span><input type="range" class="w-36" min="0.3" max="3" step="0.1" value={prefs.move.look} oninput={(e) => move({ look: Number(e.currentTarget.value) })} /></label>
   <label class="fc-setting"><span>{t('Field of view')}</span><input type="range" class="w-36" min="45" max="95" step="5" value={prefs.move.fov} oninput={(e) => move({ fov: Number(e.currentTarget.value) })} /></label>
+  <h3 class="fc-group">{t('Help')}</h3>
+  <button type="button" class="fc-btn fc-btn-secondary fc-btn-sm mt-1" data-testid="report-problem" onclick={onproblem}>{t('Report a problem')}</button>
   {#snippet foot()}
     <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" onclick={onshuffle}>{t('Shuffle details')}</button>
     <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" onclick={() => onprefs(DEFAULT_PREFS)}>{t('Reset')}</button>

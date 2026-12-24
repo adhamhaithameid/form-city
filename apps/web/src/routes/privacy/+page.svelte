@@ -2,7 +2,7 @@
   import Page from '../../lib/legal/Page.svelte';
 </script>
 
-<Page title="Privacy" date="2026-12-23" description="What Form City does with your survey data: it stays on your device.">
+<Page title="Privacy" date="2026-12-24" description="What Form City does with your survey data: it stays on your device.">
   <p><strong>Your survey stays on your device.</strong> Form City reads your file in your browser. It has no server that gets your answers, and no account.</p>
 
   <h2>What stays on your device</h2>
@@ -15,7 +15,8 @@
 
   <h2>What leaves your device, and only when you ask</h2>
   <ul>
-    <li><strong>A file that you share.</strong> You download it, and you send it yourself. The first choice holds only counts and shares.</li>
+    <li><strong>A file that you share.</strong> You download it or choose an app of your phone, and you send it yourself. The first choice holds only counts and shares.</li>
+    <li><strong>A problem that you report.</strong> GitHub opens with your words, the version of the app, the type of your browser, and the place of an error in our code. Everybody can read it after you send it there. It has no text of your survey, unless you write it.</li>
     <li><strong>Group with Claude.</strong> If you agree in the dialog, your browser sends one question and its written answers to Anthropic, with your own key. The app takes out emails, phone numbers, links, and @names first. The <a href="https://www.anthropic.com/legal/privacy" rel="external noopener">rules of Anthropic</a> apply to that text. “Sort by hand” does the same work and sends nothing.</li>
   </ul>
 

@@ -456,5 +456,15 @@
  "Hidden for privacy": "מוסתר לשמירה על הפרטיות",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "שתפו שוב רק אחרי תשובות חדשות רבות. ההבדל בין שני קבצים יכול להראות מה ענה אדם חדש.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "הם פותחים את {site}, בוחרים „{action}” בתפריט ואז בוחרים את הקובץ.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "העיר נפתחת אצלם כפי שרואים אותה עכשיו: אותה שאלה פתוחה, אותו צד, יום או לילה."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "העיר נפתחת אצלם כפי שרואים אותה עכשיו: אותה שאלה פתוחה, אותו צד, יום או לילה.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "מחשב עשה את התרגום הזה. ספרו לנו על מילה שגויה דרך „{action}”.",
+ "Beta|a new function that is not finished": "בטא",
+ "Continue on GitHub": "המשך ב-GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "כולם יכולים לקרוא את הדיווח. אל תכתבו שמות או תשובות מהסקר שלכם.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub נפתח עם הטקסט הזה, ואתם שולחים אותו משם. צריך חשבון GitHub חינמי.",
+ "Help": "עזרה",
+ "Report a problem": "דיווח על בעיה",
+ "See what else is in the report": "מה עוד יש בדיווח",
+ "Send the file": "שליחת הקובץ",
+ "What went wrong?": "מה השתבש?"
 }

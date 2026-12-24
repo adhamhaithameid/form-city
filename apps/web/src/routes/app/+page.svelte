@@ -51,10 +51,11 @@
   import Compare from '../../lib/compare/Compare.svelte';
   import { olderOf, resultsFor, type Older } from '../../lib/compare/older';
   import { MOST, composeCard, topRows } from '../../lib/hud/card';
+  import ProblemDialog from '../../lib/hud/ProblemDialog.svelte';
   import KeysDialog from '../../lib/hud/KeysDialog.svelte';
   import { remember as rememberFocus } from '../../lib/ui/focus';
   import { safeAnswers, safeCity } from '../../lib/hud/safe';
-  import { fileName, give } from '../../lib/hud/give';
+  import { canSend, fileName, give } from '../../lib/hud/give';
   import Wizard from '../../lib/wizard/Wizard.svelte';
   import type { Project } from '../../lib/wizard/wizard';
 
@@ -91,7 +92,7 @@
   const answeredOf = (id: string) => ({ answered: aggregates.questions.find((q) => q.questionId === id)?.answered ?? 0, responses: aggregates.responseCount });
 
   // ── What is open. One thing at a time. ──
-  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort' | 'report' | 'compare' | 'keys';
+  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort' | 'report' | 'compare' | 'keys' | 'problem';
   let panel = $state<Panel | null>(null);
   const close = () => (panel = null);
   let dropped = $state<File | null>(null); // a file dropped on the page, read by the wizard
@@ -340,10 +341,9 @@
   function download(saved: SavedProject) {
     const look = scene?.lookNow();
     const seen: SharedView = { ...selection, ...(view === 'top' ? { top: true } : {}), night: resolved === 'night', ...(look ? { look } : {}) };
-    const url = URL.createObjectURL(new Blob([toShare(saved, seen)], { type: 'application/json' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `${project.name.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}_-]+/gu, '-')}.formcity` });
-    a.click();
-    URL.revokeObjectURL(url);
+    // Chrome on Android shares no unknown kind of file, so a phone sends the same file as a text file.
+    const [end, type] = canSend() ? ['formcity.txt', 'text/plain'] : ['formcity', 'application/json'];
+    void give(new Blob([toShare(saved, seen)], { type }), fileName(project.name.replace(/\.[^.]*$/, ''), end), true);
   }
 
   // The browser can take the graphics card away. The events do not bubble, so listen on the way down.
@@ -658,7 +658,7 @@
   {:else if panel === 'import'}
     <Wizard initialFile={dropped} onclose={() => panel === 'import' && close()} onbuilt={built} />
   {:else if panel === 'settings'}
-    <SettingsDialog {prefs} scale={project.scaleMode ?? 'share'} onprefs={setPrefs} onscale={(scaleMode) => rebuild({ scaleMode })} onshuffle={() => rebuild({ seed: (project.seed % 100000) + 1 })} ontheme={setTheme} onclose={close} />
+    <SettingsDialog {prefs} scale={project.scaleMode ?? 'share'} onprefs={setPrefs} onscale={(scaleMode) => rebuild({ scaleMode })} onshuffle={() => rebuild({ seed: (project.seed % 100000) + 1 })} ontheme={setTheme} onproblem={() => (panel = 'problem')} onclose={() => panel === 'settings' && close()} />
   {:else if panel === 'sort' && selection.questionId}
     <SortDialog {project} questionId={selection.questionId} onchange={setThemes} onclose={() => panel === 'sort' && close()} />
   {:else if panel === 'themes' && selection.questionId}
@@ -667,6 +667,8 @@
     <Library currentId={cityId} onopen={openCity} ondeleted={forget} onrestored={keepAgain} onrename={(id, name) => id === cityId && (project = { ...project, name, dataset: { ...project.dataset, title: name } })} onnew={openWizard} onclose={() => panel === 'library' && close()} />
   {:else if panel === 'keys'}
     <KeysDialog onclose={() => panel === 'keys' && close()} />
+  {:else if panel === 'problem'}
+    <ProblemDialog onclose={() => panel === 'problem' && close()} />
   {:else if panel === 'compare'}
     <Compare currentId={cityId} olderName={older?.name ?? null} {changes} {titleOf} {lines} onpick={compareWith} onopen={(id) => { close(); show(selectBuilding(id, city)); }} onnew={openWizard} onstop={() => { older = null; close(); }} onclose={() => panel === 'compare' && close()} />
   {:else if panel === 'photo' && scene}

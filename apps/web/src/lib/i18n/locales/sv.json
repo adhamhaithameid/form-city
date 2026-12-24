@@ -438,5 +438,15 @@
  "Hidden for privacy": "Dolt av integritetsskäl",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Dela igen först efter många nya svar. Skillnaden mellan två filer kan visa vad en ny person svarade.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "De öppnar {site}, väljer ”{action}” i menyn och väljer filen.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Staden öppnas hos dem så som du ser den nu: samma öppna fråga, samma sida, dag eller natt."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Staden öppnas hos dem så som du ser den nu: samma öppna fråga, samma sida, dag eller natt.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "En dator har gjort den här översättningen. Berätta om ett felaktigt ord med ”{action}”.",
+ "Beta|a new function that is not finished": "Beta",
+ "Continue on GitHub": "Fortsätt på GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Alla kan läsa rapporten. Skriv inte namn eller svar från din enkät.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub öppnas med den här texten och du skickar den där. Du behöver ett gratis GitHub-konto.",
+ "Help": "Hjälp",
+ "Report a problem": "Rapportera ett problem",
+ "See what else is in the report": "Se vad mer som finns i rapporten",
+ "Send the file": "Skicka filen",
+ "What went wrong?": "Vad gick fel?"
 }

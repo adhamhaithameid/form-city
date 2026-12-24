@@ -438,5 +438,15 @@
  "Hidden for privacy": "پنهان برای حفظ حریم خصوصی",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "فقط پس از پاسخ‌های جدید زیاد دوباره به اشتراک بگذارید. تفاوت دو فایل می‌تواند پاسخ یک فرد جدید را نشان دهد.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "{site} را باز می‌کنند، «{action}» را از منو انتخاب می‌کنند و فایل را برمی‌گزینند.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "شهر برای آن‌ها همان‌طور باز می‌شود که اکنون می‌بینید: همان پرسش باز، همان سمت، روز یا شب."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "شهر برای آن‌ها همان‌طور باز می‌شود که اکنون می‌بینید: همان پرسش باز، همان سمت، روز یا شب.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "این ترجمه را رایانه انجام داده است. واژهٔ نادرست را با «{action}» به ما بگویید.",
+ "Beta|a new function that is not finished": "آزمایشی",
+ "Continue on GitHub": "ادامه در GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "همه می‌توانند گزارش را بخوانند. نام‌ها یا پاسخ‌های نظرسنجی خود را ننویسید.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub با این متن باز می‌شود و شما آن را از آنجا می‌فرستید. به یک حساب رایگان GitHub نیاز دارید.",
+ "Help": "راهنما",
+ "Report a problem": "گزارش مشکل",
+ "See what else is in the report": "دیدن بقیهٔ محتوای گزارش",
+ "Send the file": "فرستادن فایل",
+ "What went wrong?": "چه مشکلی پیش آمد؟"
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { crashReport } from '../lib/telemetry/crash';
+  import { crashReport, issueUrl } from '../lib/telemetry/crash';
 
   const missing = $derived(page.status === 404);
   let report = $state('');
@@ -24,6 +24,6 @@
       <span class="fc-muted block">It has the version, your browser, and the place in our code. It has no text of your survey.</span>
       <textarea class="fc-field mt-2 h-48 w-full font-mono text-xs" readonly data-testid="crash-report">{report}</textarea>
     </label>
-    <p><a class="fc-link" href="https://github.com/adhamhaithameid/form-city/issues/new" rel="external noopener noreferrer" target="_blank">Write to us on GitHub</a></p>
+    <p><a class="fc-link" href={issueUrl('', report)} rel="external noopener noreferrer" target="_blank">Write to us on GitHub</a></p>
   {/if}
 </main>

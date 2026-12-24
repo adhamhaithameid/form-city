@@ -93,8 +93,6 @@ test('a shared file is a valid .formcity and opens in a fresh browser profile', 
   const wizard = other.getByTestId('wizard');
   await wizard.getByTestId('file').setInputFiles(path);
   await wizard.getByTestId('next').click();
-  await wizard.getByTestId('next').click();
-  await wizard.getByTestId('build').click();
   await expect(other.getByTestId('breadcrumbs')).toContainText('Pasted data');
   await expect(other.getByTestId('city-summary')).toContainText('3 buildings');
 });
@@ -114,11 +112,8 @@ test('drop a .formcity file on the page to open it', async ({ page, browser }) =
   await expect(other.getByTestId('drop-hint')).toContainText('Drop a .formcity');
   await dropFile(other, 'shared.formcity', text);
   await expect(other.getByTestId('drop-hint')).toBeHidden();
-  const wizard = other.getByTestId('wizard');
-  await expect(wizard).toBeVisible();
-  await expect(wizard.getByLabel('Type of Rating')).toBeVisible(); // already on the review step
-  await wizard.getByTestId('next').click();
-  await wizard.getByTestId('build').click();
+  await expect(other.getByTestId('breadcrumbs')).toContainText('Pasted data'); // no step in between
+  await expect(other.getByTestId('wizard')).toBeHidden();
   await expect(other.getByTestId('city-summary')).toContainText('3 buildings');
 });
 
@@ -158,6 +153,13 @@ test('drop a CSV file on the page to open it', async ({ page }) => {
   await dropFile(page, 'cafe.csv', CSV);
   const wizard = page.getByTestId('wizard');
   await expect(wizard.getByLabel('Type of Rating')).toBeVisible();
+});
+
+test('a city file with no answers is refused, and it does not open an empty city', async ({ page }) => {
+  await open(page);
+  await dropFile(page, 'none.formcity', JSON.stringify({ format: 'formcity', version: 1, name: 'x', source: 'csv', table: { header: ['a', 'b'], rows: [['', '']] }, overrides: {}, sectionSize: 4, seed: 1 }));
+  await expect(page.getByTestId('wizard-error')).toContainText('No question has any answers.');
+  await expect(page.getByTestId('breadcrumbs')).toContainText('Cafe survey');
 });
 
 test('a dropped file that is not a city shows a readable error', async ({ page }) => {

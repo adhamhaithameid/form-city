@@ -456,5 +456,15 @@
  "Hidden for privacy": "Ascuns pentru confidențialitate",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Distribuiți din nou doar după multe răspunsuri noi. Diferența dintre două fișiere poate arăta ce a răspuns o persoană nouă.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "Destinatarul deschide {site}, alege „{action}” din meniu și selectează fișierul.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Orașul se deschide așa cum îl vedeți acum: aceeași întrebare deschisă, aceeași parte, zi sau noapte."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Orașul se deschide așa cum îl vedeți acum: aceeași întrebare deschisă, aceeași parte, zi sau noapte.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "Un computer a făcut această traducere. Semnalați-ne un cuvânt greșit cu „{action}”.",
+ "Beta|a new function that is not finished": "Beta",
+ "Continue on GitHub": "Continuați pe GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Oricine poate citi raportul. Nu scrieți nume sau răspunsuri din sondajul dvs.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub se deschide cu acest text, iar dvs. îl trimiteți de acolo. Aveți nevoie de un cont GitHub gratuit.",
+ "Help": "Ajutor",
+ "Report a problem": "Raportați o problemă",
+ "See what else is in the report": "Vedeți ce mai conține raportul",
+ "Send the file": "Trimiteți fișierul",
+ "What went wrong?": "Ce nu a mers bine?"
 }

@@ -420,5 +420,15 @@
  "Hidden for privacy": "개인정보 보호를 위해 숨김",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "새 응답이 많이 쌓인 뒤에만 다시 공유하세요. 두 파일의 차이로 새로 응답한 사람의 답변이 드러날 수 있어요.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "받은 사람은 {site}을(를) 열고 메뉴에서 ‘{action}’을(를) 고른 다음 파일을 선택하면 돼요.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "도시는 지금 보이는 그대로 열려요. 열린 질문, 보는 방향, 낮과 밤이 모두 같아요."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "도시는 지금 보이는 그대로 열려요. 열린 질문, 보는 방향, 낮과 밤이 모두 같아요.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "이 번역은 컴퓨터가 했습니다. 잘못된 단어는 “{action}”에서 알려 주세요.",
+ "Beta|a new function that is not finished": "베타",
+ "Continue on GitHub": "GitHub에서 계속",
+ "Everybody can read the report. Do not write names or answers from your survey.": "보고서는 누구나 읽을 수 있습니다. 설문의 이름이나 답변을 쓰지 마세요.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "이 글이 담긴 GitHub가 열리고, 거기서 보내면 됩니다. 무료 GitHub 계정이 필요합니다.",
+ "Help": "도움말",
+ "Report a problem": "문제 신고",
+ "See what else is in the report": "보고서의 다른 내용 보기",
+ "Send the file": "파일 보내기",
+ "What went wrong?": "무엇이 잘못되었나요?"
 }

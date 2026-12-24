@@ -474,5 +474,15 @@
  "Hidden for privacy": "Skryto kvůli soukromí",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Sdílejte znovu až po mnoha nových odpovědích. Rozdíl mezi dvěma soubory může ukázat, co odpověděl nový člověk.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "Otevřou {site}, v nabídce zvolí „{action}“ a vyberou soubor.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Město se jim otevře tak, jak ho teď vidíte: stejná otevřená otázka, stejná strana, den nebo noc."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Město se jim otevře tak, jak ho teď vidíte: stejná otevřená otázka, stejná strana, den nebo noc.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "Tento překlad vytvořil počítač. O chybném slově nám dejte vědět přes „{action}“.",
+ "Beta|a new function that is not finished": "Beta",
+ "Continue on GitHub": "Pokračovat na GitHub",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Hlášení si může přečíst každý. Nepište jména ani odpovědi ze svého průzkumu.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "Otevře se GitHub s tímto textem a tam ho odešlete. Potřebujete bezplatný účet GitHub.",
+ "Help": "Nápověda",
+ "Report a problem": "Nahlásit problém",
+ "See what else is in the report": "Zobrazit, co dalšího je v hlášení",
+ "Send the file": "Odeslat soubor",
+ "What went wrong?": "Co se pokazilo?"
 }

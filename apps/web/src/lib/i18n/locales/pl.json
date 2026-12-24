@@ -474,5 +474,15 @@
  "Hidden for privacy": "Ukryte dla ochrony prywatności",
  "Share again only after many new responses. The difference between two files can show what a new person answered.": "Udostępnij ponownie dopiero po wielu nowych odpowiedziach. Różnica między dwoma plikami może pokazać, co odpowiedziała nowa osoba.",
  "They open {site}, choose “{action}” in the menu, and pick the file.": "Ta osoba otwiera {site}, wybiera w menu „{action}” i wskazuje plik.",
- "The city opens for them as you see it now: the same open question, the same side, day or night.": "Miasto otworzy się u niej tak, jak je teraz widzisz: to samo otwarte pytanie, ta sama strona, dzień lub noc."
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Miasto otworzy się u niej tak, jak je teraz widzisz: to samo otwarte pytanie, ta sama strona, dzień lub noc.",
+ "A computer made this translation. Tell us about a wrong word with “{action}”.": "To tłumaczenie wykonał komputer. O błędnym słowie powiadom nas przez „{action}”.",
+ "Beta|a new function that is not finished": "Beta",
+ "Continue on GitHub": "Przejdź do GitHuba",
+ "Everybody can read the report. Do not write names or answers from your survey.": "Każdy może przeczytać zgłoszenie. Nie wpisuj imion ani odpowiedzi ze swojej ankiety.",
+ "GitHub opens with this text, and you send it there. You need a free GitHub account.": "GitHub otworzy się z tym tekstem i tam go wyślesz. Potrzebne jest bezpłatne konto GitHub.",
+ "Help": "Pomoc",
+ "Report a problem": "Zgłoś problem",
+ "See what else is in the report": "Zobacz, co jeszcze jest w zgłoszeniu",
+ "Send the file": "Wyślij plik",
+ "What went wrong?": "Co poszło nie tak?"
 }
