@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { pct, t, together } from '../i18n/i18n.svelte';
+  import { pct, t } from '../i18n/i18n.svelte';
   /**
    * The same city as a flat drawing (PLAN 7.4, "Lite mode"): for a browser with no 3D, for a weak battery, and for print.
-   * It reads the same CitySpec. The height of a bar is the floors of the answer, on the one scale of the city.
+   * It reads the same CitySpec. A tower has one row of windows for each floor, and all questions share one scale.
    */
-  import { MAX_FLOORS, type CitySpec } from '@form-city/city';
+  import type { CitySpec } from '@form-city/city';
+  import { colorsOf } from '../explorer/colors';
   import { selectBuilding, type Selection } from '../explorer/explorer';
-  import { huesOf, slotsOf } from './boxes';
-  import { OTHER_COLOR, type InfoOf } from './dress';
+  import type { InfoOf } from './dress';
 
   let { city, selection, highlighted, infoOf, titleOf, onselect, onhighlight }: {
     city: CitySpec;
@@ -19,32 +19,34 @@
     onhighlight: (h: { questionId: string; optionId: string; x: number; y: number } | null) => void;
   } = $props();
 
-  const hues = $derived(huesOf(city));
-  const best = (b: CitySpec['buildings'][number]) => b.units.reduce<(typeof b.units)[number] | undefined>((a, u) => (u.floors > (a?.floors ?? 0) ? u : a), undefined);
+  const top = $derived(Math.max(1, ...city.buildings.flatMap((b) => b.units.map((u) => u.floors)))); // the highest tower fills its street
   const faded = (b: CitySpec['buildings'][number]) => (selection.questionId ? b.questionId !== selection.questionId : !!selection.districtId && b.districtId !== selection.districtId);
 </script>
 
-<div class="absolute inset-0 overflow-auto px-3 pt-20 pb-28" data-testid="flat-map">
-  <div class="mx-auto grid max-w-6xl gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+<div class={['absolute inset-0 overflow-auto px-3 pt-20 pb-28 md:px-6', selection.questionId && 'md:pe-[23rem]']} data-testid="flat-map">
+  <div class="mx-auto max-w-7xl">
     {#each city.districts as d (d.id)}
-      <section aria-label={d.title}>
-        <h2 class="mb-2 text-sm font-semibold" dir="auto">{d.title}</h2>
-        <div class="grid grid-cols-2 gap-2">
+      <section aria-label={d.title} class="mb-8">
+        <h2 class="mb-3 text-base font-semibold" dir="auto">{d.title}</h2>
+        <div class="fc-flat-grid">
           {#each city.buildings.filter((b) => b.districtId === d.id) as b (b.questionId)}
-            {@const slots = slotsOf(b, hues.get(b.districtId) ?? 0)}
-            {@const top = best(b)}
-            {@const lead = top && infoOf(b.questionId, top.optionId)}
-            <button type="button" class={['fc-flat', faded(b) && 'opacity-40']} aria-pressed={selection.questionId === b.questionId} onclick={() => onselect(selectBuilding(b.questionId, city))}>
-              <span class="line-clamp-2 min-h-8 text-start text-xs leading-4 font-medium" dir="auto">{titleOf(b.questionId)}</span>
-              <svg viewBox={`0 0 ${Math.max(1, slots.length) * 10} 50`} preserveAspectRatio="none" class="mt-1 h-20 w-full" aria-hidden="true">
-                <line x1="0" x2={Math.max(1, slots.length) * 10} y1="49.7" y2="49.7" stroke="currentColor" stroke-opacity="0.35" stroke-width="0.6" />
-                {#each slots as s, i (s.optionId)}
-                  {@const h = (s.floors / MAX_FLOORS) * 49}
+            {@const colors = colorsOf(city, b.questionId, infoOf)}
+            <button type="button" class={['fc-flat', b.units.length > 6 && 'fc-flat-wide', faded(b) && 'opacity-45']} aria-pressed={selection.questionId === b.questionId} onclick={() => onselect(selectBuilding(b.questionId, city))}>
+              <span class="line-clamp-2 w-full text-start text-sm leading-5 font-semibold" dir="auto">{titleOf(b.questionId)}</span>
+              {#if b.units.length === 0}<span class="fc-muted text-sm">{t('No answers')}</span>{/if}
+              <span class="fc-flat-street">
+                {#each b.units as u (u.optionId)}
+                  {@const info = infoOf(b.questionId, u.optionId)}
                   <!-- svelte-ignore a11y_no_static_element_interactions -->
-                  <rect x={i * 10 + 1} width="8" y={49.4 - h} height={Math.max(0.6, h)} fill={infoOf(b.questionId, s.optionId)?.isOther ? OTHER_COLOR : s.color} stroke={highlighted === s.optionId && selection.questionId === b.questionId ? 'currentColor' : 'none'} stroke-width="0.8" onpointermove={(e) => onhighlight({ questionId: b.questionId, optionId: s.optionId, x: e.clientX, y: e.clientY })} onpointerleave={() => onhighlight(null)} />
+                  <span class="fc-flat-lot" onpointermove={(e) => onhighlight({ questionId: b.questionId, optionId: u.optionId, x: e.clientX, y: e.clientY })} onpointerleave={() => onhighlight(null)}>
+                    <span class="fc-flat-share">{info ? pct(info.share, 0) : ''}</span>
+                    <span class="fc-flat-tower" class:fc-flat-on={highlighted === u.optionId && selection.questionId === b.questionId} style:--floors={u.floors} style:block-size="{(u.floors / top) * 100}%" style:background-color={colors.get(u.optionId)}></span>
+                  </span>
                 {/each}
-              </svg>
-              <span class="fc-muted block truncate text-start text-xs" dir="auto">{lead ? together([lead.label, pct(lead.share, 0)], 'unit') : t('No answers')}</span>
+              </span>
+              <span class="fc-flat-names">
+                {#each b.units as u (u.optionId)}<span class="line-clamp-2 break-words" dir="auto">{infoOf(b.questionId, u.optionId)?.label ?? ''}</span>{/each}
+              </span>
             </button>
           {/each}
         </div>

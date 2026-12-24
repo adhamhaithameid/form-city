@@ -196,7 +196,6 @@
  "Show all details": "הצגת כל הפרטים",
  "Show fewer details": "הצגת פחות פרטים",
  "Show more details": "הצגת יותר פרטים",
- "Show “{name}” in the city": "הצגת ”{name}“ בעיר",
  "Shuffle details": "ערבוב הפרטים",
  "Snow": "שלג",
  "Some, but not all, answers of the theme must have this word.": "בחלק מתשובות הנושא, אבל לא בכולן, חייבת להופיע המילה הזאת.",
@@ -468,5 +467,10 @@
  "Traffic|sound": "תנועה",
  "Nature|sound": "טבע",
  "Machines|sound": "מכונות",
- "Steps|sound": "צעדים"
+ "Steps|sound": "צעדים",
+ "Find a question or an answer": "חיפוש שאלה או תשובה",
+ "Main results": "התוצאות העיקריות",
+ "Nothing has this text.": "הטקסט הזה לא נמצא.",
+ "Questions": "שאלות",
+ "Show in the city": "הצגה בעיר"
 }

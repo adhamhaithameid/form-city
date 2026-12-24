@@ -196,7 +196,6 @@
  "Show all details": "すべての細部を表示",
  "Show fewer details": "細部を減らす",
  "Show more details": "細部を増やす",
- "Show “{name}” in the city": "「{name}」を街で表示",
  "Shuffle details": "細部をシャッフル",
  "Snow": "雪",
  "Some, but not all, answers of the theme must have this word.": "テーマ内の一部の回答（全部ではない）にこの単語が含まれている必要があります。",
@@ -432,5 +431,10 @@
  "Traffic|sound": "交通",
  "Nature|sound": "自然",
  "Machines|sound": "機械",
- "Steps|sound": "足音"
+ "Steps|sound": "足音",
+ "Find a question or an answer": "質問や回答を探す",
+ "Main results": "主な結果",
+ "Nothing has this text.": "この文字を含むものはありません。",
+ "Questions": "質問一覧",
+ "Show in the city": "街で見る"
 }

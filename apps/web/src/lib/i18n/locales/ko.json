@@ -196,7 +196,6 @@
  "Show all details": "모든 디테일 표시",
  "Show fewer details": "디테일 줄이기",
  "Show more details": "디테일 늘리기",
- "Show “{name}” in the city": "도시에서 “{name}” 보기",
  "Shuffle details": "디테일 섞기",
  "Snow": "눈",
  "Some, but not all, answers of the theme must have this word.": "주제의 답변 중 전부가 아닌 일부에 이 단어가 있어야 해요.",
@@ -432,5 +431,10 @@
  "Traffic|sound": "교통",
  "Nature|sound": "자연",
  "Machines|sound": "기계",
- "Steps|sound": "발소리"
+ "Steps|sound": "발소리",
+ "Find a question or an answer": "질문이나 답변 찾기",
+ "Main results": "주요 결과",
+ "Nothing has this text.": "이 글이 있는 항목이 없습니다.",
+ "Questions": "질문 목록",
+ "Show in the city": "도시에서 보기"
 }

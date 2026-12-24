@@ -196,7 +196,6 @@
  "Show all details": "Εμφάνιση όλων των λεπτομερειών",
  "Show fewer details": "Εμφάνιση λιγότερων λεπτομερειών",
  "Show more details": "Εμφάνιση περισσότερων λεπτομερειών",
- "Show “{name}” in the city": "Εμφάνιση του «{name}» στην πόλη",
  "Shuffle details": "Ανακάτεμα λεπτομερειών",
  "Snow": "Χιόνι",
  "Some, but not all, answers of the theme must have this word.": "Ορισμένες, αλλά όχι όλες, οι απαντήσεις της θεματικής πρέπει να έχουν αυτή τη λέξη.",
@@ -450,5 +449,10 @@
  "Traffic|sound": "Κίνηση",
  "Nature|sound": "Φύση",
  "Machines|sound": "Μηχανήματα",
- "Steps|sound": "Βήματα"
+ "Steps|sound": "Βήματα",
+ "Find a question or an answer": "Βρείτε μια ερώτηση ή απάντηση",
+ "Main results": "Κύρια αποτελέσματα",
+ "Nothing has this text.": "Αυτό το κείμενο δεν υπάρχει πουθενά.",
+ "Questions": "Ερωτήσεις",
+ "Show in the city": "Εμφάνιση στην πόλη"
 }

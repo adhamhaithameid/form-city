@@ -196,7 +196,6 @@
  "Show all details": "Onyesha maelezo yote",
  "Show fewer details": "Onyesha maelezo machache",
  "Show more details": "Onyesha maelezo zaidi",
- "Show “{name}” in the city": "Onyesha “{name}” jijini",
  "Shuffle details": "Changanya mapambo",
  "Snow": "Theluji",
  "Some, but not all, answers of the theme must have this word.": "Baadhi ya majibu ya mada, si yote, lazima yawe na neno hili.",
@@ -450,5 +449,10 @@
  "Traffic|sound": "Magari barabarani",
  "Nature|sound": "Mazingira asilia",
  "Machines|sound": "Mashine",
- "Steps|sound": "Hatua za miguu"
+ "Steps|sound": "Hatua za miguu",
+ "Find a question or an answer": "Tafuta swali au jibu",
+ "Main results": "Matokeo makuu",
+ "Nothing has this text.": "Hakuna chenye maandishi haya.",
+ "Questions": "Maswali",
+ "Show in the city": "Onyesha kwenye jiji"
 }

@@ -196,7 +196,6 @@
  "Show all details": "تمام تفصیلات دکھائیں",
  "Show fewer details": "کم تفصیلات دکھائیں",
  "Show more details": "زیادہ تفصیلات دکھائیں",
- "Show “{name}” in the city": "”{name}“ کو شہر میں دکھائیں",
  "Shuffle details": "تفصیلات بدلیں",
  "Snow": "برف",
  "Some, but not all, answers of the theme must have this word.": "موضوع کے کچھ جوابات میں، سب میں نہیں، یہ لفظ ہونا ضروری ہے۔",
@@ -450,5 +449,10 @@
  "Traffic|sound": "ٹریفک",
  "Nature|sound": "فطرت",
  "Machines|sound": "مشینیں",
- "Steps|sound": "قدموں کی آواز"
+ "Steps|sound": "قدموں کی آواز",
+ "Find a question or an answer": "سوال یا جواب تلاش کریں",
+ "Main results": "اہم نتائج",
+ "Nothing has this text.": "یہ متن کہیں نہیں ہے۔",
+ "Questions": "سوالات",
+ "Show in the city": "شہر میں دکھائیں"
 }

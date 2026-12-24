@@ -196,7 +196,6 @@
  "Show all details": "Tüm ayrıntıları göster",
  "Show fewer details": "Daha az ayrıntı göster",
  "Show more details": "Daha çok ayrıntı göster",
- "Show “{name}” in the city": "“{name}” öğesini şehirde göster",
  "Shuffle details": "Detayları karıştır",
  "Snow": "Kar",
  "Some, but not all, answers of the theme must have this word.": "Konunun yanıtlarından bazılarında, ama hepsinde değil, bu kelime geçmelidir.",
@@ -450,5 +449,10 @@
  "Traffic|sound": "Trafik",
  "Nature|sound": "Doğa",
  "Machines|sound": "Makineler",
- "Steps|sound": "Adımlar"
+ "Steps|sound": "Adımlar",
+ "Find a question or an answer": "Soru veya yanıt bul",
+ "Main results": "Başlıca sonuçlar",
+ "Nothing has this text.": "Bu metin hiçbir yerde yok.",
+ "Questions": "Sorular",
+ "Show in the city": "Şehirde göster"
 }

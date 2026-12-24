@@ -196,7 +196,6 @@
  "Show all details": "Показать все детали",
  "Show fewer details": "Меньше деталей",
  "Show more details": "Больше деталей",
- "Show “{name}” in the city": "Показать «{name}» в городе",
  "Shuffle details": "Перемешать детали",
  "Snow": "Снег",
  "Some, but not all, answers of the theme must have this word.": "Это слово должно быть в некоторых, но не во всех ответах темы.",
@@ -486,5 +485,10 @@
  "Traffic|sound": "Транспорт",
  "Nature|sound": "Природа",
  "Machines|sound": "Машины и механизмы",
- "Steps|sound": "Шаги"
+ "Steps|sound": "Шаги",
+ "Find a question or an answer": "Найти вопрос или ответ",
+ "Main results": "Главные результаты",
+ "Nothing has this text.": "Такого текста нигде нет.",
+ "Questions": "Вопросы",
+ "Show in the city": "Показать в городе"
 }

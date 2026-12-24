@@ -196,7 +196,6 @@
  "Show all details": "सारा विवरण दिखाएँ",
  "Show fewer details": "कम विवरण दिखाएँ",
  "Show more details": "ज़्यादा विवरण दिखाएँ",
- "Show “{name}” in the city": "शहर में “{name}” दिखाएँ",
  "Shuffle details": "विवरण बदलें",
  "Snow": "बर्फ़",
  "Some, but not all, answers of the theme must have this word.": "विषय के कुछ जवाबों में, सभी में नहीं, यह शब्द होना ज़रूरी है।",
@@ -450,5 +449,10 @@
  "Traffic|sound": "यातायात",
  "Nature|sound": "प्रकृति",
  "Machines|sound": "मशीनें",
- "Steps|sound": "कदम"
+ "Steps|sound": "कदम",
+ "Find a question or an answer": "सवाल या जवाब खोजें",
+ "Main results": "मुख्य नतीजे",
+ "Nothing has this text.": "यह टेक्स्ट कहीं नहीं है।",
+ "Questions": "सवाल",
+ "Show in the city": "शहर में दिखाएँ"
 }

@@ -196,7 +196,6 @@
  "Show all details": "Zobrazit všechny detaily",
  "Show fewer details": "Méně detailů",
  "Show more details": "Více detailů",
- "Show “{name}” in the city": "Ukázat „{name}“ ve městě",
  "Shuffle details": "Zamíchat detaily",
  "Snow": "Sníh",
  "Some, but not all, answers of the theme must have this word.": "Toto slovo musí být v některých, ale ne ve všech odpovědích tématu.",
@@ -486,5 +485,10 @@
  "Traffic|sound": "Doprava",
  "Nature|sound": "Příroda",
  "Machines|sound": "Stroje",
- "Steps|sound": "Kroky"
+ "Steps|sound": "Kroky",
+ "Find a question or an answer": "Najít otázku nebo odpověď",
+ "Main results": "Hlavní výsledky",
+ "Nothing has this text.": "Tento text nikde není.",
+ "Questions": "Otázky",
+ "Show in the city": "Ukázat ve městě"
 }

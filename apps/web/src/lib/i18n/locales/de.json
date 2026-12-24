@@ -196,7 +196,6 @@
  "Show all details": "Alle Details zeigen",
  "Show fewer details": "Weniger Details zeigen",
  "Show more details": "Mehr Details zeigen",
- "Show “{name}” in the city": "„{name}“ in der Stadt zeigen",
  "Shuffle details": "Details neu mischen",
  "Snow": "Schnee",
  "Some, but not all, answers of the theme must have this word.": "Einige, aber nicht alle Antworten des Themas müssen dieses Wort enthalten.",
@@ -450,5 +449,10 @@
  "Traffic|sound": "Verkehr",
  "Nature|sound": "Natur",
  "Machines|sound": "Maschinen",
- "Steps|sound": "Schritte"
+ "Steps|sound": "Schritte",
+ "Find a question or an answer": "Frage oder Antwort finden",
+ "Main results": "Wichtigste Ergebnisse",
+ "Nothing has this text.": "Dieser Text kommt nirgends vor.",
+ "Questions": "Fragen",
+ "Show in the city": "In der Stadt zeigen"
 }
