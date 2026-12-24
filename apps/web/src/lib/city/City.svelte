@@ -24,8 +24,8 @@
   import { INNER, LOT, PODIUM_H, boxesOf } from './boxes';
   import { createOrbit } from './camera/orbit';
   import { FOV, contentBox, eyeOf, fitFrame, flyover, focusFrame, topFrame } from './camera/frame';
-  import { MODES, clearBehind, look, move, startBody, type Body, type Place, type Solid } from './camera/explore';
-  import { createInput, type Settings } from './camera/input';
+  import { MODES, clearBehind, look, move, startBody, viewAngle, type Body, type Place, type Solid } from './camera/explore';
+  import { createInput, type Settings, type Stick } from './camera/input';
   import type { ExploreId, ModeId } from './camera/types';
   import { planCrowd } from './crowd';
   import { dressCity, type InfoOf } from './dress';
@@ -67,7 +67,8 @@
     onselect,
     onhover,
     onready,
-    onplace
+    onplace,
+    onstick
   }: {
     city: CitySpec;
     /** The city with every response. Different from `city` only during a replay. */
@@ -109,6 +110,8 @@
     onready?: (info: { perPerson: number; people: number }) => void;
     /** The place of the player, a few times each second. */
     onplace?: (p: { x: number; z: number; yaw: number; near: string | null }) => void;
+    /** The thumb on the stick of a touch screen, or null. */
+    onstick?: (s: Stick | null) => void;
   } = $props();
 
   const { size, invalidate, renderer, scene, dpr, autoRender, renderStage } = useThrelte();
@@ -327,7 +330,7 @@
 
   // ── Moving through the city ──
   const body: Body = startBody(0, 0, 0, 0);
-  const input = createInput(() => settings, (dx, dy) => { look(body, dx, dy); invalidate(); });
+  const input = createInput(() => settings, (dx, dy) => { look(body, dx, dy); invalidate(); }, (s) => onstick?.(s));
   export const setUp = (v: number) => input.setUp(v);
   let third = $state(false);
   export const toggleThird = () => { third = !third; invalidate(); };
@@ -503,7 +506,8 @@
         const cosP = Math.cos(body.pitch);
         camera.position.set(body.x + Math.sin(body.yaw) * cosP * back, Math.max(0.2, body.y + (follow ? spec.chase[1] : 0) - Math.sin(body.pitch) * back), body.z + Math.cos(body.yaw) * cosP * back);
         camera.rotation.set(body.pitch, body.yaw, reduced ? 0 : -body.roll * (follow ? 0.35 : 1), 'YXZ');
-        if (camera.fov !== settings.fov) { camera.fov = settings.fov; camera.updateProjectionMatrix(); }
+        const fov = viewAngle(settings.fov, aspect);
+        if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
         const model = CRAFT[mode as ExploreId];
         const cockpit = !follow && !inside ? COCKPIT[mode as ExploreId] : undefined;
         craft.mesh.visible = (follow && !!model) || !!cockpit;

@@ -11,6 +11,7 @@
   import FlatMap from '../../lib/city/FlatMap.svelte';
   import Stats from '../../lib/city/Stats.svelte';
   import { hslToHex, huesOf, slotsOf } from '../../lib/city/boxes';
+  import type { Stick } from '../../lib/city/camera/input';
   import type { ModeId } from '../../lib/city/camera/types';
   import { OTHER_COLOR, type AnswerInfo } from '../../lib/city/dress';
   import Breadcrumbs from '../../lib/explorer/Breadcrumbs.svelte';
@@ -101,6 +102,7 @@
   let view = $state<'city' | 'top'>('city');
   let inside = $state<string | null>(null);
   let place = $state<{ x: number; z: number; yaw: number; near: string | null } | null>(null);
+  let stick = $state<Stick | null>(null); // the thumb on a touch screen, in the explore modes
   let scene = $state<ReturnType<typeof City>>();
   let broken = $state(false); // this browser has no 3D
 
@@ -479,7 +481,7 @@
           bind:this={scene}
           {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {opening}
           alive={prefs.alive} weather={prefs.weather} print={prefs.print} graphics={prefs.graphics} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers} {sound}
-          onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)}
+          onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)} onstick={(s) => (stick = s)}
         />
         <Stats bind:calls={drawCalls} bind:frames />
       </Canvas>
@@ -506,7 +508,7 @@
         </div>
       </div>
 
-      <div class={['flex flex-col items-center gap-2', selection.districtId && replayStep === null && 'max-md:hidden']}>
+      <div class={['flex flex-col items-center gap-2', selection.districtId && replayStep === null && 'max-md:hidden', detail.level !== 'city' && 'md:max-lg:pe-[21rem]']}>
         {#if saveState === 'saving' || saveState === 'saved' || saveState === 'failed'}
           <p role="status" class="fc-panel pointer-events-auto flex items-center gap-2" data-testid="save-status" data-state={saveState}>
             {#if saveState === 'saved'}<Icon name="check" size={16} />{:else if saveState === 'failed'}<Icon name="alert" size={16} />{/if}
@@ -521,9 +523,9 @@
           {/key}
         {/if}
         <div class="flex w-full items-end justify-between gap-2 max-md:flex-col-reverse max-md:items-center md:grid md:grid-cols-[1fr_auto_1fr]">
-          <Legend legend={city.legend} {perPerson} night={resolved === 'night'} families={[...new Set(city.buildings.map((b) => FAMILY_OF[b.kind]))]} class="max-md:hidden" />
+          <Legend legend={city.legend} {perPerson} night={resolved === 'night'} families={[...new Set(city.buildings.map((b) => FAMILY_OF[b.kind]))]} class={detail.level === 'city' ? 'max-md:hidden' : 'max-lg:hidden'} />
           {#if !no3d}
-            <div class="fc-bar" role="toolbar" aria-label={t('Ways to look')} data-dock data-testid="dock">
+            <div class="fc-bar md:col-start-2" role="toolbar" aria-label={t('Ways to look')} data-dock data-testid="dock">
               <button type="button" class="fc-tab" aria-pressed={view === 'city'} data-testid="view-city" onclick={() => { view = 'city'; scene?.resetView(); }}><Icon name="city" size={18} />{t('City|see all of it')}</button>
               <button type="button" class="fc-tab" data-testid="mode-walk" onclick={() => go('walk')}><Icon name="walk" size={18} />{t('Walk')}</button>
               <Menu id="ways" label={t('Fly or drive')} items={ways} up>{#snippet trigger()}<Icon name="up" size={18} />{/snippet}</Menu>
@@ -549,7 +551,7 @@
       </div>
     {/if}
   {:else if mode !== 'orbit'}
-    <ExploreHud {mode} sound={prefs.sound} onsound={toggleSound} city={project.city} {place} {inside} near={place?.near ?? null} {titleOf} onexit={leave} onenter={enter} onleave={() => (inside = null)} onview={() => scene?.toggleThird()} onup={(v) => scene?.setUp(v)} ontravel={(id) => scene?.travel(id)} />
+    <ExploreHud {mode} sound={prefs.sound} onsound={toggleSound} city={project.city} {place} {inside} near={place?.near ?? null} {titleOf} onexit={leave} onenter={enter} onleave={() => (inside = null)} onview={() => scene?.toggleThird()} onup={(v) => scene?.setUp(v)} {stick} ontravel={(id) => scene?.travel(id)} />
   {/if}
 
   {#if hover && tip && loose}
