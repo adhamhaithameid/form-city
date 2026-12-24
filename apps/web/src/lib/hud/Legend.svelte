@@ -4,7 +4,7 @@
   import { legendLines } from '../i18n/labels';
   import Icon from '../ui/Icon.svelte';
 
-  let { legend, perPerson, families, night, class: extra = '' }: { legend: LegendSpec; perPerson: number; families: Family[]; night: boolean; class?: string } = $props();
+  let { legend, perPerson, families, night, lines: older = false, class: extra = '' }: { legend: LegendSpec; perPerson: number; families: Family[]; night: boolean; lines?: boolean; class?: string } = $props();
   const NAMES: Record<Family, [string, string]> = {
     residential: [msg('Homes'), msg('choose one')],
     commercial: [msg('Shops'), msg('choose many')],
@@ -22,6 +22,7 @@
     <li>{lines[1]}</li>
     <li>{t('One row of windows is one floor.')}</li>
     {#if night}<li>{t('Lit windows show the same share.')}</li>{/if}
+    {#if older}<li>{t('Thin lines in the city show the height that an answer had before.')}</li>{/if}
     {#if perPerson > 0}<li>{tn('1 person = {n} answer', '1 person = {n} answers', perPerson)}</li>{/if}
     {#each families as f (f)}<li>{t(NAMES[f][0])}: {t(NAMES[f][1])}</li>{/each}
     <li>{t('Trees, cars, roads, and everything outside the city are decoration.')}</li>

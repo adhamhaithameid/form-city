@@ -1,19 +1,23 @@
 <script lang="ts">
   import { msg, num, pct, t, together } from '../i18n/i18n.svelte';
   import type { CitySpec } from '@form-city/city';
+  import type { QuestionChange } from '@form-city/core';
   import Icon from '../ui/Icon.svelte';
   import IconButton from '../ui/IconButton.svelte';
   import { KIND_NAMES } from '../wizard/wizard';
   import { NO_THEMES, THEMES_NOT_SHARED, leadOf, rowsOf, selectBuilding, type Detail, type Selection } from './explorer';
 
   let {
-    detail, city, others, compare, colorOf, highlighted, canEnter, onselect, onhighlight, oncompare, onenter, onthemes, onsort, onclose
+    detail, city, others, compare, changes, olderName, colorOf, highlighted, canEnter, onselect, onhighlight, oncompare, onenter, onthemes, onsort, onclose
   }: {
     detail: Exclude<Detail, { level: 'city' }>;
     city: CitySpec;
     /** The other questions, for a comparison. */
     others: { id: string; title: string }[];
     compare: Extract<Detail, { level: 'question' }> | null;
+    /** What changed since an older survey, and its name. A question that it does not have has no changes. */
+    changes: QuestionChange | null;
+    olderName: string | null;
     /** The colour of the answer in the city. */
     colorOf: (optionId: string) => string;
     highlighted: string | null;
@@ -31,6 +35,10 @@
 
   const facts = (s: { mean: number; median?: number; min?: number; max?: number }) =>
     together([t('mean {n}', { n: s.mean }), ...(s.median === undefined ? [] : [t('median {n}', { n: s.median })]), ...(s.min === undefined || s.max === undefined ? [] : [t('from {min} to {max}', { min: s.min, max: s.max })])], 'unit');
+
+  const was = $derived(new Map(changes?.answers.filter((a) => !a.gone).map((a) => [a.id, a])));
+  const gone = $derived(changes?.answers.filter((a) => a.gone) ?? []);
+  const WORDS = { higher: msg('{share} before. Clearly higher now.'), lower: msg('{share} before. Clearly lower now.'), same: msg('{share} before. About the same.') };
 
   // On a phone the sheet has three stops. A finger drags it, and the button moves it one stop.
   const STOPS = [0.16, 0.44, 0.86]; // share of the screen that it covers
@@ -65,10 +73,15 @@
 {#snippet bars(d: Extract<Detail, { level: 'question' }>, linked: boolean)}
   <ul class="mt-3 space-y-1" data-testid={d.kind === 'text' ? 'themes' : 'options'}>
     {#each rowsOf(d) as o (o.id)}
+      {@const old = linked ? was.get(o.id) : undefined}
       <li>
         <button type="button" tabindex={linked ? 0 : -1} class={['fc-bar-row', linked && highlighted === o.id && 'fc-bar-on']} onpointerenter={() => linked && onhighlight(o.id)} onpointerleave={() => linked && onhighlight(null)} onfocus={() => linked && onhighlight(o.id)} onblur={() => linked && onhighlight(null)}>
           <span class="flex justify-between gap-2"><span dir="auto" class="min-w-0 break-words">{o.label}</span><span class="shrink-0 tabular-nums" dir="ltr">{num(o.count)} · {pct(o.share)}</span></span>
-          <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-[var(--fc-sunken)]"><span class="block h-full origin-left rounded-full rtl:origin-right" style:transform={`scaleX(${Math.min(1, o.share)})`} style:background={linked ? colorOf(o.id) : 'var(--fc-control)'}></span></span>
+          <span class="relative mt-1 block">
+            <span class="block h-1.5 overflow-hidden rounded-full bg-[var(--fc-sunken)]"><span class="block h-full origin-left rounded-full rtl:origin-right" style:transform={`scaleX(${Math.min(1, o.share)})`} style:background={linked ? colorOf(o.id) : 'var(--fc-control)'}></span></span>
+            {#if old}<span class="absolute -inset-y-1 w-0.5 rounded-full bg-[var(--fc-text)]" style:inset-inline-start={`calc(${Math.min(1, old.before) * 100}% - 1px)`} aria-hidden="true"></span>{/if}
+          </span>
+          {#if old}<span class={['mt-1 block', old.change === 'same' ? 'fc-muted' : 'font-medium']} data-testid="was" data-change={old.change}>{t(WORDS[old.change], { share: pct(old.before) })}</span>{/if}
         </button>
       </li>
     {:else}
@@ -103,7 +116,13 @@
       {#if detail.stats}
         <p class="fc-muted" data-testid="stats">{facts(detail.stats)}</p>
       {/if}
+      {#if olderName && !changes}<p class="fc-muted mt-2" data-testid="not-compared">{t('{name} does not have this question.', { name: olderName })}</p>{/if}
+      {#if changes?.mean}<p class="fc-muted">{t('The mean was {n} before.', { n: num(changes.mean.before) })}</p>{/if}
       {@render bars(detail, true)}
+      {#if gone.length}
+        <p class="mt-3 font-medium">{t('Nobody gives these answers now')}</p>
+        <ul class="fc-muted" data-testid="gone">{#each gone as a (a.id)}<li dir="auto">{a.label}: {pct(a.before)}</li>{/each}</ul>
+      {/if}
       {#if detail.kind === 'text' && onsort && onthemes}
         {#if !detail.grouped}<p class="fc-muted mt-3">{t('These are common words. Group the answers to see what people mean.')}</p>{/if}
         <div class="mt-2 flex flex-wrap gap-2">

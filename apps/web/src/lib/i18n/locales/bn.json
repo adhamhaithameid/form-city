@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "প্রতিটি ভবন একটি প্রশ্ন। প্রতিটি উত্তরের তলা আছে: বেশি তলা মানে বেশি মানুষ।",
  "You see a sample from a cafe. Your own survey stays on this device.": "এটি একটি ক্যাফের নমুনা। আপনার নিজের জরিপ এই ডিভাইসেই থাকে।",
  "Look around": "ঘুরে দেখুন",
- "Use my survey": "আমার জরিপ ব্যবহার করুন"
+ "Use my survey": "আমার জরিপ ব্যবহার করুন",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "ছোট পার্থক্য, বা অল্প মানুষের পার্থক্য, কাকতালীয় হতে পারে। এই তালিকায় তা বাদ দেওয়া হয়েছে।",
+ "Changes since {name}": "{name}-এর পর থেকে পরিবর্তন",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "আগের জরিপটি বেছে নিন, যেমন গত বছরের জরিপ। প্রশ্নের শিরোনাম একই হলে প্রশ্নগুলো মিলে যায়।",
+ "Compare with another survey": "অন্য জরিপের সঙ্গে তুলনা করুন",
+ "No answer changed clearly.": "কোনো উত্তর স্পষ্টভাবে বদলায়নি।",
+ "Nobody gives these answers now": "এখন কেউ এই উত্তরগুলো দেয় না",
+ "Only in the older survey": "শুধু আগের জরিপে",
+ "Only in this survey": "শুধু এই জরিপে",
+ "Stop comparing": "তুলনা বন্ধ করুন",
+ "The mean was {n} before.": "আগে গড় ছিল {n}।",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "এখনো অন্য কোনো শহর নেই। আগে অন্য জরিপটি ইমপোর্ট করুন। দুটোই “আমার শহর”-এ থাকবে।",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "এই দুটি জরিপে কোনো প্রশ্ন একই নয়। প্রশ্নের শিরোনাম একই হলে প্রশ্নগুলো মিলে যায়।",
+ "Thin lines in the city show the height that an answer had before.": "শহরের সরু রেখাগুলো দেখায় একটি উত্তরের উচ্চতা আগে কত ছিল।",
+ "{before} before, {now} now": "আগে {before}, এখন {now}",
+ "{name} does not have this question.": "{name}-এ এই প্রশ্নটি নেই।",
+ "{share} before. About the same.": "আগে {share}। প্রায় একই।",
+ "{share} before. Clearly higher now.": "আগে {share}। এখন স্পষ্টভাবে বেশি।",
+ "{share} before. Clearly lower now.": "আগে {share}। এখন স্পষ্টভাবে কম।",
+ "{n} answers were compared.": {
+  "one": "{n}টি উত্তর তুলনা করা হয়েছে।",
+  "other": "{n}টি উত্তর তুলনা করা হয়েছে।"
+ }
 }

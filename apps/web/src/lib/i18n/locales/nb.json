@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Hver bygning er ett spørsmål. Hvert svar har etasjer: flere etasjer betyr flere personer.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Du ser et eksempel fra en kafé. Din egen undersøkelse blir på denne enheten.",
  "Look around": "Se deg rundt",
- "Use my survey": "Bruk min undersøkelse"
+ "Use my survey": "Bruk min undersøkelse",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "En liten forskjell, eller en med få personer, kan være tilfeldig. Denne listen utelater den.",
+ "Changes since {name}": "Endringer siden {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Velg den eldre undersøkelsen, for eksempel fjorårets. Spørsmål passer sammen når titlene er like.",
+ "Compare with another survey": "Sammenlign med en annen undersøkelse",
+ "No answer changed clearly.": "Ingen svar har endret seg tydelig.",
+ "Nobody gives these answers now": "Ingen gir disse svarene nå",
+ "Only in the older survey": "Bare i den eldre undersøkelsen",
+ "Only in this survey": "Bare i denne undersøkelsen",
+ "Stop comparing": "Slutt å sammenligne",
+ "The mean was {n} before.": "Gjennomsnittet var {n} før.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Det finnes ingen annen by ennå. Importer den andre undersøkelsen først. Begge blir værende i «Mine byer».",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Disse to undersøkelsene har ingen felles spørsmål. Spørsmål passer sammen når titlene er like.",
+ "Thin lines in the city show the height that an answer had before.": "Tynne linjer i byen viser høyden et svar hadde før.",
+ "{before} before, {now} now": "{before} før, {now} nå",
+ "{name} does not have this question.": "{name} har ikke dette spørsmålet.",
+ "{share} before. About the same.": "{share} før. Omtrent det samme.",
+ "{share} before. Clearly higher now.": "{share} før. Tydelig høyere nå.",
+ "{share} before. Clearly lower now.": "{share} før. Tydelig lavere nå.",
+ "{n} answers were compared.": {
+  "one": "{n} svar ble sammenlignet.",
+  "other": "{n} svar ble sammenlignet."
+ }
 }

@@ -418,5 +418,28 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "כל בניין הוא שאלה אחת. לכל תשובה יש קומות: יותר קומות פירושן יותר אנשים.",
  "You see a sample from a cafe. Your own survey stays on this device.": "זו דוגמה מבית קפה. הסקר שלכם נשאר במכשיר הזה.",
  "Look around": "להסתכל מסביב",
- "Use my survey": "להשתמש בסקר שלי"
+ "Use my survey": "להשתמש בסקר שלי",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "הבדל קטן, או הבדל של מעט אנשים, יכול להיות מקרי. הרשימה הזאת משמיטה אותו.",
+ "Changes since {name}": "שינויים מאז {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "בחרו את הסקר הישן יותר, למשל זה של שנה שעברה. שאלות מתאימות זו לזו כשהכותרות שלהן זהות.",
+ "Compare with another survey": "השוואה לסקר אחר",
+ "No answer changed clearly.": "אף תשובה לא השתנתה באופן ברור.",
+ "Nobody gives these answers now": "כעת אף אחד לא נותן את התשובות האלה",
+ "Only in the older survey": "רק בסקר הישן",
+ "Only in this survey": "רק בסקר הזה",
+ "Stop comparing": "הפסקת ההשוואה",
+ "The mean was {n} before.": "הממוצע היה {n} קודם.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "עדיין אין עיר אחרת. ייבאו קודם את הסקר השני. שניהם נשארים ב”הערים שלי”.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "לשני הסקרים האלה אין שאלה משותפת. שאלות מתאימות זו לזו כשהכותרות שלהן זהות.",
+ "Thin lines in the city show the height that an answer had before.": "הקווים הדקים בעיר מראים את הגובה שהיה לתשובה קודם.",
+ "{before} before, {now} now": "{before} קודם, {now} עכשיו",
+ "{name} does not have this question.": "ל{name} אין את השאלה הזאת.",
+ "{share} before. About the same.": "{share} קודם. בערך אותו דבר.",
+ "{share} before. Clearly higher now.": "{share} קודם. עכשיו גבוה יותר באופן ברור.",
+ "{share} before. Clearly lower now.": "{share} קודם. עכשיו נמוך יותר באופן ברור.",
+ "{n} answers were compared.": {
+  "one": "תשובה אחת הושוותה.",
+  "two": "שתי תשובות הושוו.",
+  "other": "{n} תשובות הושוו."
+ }
 }

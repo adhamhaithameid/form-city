@@ -384,5 +384,26 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "อาคารแต่ละหลังคือคำถามหนึ่งข้อ แต่ละคำตอบมีชั้น ยิ่งมีชั้นมากยิ่งมีคนมาก",
  "You see a sample from a cafe. Your own survey stays on this device.": "นี่คือตัวอย่างจากคาเฟ่ แบบสำรวจของคุณเองจะอยู่ในอุปกรณ์นี้",
  "Look around": "ดูรอบ ๆ",
- "Use my survey": "ใช้แบบสำรวจของฉัน"
+ "Use my survey": "ใช้แบบสำรวจของฉัน",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "ความต่างเล็กน้อย หรือความต่างที่มีคนน้อย อาจเกิดจากความบังเอิญ รายการนี้จึงไม่รวมไว้",
+ "Changes since {name}": "การเปลี่ยนแปลงตั้งแต่ {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "เลือกแบบสำรวจรุ่นเก่า เช่น ของปีที่แล้ว คำถามจะตรงกันเมื่อชื่อเหมือนกัน",
+ "Compare with another survey": "เปรียบเทียบกับแบบสำรวจอื่น",
+ "No answer changed clearly.": "ไม่มีคำตอบใดเปลี่ยนไปอย่างชัดเจน",
+ "Nobody gives these answers now": "ตอนนี้ไม่มีใครตอบแบบนี้",
+ "Only in the older survey": "มีเฉพาะในแบบสำรวจเก่า",
+ "Only in this survey": "มีเฉพาะในแบบสำรวจนี้",
+ "Stop comparing": "เลิกเปรียบเทียบ",
+ "The mean was {n} before.": "ก่อนหน้านี้ค่าเฉลี่ยคือ {n}",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "ยังไม่มีเมืองอื่น นำเข้าแบบสำรวจอีกชุดก่อน ทั้งสองเมืองจะอยู่ใน “เมืองของฉัน”",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "แบบสำรวจสองชุดนี้ไม่มีคำถามที่ตรงกัน คำถามจะตรงกันเมื่อชื่อเหมือนกัน",
+ "Thin lines in the city show the height that an answer had before.": "เส้นบางๆ ในเมืองแสดงความสูงที่คำตอบเคยมี",
+ "{before} before, {now} now": "ก่อนหน้านี้ {before} ตอนนี้ {now}",
+ "{name} does not have this question.": "{name} ไม่มีคำถามนี้",
+ "{share} before. About the same.": "ก่อนหน้านี้ {share} ใกล้เคียงเดิม",
+ "{share} before. Clearly higher now.": "ก่อนหน้านี้ {share} ตอนนี้สูงขึ้นชัดเจน",
+ "{share} before. Clearly lower now.": "ก่อนหน้านี้ {share} ตอนนี้ต่ำลงชัดเจน",
+ "{n} answers were compared.": {
+  "other": "เปรียบเทียบ {n} คำตอบแล้ว"
+ }
 }

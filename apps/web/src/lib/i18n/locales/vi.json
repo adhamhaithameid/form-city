@@ -384,5 +384,26 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Mỗi tòa nhà là một câu hỏi. Mỗi câu trả lời có các tầng: nhiều tầng hơn nghĩa là nhiều người hơn.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Bạn đang xem mẫu từ một quán cà phê. Khảo sát của bạn ở lại trên thiết bị này.",
  "Look around": "Xem xung quanh",
- "Use my survey": "Dùng khảo sát của tôi"
+ "Use my survey": "Dùng khảo sát của tôi",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Một khác biệt nhỏ, hoặc khác biệt có ít người, có thể chỉ là ngẫu nhiên. Danh sách này bỏ qua chúng.",
+ "Changes since {name}": "Thay đổi so với {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Chọn khảo sát cũ hơn, chẳng hạn khảo sát năm ngoái. Các câu hỏi khớp nhau khi tiêu đề giống nhau.",
+ "Compare with another survey": "So sánh với khảo sát khác",
+ "No answer changed clearly.": "Không có câu trả lời nào thay đổi rõ rệt.",
+ "Nobody gives these answers now": "Hiện không ai chọn những câu trả lời này",
+ "Only in the older survey": "Chỉ có trong khảo sát cũ",
+ "Only in this survey": "Chỉ có trong khảo sát này",
+ "Stop comparing": "Dừng so sánh",
+ "The mean was {n} before.": "Trước đây mức trung bình là {n}.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Chưa có thành phố khác. Hãy nhập khảo sát còn lại trước. Cả hai đều nằm trong “Thành phố của tôi”.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Hai khảo sát này không có câu hỏi chung. Các câu hỏi khớp nhau khi tiêu đề giống nhau.",
+ "Thin lines in the city show the height that an answer had before.": "Các đường mảnh trong thành phố cho thấy độ cao mà câu trả lời từng có.",
+ "{before} before, {now} now": "Trước {before}, nay {now}",
+ "{name} does not have this question.": "{name} không có câu hỏi này.",
+ "{share} before. About the same.": "Trước {share}. Gần như không đổi.",
+ "{share} before. Clearly higher now.": "Trước {share}. Nay cao hơn rõ rệt.",
+ "{share} before. Clearly lower now.": "Trước {share}. Nay thấp hơn rõ rệt.",
+ "{n} answers were compared.": {
+  "other": "Đã so sánh {n} câu trả lời."
+ }
 }

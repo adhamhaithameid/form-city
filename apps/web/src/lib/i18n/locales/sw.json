@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Kila jengo ni swali moja. Kila jibu lina ghorofa: ghorofa nyingi zaidi maana yake watu wengi zaidi.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Unaona mfano kutoka mkahawa. Utafiti wako mwenyewe unabaki kwenye kifaa hiki.",
  "Look around": "Tazama",
- "Use my survey": "Tumia utafiti wangu"
+ "Use my survey": "Tumia utafiti wangu",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Tofauti ndogo, au ya watu wachache, inaweza kuwa bahati tu. Orodha hii haiijumuishi.",
+ "Changes since {name}": "Mabadiliko tangu {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Chagua utafiti wa zamani, kama wa mwaka jana. Maswali yanalingana yakiwa na vichwa sawa.",
+ "Compare with another survey": "Linganisha na utafiti mwingine",
+ "No answer changed clearly.": "Hakuna jibu lililobadilika wazi.",
+ "Nobody gives these answers now": "Sasa hakuna anayetoa majibu haya",
+ "Only in the older survey": "Katika utafiti wa zamani pekee",
+ "Only in this survey": "Katika utafiti huu pekee",
+ "Stop comparing": "Acha kulinganisha",
+ "The mean was {n} before.": "Wastani ulikuwa {n} hapo awali.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Bado hakuna jiji lingine. Ingiza utafiti mwingine kwanza. Yote mawili yatabaki katika “Majiji yangu”.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Tafiti hizi mbili hazina swali linalofanana. Maswali yanalingana yakiwa na vichwa sawa.",
+ "Thin lines in the city show the height that an answer had before.": "Mistari myembamba jijini inaonyesha urefu ambao jibu lilikuwa nao awali.",
+ "{before} before, {now} now": "{before} awali, {now} sasa",
+ "{name} does not have this question.": "{name} haina swali hili.",
+ "{share} before. About the same.": "{share} awali. Karibu sawa.",
+ "{share} before. Clearly higher now.": "{share} awali. Sasa ni juu zaidi wazi.",
+ "{share} before. Clearly lower now.": "{share} awali. Sasa ni chini zaidi wazi.",
+ "{n} answers were compared.": {
+  "one": "Jibu {n} lililinganishwa.",
+  "other": "Majibu {n} yalilinganishwa."
+ }
 }

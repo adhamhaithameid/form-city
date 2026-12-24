@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Minden épület egy kérdés. Minden válasznak emeletei vannak: több emelet több embert jelent.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Egy kávézó mintáját látja. A saját felmérése ezen az eszközön marad.",
  "Look around": "Körülnézek",
- "Use my survey": "Saját felmérés használata"
+ "Use my survey": "Saját felmérés használata",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Egy kis eltérés, vagy olyan, amely kevés embert érint, lehet véletlen is. Ez a lista kihagyja.",
+ "Changes since {name}": "Változások {name} óta",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Válassza ki a régebbi felmérést, például a tavalyit. A kérdések akkor egyeznek, ha a címük ugyanaz.",
+ "Compare with another survey": "Összehasonlítás másik felméréssel",
+ "No answer changed clearly.": "Egy válasz sem változott egyértelműen.",
+ "Nobody gives these answers now": "Ezeket a válaszokat most senki sem adja",
+ "Only in the older survey": "Csak a régebbi felmérésben",
+ "Only in this survey": "Csak ebben a felmérésben",
+ "Stop comparing": "Összehasonlítás leállítása",
+ "The mean was {n} before.": "Az átlag korábban {n} volt.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Még nincs másik város. Először importálja a másik felmérést. Mindkettő a „Városaim” között marad.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Ennek a két felmérésnek nincs közös kérdése. A kérdések akkor egyeznek, ha a címük ugyanaz.",
+ "Thin lines in the city show the height that an answer had before.": "A város vékony vonalai azt a magasságot mutatják, amelyet egy válasz korábban elért.",
+ "{before} before, {now} now": "Korábban {before}, most {now}",
+ "{name} does not have this question.": "A(z) {name} nem tartalmazza ezt a kérdést.",
+ "{share} before. About the same.": "Korábban {share}. Nagyjából ugyanannyi.",
+ "{share} before. Clearly higher now.": "Korábban {share}. Most egyértelműen magasabb.",
+ "{share} before. Clearly lower now.": "Korábban {share}. Most egyértelműen alacsonyabb.",
+ "{n} answers were compared.": {
+  "one": "{n} választ hasonlítottunk össze.",
+  "other": "{n} választ hasonlítottunk össze."
+ }
 }

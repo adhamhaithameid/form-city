@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Bawat gusali ay isang tanong. May mga palapag ang bawat sagot: mas maraming palapag, mas maraming tao.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Isa itong halimbawa mula sa isang cafe. Mananatili sa device na ito ang sarili mong survey.",
  "Look around": "Tumingin-tingin",
- "Use my survey": "Gamitin ang survey ko"
+ "Use my survey": "Gamitin ang survey ko",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Ang maliit na pagkakaiba, o pagkakaibang kakaunti ang tao, ay puwedeng nagkataon lang. Hindi ito isinasama ng listahang ito.",
+ "Changes since {name}": "Mga pagbabago mula noong {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Piliin ang mas lumang survey, tulad ng noong nakaraang taon. Magkatugma ang mga tanong kapag pareho ang mga pamagat nila.",
+ "Compare with another survey": "Ikumpara sa ibang survey",
+ "No answer changed clearly.": "Walang sagot na malinaw na nagbago.",
+ "Nobody gives these answers now": "Wala nang sumasagot ng mga ito ngayon",
+ "Only in the older survey": "Sa mas lumang survey lang",
+ "Only in this survey": "Sa survey na ito lang",
+ "Stop comparing": "Itigil ang pagkukumpara",
+ "The mean was {n} before.": "Ang average dati ay {n}.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Wala pang ibang lungsod. Mag-import muna ng kabilang survey. Parehong mananatili sa “Mga lungsod ko”.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Walang magkaparehong tanong ang dalawang survey na ito. Magkatugma ang mga tanong kapag pareho ang mga pamagat nila.",
+ "Thin lines in the city show the height that an answer had before.": "Ipinapakita ng manipis na linya sa lungsod ang taas ng isang sagot dati.",
+ "{before} before, {now} now": "{before} dati, {now} ngayon",
+ "{name} does not have this question.": "Walang ganitong tanong ang {name}.",
+ "{share} before. About the same.": "{share} dati. Halos pareho.",
+ "{share} before. Clearly higher now.": "{share} dati. Malinaw na mas mataas na ngayon.",
+ "{share} before. Clearly lower now.": "{share} dati. Malinaw na mas mababa na ngayon.",
+ "{n} answers were compared.": {
+  "one": "{n} sagot ang inihambing.",
+  "other": "{n} na sagot ang inihambing."
+ }
 }

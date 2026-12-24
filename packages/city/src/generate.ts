@@ -6,6 +6,8 @@ import { CITY_VERSION } from './types';
 
 /** Floors for a 100 percent share. 25 floors makes 1 floor = 4 percent. */
 export const MAX_FLOORS = 25;
+/** The floors of a share from 0 to 1. Any answer shows at least one floor. */
+export const floorsOfShare = (share: number): number => (share <= 0 ? 0 : Math.max(1, Math.round(share * MAX_FLOORS)));
 /** Buildings per row in a district. Fixed, so adding a question never makes a district wider. */
 export const LOTS_PER_ROW = 2;
 /** Districts per row. Fixed, so adding a section never moves another one. */
@@ -31,8 +33,8 @@ export function generateCity(aggregates: Aggregates, dataset: Dataset, config: C
   const legend = legendFor(config, aggregates.responseCount);
   const floorsFor = (count: number, share: number): number => {
     if (count === 0) return 0;
-    const raw = legend.mode === 'count' ? count / legend.perFloor : share * MAX_FLOORS;
-    return Math.max(1, Math.round(raw));
+    // A share of 0.00001 is rounded to 0 in the data, and it is still an answer.
+    return legend.mode === 'count' ? Math.max(1, Math.round(count / legend.perFloor)) : Math.max(1, floorsOfShare(share));
   };
 
   const byId = new Map(aggregates.questions.map((q) => [q.questionId, q]));

@@ -435,5 +435,29 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Každá budova je jedna otázka. Každá odpověď má patra: více pater znamená více lidí.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Vidíte ukázku z kavárny. Váš vlastní průzkum zůstane v tomto zařízení.",
  "Look around": "Rozhlédnout se",
- "Use my survey": "Použít můj průzkum"
+ "Use my survey": "Použít můj průzkum",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Malý rozdíl nebo rozdíl u malého počtu lidí může být náhoda. Tento seznam ho vynechává.",
+ "Changes since {name}": "Změny od {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Vyberte starší průzkum, například loňský. Otázky se shodují, když mají stejný název.",
+ "Compare with another survey": "Porovnat s jiným průzkumem",
+ "No answer changed clearly.": "Žádná odpověď se jasně nezměnila.",
+ "Nobody gives these answers now": "Tyto odpovědi teď nikdo nedává",
+ "Only in the older survey": "Jen ve starším průzkumu",
+ "Only in this survey": "Jen v tomto průzkumu",
+ "Stop comparing": "Ukončit porovnání",
+ "The mean was {n} before.": "Dříve byl průměr {n}.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Zatím tu není další město. Nejdřív importujte druhý průzkum. Obě zůstanou v „Moje města“.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Tyto dva průzkumy nemají žádnou společnou otázku. Otázky se shodují, když mají stejný název.",
+ "Thin lines in the city show the height that an answer had before.": "Tenké čáry ve městě ukazují výšku, kterou odpověď měla dříve.",
+ "{before} before, {now} now": "Dříve {before}, nyní {now}",
+ "{name} does not have this question.": "{name} tuto otázku nemá.",
+ "{share} before. About the same.": "Dříve {share}. Zhruba stejné.",
+ "{share} before. Clearly higher now.": "Dříve {share}. Nyní jasně víc.",
+ "{share} before. Clearly lower now.": "Dříve {share}. Nyní jasně méně.",
+ "{n} answers were compared.": {
+  "one": "Porovnala se {n} odpověď.",
+  "few": "Porovnaly se {n} odpovědi.",
+  "many": "Porovnalo se {n} odpovědi.",
+  "other": "Porovnalo se {n} odpovědí."
+ }
 }
