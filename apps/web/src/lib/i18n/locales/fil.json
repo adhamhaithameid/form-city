@@ -242,7 +242,6 @@
  "Themes|of answers": "Mga tema",
  "Theme|of answers": "Tema",
  "These are common words. Group the answers to see what people mean.": "Mga karaniwang salita ang mga ito. Igrupo ang mga sagot para makita ang ibig sabihin ng mga tao.",
- "They open Form City and drop the file on the page.": "Bubuksan nila ang Form City at ida-drop ang file sa page.",
  "This browser does not let the app read its saved cities.": "Hindi pinapayagan ng browser na ito na basahin ng app ang mga naka-save nitong lungsod.",
  "This file is empty.": "Walang laman ang file na ito.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "Mas malaki sa 10 MB ang file na ito. Mag-export ng mas kaunting column o row.",
@@ -437,5 +436,7 @@
  "You are beside: {name}": "Nasa tabi ka ng: {name}",
  "Zoom": "Mag-zoom",
  "Hidden for privacy": "Nakatago para sa privacy",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "Magbahagi muli kapag marami nang bagong sagot. Maaaring ipakita ng pagkakaiba ng dalawang file ang sinagot ng isang bagong tao."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Magbahagi muli kapag marami nang bagong sagot. Maaaring ipakita ng pagkakaiba ng dalawang file ang sinagot ng isang bagong tao.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "Bubuksan nila ang {site}, pipiliin ang “{action}” sa menu, at pipiliin ang file.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Magbubukas sa kanila ang lungsod gaya ng nakikita mo ngayon: parehong bukas na tanong, parehong panig, araw o gabi."
 }

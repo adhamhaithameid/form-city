@@ -242,7 +242,6 @@
  "Themes|of answers": "נושאים",
  "Theme|of answers": "נושא",
  "These are common words. Group the answers to see what people mean.": "אלה מילים נפוצות. קבצו את התשובות כדי לראות למה אנשים מתכוונים.",
- "They open Form City and drop the file on the page.": "הם פותחים את Form City וגוררים את הקובץ אל הדף.",
  "This browser does not let the app read its saved cities.": "הדפדפן הזה לא מאפשר לאפליקציה לקרוא את הערים השמורות שלה.",
  "This file is empty.": "הקובץ ריק.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "הקובץ גדול מ־10 MB. ייצאו פחות עמודות או שורות.",
@@ -455,5 +454,7 @@
  "You are beside: {name}": "אתם לצד: {name}",
  "Zoom": "זום",
  "Hidden for privacy": "מוסתר לשמירה על הפרטיות",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "שתפו שוב רק אחרי תשובות חדשות רבות. ההבדל בין שני קבצים יכול להראות מה ענה אדם חדש."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "שתפו שוב רק אחרי תשובות חדשות רבות. ההבדל בין שני קבצים יכול להראות מה ענה אדם חדש.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "הם פותחים את {site}, בוחרים „{action}” בתפריט ואז בוחרים את הקובץ.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "העיר נפתחת אצלם כפי שרואים אותה עכשיו: אותה שאלה פתוחה, אותו צד, יום או לילה."
 }

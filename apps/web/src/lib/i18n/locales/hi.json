@@ -242,7 +242,6 @@
  "Themes|of answers": "विषय",
  "Theme|of answers": "विषय",
  "These are common words. Group the answers to see what people mean.": "ये आम शब्द हैं। लोगों का मतलब समझने के लिए जवाबों के समूह बनाएँ।",
- "They open Form City and drop the file on the page.": "वे Form City खोलकर फ़ाइल को पेज पर छोड़ दें।",
  "This browser does not let the app read its saved cities.": "यह ब्राउज़र ऐप को उसके सेव किए गए शहर पढ़ने नहीं देता।",
  "This file is empty.": "यह फ़ाइल खाली है।",
  "This file is larger than 10 MB. Export fewer columns or rows.": "यह फ़ाइल 10 MB से बड़ी है। कम कॉलम या पंक्तियाँ एक्सपोर्ट करें।",
@@ -437,5 +436,7 @@
  "You are beside: {name}": "आप इसके पास हैं: {name}",
  "Zoom": "ज़ूम",
  "Hidden for privacy": "निजता के लिए छिपाया गया",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "बहुत से नए जवाब आने के बाद ही दोबारा साझा करें। दो फ़ाइलों का अंतर दिखा सकता है कि किसी नए व्यक्ति ने क्या जवाब दिया।"
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "बहुत से नए जवाब आने के बाद ही दोबारा साझा करें। दो फ़ाइलों का अंतर दिखा सकता है कि किसी नए व्यक्ति ने क्या जवाब दिया।",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "वे {site} खोलें, मेन्यू में “{action}” चुनें और फ़ाइल चुनें।",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "शहर उनके लिए वैसा ही खुलेगा जैसा आप अभी देख रहे हैं: वही खुला सवाल, वही दिशा, दिन या रात।"
 }

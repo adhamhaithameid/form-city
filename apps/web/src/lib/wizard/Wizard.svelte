@@ -8,9 +8,10 @@
   import { KINDS, KIND_NAMES, MAX_BYTES, TOO_LARGE, importReason, type AnalyzeOptions, type Project } from './wizard';
   import { telemetry } from '../telemetry';
   import { fromFile } from '../storage/saved';
+  import type { SharedView } from '../storage/view';
   import Icon from '../ui/Icon.svelte';
 
-  let { onclose, onbuilt, initialFile = null }: { onclose: () => void; onbuilt: (p: Project) => void; initialFile?: File | null } = $props();
+  let { onclose, onbuilt, initialFile = null }: { onclose: () => void; onbuilt: (p: Project, view?: SharedView) => void; initialFile?: File | null } = $props();
 
   let dialog: HTMLDialogElement;
   let step = $state<1 | 2 | 3>(1);
@@ -32,6 +33,7 @@
   let sectionSize = $state(4);
   let seed = 1;
   let extra: Pick<AnalyzeOptions, 'scaleMode' | 'themes'> = {}; // what a city file adds to the table
+  let view: SharedView | undefined; // what the sender of a city file had on the screen
   const steps = $derived([t('Source|of the data'), t('Review columns'), t('Build|the city')]);
 
   /** The title of a grid question, for its rows. Other sections have a number and no title of their own. */
@@ -73,6 +75,7 @@
     sheets = [];
     xlsxBytes = null;
     extra = {};
+    view = undefined;
     if (mode === 'file' && file && /\.xlsx$/i.test(file.name)) return nextXlsx(file);
     // Paste never reads the file: a stale picked file must not block this mode.
     if (mode !== 'paste' && file && file.size > MAX_BYTES) {
@@ -100,12 +103,13 @@
       if (opened.saved.results) {
         const ready = await pipeline.analyze(opened.saved.table, { ...opened.saved }).catch(() => null);
         busy = false;
-        if (ready) onbuilt(ready);
+        if (ready) onbuilt(ready, opened.saved.view);
         else error = msg('Could not analyze this file.');
         return;
       }
       ({ name, source, sectionSize, seed } = opened.saved);
       extra = { ...(opened.saved.scaleMode ? { scaleMode: opened.saved.scaleMode } : {}), ...(opened.saved.themes ? { themes: opened.saved.themes } : {}) };
+      view = opened.saved.view;
       overrides = opened.saved.overrides;
       table = opened.saved.table;
       preview = null;
@@ -174,7 +178,7 @@
     } else sheet = before;
   }
 
-  const trySample = (load: () => Promise<Project>) => void load().then(onbuilt, () => (error = msg('Could not read this file.')));
+  const trySample = (load: () => Promise<Project>) => void load().then((p) => onbuilt(p), () => (error = msg('Could not read this file.')));
   const sample = (columnIndex: number, n = 3) =>
     table ? table.rows.map((r) => r[columnIndex] ?? '').filter(Boolean).slice(0, n) : [];
 </script>
@@ -266,7 +270,7 @@
           <button type="button" class="fc-btn fc-btn-primary min-w-24" data-testid="next" disabled={!preview || preview.dataset.questions.length === 0} onclick={() => (step = 3)}>{t('Next')}</button>
         {:else if preview}
           {@const ready = preview}
-          <button type="button" class="fc-btn fc-btn-primary" data-testid="build" onclick={() => onbuilt(ready)}>{t('Build my city')}</button>
+          <button type="button" class="fc-btn fc-btn-primary" data-testid="build" onclick={() => onbuilt(ready, view)}>{t('Build my city')}</button>
         {/if}
       </div>
     </footer>

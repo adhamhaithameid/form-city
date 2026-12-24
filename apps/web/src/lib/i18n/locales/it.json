@@ -242,7 +242,6 @@
  "Themes|of answers": "Temi",
  "Theme|of answers": "Tema",
  "These are common words. Group the answers to see what people mean.": "Queste sono parole comuni. Raggruppa le risposte per capire cosa intendono le persone.",
- "They open Form City and drop the file on the page.": "Chi lo riceve apre Form City e trascina il file sulla pagina.",
  "This browser does not let the app read its saved cities.": "Questo browser non permette all’app di leggere le città salvate.",
  "This file is empty.": "Questo file è vuoto.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "Questo file supera 10 MB. Esporta meno colonne o righe.",
@@ -455,5 +454,7 @@
  "You are beside: {name}": "Sei accanto a: {name}",
  "Zoom": "Zoom",
  "Hidden for privacy": "Nascosto per la privacy",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "Condividi di nuovo solo dopo molte nuove risposte. La differenza tra due file può mostrare che cosa ha risposto una persona nuova."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Condividi di nuovo solo dopo molte nuove risposte. La differenza tra due file può mostrare che cosa ha risposto una persona nuova.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "Chi lo riceve apre {site}, sceglie «{action}» nel menu e seleziona il file.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "La città si apre come la vedi ora: la stessa domanda aperta, lo stesso lato, di giorno o di notte."
 }

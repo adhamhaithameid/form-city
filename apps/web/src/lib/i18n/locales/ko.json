@@ -242,7 +242,6 @@
  "Themes|of answers": "주제",
  "Theme|of answers": "주제",
  "These are common words. Group the answers to see what people mean.": "자주 쓰인 단어예요. 답변을 묶으면 사람들이 말하려는 뜻을 볼 수 있어요.",
- "They open Form City and drop the file on the page.": "받은 사람은 Form City를 열고 파일을 페이지에 끌어다 놓으면 돼요.",
  "This browser does not let the app read its saved cities.": "이 브라우저에서는 앱이 저장된 도시를 읽을 수 없어요.",
  "This file is empty.": "이 파일은 비어 있어요.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "이 파일은 10MB보다 커요. 열이나 행을 줄여서 내보내 주세요.",
@@ -419,5 +418,7 @@
  "You are beside: {name}": "{name} 옆에 있습니다",
  "Zoom": "확대/축소",
  "Hidden for privacy": "개인정보 보호를 위해 숨김",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "새 응답이 많이 쌓인 뒤에만 다시 공유하세요. 두 파일의 차이로 새로 응답한 사람의 답변이 드러날 수 있어요."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "새 응답이 많이 쌓인 뒤에만 다시 공유하세요. 두 파일의 차이로 새로 응답한 사람의 답변이 드러날 수 있어요.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "받은 사람은 {site}을(를) 열고 메뉴에서 ‘{action}’을(를) 고른 다음 파일을 선택하면 돼요.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "도시는 지금 보이는 그대로 열려요. 열린 질문, 보는 방향, 낮과 밤이 모두 같아요."
 }

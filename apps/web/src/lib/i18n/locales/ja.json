@@ -242,7 +242,6 @@
  "Themes|of answers": "テーマ",
  "Theme|of answers": "テーマ",
  "These are common words. Group the answers to see what people mean.": "これらはよく使われる単語です。回答をグループ化すると、言いたいことが見えてきます。",
- "They open Form City and drop the file on the page.": "受け取った人は Form City を開いて、ファイルをページにドロップします。",
  "This browser does not let the app read its saved cities.": "このブラウザでは、保存した街を読み込めません。",
  "This file is empty.": "このファイルは空です。",
  "This file is larger than 10 MB. Export fewer columns or rows.": "このファイルは 10 MB を超えています。列や行を減らして書き出してください。",
@@ -419,5 +418,7 @@
  "You are beside: {name}": "{name} のそばにいます",
  "Zoom": "ズーム",
  "Hidden for privacy": "プライバシー保護のため非表示",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "新しい回答が多く集まってから、もう一度共有してください。2つのファイルの差から、新しい人の回答がわかることがあります。"
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "新しい回答が多く集まってから、もう一度共有してください。2つのファイルの差から、新しい人の回答がわかることがあります。",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "受け取った人は {site} を開き、メニューで「{action}」を選んで、ファイルを選択します。",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "街は今の表示のまま開きます。開いている質問、見ている向き、昼か夜かも同じです。"
 }

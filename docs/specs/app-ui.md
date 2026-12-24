@@ -29,7 +29,7 @@ Mark each line: keep, remove, or change.
 | --- | --- | --- |
 | 12 | Import data | CSV, Excel, a `.formcity` file, or pasted cells |
 | 13 | My cities | All saved cities: open, rename, copy, delete with undo |
-| 16 | Share | A file with only the results, or with every response |
+| 16 | Share | The steps, Cancel, and Download. The file has only the results, or every response, and it opens with the same view |
 | 17 | Save image | A PNG with the title and the scale, or a film of 14 seconds |
 | 18 | Present | A tour of the questions for a talk |
 | 19 | Settings | Section 5 |

@@ -242,7 +242,6 @@
  "Themes|of answers": "Θεματικές",
  "Theme|of answers": "Θεματική",
  "These are common words. Group the answers to see what people mean.": "Αυτές είναι συχνές λέξεις. Ομαδοποιήστε τις απαντήσεις για να δείτε τι εννοεί ο κόσμος.",
- "They open Form City and drop the file on the page.": "Ο παραλήπτης ανοίγει το Form City και αφήνει το αρχείο πάνω στη σελίδα.",
  "This browser does not let the app read its saved cities.": "Αυτό το πρόγραμμα περιήγησης δεν επιτρέπει στην εφαρμογή να διαβάσει τις αποθηκευμένες πόλεις της.",
  "This file is empty.": "Αυτό το αρχείο είναι κενό.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "Αυτό το αρχείο ξεπερνά τα 10 MB. Εξαγάγετε λιγότερες στήλες ή γραμμές.",
@@ -437,5 +436,7 @@
  "You are beside: {name}": "Βρίσκεστε δίπλα σε: {name}",
  "Zoom": "Ζουμ",
  "Hidden for privacy": "Κρυφό για λόγους απορρήτου",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "Μοιραστείτε ξανά μόνο μετά από πολλές νέες απαντήσεις. Η διαφορά ανάμεσα σε δύο αρχεία μπορεί να δείξει τι απάντησε ένα νέο άτομο."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Μοιραστείτε ξανά μόνο μετά από πολλές νέες απαντήσεις. Η διαφορά ανάμεσα σε δύο αρχεία μπορεί να δείξει τι απάντησε ένα νέο άτομο.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "Ο παραλήπτης ανοίγει το {site}, επιλέγει «{action}» στο μενού και διαλέγει το αρχείο.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Η πόλη ανοίγει όπως τη βλέπετε τώρα: η ίδια ανοιχτή ερώτηση, η ίδια πλευρά, μέρα ή νύχτα."
 }

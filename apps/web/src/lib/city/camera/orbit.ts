@@ -12,6 +12,8 @@ export interface OrbitMode extends CameraMode {
   /** Zoom by a factor and turn around the target, for the buttons and the keys. Both are short flights. */
   dolly(k: number): void;
   turn(angle: number): void;
+  /** The frame that the camera shows now, or the goal of the flight that runs. */
+  current(): Frame | undefined;
   /** True while a flight runs. The page runs its frame task only while this is true. */
   readonly moving: boolean;
 }
@@ -30,7 +32,6 @@ export function createOrbit(): OrbitMode {
     ctx.controls.update();
   };
 
-  /** The frame that the camera shows now, or the goal of the flight that runs. */
   const current = (): Frame | undefined => {
     if (!ctx) return undefined;
     if (moving && goal) return goal;
@@ -42,6 +43,7 @@ export function createOrbit(): OrbitMode {
 
   return {
     id: 'orbit',
+    current,
     get moving() {
       return moving;
     },

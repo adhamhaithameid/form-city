@@ -242,7 +242,6 @@
  "Themes|of answers": "Teme",
  "Theme|of answers": "Temă",
  "These are common words. Group the answers to see what people mean.": "Acestea sunt cuvinte frecvente. Grupați răspunsurile ca să vedeți ce vor să spună oamenii.",
- "They open Form City and drop the file on the page.": "Destinatarul deschide Form City și plasează fișierul pe pagină.",
  "This browser does not let the app read its saved cities.": "Acest browser nu permite aplicației să citească orașele salvate.",
  "This file is empty.": "Acest fișier este gol.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "Acest fișier depășește 10 MB. Exportați mai puține coloane sau rânduri.",
@@ -455,5 +454,7 @@
  "You are beside: {name}": "Sunteți lângă: {name}",
  "Zoom": "Zoom",
  "Hidden for privacy": "Ascuns pentru confidențialitate",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "Distribuiți din nou doar după multe răspunsuri noi. Diferența dintre două fișiere poate arăta ce a răspuns o persoană nouă."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Distribuiți din nou doar după multe răspunsuri noi. Diferența dintre două fișiere poate arăta ce a răspuns o persoană nouă.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "Destinatarul deschide {site}, alege „{action}” din meniu și selectează fișierul.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Orașul se deschide așa cum îl vedeți acum: aceeași întrebare deschisă, aceeași parte, zi sau noapte."
 }

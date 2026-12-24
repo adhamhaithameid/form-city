@@ -242,7 +242,6 @@
  "Themes|of answers": "الموضوعات",
  "Theme|of answers": "الموضوع",
  "These are common words. Group the answers to see what people mean.": "هذه كلمات شائعة. جمّع الإجابات لمعرفة ما يقصده الناس.",
- "They open Form City and drop the file on the page.": "يفتحون Form City ويُفلتون الملف على الصفحة.",
  "This browser does not let the app read its saved cities.": "لا يسمح هذا المتصفح للتطبيق بقراءة مدنه المحفوظة.",
  "This file is empty.": "هذا الملف فارغ.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "هذا الملف أكبر من 10 ميغابايت. صدّر أعمدة أو صفوفًا أقل.",
@@ -509,5 +508,7 @@
  "You are beside: {name}": "أنت بجانب: {name}",
  "Zoom": "تكبير وتصغير",
  "Hidden for privacy": "مخفي لحماية الخصوصية",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "شارك مرة أخرى فقط بعد وصول ردود جديدة كثيرة. الفرق بين ملفين قد يكشف ما أجاب به شخص جديد."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "شارك مرة أخرى فقط بعد وصول ردود جديدة كثيرة. الفرق بين ملفين قد يكشف ما أجاب به شخص جديد.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "يفتحون {site} ويختارون «{action}» من القائمة ثم يحددون الملف.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "تُفتح المدينة لديهم كما تراها الآن: السؤال المفتوح نفسه، والجهة نفسها، ليلًا أو نهارًا."
 }

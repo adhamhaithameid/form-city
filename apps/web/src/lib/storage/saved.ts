@@ -1,5 +1,6 @@
 import { MAX_CELL_CHARS, buildSnapshot, checkPublishable, detectPersonalColumns, parseSnapshot, parseThemes, type QuestionKind, type RawTable, type SavedThemes, type Snapshot, type SnapshotReport, type SourceKind } from '@form-city/core';
 import { msg } from '../i18n/msg';
+import { parseView, type SharedView } from './view';
 import { KINDS, MAX_COLUMNS, MAX_ROWS, type Project } from '../wizard/wizard';
 
 const FILE_FORMAT = 'formcity';
@@ -20,6 +21,8 @@ export interface SavedProject {
   themes?: Record<number, SavedThemes>;
   /** Only the results: the table is empty, and nobody can get the answers of one person back. */
   results?: Snapshot;
+  /** Only in a file that somebody sends. */
+  view?: SharedView;
 }
 
 export const savedOf = (p: Project): SavedProject => ({
@@ -51,6 +54,12 @@ export function resultsOf(p: Project): { ok: true; saved: SavedProject; report: 
   const check = checkPublishable(snapshot);
   if (!check.ok) return { ok: false, error: msg('This survey cannot be shared as results only, because a number could show what one person answered.') };
   return { ok: true, report, saved: { name: p.name, source: p.source, table: NO_TABLE, overrides: {}, sectionSize: p.sectionSize, seed: p.seed, ...(p.scaleMode ? { scaleMode: p.scaleMode } : {}), results: snapshot } };
+}
+/** The file that somebody sends, with what is on the screen now. A place that the results leave out is not in it. */
+export function toShare(s: SavedProject, view: SharedView): string {
+  const d = s.results?.dataset;
+  const { districtId, questionId, ...rest } = view;
+  return toFile({ ...s, view: { ...rest, ...(districtId && (!d || d.sections.some((x) => x.id === districtId)) ? { districtId } : {}), ...(questionId && (!d || d.questions.some((q) => q.id === questionId)) ? { questionId } : {}) } });
 }
 export const toFile = (s: SavedProject): string => JSON.stringify(toRecord(s));
 
@@ -121,7 +130,8 @@ export function parseSaved(value: unknown): { ok: true; saved: SavedProject } | 
   if (!overrides) return bad(msg('The file has an invalid type setting.'));
   const themes = parseAllThemes(v.themes ?? {}, table);
   if (!themes) return bad(msg('The themes in the file are not valid.'));
-  return { ok: true, saved: { name: v.name, source: v.source as SourceKind, table, overrides, sectionSize, seed, ...(v.scaleMode ? { scaleMode: v.scaleMode } : {}), ...(Object.keys(themes).length ? { themes } : {}), ...(results ? { results } : {}) } };
+  const view = parseView(v.view);
+  return { ok: true, saved: { name: v.name, source: v.source as SourceKind, table, overrides, sectionSize, seed, ...(v.scaleMode ? { scaleMode: v.scaleMode } : {}), ...(Object.keys(themes).length ? { themes } : {}), ...(results ? { results } : {}), ...(view ? { view } : {}) } };
 }
 
 const tooLong = (cells: string[]) => cells.some((c) => c.length > MAX_CELL_CHARS);
