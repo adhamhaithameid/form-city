@@ -1,6 +1,6 @@
 import type { QuestionKind } from './types';
 import { SKIP_TITLES, TIME_TITLES } from './languages';
-import { answerKey, normalizeDigits, splitMulti, toNumber } from './text';
+import { answerKey, normalizeDigits, splitterFor, toNumber } from './text';
 
 
 /** What a column is for. Meta columns are not questions. The timestamp is kept for the timeline. */
@@ -10,6 +10,9 @@ export function columnRole(title: string): 'timestamp' | 'skip' | 'question' {
   if (SKIP_TITLES.has(t) || t === '') return 'skip';
   return 'question';
 }
+
+/** Links to files that people sent with the form. A link is not an answer that you can count. */
+export const looksLikeLinks = (cells: string[]): boolean => cells.length > 0 && cells.filter((c) => /^https?:\/\/\S+/i.test(c)).length / cells.length >= 0.8;
 
 // Regexes, not Date.parse: engines disagree on "GMT+2", and that would break determinism.
 const DATE_PATTERNS = [
@@ -22,10 +25,16 @@ const DATE_PATTERNS = [
 const distinctCount = (cells: string[]) => new Set(cells.map(answerKey)).size;
 
 function looksMulti(cells: string[]): boolean {
-  const withSeparator = cells.filter((c) => /[,،]\s|[，、]/.test(c)).length;
-  if (withSeparator / cells.length < 0.2) return false;
+  const split = splitterFor(cells);
+  if (cells.filter((c) => split(c).length > 1).length / cells.length < 0.2) return false;
+  // One answer can have a comma in it: "Yes, always" and "No, never". In a real list the same option comes back alone, or
+  // with other partners. There, people make more combinations than there are options.
+  const distinct = [...new Map(cells.map((c) => [answerKey(c), split(c).map(answerKey)])).values()];
+  const joined = new Set(distinct.filter((d) => d.length > 1).flat());
+  const alone = distinct.some((d) => d.length === 1 && joined.has(d[0] as string));
+  if (!alone && distinct.length <= new Set(distinct.flat()).size) return false;
   const counts = new Map<string, number>();
-  for (const token of cells.flatMap(splitMulti)) counts.set(answerKey(token), (counts.get(answerKey(token)) ?? 0) + 1);
+  for (const token of cells.flatMap(split)) counts.set(answerKey(token), (counts.get(answerKey(token)) ?? 0) + 1);
   if (counts.size > 30) return false;
   // Prose has mostly one-off fragments. A real option list repeats.
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
