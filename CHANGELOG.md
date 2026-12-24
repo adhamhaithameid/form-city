@@ -4,6 +4,15 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-24
+
+Weight: 5 of 5. 28 to go to 1.0.0.
+
+### Added
+- Compare two surveys, such as last year and this year. Choose the older one from "My cities" in the menu.
+- A list shows the answers that changed clearly, the biggest change first. Small differences that can be chance are left out.
+- The panel of a question marks the older share of each answer. Thin lines in the city show the height that it had.
+
 ## [0.6.7] - 2026-12-24
 
 Weight: 4 of 5. 33 to go to 1.0.0.
