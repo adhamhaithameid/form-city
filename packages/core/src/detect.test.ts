@@ -43,6 +43,22 @@ describe('detectKind', () => {
     expect(detectKind(cells)).toBe('multi');
   });
 
+  test('multi: a ";" between the answers', () => {
+    expect(detectKind(rep(['Tea;Latte', 'Latte', 'Tea', 'Espresso;Tea', 'Espresso'], 40))).toBe('multi');
+  });
+
+  test('one answer with a comma in it is a choice, and not a list', () => {
+    expect(detectKind(rep(['Yes, always', 'No, never'], 40))).toBe('single');
+    expect(detectKind(rep(['Yes, always', 'Yes, sometimes', 'No, never'], 40))).toBe('single');
+    // Everyone picks two of four: there is no answer alone, but there are more combinations than options.
+    expect(detectKind(rep(['a1, b1', 'a1, c1', 'a1, d1', 'b1, c1', 'b1, d1', 'c1, d1'], 60))).toBe('multi');
+  });
+
+  test('quiz points are numbers', () => {
+    expect(detectKind(['3 / 5', '5 / 5', '0 / 5'])).toBe('scale');
+    expect(detectKind(['13 / 20', '20 / 20'])).toBe('number');
+  });
+
   test('prose with commas is text, not multi', () => {
     const prose = Array.from({ length: 30 }, (_, i) => `Item ${i}, with detail ${i * 7}, and more ${i * 13}`);
     expect(detectKind(prose)).toBe('text');

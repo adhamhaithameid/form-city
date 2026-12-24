@@ -396,5 +396,10 @@
  "Report|to print": "রিপোর্ট",
  "Support Form City|give money": "Form City-কে সহায়তা করুন",
  "The city of this survey": "এই জরিপের শহর",
- "Left thumb to move, right thumb to look": "চলতে বাঁ বুড়ো আঙুল, দেখতে ডান বুড়ো আঙুল"
+ "Left thumb to move, right thumb to look": "চলতে বাঁ বুড়ো আঙুল, দেখতে ডান বুড়ো আঙুল",
+ "This city is a survey": "এই শহরটি একটি জরিপ",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "প্রতিটি ভবন একটি প্রশ্ন। প্রতিটি উত্তরের তলা আছে: বেশি তলা মানে বেশি মানুষ।",
+ "You see a sample from a cafe. Your own survey stays on this device.": "এটি একটি ক্যাফের নমুনা। আপনার নিজের জরিপ এই ডিভাইসেই থাকে।",
+ "Look around": "ঘুরে দেখুন",
+ "Use my survey": "আমার জরিপ ব্যবহার করুন"
 }

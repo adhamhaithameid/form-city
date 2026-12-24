@@ -1,7 +1,7 @@
 import { columnCells } from './dataset';
 import { dateReader, datePeriods } from './dates';
 import { keywordThemes } from './keywords';
-import { answerKey, hash, round4, splitMulti, toNumber } from './text';
+import { answerKey, hash, round4, splitterFor, toNumber } from './text';
 import type { Aggregates, Dataset, OptionAggregate, Question, QuestionAggregate, RawTable } from './types';
 import { SCHEMA_VERSION } from './types';
 
@@ -64,9 +64,10 @@ function aggregateQuestion(q: Question, table: RawTable, topN: number): Question
   if (q.kind === 'single' || q.kind === 'multi') {
     const rowsByKey = new Map<string, number[]>();
     const labels = new Map<string, string>();
+    const split = splitterFor(rawCells);
     rawCells.forEach((cell, row) => {
       if (!cell) return;
-      const parts = q.kind === 'multi' ? splitMulti(cell) : [cell];
+      const parts = q.kind === 'multi' ? split(cell) : [cell];
       for (const part of answerKeys(parts)) {
         (rowsByKey.get(part) ?? rowsByKey.set(part, []).get(part)!).push(row);
         if (!labels.has(part)) labels.set(part, parts.find((p) => answerKey(p) === part) ?? part);

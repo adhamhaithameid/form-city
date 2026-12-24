@@ -1,4 +1,4 @@
-import { columnRole, detectKind } from './detect';
+import { columnRole, detectKind, looksLikeLinks } from './detect';
 import { hash } from './text';
 import type { Dataset, Question, QuestionKind, RawTable, Section, SourceKind } from './types';
 import { SCHEMA_VERSION } from './types';
@@ -16,10 +16,17 @@ export interface BuildOptions {
 export const columnCells = (table: RawTable, i: number): string[] =>
   table.rows.map((r) => (r[i] ?? '').trim()).filter(Boolean);
 
+/** The rows of a grid question become columns with one title and the row in brackets: "How good was it? [Food]". */
+const GRID = /^(.+\S)\s*\[([^[\]]+)\]$/s;
+
 /** Turn a RawTable into typed questions and sections. Re-run it after a user override; no re-parse needed. */
 export function buildDataset(table: RawTable, opts: BuildOptions): Dataset {
   const questions: Question[] = [];
   let timestampColumn: number | undefined;
+  // A grid is two or more columns, side by side, with the same title.
+  const parts = table.header.map((h) => GRID.exec(h));
+  const inGrid = (i: number) => parts[i] && [i - 1, i + 1].some((k) => parts[k]?.[1] === parts[i]?.[1]);
+  const gridOf = new Map<string, string>(); // question to the title of its grid
 
   table.header.forEach((title, i) => {
     const role = columnRole(title);
@@ -28,11 +35,14 @@ export function buildDataset(table: RawTable, opts: BuildOptions): Dataset {
       return;
     }
     const cells = columnCells(table, i);
-    if (role === 'skip' || cells.length === 0) return;
+    if (role === 'skip' || cells.length === 0 || looksLikeLinks(cells)) return;
     const override = opts.overrides?.[i];
+    const id = hash(`${title}#${i}`);
+    const grid = inGrid(i) ? parts[i] : null;
+    if (grid) gridOf.set(id, grid[1] as string);
     questions.push({
-      id: hash(`${title}#${i}`),
-      title,
+      id,
+      title: grid ? (grid[2] as string).trim() : title,
       kind: override ?? detectKind(cells),
       kindSource: override ? 'user' : 'detected',
       columnIndex: i
@@ -41,12 +51,17 @@ export function buildDataset(table: RawTable, opts: BuildOptions): Dataset {
 
   const size = Math.max(1, opts.sectionSize ?? 4);
   const sections: Section[] = [];
-  for (let s = 0; s * size < questions.length; s++) {
-    sections.push({
-      id: `s${s + 1}`,
-      title: `Section ${s + 1}`,
-      questionIds: questions.slice(s * size, (s + 1) * size).map((q) => q.id)
-    });
+  // Each grid is a section with its own title. The questions between the grids fill sections of the chosen size.
+  let last: { grid: string | undefined; ids: string[] } | undefined;
+  for (const q of questions) {
+    const grid = gridOf.get(q.id);
+    if (last && last.grid === grid && (grid !== undefined || last.ids.length < size)) {
+      last.ids.push(q.id);
+      continue;
+    }
+    last = { grid, ids: [q.id] };
+    const n = sections.length + 1;
+    sections.push({ id: `s${n}`, title: grid ?? `Section ${n}`, questionIds: last.ids });
   }
 
   return {

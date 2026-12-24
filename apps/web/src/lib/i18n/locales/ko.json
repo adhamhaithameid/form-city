@@ -379,5 +379,10 @@
  "Report|to print": "보고서",
  "Support Form City|give money": "Form City 후원하기",
  "The city of this survey": "이 설문의 도시",
- "Left thumb to move, right thumb to look": "왼쪽 엄지로 이동, 오른쪽 엄지로 둘러보기"
+ "Left thumb to move, right thumb to look": "왼쪽 엄지로 이동, 오른쪽 엄지로 둘러보기",
+ "This city is a survey": "이 도시는 설문조사입니다",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "건물 하나가 질문 하나입니다. 답변마다 층이 있으며, 층이 많을수록 사람이 많습니다.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "카페의 샘플입니다. 내 설문조사는 이 기기에만 남습니다.",
+ "Look around": "둘러보기",
+ "Use my survey": "내 설문조사 사용"
 }

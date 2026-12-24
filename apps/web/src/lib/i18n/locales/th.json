@@ -379,5 +379,10 @@
  "Report|to print": "รายงาน",
  "Support Form City|give money": "สนับสนุน Form City",
  "The city of this survey": "เมืองของแบบสำรวจนี้",
- "Left thumb to move, right thumb to look": "นิ้วโป้งซ้ายเพื่อเคลื่อนที่ นิ้วโป้งขวาเพื่อมอง"
+ "Left thumb to move, right thumb to look": "นิ้วโป้งซ้ายเพื่อเคลื่อนที่ นิ้วโป้งขวาเพื่อมอง",
+ "This city is a survey": "เมืองนี้คือแบบสำรวจ",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "อาคารแต่ละหลังคือคำถามหนึ่งข้อ แต่ละคำตอบมีชั้น ยิ่งมีชั้นมากยิ่งมีคนมาก",
+ "You see a sample from a cafe. Your own survey stays on this device.": "นี่คือตัวอย่างจากคาเฟ่ แบบสำรวจของคุณเองจะอยู่ในอุปกรณ์นี้",
+ "Look around": "ดูรอบ ๆ",
+ "Use my survey": "ใช้แบบสำรวจของฉัน"
 }

@@ -4,6 +4,19 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.6.7] - 2026-12-24
+
+Weight: 4 of 5. 33 to go to 1.0.0.
+
+### Added
+- A card for the first visit says what the city is, and leads to your own survey.
+- A grid question, such as "How good was it? [Food]", becomes one district with its own title. Each row is a building.
+- The import reads checkbox answers with ";" between them, and the points of a quiz ("3 / 5").
+
+### Fixed
+- A choice with a comma in it, such as "Yes, always", was cut into two answers.
+- A column of links to files is no longer a question.
+
 ## [0.6.3] - 2026-12-24
 
 Weight: 5 of 5. 37 to go to 1.0.0.

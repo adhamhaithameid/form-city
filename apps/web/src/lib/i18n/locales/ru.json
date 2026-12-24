@@ -430,5 +430,10 @@
  "Report|to print": "Отчёт",
  "Support Form City|give money": "Поддержать Form City",
  "The city of this survey": "Город этого опроса",
- "Left thumb to move, right thumb to look": "Левый большой палец — движение, правый — обзор"
+ "Left thumb to move, right thumb to look": "Левый большой палец — движение, правый — обзор",
+ "This city is a survey": "Этот город — опрос",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Каждое здание — это один вопрос. У каждого ответа есть этажи: чем больше этажей, тем больше людей.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Это пример опроса в кафе. Ваш собственный опрос остаётся на этом устройстве.",
+ "Look around": "Осмотреться",
+ "Use my survey": "Взять мой опрос"
 }

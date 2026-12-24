@@ -413,5 +413,10 @@
  "Report|to print": "Report",
  "Support Form City|give money": "Sostieni Form City",
  "The city of this survey": "La città di questo sondaggio",
- "Left thumb to move, right thumb to look": "Pollice sinistro per muoversi, destro per guardare"
+ "Left thumb to move, right thumb to look": "Pollice sinistro per muoversi, destro per guardare",
+ "This city is a survey": "Questa città è un sondaggio",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Ogni edificio è una domanda. Ogni risposta ha dei piani: più piani significano più persone.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Vedi un esempio di un bar. Il tuo sondaggio resta su questo dispositivo.",
+ "Look around": "Dai un’occhiata",
+ "Use my survey": "Usa il mio sondaggio"
 }

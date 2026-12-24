@@ -396,5 +396,10 @@
  "Report|to print": "Αναφορά",
  "Support Form City|give money": "Στηρίξτε το Form City",
  "The city of this survey": "Η πόλη αυτής της έρευνας",
- "Left thumb to move, right thumb to look": "Αριστερός αντίχειρας για κίνηση, δεξιός για να κοιτάτε"
+ "Left thumb to move, right thumb to look": "Αριστερός αντίχειρας για κίνηση, δεξιός για να κοιτάτε",
+ "This city is a survey": "Αυτή η πόλη είναι μια έρευνα",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Κάθε κτίριο είναι μία ερώτηση. Κάθε απάντηση έχει ορόφους: περισσότεροι όροφοι σημαίνουν περισσότερα άτομα.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Βλέπετε ένα δείγμα από μια καφετέρια. Η δική σας έρευνα μένει σε αυτή τη συσκευή.",
+ "Look around": "Ρίξτε μια ματιά",
+ "Use my survey": "Χρήση της έρευνάς μου"
 }

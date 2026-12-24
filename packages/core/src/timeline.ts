@@ -1,7 +1,7 @@
 import { answerKeys, binner } from './aggregate';
 import { datePeriods, dateReader } from './dates';
 import { wordsOf } from './keywords';
-import { hash, round4, splitMulti, toNumber } from './text';
+import { hash, round4, splitterFor, toNumber } from './text';
 export { parseTimestamp } from './dates';
 import type { SavedThemes } from './themes';
 import type { Aggregates, Dataset, QuestionAggregate, RawTable } from './types';
@@ -69,6 +69,7 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
     const themes = q.kind === 'text' ? fullQ.themes : undefined;
     const column = q.kind === 'date' ? table.rows.map((r) => r[q.columnIndex] ?? '') : [];
     const read = dateReader(column);
+    const split = splitterFor(q.kind === 'multi' ? table.rows.map((r) => (r[q.columnIndex] ?? '').trim()) : []);
     const periods = q.kind === 'date' ? datePeriods(column.map(read).filter((x) => x !== null)) : undefined;
     const bins = numeric ? binner(q.kind as 'scale' | 'number', fullQ.stats!.min as number, fullQ.stats!.max as number) : undefined;
     const cells = timeline.order.map((row): Cell => {
@@ -76,7 +77,7 @@ export function createReplay(dataset: Dataset, table: RawTable, timeline: Timeli
       const c: Cell = { answered: cell !== '', opts: [], bin: -1, value: NaN };
       if (!cell) return c;
       if (choice) {
-        const parts = q.kind === 'multi' ? splitMulti(cell) : [cell];
+        const parts = q.kind === 'multi' ? split(cell) : [cell];
         const hit = new Set<number>();
         for (const key of answerKeys(parts)) {
           const i = index.get(hash(key)) ?? other;

@@ -430,5 +430,10 @@
  "Report|to print": "Звіт",
  "Support Form City|give money": "Підтримати Form City",
  "The city of this survey": "Місто цього опитування",
- "Left thumb to move, right thumb to look": "Лівий великий палець — рух, правий — огляд"
+ "Left thumb to move, right thumb to look": "Лівий великий палець — рух, правий — огляд",
+ "This city is a survey": "Це місто — опитування",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Кожна будівля — це одне запитання. Кожна відповідь має поверхи: більше поверхів означає більше людей.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Ви бачите приклад із кав’ярні. Ваше власне опитування залишається на цьому пристрої.",
+ "Look around": "Роздивитися",
+ "Use my survey": "Взяти моє опитування"
 }
