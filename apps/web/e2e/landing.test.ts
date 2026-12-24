@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { open, skipWithoutGraphicsCard, skipWithoutWebGL } from './helpers';
 
 test('the home page has one h1 and one hidden demo link', async ({ page }) => {
+  // The day button comes 8 seconds after the 3D city. This test is about the page before that, so the city never loads here.
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await open(page, '/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   // Two links: the GitHub mark at the end of the headline, and one for the keyboard (the plane in the sky is the link for a pointer).

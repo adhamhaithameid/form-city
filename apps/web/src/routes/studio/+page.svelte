@@ -38,8 +38,11 @@
   $effect(() => {
     document.documentElement.dataset.theme = night ? 'night' : 'day';
     const hash = `#${encodeURIComponent(id)}`;
+    if (!ready || location.hash === hash) return;
+    // Safari permits 100 changes of the address in 10 seconds. With a held arrow key, only the last asset goes into it.
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, fragment only
-    if (ready && location.hash !== hash) void goto(location.pathname + hash, { shallow: true, replace: true });
+    const later = setTimeout(() => void goto(location.pathname + hash, { shallow: true, replace: true }), 120);
+    return () => clearTimeout(later);
   });
 
   function onkeydown(e: KeyboardEvent) {

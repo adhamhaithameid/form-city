@@ -18,8 +18,13 @@ export const LEVELS = [
   { shadowEvery: 30, pixels: 0.5 },
   { shadowEvery: 90, pixels: 0.3 } // a computer with no graphics card
 ] as const;
-/** Does the browser draw with the processor, because there is no graphics card? Then the city starts in a light form. */
-export const isSoftware = (renderer: string) => /swiftshader|llvmpipe|softpipe|basic render/i.test(renderer);
+/** Names of the parts that draw with the processor, because there is no graphics card. Then the city starts in a light form. */
+const isSoftware = (renderer: string) => /swiftshader|llvmpipe|softpipe|basic render/i.test(renderer);
+/**
+ * Does the browser draw with the processor? The name tells it, but Safari gives the same name on every computer. Then
+ * `measure` decides: the time in ms of the picture in renderer.ts. Cards need about 5 ms, processors 150 ms and more.
+ */
+export const hasNoCard = (renderer: string, measure: () => number) => isSoftware(renderer) || (/^apple gpu$/i.test(renderer.trim()) && measure() > 50);
 export const startQuality = (level = 1): Quality => ({ level, frames: 0, time: 0, settled: level === LEVELS.length - 1, rose: false, stuck: 0 });
 /** Even a still picture has fewer pixels at the last level: one full frame can stop such a computer for seconds. */
 export const stillPixels = (q: Quality) => (q.level === LEVELS.length - 1 ? 0.6 : 1);

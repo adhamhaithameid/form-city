@@ -1,8 +1,22 @@
 # Changelog
 
-All important changes to this project are in this file. Every pull request is one release. The version is a counter with one digit in each place: after 0.1.9 comes 0.2.0, and after 0.9.9 comes 1.0.0. This rule starts with 0.1.5, so the numbers from 0.0.14 to 0.1.4 do not exist.
+All important changes to this project are in this file. Every pull request is one release, and its weight from 1 to 5 says how much nearer it brings us to 1.0.0. Each place of the version holds one digit, as on a counter. After 0.2.1 the count starts again at 0.5.1, because 51 pull requests were merged. So the numbers from 0.0.14 to 0.1.4, and from 0.2.2 to 0.5.3, do not exist.
 
 ## [Unreleased]
+
+## [0.5.4] - 2026-12-23
+
+Weight: 3 of 5. 46 to go to 1.0.0.
+
+### Changed
+- Each release has a weight, and the weight says how much nearer it brings us to 1.0.0.
+- On a slow computer, the replay takes longer and shows each step. Before, it could skip to the end.
+- Safari on a computer with no graphics card now gets the light city too. Before, each picture there could take six seconds.
+- In the studio, a held arrow key no longer causes an error in Safari.
+- On a very slow computer, the sky changes at once when you choose day or night.
+
+### Removed
+- The hidden parts for a Pro plan. Form City sells nothing now.
 
 ## [0.2.1] - 2026-12-23
 

@@ -1,6 +1,5 @@
 <script lang="ts">
   import Page from '../../lib/legal/Page.svelte';
-  import { SELLS } from '../../lib/plans/pro.svelte';
 </script>
 
 <Page title="Privacy" date="2026-12-23" description="What Form City does with your survey data: it stays on your device.">
@@ -18,7 +17,6 @@
   <ul>
     <li><strong>A file that you share.</strong> You download it, and you send it yourself. The first choice holds only counts and shares.</li>
     <li><strong>Group with Claude.</strong> If you agree in the dialog, your browser sends one question and its written answers to Anthropic, with your own key. The app takes out emails, phone numbers, links, and @names first. The <a href="https://www.anthropic.com/legal/privacy" rel="external noopener">rules of Anthropic</a> apply to that text. “Sort by hand” does the same work and sends nothing.</li>
-    {#if SELLS}<li><strong>A Pro key.</strong> If you use a key, your browser sends the key to Polar, the shop, to ask if it is good. It sends nothing about your surveys. Polar has its own <a href="https://polar.sh/legal/privacy" rel="external noopener">privacy rules</a> for what you give when you pay.</li>{/if}
   </ul>
 
   <h2>What our host sees</h2>

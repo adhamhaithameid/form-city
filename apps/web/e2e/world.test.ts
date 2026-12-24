@@ -138,7 +138,15 @@ test('save video: a film of the city goes into a file', async ({ page }) => {
   await expect(page.getByTestId('photo-save')).toBeVisible();
 });
 
-test('the city moves by default, and the switch stops it', async ({ page, browserName }) => {
+test('the app knows whether the computer has a graphics card, in each browser', async ({ page }) => {
+  await open(page);
+  await skipWithoutWebGL(page);
+  // CI computers have none. Your own computer has one, and E2E_SOFTWARE turns it off for Chromium.
+  const none = !!process.env.CI || (!!process.env.E2E_SOFTWARE && test.info().project.name === 'chromium');
+  await expect(page.locator('main')).toHaveAttribute('data-weak', String(none));
+});
+
+test('the city moves by default, and the switch stops it', async ({ page }) => {
   await page.goto('/');
   await skipWithoutWebGL(page);
   await skipWithoutGraphicsCard(page);
@@ -149,9 +157,9 @@ test('the city moves by default, and the switch stops it', async ({ page, browse
   const a = await frames();
   await page.waitForTimeout(3000);
   const drawn = (await frames()) - a;
-  // WebKit hides the name of the renderer, so the check above cannot see that a CI computer has no graphics card. There the
-  // frames are too slow, and the city rests for a minute (ADR-0010). The unit test of `calmStep` covers that rule.
-  if (!(process.env.CI && browserName === 'webkit')) expect(drawn).toBeGreaterThan(10);
+  // WebKit hides the name of the renderer, so the check above cannot see that a CI computer has no graphics card. The app
+  // measures it. The city stands still there (ADR-0010).
+  if ((await page.locator('main').getAttribute('data-weak')) === 'false') expect(drawn).toBeGreaterThan(10);
   expect(drawn).toBeLessThan(110); // at most about 30 each second
   await fromMenu(page, 'settings-open');
   await page.getByTestId('set-alive').uncheck();
@@ -283,7 +291,7 @@ test('studio: search, a link to one asset, and only the picture', async ({ page 
   await page.getByLabel('Find an asset').fill('tree');
   await studio.getByRole('navigation').getByRole('button').first().click();
   await expect(studio).toHaveAttribute('data-asset', /tree/);
-  expect(decodeURIComponent(new URL(page.url()).hash)).toMatch(/tree/);
+  await expect(page).toHaveURL(/#.*tree/); // the address follows a moment later
   await page.getByRole('button', { name: /Only the picture/ }).click();
   await expect(studio.getByRole('navigation')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -319,7 +327,9 @@ test('graphics: the best picture has shade in the corners, and the simple one do
   const rich = await light();
   expect(plain).toBeGreaterThan(20); // both draw a city, and not a black picture
   expect(rich).toBeGreaterThan(20);
-  expect(Math.abs(rich - plain)).toBeGreaterThan(0.5);
+  // With no graphics card the app never uses the passes (ADR-0014), so both pictures must be the same. CI tests this in WebKit.
+  if ((await page.locator('main').getAttribute('data-weak')) === 'true') expect(Math.abs(rich - plain)).toBeLessThan(0.1);
+  else expect(Math.abs(rich - plain)).toBeGreaterThan(0.5);
   expect([...errors, ...wrong]).toEqual([]);
 });
 

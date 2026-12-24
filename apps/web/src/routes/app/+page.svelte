@@ -25,8 +25,7 @@
   import Present from '../../lib/hud/Present.svelte';
   import SettingsDialog from '../../lib/hud/SettingsDialog.svelte';
   import { DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from '../../lib/hud/prefs';
-  import PlansDialog from '../../lib/plans/PlansDialog.svelte';
-  import { DONATE, SELLS, brand, isPro, loadPro } from '../../lib/plans/pro.svelte';
+  import { DONATE } from '../../lib/donate';
   import Report from '../../lib/report/Report.svelte';
   import { createPlayer } from '../../lib/sound/player';
   import Palette from '../../lib/palette/Palette.svelte';
@@ -83,7 +82,7 @@
   const answeredOf = (id: string) => ({ answered: aggregates.questions.find((q) => q.questionId === id)?.answered ?? 0, responses: aggregates.responseCount });
 
   // ── What is open. One thing at a time. ──
-  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort' | 'plans' | 'report';
+  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort' | 'report';
   let panel = $state<Panel | null>(null);
   const close = () => (panel = null);
   let dropped = $state<File | null>(null); // a file dropped on the page, read by the wizard
@@ -188,7 +187,6 @@
     ready = true;
     void setLanguage(readLanguage()).then(() => (hydrated = true));
     void restore();
-    void loadPro();
     return () => {
       dark.removeEventListener('change', follow);
       sound.close();
@@ -365,8 +363,7 @@
     { id: 'share-button', label: t('Share|send to people'), icon: 'share', run: () => (panel = 'share') },
     ...(no3d ? [] : [{ id: 'photo-open', label: t('Save image'), icon: 'photo' as const, apart: true, run: () => { leave(); panel = 'photo'; } }, { id: 'present-open', label: t('Present|show to an audience'), icon: 'present' as const, run: () => { leave(); panel = 'present'; } }]),
     { id: 'report-open', label: t('Report|to print'), icon: 'report', apart: no3d, run: openReport },
-    ...(SELLS ? [{ id: 'plans-open', label: isPro() ? t('Your Pro plan') : t('Plans|free or paid'), icon: 'star' as const, apart: true, run: () => (panel = 'plans') }] : []),
-    ...(DONATE ? [{ id: 'donate', label: t('Support Form City|give money'), icon: 'heart' as const, apart: !SELLS, href: DONATE }] : []),
+    ...(DONATE ? [{ id: 'donate', label: t('Support Form City|give money'), icon: 'heart' as const, apart: true, href: DONATE }] : []),
     { id: 'settings-open', label: t('Settings'), icon: 'settings', apart: true, run: () => (panel = 'settings') },
     { id: 'whats-new', label: t('What’s new'), icon: 'news', href: route('/changelog') }
   ]);
@@ -467,7 +464,7 @@
 
 <svelte:window {onkeydown} {ondragover} {ondrop} ondragleave={(e) => (e.relatedTarget === null ? (dragging = false) : undefined)} onhashchange={() => (selection = fromHash(location.hash, city))} />
 
-<main tabindex="-1" class="relative h-dvh w-full overflow-clip text-[var(--fc-text)] outline-none" data-hydrated={hydrated} data-camera={mode} data-kept={kept}>
+<main tabindex="-1" class="relative h-dvh w-full overflow-clip text-[var(--fc-text)] outline-none" data-hydrated={hydrated} data-camera={mode} data-kept={kept} data-weak={hydrated && isWeak()}>
   <!-- The sky behind the canvas: it shows while the 3D view loads, and when a browser has none. -->
   <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-100 to-stone-50 dark:from-stone-950 dark:to-stone-800" style:background={hydrated ? `linear-gradient(${atmo.skyTop}, ${atmo.skyBottom})` : undefined} data-testid="sky"></div>
   {#if no3d}
@@ -569,9 +566,7 @@
   {#if panel === 'table'}
     <TableView {city} {dataset} {aggregates} themes={project.themes} onselect={(s) => { show(s); close(); }} onclose={close} />
   {:else if panel === 'report'}
-    <Report {city} {dataset} {aggregates} themes={project.themes} {picture} brand={brand()} pro={isPro()} onclose={close} />
-  {:else if panel === 'plans'}
-    <PlansDialog onclose={() => panel === 'plans' && close()} />
+    <Report {city} {dataset} {aggregates} themes={project.themes} {picture} onclose={close} />
   {:else if panel === 'share'}
     <ShareDialog {project} ondownload={download} onclose={close} />
   {:else if panel === 'palette'}
@@ -587,7 +582,7 @@
   {:else if panel === 'library'}
     <Library currentId={cityId} onopen={openCity} onrename={(id, name) => id === cityId && (project = { ...project, name, dataset: { ...project.dataset, title: name } })} onnew={openWizard} onclose={() => panel === 'library' && close()} />
   {:else if panel === 'photo' && scene}
-    <Photo shoot={() => scene!.snapshot(isPro() ? 3840 / innerWidth : 2)} film={(s, start) => scene!.flyRound(s, start)} title={dataset.title} {legend} night={resolved === 'night'} ontheme={() => setTheme(resolved === 'night' ? 'day' : 'night')} onclose={close} />
+    <Photo shoot={() => scene!.snapshot(2)} film={(s, start) => scene!.flyRound(s, start)} title={dataset.title} {legend} night={resolved === 'night'} ontheme={() => setTheme(resolved === 'night' ? 'day' : 'night')} onclose={close} />
   {:else if panel === 'present'}
     <Present stops={city.buildings.flatMap((b) => { const agg = aggregates.questions.find((q) => q.questionId === b.questionId); return agg ? [{ id: b.questionId, title: titleOf(b.questionId), agg }] : []; })} onshow={(id) => show(id ? selectBuilding(id, city) : {})} onclose={() => { close(); show({}); }} />
   {/if}
