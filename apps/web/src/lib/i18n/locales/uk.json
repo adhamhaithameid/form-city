@@ -435,5 +435,29 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Кожна будівля — це одне запитання. Кожна відповідь має поверхи: більше поверхів означає більше людей.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Ви бачите приклад із кав’ярні. Ваше власне опитування залишається на цьому пристрої.",
  "Look around": "Роздивитися",
- "Use my survey": "Взяти моє опитування"
+ "Use my survey": "Взяти моє опитування",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Невелика різниця або різниця при малій кількості людей може бути випадковою. У цьому списку її немає.",
+ "Changes since {name}": "Зміни після {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Виберіть старіше опитування, наприклад торішнє. Запитання збігаються, якщо їхні заголовки однакові.",
+ "Compare with another survey": "Порівняти з іншим опитуванням",
+ "No answer changed clearly.": "Жодна відповідь не змінилася помітно.",
+ "Nobody gives these answers now": "Зараз ніхто не дає цих відповідей",
+ "Only in the older survey": "Лише в старому опитуванні",
+ "Only in this survey": "Лише в цьому опитуванні",
+ "Stop comparing": "Завершити порівняння",
+ "The mean was {n} before.": "Раніше середнє було {n}.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Іншого міста ще немає. Спершу імпортуйте інше опитування. Обидва залишаться в «Мої міста».",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "У цих двох опитуваннях немає спільних запитань. Запитання збігаються, якщо їхні заголовки однакові.",
+ "Thin lines in the city show the height that an answer had before.": "Тонкі лінії в місті показують висоту, яку відповідь мала раніше.",
+ "{before} before, {now} now": "Раніше {before}, зараз {now}",
+ "{name} does not have this question.": "В опитуванні «{name}» немає цього запитання.",
+ "{share} before. About the same.": "Раніше {share}. Приблизно так само.",
+ "{share} before. Clearly higher now.": "Раніше {share}. Зараз помітно вище.",
+ "{share} before. Clearly lower now.": "Раніше {share}. Зараз помітно нижче.",
+ "{n} answers were compared.": {
+  "one": "Порівняно {n} відповідь.",
+  "few": "Порівняно {n} відповіді.",
+  "many": "Порівняно {n} відповідей.",
+  "other": "Порівняно {n} відповіді."
+ }
 }

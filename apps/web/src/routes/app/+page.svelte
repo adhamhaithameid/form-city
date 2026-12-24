@@ -5,7 +5,7 @@
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { resolve as route } from '$app/paths';
-  import { buildTimeline, type SavedThemes } from '@form-city/core';
+  import { buildTimeline, compareSurveys, type SavedThemes } from '@form-city/core';
   import { FAMILY_OF, generateCity, type ScaleMode } from '@form-city/city';
   import City, { type Hover } from '../../lib/city/City.svelte';
   import FlatMap from '../../lib/city/FlatMap.svelte';
@@ -47,6 +47,8 @@
   import IconButton from '../../lib/ui/IconButton.svelte';
   import Menu, { type MenuItem } from '../../lib/ui/Menu.svelte';
   import { createPipeline } from '../../lib/wizard/pipeline';
+  import Compare from '../../lib/compare/Compare.svelte';
+  import { olderOf, resultsFor, type Older } from '../../lib/compare/older';
   import Wizard from '../../lib/wizard/Wizard.svelte';
   import type { Project } from '../../lib/wizard/wizard';
 
@@ -83,7 +85,7 @@
   const answeredOf = (id: string) => ({ answered: aggregates.questions.find((q) => q.questionId === id)?.answered ?? 0, responses: aggregates.responseCount });
 
   // ── What is open. One thing at a time. ──
-  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort' | 'report';
+  type Panel = 'import' | 'share' | 'palette' | 'settings' | 'library' | 'present' | 'photo' | 'table' | 'themes' | 'sort' | 'report' | 'compare';
   let panel = $state<Panel | null>(null);
   const close = () => (panel = null);
   let dropped = $state<File | null>(null); // a file dropped on the page, read by the wizard
@@ -159,6 +161,27 @@
 
   let ready = false;
   let hydrated = $state(false); // tests wait for this: a click before it has no handler yet
+
+  // ── An older survey to compare with. The replay shows a part of the answers, so nothing is compared then. ──
+  let older = $state.raw<Older | null>(null);
+  const changes = $derived(older ? compareSurveys(resultsFor(project), older) : null);
+  const changeOf = $derived(new Map((replayStep === null ? (changes?.questions ?? []) : []).map((q) => [q.questionId, q])));
+  const lines = $derived(!!changes && !no3d && replayStep === null && city.legend.mode === 'share'); // with counts, two surveys of another size have no common height
+  const before = $derived.by(() => {
+    if (!lines) return null;
+    const shares = new Map([...changeOf.values()].flatMap((q) => q.answers.map((a) => [`${q.questionId}|${a.id}`, a.before] as const)));
+    return (questionId: string, optionId: string) => shares.get(`${questionId}|${optionId}`);
+  });
+  async function compareWith(c: StoredCity) {
+    const pipeline = createPipeline();
+    try {
+      older = olderOf(await pipeline.analyze(c.saved.table, { ...c.saved }));
+    } catch {
+      older = null; // a damaged city is not compared
+    } finally {
+      pipeline.terminate();
+    }
+  }
 
   const detail = $derived(detailOf(selection, city, dataset, aggregates, project.themes));
   const compared = $derived.by(() => {
@@ -250,6 +273,7 @@
   async function openCity(c: StoredCity) {
     close();
     if (!(await analyzeSaved(c.saved))) return;
+    older = null;
     show({});
     leave();
     remember(c.id);
@@ -259,6 +283,7 @@
   function built(p: Project) {
     telemetry.track('city_built', { rows_bucket: bucketRows(p.dataset.responseCount), questions: p.dataset.questions.length });
     project = p;
+    older = null;
     replayStep = null;
     replaying = false;
     leave();
@@ -362,6 +387,7 @@
   const menu = $derived<MenuItem[]>([
     { id: 'import', label: t('Import data'), icon: 'add', run: openWizard },
     { id: 'library-open', label: t('My cities'), icon: 'library', run: () => (panel = 'library') },
+    { id: 'compare-open', label: t('Compare with another survey'), icon: 'compare', run: () => (panel = 'compare') },
     { id: 'share-button', label: t('Share|send to people'), icon: 'share', run: () => (panel = 'share') },
     ...(no3d ? [] : [{ id: 'photo-open', label: t('Save image'), icon: 'photo' as const, apart: true, run: () => { leave(); panel = 'photo'; } }, { id: 'present-open', label: t('Present|show to an audience'), icon: 'present' as const, run: () => { leave(); panel = 'present'; } }]),
     { id: 'report-open', label: t('Report|to print'), icon: 'report', apart: no3d, run: openReport },
@@ -481,7 +507,7 @@
           bind:this={scene}
           {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {opening}
           alive={prefs.alive} weather={prefs.weather} print={prefs.print} graphics={prefs.graphics} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers} {sound}
-          onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)} onstick={(s) => (stick = s)}
+          onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)} onstick={(s) => (stick = s)} {before}
         />
         <Stats bind:calls={drawCalls} bind:frames />
       </Canvas>
@@ -496,7 +522,15 @@
   {#if loose}
     <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
       <div class="flex items-start justify-between gap-2">
-        <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={show} />
+        <div class="relative flex min-w-0 flex-col items-start [&>nav]:max-w-full">
+          <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={show} />
+          {#if older}
+            <div class="fc-bar absolute start-0 top-full mt-2 w-max max-w-[min(24rem,calc(100vw-1.5rem))] min-w-0 text-sm" data-testid="compared">
+              <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm min-w-0" onclick={() => (panel = 'compare')}><Icon name="compare" size={18} /><span class="truncate">{t('Changes since {name}', { name: older.name })}</span></button>
+              <IconButton icon="close" label={t('Stop comparing')} onclick={() => (older = null)} />
+            </div>
+          {/if}
+        </div>
         <div class="flex shrink-0 flex-col items-end gap-2">
           <div class="fc-bar" role="toolbar" aria-label={t('Tools')}>
             <IconButton icon="search" label={t('Search')} data-testid="search" onclick={search} />
@@ -523,7 +557,7 @@
           {/key}
         {/if}
         <div class="flex w-full items-end justify-between gap-2 max-md:flex-col-reverse max-md:items-center md:grid md:grid-cols-[1fr_auto_1fr]">
-          <Legend legend={city.legend} {perPerson} night={resolved === 'night'} families={[...new Set(city.buildings.map((b) => FAMILY_OF[b.kind]))]} class={detail.level === 'city' ? 'max-md:hidden' : 'max-lg:hidden'} />
+          <Legend legend={city.legend} {perPerson} night={resolved === 'night'} families={[...new Set(city.buildings.map((b) => FAMILY_OF[b.kind]))]} {lines} class={detail.level === 'city' ? 'max-md:hidden' : 'max-lg:hidden'} />
           {#if !no3d}
             <div class="fc-bar md:col-start-2" role="toolbar" aria-label={t('Ways to look')} data-dock data-testid="dock">
               <button type="button" class="fc-tab" aria-pressed={view === 'city'} data-testid="view-city" onclick={() => { view = 'city'; scene?.resetView(); }}><Icon name="city" size={18} />{t('City|see all of it')}</button>
@@ -542,7 +576,7 @@
       <div class="pointer-events-none absolute inset-0 md:inset-auto md:end-3 md:top-[4.5rem] md:[--sheet-top:4.5rem]">
         {#key selection.districtId + (selection.questionId ? ':q' : '')}
           <Sheet
-            {detail} {city} compare={compared} canEnter={!no3d && detail.level === 'question'} highlighted={highlight?.questionId === selection.questionId ? (highlight?.optionId ?? null) : null}
+            {detail} {city} compare={compared} changes={selection.questionId ? (changeOf.get(selection.questionId) ?? null) : null} olderName={replayStep === null ? (older?.name ?? null) : null} canEnter={!no3d && detail.level === 'question'} highlighted={highlight?.questionId === selection.questionId ? (highlight?.optionId ?? null) : null}
             others={city.buildings.filter((b) => b.questionId !== selection.questionId).map((b) => ({ id: b.questionId, title: titleOf(b.questionId) }))}
             colorOf={(id) => colors.get(id) ?? hslToHex(0, 0, 60)}
             onselect={show} onhighlight={(id) => (pointed = id)} oncompare={(id) => (compareId = id)} onenter={() => selection.questionId && enter(selection.questionId)} onthemes={project.results ? undefined : () => (panel = 'themes')} onsort={project.results ? undefined : () => (panel = 'sort')} onclose={() => show({})}
@@ -583,6 +617,8 @@
     <ThemesDialog {project} questionId={selection.questionId} onchange={setThemes} onclose={() => panel === 'themes' && close()} />
   {:else if panel === 'library'}
     <Library currentId={cityId} onopen={openCity} onrename={(id, name) => id === cityId && (project = { ...project, name, dataset: { ...project.dataset, title: name } })} onnew={openWizard} onclose={() => panel === 'library' && close()} />
+  {:else if panel === 'compare'}
+    <Compare currentId={cityId} olderName={older?.name ?? null} {changes} {titleOf} {lines} onpick={compareWith} onopen={(id) => { close(); show(selectBuilding(id, city)); }} onnew={openWizard} onstop={() => { older = null; close(); }} onclose={() => panel === 'compare' && close()} />
   {:else if panel === 'photo' && scene}
     <Photo shoot={() => scene!.snapshot(2)} film={(s, start) => scene!.flyRound(s, start)} title={dataset.title} {legend} night={resolved === 'night'} ontheme={() => setTheme(resolved === 'night' ? 'day' : 'night')} onclose={close} />
   {:else if panel === 'present'}

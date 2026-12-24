@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Elk gebouw is één vraag. Elk antwoord heeft verdiepingen: meer verdiepingen betekent meer mensen.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Je ziet een voorbeeld van een café. Je eigen enquête blijft op dit apparaat.",
  "Look around": "Rondkijken",
- "Use my survey": "Mijn enquête gebruiken"
+ "Use my survey": "Mijn enquête gebruiken",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Een klein verschil, of een verschil met weinig mensen, kan toeval zijn. Deze lijst laat het weg.",
+ "Changes since {name}": "Wijzigingen sinds {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Kies de oudere enquête, zoals die van vorig jaar. Vragen komen overeen als hun titels hetzelfde zijn.",
+ "Compare with another survey": "Vergelijken met een andere enquête",
+ "No answer changed clearly.": "Geen antwoord is duidelijk veranderd.",
+ "Nobody gives these answers now": "Niemand geeft deze antwoorden nu",
+ "Only in the older survey": "Alleen in de oudere enquête",
+ "Only in this survey": "Alleen in deze enquête",
+ "Stop comparing": "Stoppen met vergelijken",
+ "The mean was {n} before.": "Het gemiddelde was eerder {n}.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Er is nog geen andere stad. Importeer eerst de andere enquête. Beide blijven in “Mijn steden”.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Deze twee enquêtes hebben geen vraag gemeen. Vragen komen overeen als hun titels hetzelfde zijn.",
+ "Thin lines in the city show the height that an answer had before.": "Dunne lijnen in de stad tonen de hoogte die een antwoord eerder had.",
+ "{before} before, {now} now": "{before} eerder, {now} nu",
+ "{name} does not have this question.": "{name} heeft deze vraag niet.",
+ "{share} before. About the same.": "{share} eerder. Ongeveer hetzelfde.",
+ "{share} before. Clearly higher now.": "{share} eerder. Nu duidelijk hoger.",
+ "{share} before. Clearly lower now.": "{share} eerder. Nu duidelijk lager.",
+ "{n} answers were compared.": {
+  "one": "{n} antwoord is vergeleken.",
+  "other": "{n} antwoorden zijn vergeleken."
+ }
 }

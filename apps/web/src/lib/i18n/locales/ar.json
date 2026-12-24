@@ -469,5 +469,31 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "كل مبنى سؤال واحد. ولكل إجابة طوابق: طوابق أكثر تعني أشخاصًا أكثر.",
  "You see a sample from a cafe. Your own survey stays on this device.": "ترى عيّنة من مقهى. استبيانك أنت يبقى على هذا الجهاز.",
  "Look around": "تجوّل",
- "Use my survey": "استخدم استبياني"
+ "Use my survey": "استخدم استبياني",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "الفرق الصغير، أو الفرق الذي يخص عددًا قليلًا من الناس، قد يكون مجرد صدفة. تستبعده هذه القائمة.",
+ "Changes since {name}": "التغييرات منذ {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "اختر الاستبيان الأقدم، مثل استبيان العام الماضي. تتطابق الأسئلة عندما تكون عناوينها واحدة.",
+ "Compare with another survey": "قارن باستبيان آخر",
+ "No answer changed clearly.": "لم تتغير أي إجابة بوضوح.",
+ "Nobody gives these answers now": "لا أحد يختار هذه الإجابات الآن",
+ "Only in the older survey": "في الاستبيان الأقدم فقط",
+ "Only in this survey": "في هذا الاستبيان فقط",
+ "Stop comparing": "إيقاف المقارنة",
+ "The mean was {n} before.": "كان المتوسط {n} سابقًا.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "لا توجد مدينة أخرى بعد. استورد الاستبيان الآخر أولًا. يبقى الاثنان في «مدني».",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "ليس بين هذين الاستبيانين أي سؤال مشترك. تتطابق الأسئلة عندما تكون عناوينها واحدة.",
+ "Thin lines in the city show the height that an answer had before.": "تُظهر الخطوط الرفيعة في المدينة الارتفاع الذي كانت عليه الإجابة سابقًا.",
+ "{before} before, {now} now": "{before} سابقًا، {now} الآن",
+ "{name} does not have this question.": "لا يحتوي {name} على هذا السؤال.",
+ "{share} before. About the same.": "{share} سابقًا. تقريبًا كما هي.",
+ "{share} before. Clearly higher now.": "{share} سابقًا. أعلى بوضوح الآن.",
+ "{share} before. Clearly lower now.": "{share} سابقًا. أقل بوضوح الآن.",
+ "{n} answers were compared.": {
+  "zero": "لم تُقارن أي إجابة.",
+  "one": "تمت مقارنة إجابة واحدة.",
+  "two": "تمت مقارنة إجابتين.",
+  "few": "تمت مقارنة {n} إجابات.",
+  "many": "تمت مقارنة {n} إجابة.",
+  "other": "تمت مقارنة {n} إجابة."
+ }
 }

@@ -384,5 +384,26 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "每栋建筑是一个问题。每个答案都有楼层：楼层越多，人数越多。",
  "You see a sample from a cafe. Your own survey stays on this device.": "这是一家咖啡馆的示例。你自己的问卷只保存在此设备上。",
  "Look around": "四处看看",
- "Use my survey": "使用我的问卷"
+ "Use my survey": "使用我的问卷",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "差异很小，或涉及的人很少，可能只是偶然。此列表不包含这些。",
+ "Changes since {name}": "自 {name} 以来的变化",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "选择较早的调查，例如去年的。问题标题相同就会配对。",
+ "Compare with another survey": "与另一份调查比较",
+ "No answer changed clearly.": "没有明显变化的回答。",
+ "Nobody gives these answers now": "现在没有人选这些回答",
+ "Only in the older survey": "仅在较早的调查中",
+ "Only in this survey": "仅在本次调查中",
+ "Stop comparing": "停止比较",
+ "The mean was {n} before.": "之前的平均值是 {n}。",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "还没有其他城市。请先导入另一份调查。两座城市都会保留在“我的城市”中。",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "这两份调查没有相同的问题。问题标题相同就会配对。",
+ "Thin lines in the city show the height that an answer had before.": "城市中的细线显示回答之前的高度。",
+ "{before} before, {now} now": "之前 {before}，现在 {now}",
+ "{name} does not have this question.": "{name} 没有这个问题。",
+ "{share} before. About the same.": "之前 {share}。大致相同。",
+ "{share} before. Clearly higher now.": "之前 {share}。现在明显更高。",
+ "{share} before. Clearly lower now.": "之前 {share}。现在明显更低。",
+ "{n} answers were compared.": {
+  "other": "已比较 {n} 份回答。"
+ }
 }

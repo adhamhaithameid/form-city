@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "हर इमारत एक सवाल है। हर जवाब की मंज़िलें हैं: ज़्यादा मंज़िलें मतलब ज़्यादा लोग।",
  "You see a sample from a cafe. Your own survey stays on this device.": "आप एक कैफ़े का नमूना देख रहे हैं। आपका अपना सर्वेक्षण इसी डिवाइस पर रहता है।",
  "Look around": "आसपास देखें",
- "Use my survey": "मेरा सर्वेक्षण इस्तेमाल करें"
+ "Use my survey": "मेरा सर्वेक्षण इस्तेमाल करें",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "छोटा अंतर, या कम लोगों वाला अंतर, संयोग भी हो सकता है। यह सूची उसे छोड़ देती है।",
+ "Changes since {name}": "{name} के बाद से बदलाव",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "पुराना सर्वे चुनें, जैसे पिछले साल का। सवाल तब मेल खाते हैं जब उनके शीर्षक एक जैसे हों।",
+ "Compare with another survey": "दूसरे सर्वे से तुलना करें",
+ "No answer changed clearly.": "कोई जवाब साफ़ तौर पर नहीं बदला।",
+ "Nobody gives these answers now": "अब कोई ये जवाब नहीं देता",
+ "Only in the older survey": "सिर्फ़ पुराने सर्वे में",
+ "Only in this survey": "सिर्फ़ इस सर्वे में",
+ "Stop comparing": "तुलना बंद करें",
+ "The mean was {n} before.": "पहले औसत {n} था।",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "अभी कोई और शहर नहीं है। पहले दूसरा सर्वे आयात करें। दोनों “मेरे शहर” में रहते हैं।",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "इन दोनों सर्वे में कोई सवाल एक जैसा नहीं है। सवाल तब मेल खाते हैं जब उनके शीर्षक एक जैसे हों।",
+ "Thin lines in the city show the height that an answer had before.": "शहर की पतली रेखाएँ दिखाती हैं कि किसी जवाब की ऊँचाई पहले कितनी थी।",
+ "{before} before, {now} now": "पहले {before}, अब {now}",
+ "{name} does not have this question.": "{name} में यह सवाल नहीं है।",
+ "{share} before. About the same.": "पहले {share}। लगभग उतना ही।",
+ "{share} before. Clearly higher now.": "पहले {share}। अब साफ़ तौर पर ज़्यादा।",
+ "{share} before. Clearly lower now.": "पहले {share}। अब साफ़ तौर पर कम।",
+ "{n} answers were compared.": {
+  "one": "{n} जवाब की तुलना की गई।",
+  "other": "{n} जवाबों की तुलना की गई।"
+ }
 }

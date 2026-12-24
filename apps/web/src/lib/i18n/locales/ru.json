@@ -435,5 +435,29 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Каждое здание — это один вопрос. У каждого ответа есть этажи: чем больше этажей, тем больше людей.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Это пример опроса в кафе. Ваш собственный опрос остаётся на этом устройстве.",
  "Look around": "Осмотреться",
- "Use my survey": "Взять мой опрос"
+ "Use my survey": "Взять мой опрос",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Небольшая разница или разница при малом числе людей может быть случайной. В этом списке её нет.",
+ "Changes since {name}": "Изменения с {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Выберите более старый опрос, например прошлогодний. Вопросы совпадают, если их заголовки одинаковы.",
+ "Compare with another survey": "Сравнить с другим опросом",
+ "No answer changed clearly.": "Ни один ответ не изменился заметно.",
+ "Nobody gives these answers now": "Сейчас никто не даёт эти ответы",
+ "Only in the older survey": "Только в старом опросе",
+ "Only in this survey": "Только в этом опросе",
+ "Stop comparing": "Закончить сравнение",
+ "The mean was {n} before.": "Раньше среднее было {n}.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Другого города пока нет. Сначала импортируйте другой опрос. Оба останутся в «Мои города».",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "В этих двух опросах нет общих вопросов. Вопросы совпадают, если их заголовки одинаковы.",
+ "Thin lines in the city show the height that an answer had before.": "Тонкие линии в городе показывают высоту, которая была у ответа раньше.",
+ "{before} before, {now} now": "Раньше {before}, сейчас {now}",
+ "{name} does not have this question.": "В опросе «{name}» нет этого вопроса.",
+ "{share} before. About the same.": "Раньше {share}. Примерно так же.",
+ "{share} before. Clearly higher now.": "Раньше {share}. Сейчас заметно выше.",
+ "{share} before. Clearly lower now.": "Раньше {share}. Сейчас заметно ниже.",
+ "{n} answers were compared.": {
+  "one": "Сравнён {n} ответ.",
+  "few": "Сравнено {n} ответа.",
+  "many": "Сравнено {n} ответов.",
+  "other": "Сравнено {n} ответа."
+ }
 }

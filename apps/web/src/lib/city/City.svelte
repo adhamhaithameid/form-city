@@ -31,6 +31,7 @@
   import { dressCity, type InfoOf } from './dress';
   import { buildInside, planInside } from './interior';
   import { isWeak } from './renderer';
+  import { createFrames, framesOf } from './frames';
   import { LEVELS, calmStep, measure, startCalm, startQuality, stillPixels } from './quality';
   import { makePost, type Post } from '../world/post';
   import { makeAnswers, makeStage } from './stage';
@@ -67,6 +68,7 @@
     onselect,
     onhover,
     onready,
+    before = null,
     onplace,
     onstick
   }: {
@@ -108,6 +110,8 @@
     onhover: (h: Hover | null) => void;
     /** Tells the page how many responses one person stands for. */
     onready?: (info: { perPerson: number; people: number }) => void;
+    /** The share of each answer in an older survey, for the lines in the city. */
+    before?: ((questionId: string, optionId: string) => number | undefined) | null;
     /** The place of the player, a few times each second. */
     onplace?: (p: { x: number; z: number; yaw: number; near: string | null }) => void;
     /** The thumb on the stick of a touch screen, or null. */
@@ -266,6 +270,18 @@
     (plinth.material as MeshBasicMaterial).color.set(phase > 0.5 ? '#ffd58a' : '#ffffff');
     invalidate();
   });
+
+  // ── The older survey: thin lines at the height that each answer had. The floors never change for it. ──
+  const frames = createFrames();
+  $effect(() => {
+    frames.fill(before ? framesOf(city, before, selection) : [], !selection.questionId);
+    redraw();
+  });
+  $effect(() => {
+    frames.setNight(phase > 0.5);
+    invalidate();
+  });
+  onMount(() => () => frames.dispose());
 
   // ── The overview camera ──
   const orbit = createOrbit();
@@ -655,6 +671,7 @@
   <T is={stage.root} dispose={false} />
   <T is={outline} dispose={false} />
   <T is={plinth} dispose={false} />
+  <T is={frames.mesh} dispose={false} />
   <T is={craft.mesh} dispose={false} />
   <T is={avatar.mesh} dispose={false} />
   {#key answers}

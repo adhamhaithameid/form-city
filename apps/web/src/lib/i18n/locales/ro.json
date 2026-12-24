@@ -418,5 +418,28 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Fiecare clădire este o întrebare. Fiecare răspuns are etaje: mai multe etaje înseamnă mai mulți oameni.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Vedeți un exemplu de la o cafenea. Sondajul dvs. rămâne pe acest dispozitiv.",
  "Look around": "Explorați",
- "Use my survey": "Folosesc sondajul meu"
+ "Use my survey": "Folosesc sondajul meu",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "O diferență mică, sau una cu puține persoane, poate fi întâmplare. Această listă o omite.",
+ "Changes since {name}": "Schimbări față de {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Alegeți sondajul mai vechi, de exemplu cel de anul trecut. Întrebările se potrivesc când titlurile sunt la fel.",
+ "Compare with another survey": "Comparați cu alt sondaj",
+ "No answer changed clearly.": "Niciun răspuns nu s-a schimbat clar.",
+ "Nobody gives these answers now": "Acum nimeni nu dă aceste răspunsuri",
+ "Only in the older survey": "Doar în sondajul vechi",
+ "Only in this survey": "Doar în acest sondaj",
+ "Stop comparing": "Opriți compararea",
+ "The mean was {n} before.": "Media era {n} înainte.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Nu există încă alt oraș. Importați mai întâi celălalt sondaj. Ambele rămân în „Orașele mele”.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Aceste două sondaje nu au nicio întrebare comună. Întrebările se potrivesc când titlurile sunt la fel.",
+ "Thin lines in the city show the height that an answer had before.": "Liniile subțiri din oraș arată înălțimea pe care o avea un răspuns înainte.",
+ "{before} before, {now} now": "{before} înainte, {now} acum",
+ "{name} does not have this question.": "{name} nu are această întrebare.",
+ "{share} before. About the same.": "{share} înainte. Aproximativ la fel.",
+ "{share} before. Clearly higher now.": "{share} înainte. Acum clar mai mult.",
+ "{share} before. Clearly lower now.": "{share} înainte. Acum clar mai puțin.",
+ "{n} answers were compared.": {
+  "one": "A fost comparat {n} răspuns.",
+  "few": "Au fost comparate {n} răspunsuri.",
+  "other": "Au fost comparate {n} de răspunsuri."
+ }
 }

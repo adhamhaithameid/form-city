@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "هر ساختمان یک پرسش است. هر پاسخ چند طبقه دارد: طبقه‌های بیشتر یعنی افراد بیشتر.",
  "You see a sample from a cafe. Your own survey stays on this device.": "این نمونه‌ای از یک کافه است. نظرسنجی خودتان روی همین دستگاه می‌ماند.",
  "Look around": "گشتی بزنید",
- "Use my survey": "استفاده از نظرسنجی من"
+ "Use my survey": "استفاده از نظرسنجی من",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "تفاوت کوچک، یا تفاوتی که شمار کمی از افراد پشت آن هستند، ممکن است اتفاقی باشد. این فهرست آن را کنار می‌گذارد.",
+ "Changes since {name}": "تغییرات از زمان {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "نظرسنجی قدیمی‌تر را انتخاب کنید، مثلاً نظرسنجی سال گذشته. پرسش‌ها وقتی با هم جور می‌شوند که عنوانشان یکی باشد.",
+ "Compare with another survey": "مقایسه با نظرسنجی دیگر",
+ "No answer changed clearly.": "هیچ پاسخی به‌روشنی تغییر نکرده است.",
+ "Nobody gives these answers now": "اکنون هیچ‌کس این پاسخ‌ها را نمی‌دهد",
+ "Only in the older survey": "فقط در نظرسنجی قدیمی‌تر",
+ "Only in this survey": "فقط در این نظرسنجی",
+ "Stop comparing": "توقف مقایسه",
+ "The mean was {n} before.": "میانگین قبلاً {n} بود.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "هنوز شهر دیگری وجود ندارد. ابتدا نظرسنجی دیگر را درون‌ریزی کنید. هر دو در «شهرهای من» می‌مانند.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "این دو نظرسنجی هیچ پرسش مشترکی ندارند. پرسش‌ها وقتی با هم جور می‌شوند که عنوانشان یکی باشد.",
+ "Thin lines in the city show the height that an answer had before.": "خط‌های باریک در شهر ارتفاعی را نشان می‌دهند که یک پاسخ قبلاً داشت.",
+ "{before} before, {now} now": "{before} قبلاً، {now} اکنون",
+ "{name} does not have this question.": "{name} این پرسش را ندارد.",
+ "{share} before. About the same.": "{share} قبلاً. تقریباً همان.",
+ "{share} before. Clearly higher now.": "{share} قبلاً. اکنون به‌وضوح بیشتر است.",
+ "{share} before. Clearly lower now.": "{share} قبلاً. اکنون به‌وضوح کمتر است.",
+ "{n} answers were compared.": {
+  "one": "{n} پاسخ مقایسه شد.",
+  "other": "{n} پاسخ مقایسه شد."
+ }
 }

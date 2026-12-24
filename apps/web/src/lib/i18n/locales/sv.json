@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Varje byggnad är en fråga. Varje svar har våningar: fler våningar betyder fler personer.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Du ser ett exempel från ett kafé. Din egen enkät stannar på den här enheten.",
  "Look around": "Se dig omkring",
- "Use my survey": "Använd min enkät"
+ "Use my survey": "Använd min enkät",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "En liten skillnad, eller en med få personer, kan vara slump. Den här listan utelämnar den.",
+ "Changes since {name}": "Ändringar sedan {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Välj den äldre enkäten, till exempel förra årets. Frågor matchar när titlarna är lika.",
+ "Compare with another survey": "Jämför med en annan enkät",
+ "No answer changed clearly.": "Inget svar har ändrats tydligt.",
+ "Nobody gives these answers now": "Ingen ger de här svaren nu",
+ "Only in the older survey": "Bara i den äldre enkäten",
+ "Only in this survey": "Bara i den här enkäten",
+ "Stop comparing": "Sluta jämföra",
+ "The mean was {n} before.": "Medelvärdet var {n} förut.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Det finns ingen annan stad än. Importera den andra enkäten först. Båda finns kvar i ”Mina städer”.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "De här två enkäterna har ingen gemensam fråga. Frågor matchar när titlarna är lika.",
+ "Thin lines in the city show the height that an answer had before.": "Tunna linjer i staden visar höjden ett svar hade förut.",
+ "{before} before, {now} now": "{before} förut, {now} nu",
+ "{name} does not have this question.": "{name} har inte den här frågan.",
+ "{share} before. About the same.": "{share} förut. Ungefär detsamma.",
+ "{share} before. Clearly higher now.": "{share} förut. Tydligt högre nu.",
+ "{share} before. Clearly lower now.": "{share} förut. Tydligt lägre nu.",
+ "{n} answers were compared.": {
+  "one": "{n} svar jämfördes.",
+  "other": "{n} svar jämfördes."
+ }
 }

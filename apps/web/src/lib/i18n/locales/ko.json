@@ -384,5 +384,26 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "건물 하나가 질문 하나입니다. 답변마다 층이 있으며, 층이 많을수록 사람이 많습니다.",
  "You see a sample from a cafe. Your own survey stays on this device.": "카페의 샘플입니다. 내 설문조사는 이 기기에만 남습니다.",
  "Look around": "둘러보기",
- "Use my survey": "내 설문조사 사용"
+ "Use my survey": "내 설문조사 사용",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "작은 차이나 적은 사람 수의 차이는 우연일 수 있어요. 이 목록에서는 뺐어요.",
+ "Changes since {name}": "{name} 이후 달라진 점",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "작년 설문처럼 이전 설문을 고르세요. 질문 제목이 같으면 같은 질문으로 봐요.",
+ "Compare with another survey": "다른 설문과 비교",
+ "No answer changed clearly.": "뚜렷하게 달라진 답변이 없어요.",
+ "Nobody gives these answers now": "지금은 이 답변을 고른 사람이 없어요",
+ "Only in the older survey": "이전 설문에만 있음",
+ "Only in this survey": "이 설문에만 있음",
+ "Stop comparing": "비교 끝내기",
+ "The mean was {n} before.": "이전 평균은 {n}이었어요.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "아직 다른 도시가 없어요. 먼저 다른 설문을 가져오세요. 두 설문 모두 “내 도시”에 남아요.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "두 설문에 같은 질문이 없어요. 질문 제목이 같으면 같은 질문으로 봐요.",
+ "Thin lines in the city show the height that an answer had before.": "도시의 가는 선은 이전 답변의 높이를 보여 줘요.",
+ "{before} before, {now} now": "이전 {before}, 지금 {now}",
+ "{name} does not have this question.": "{name}에는 이 질문이 없어요.",
+ "{share} before. About the same.": "이전 {share}. 거의 같아요.",
+ "{share} before. Clearly higher now.": "이전 {share}. 지금은 뚜렷하게 높아요.",
+ "{share} before. Clearly lower now.": "이전 {share}. 지금은 뚜렷하게 낮아요.",
+ "{n} answers were compared.": {
+  "other": "답변 {n}개를 비교했어요."
+ }
 }

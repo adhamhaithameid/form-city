@@ -418,5 +418,28 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Cada prédio é uma pergunta. Cada resposta tem andares: mais andares significam mais pessoas.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Você vê um exemplo de uma cafeteria. Sua própria pesquisa fica neste dispositivo.",
  "Look around": "Explorar",
- "Use my survey": "Usar minha pesquisa"
+ "Use my survey": "Usar minha pesquisa",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Uma diferença pequena, ou com poucas pessoas, pode ser acaso. Esta lista não a inclui.",
+ "Changes since {name}": "Mudanças desde {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Escolha a pesquisa mais antiga, como a do ano passado. As perguntas coincidem quando os títulos são iguais.",
+ "Compare with another survey": "Comparar com outra pesquisa",
+ "No answer changed clearly.": "Nenhuma resposta mudou de forma clara.",
+ "Nobody gives these answers now": "Ninguém dá essas respostas agora",
+ "Only in the older survey": "Só na pesquisa antiga",
+ "Only in this survey": "Só nesta pesquisa",
+ "Stop comparing": "Parar de comparar",
+ "The mean was {n} before.": "A média era {n} antes.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Ainda não há outra cidade. Importe a outra pesquisa primeiro. As duas ficam em “Minhas cidades”.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Estas duas pesquisas não têm nenhuma pergunta em comum. As perguntas coincidem quando os títulos são iguais.",
+ "Thin lines in the city show the height that an answer had before.": "Linhas finas na cidade mostram a altura que uma resposta tinha antes.",
+ "{before} before, {now} now": "{before} antes, {now} agora",
+ "{name} does not have this question.": "{name} não tem esta pergunta.",
+ "{share} before. About the same.": "{share} antes. Quase igual.",
+ "{share} before. Clearly higher now.": "{share} antes. Agora claramente maior.",
+ "{share} before. Clearly lower now.": "{share} antes. Agora claramente menor.",
+ "{n} answers were compared.": {
+  "one": "{n} resposta foi comparada.",
+  "many": "{n} de respostas foram comparadas.",
+  "other": "{n} respostas foram comparadas."
+ }
 }

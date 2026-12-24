@@ -384,5 +384,26 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "建物1つが質問1つです。回答には階があり、階が多いほど人数が多くなります。",
  "You see a sample from a cafe. Your own survey stays on this device.": "これはカフェのサンプルです。あなたのアンケートはこの端末に残ります。",
  "Look around": "見て回る",
- "Use my survey": "自分のアンケートを使う"
+ "Use my survey": "自分のアンケートを使う",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "小さな差や、人数が少ない場合の差は、偶然かもしれません。この一覧には含めていません。",
+ "Changes since {name}": "{name}からの変化",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "昨年のものなど、古いアンケートを選んでください。タイトルが同じ質問どうしが対応します。",
+ "Compare with another survey": "別のアンケートと比較",
+ "No answer changed clearly.": "はっきり変わった回答はありません。",
+ "Nobody gives these answers now": "今はだれもこの回答をしていません",
+ "Only in the older survey": "古いアンケートにだけある",
+ "Only in this survey": "このアンケートにだけある",
+ "Stop comparing": "比較をやめる",
+ "The mean was {n} before.": "以前の平均は{n}でした。",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "ほかの街はまだありません。先にもう一方のアンケートを読み込んでください。どちらも「マイシティ」に残ります。",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "この2つのアンケートに共通する質問はありません。タイトルが同じ質問どうしが対応します。",
+ "Thin lines in the city show the height that an answer had before.": "街の細い線は、その回答が以前に持っていた高さを示します。",
+ "{before} before, {now} now": "以前 {before}、今 {now}",
+ "{name} does not have this question.": "{name}にはこの質問がありません。",
+ "{share} before. About the same.": "以前は{share}。ほぼ同じです。",
+ "{share} before. Clearly higher now.": "以前は{share}。今ははっきり高くなっています。",
+ "{share} before. Clearly lower now.": "以前は{share}。今ははっきり低くなっています。",
+ "{n} answers were compared.": {
+  "other": "{n}件の回答を比較しました。"
+ }
 }

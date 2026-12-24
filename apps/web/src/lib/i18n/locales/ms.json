@@ -384,5 +384,26 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Setiap bangunan ialah satu soalan. Setiap jawapan mempunyai tingkat: lebih banyak tingkat bermakna lebih ramai orang.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Anda melihat contoh dari sebuah kafe. Tinjauan anda sendiri kekal pada peranti ini.",
  "Look around": "Lihat sekeliling",
- "Use my survey": "Guna tinjauan saya"
+ "Use my survey": "Guna tinjauan saya",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Perbezaan kecil, atau perbezaan dengan sedikit orang, mungkin berlaku secara kebetulan. Senarai ini tidak memasukkannya.",
+ "Changes since {name}": "Perubahan sejak {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Pilih tinjauan yang lebih lama, seperti tinjauan tahun lepas. Soalan sepadan jika tajuknya sama.",
+ "Compare with another survey": "Bandingkan dengan tinjauan lain",
+ "No answer changed clearly.": "Tiada jawapan yang berubah dengan jelas.",
+ "Nobody gives these answers now": "Kini tiada sesiapa memberi jawapan ini",
+ "Only in the older survey": "Hanya dalam tinjauan lama",
+ "Only in this survey": "Hanya dalam tinjauan ini",
+ "Stop comparing": "Berhenti membandingkan",
+ "The mean was {n} before.": "Puratanya ialah {n} sebelum ini.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Belum ada bandar lain. Import tinjauan yang satu lagi dahulu. Kedua-duanya kekal dalam “Bandar saya”.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Kedua-dua tinjauan ini tiada soalan yang sama. Soalan sepadan jika tajuknya sama.",
+ "Thin lines in the city show the height that an answer had before.": "Garis nipis dalam bandar menunjukkan ketinggian jawapan itu sebelum ini.",
+ "{before} before, {now} now": "{before} sebelum ini, {now} sekarang",
+ "{name} does not have this question.": "{name} tiada soalan ini.",
+ "{share} before. About the same.": "{share} sebelum ini. Lebih kurang sama.",
+ "{share} before. Clearly higher now.": "{share} sebelum ini. Kini jelas lebih tinggi.",
+ "{share} before. Clearly lower now.": "{share} sebelum ini. Kini jelas lebih rendah.",
+ "{n} answers were compared.": {
+  "other": "{n} jawapan telah dibandingkan."
+ }
 }

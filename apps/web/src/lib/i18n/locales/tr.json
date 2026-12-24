@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Her bina bir sorudur. Her yanıtın katları vardır: daha çok kat, daha çok kişi demektir.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Bir kafeden örnek görüyorsunuz. Kendi anketiniz bu cihazda kalır.",
  "Look around": "Etrafa bak",
- "Use my survey": "Anketimi kullan"
+ "Use my survey": "Anketimi kullan",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Küçük bir fark ya da az kişiyle ortaya çıkan fark şans olabilir. Bu liste onu dışarıda bırakır.",
+ "Changes since {name}": "{name} sonrasındaki değişiklikler",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Geçen yılınki gibi daha eski anketi seçin. Başlıkları aynıysa sorular eşleşir.",
+ "Compare with another survey": "Başka bir anketle karşılaştır",
+ "No answer changed clearly.": "Hiçbir yanıt belirgin biçimde değişmedi.",
+ "Nobody gives these answers now": "Şu an bu yanıtları veren yok",
+ "Only in the older survey": "Yalnızca eski ankette",
+ "Only in this survey": "Yalnızca bu ankette",
+ "Stop comparing": "Karşılaştırmayı bırak",
+ "The mean was {n} before.": "Ortalama daha önce {n} idi.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Henüz başka şehir yok. Önce diğer anketi içe aktarın. İkisi de “Şehirlerim” içinde kalır.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Bu iki anketin ortak sorusu yok. Başlıkları aynıysa sorular eşleşir.",
+ "Thin lines in the city show the height that an answer had before.": "Şehirdeki ince çizgiler, bir yanıtın daha önceki yüksekliğini gösterir.",
+ "{before} before, {now} now": "Önce {before}, şimdi {now}",
+ "{name} does not have this question.": "{name} anketinde bu soru yok.",
+ "{share} before. About the same.": "Önce {share}. Hemen hemen aynı.",
+ "{share} before. Clearly higher now.": "Önce {share}. Şimdi belirgin biçimde daha yüksek.",
+ "{share} before. Clearly lower now.": "Önce {share}. Şimdi belirgin biçimde daha düşük.",
+ "{n} answers were compared.": {
+  "one": "{n} yanıt karşılaştırıldı.",
+  "other": "{n} yanıt karşılaştırıldı."
+ }
 }

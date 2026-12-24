@@ -401,5 +401,27 @@
  "Each building is one question. Each answer has floors: more floors mean more people.": "Jokainen rakennus on yksi kysymys. Jokaisella vastauksella on kerroksia: enemmän kerroksia tarkoittaa enemmän ihmisiä.",
  "You see a sample from a cafe. Your own survey stays on this device.": "Näet esimerkin kahvilasta. Oma kyselysi pysyy tällä laitteella.",
  "Look around": "Katsele ympärillesi",
- "Use my survey": "Käytä omaa kyselyäni"
+ "Use my survey": "Käytä omaa kyselyäni",
+ "A small difference, or one with few people, can be chance. This list leaves it out.": "Pieni ero tai ero, jossa on vähän ihmisiä, voi johtua sattumasta. Tämä luettelo jättää sen pois.",
+ "Changes since {name}": "Muutokset: {name}",
+ "Choose the older survey, such as the one of last year. Questions match when their titles are the same.": "Valitse vanhempi kysely, esimerkiksi viime vuoden. Kysymykset täsmäävät, kun niiden otsikot ovat samat.",
+ "Compare with another survey": "Vertaa toiseen kyselyyn",
+ "No answer changed clearly.": "Mikään vastaus ei muuttunut selvästi.",
+ "Nobody gives these answers now": "Kukaan ei anna näitä vastauksia nyt",
+ "Only in the older survey": "Vain vanhemmassa kyselyssä",
+ "Only in this survey": "Vain tässä kyselyssä",
+ "Stop comparing": "Lopeta vertailu",
+ "The mean was {n} before.": "Keskiarvo oli aiemmin {n}.",
+ "There is no other city yet. Import the other survey first. Both stay in “My cities”.": "Toista kaupunkia ei vielä ole. Tuo ensin toinen kysely. Molemmat pysyvät kohdassa ”Omat kaupungit”.",
+ "These two surveys have no question in common. Questions match when their titles are the same.": "Näillä kahdella kyselyllä ei ole yhtään yhteistä kysymystä. Kysymykset täsmäävät, kun niiden otsikot ovat samat.",
+ "Thin lines in the city show the height that an answer had before.": "Kaupungin ohuet viivat näyttävät, kuinka korkea vastaus oli aiemmin.",
+ "{before} before, {now} now": "Ennen {before}, nyt {now}",
+ "{name} does not have this question.": "Kohdassa {name} ei ole tätä kysymystä.",
+ "{share} before. About the same.": "Ennen {share}. Suunnilleen sama.",
+ "{share} before. Clearly higher now.": "Ennen {share}. Nyt selvästi korkeampi.",
+ "{share} before. Clearly lower now.": "Ennen {share}. Nyt selvästi matalampi.",
+ "{n} answers were compared.": {
+  "one": "{n} vastausta verrattiin.",
+  "other": "{n} vastausta verrattiin."
+ }
 }
