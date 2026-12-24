@@ -11,7 +11,7 @@
 
 ## Current state
 
-- Version 0.9.3 (tag `v0.9.3`). Every pull request is one release: run `pnpm release:next <weight 1-5>` on the branch (`docs/WORKFLOW.md`). Run `bd ready` for the task list.
+- Version 0.9.4 (tag `v0.9.4`). Every pull request is one release: run `pnpm release:next <weight 1-5>` on the branch (`docs/WORKFLOW.md`). Run `bd ready` for the task list.
 - Done: M0 foundations, M1 data core, M2 city engine and UI, M3 archetypes (phase A), day and night, camera mode interface, timeline replay, command palette, What's new page. Inter is the only font. The home page is a 3D night city teaser.
 - Form City is a viewer: no function edits the data of a survey (owner decision, 2026-12-24).
 - The picture must stay sharp: `quality.ts` finds the level before the city shows, and a computer with a graphics card keeps 70% of the pixels or more.

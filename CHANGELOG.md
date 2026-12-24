@@ -4,6 +4,20 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-24
+
+Weight: 1 of 5. 6 to go to 1.0.0.
+
+### Added
+- The table view finds a question or an answer while you write. On a wide screen it has a list of the questions.
+- The report starts with the main results: the top answer of each question.
+
+### Changed
+- The table view shows each question as a card. Each answer has a bar in the colour of its building.
+- The flat map shows towers with windows, the share over each tower, and the name of each answer. One row of windows is one floor.
+- The bars in the report have the colours of the city.
+- Lists look the same in each browser.
+
 ## [0.9.3] - 2026-12-24
 
 Weight: 1 of 5. 7 to go to 1.0.0.
