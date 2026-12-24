@@ -144,6 +144,9 @@ test('a calm city draws at most 30 frames each second, and rests when the comput
   expect(calmStep(slow, 0.2)).toBe(0); // it rests
   for (let i = 0; i < 300; i++) calmStep(slow, 0.2);
   expect(calmStep(slow, 0.2)).toBeGreaterThan(0); // and tries again after a minute
+  const loading = startCalm(); // three long frames while the page loads, and then a quick computer
+  for (const dt of [1.2, 0.9, 1.1]) calmStep(loading, dt);
+  for (let i = 0; i < 60; i++) expect(calmStep(loading, 1 / 30)).toBeGreaterThan(0);
   const slept = startCalm();
   expect(calmStep(slept, 500)).toBeLessThanOrEqual(0.1); // a tab that slept does not jump
 });

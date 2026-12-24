@@ -11,6 +11,7 @@ import { street } from './models/street';
 import { structures } from './models/structures';
 import { vehicles } from './models/vehicles';
 import { works } from './models/works';
+import { plainModel } from './plain';
 
 export const CATALOG = { nature, street, vehicles, buildings, rooftops, outskirts, machines, interior, animals, structures, works };
 const ALL = { ...nature, ...street, ...vehicles, ...buildings, ...rooftops, ...outskirts, ...machines, ...interior, ...animals, ...structures, ...works };
@@ -18,6 +19,7 @@ export type ModelName = keyof typeof ALL;
 export const MODEL_NAMES = Object.keys(ALL) as ModelName[];
 
 const cache = new Map<ModelName, BufferGeometry>();
+const plains = new Map<ModelName, BufferGeometry>();
 export function model(name: ModelName): BufferGeometry {
   let g = cache.get(name);
   if (!g) {
@@ -26,5 +28,12 @@ export function model(name: ModelName): BufferGeometry {
     g.computeBoundingSphere();
     cache.set(name, g);
   }
+  return g;
+}
+
+/** The same model with a few big triangles, for far away. Its look is the same from about 25 units. */
+export function plainOf(name: ModelName): BufferGeometry {
+  let g = plains.get(name);
+  if (!g) plains.set(name, (g = plainModel(model(name))));
   return g;
 }

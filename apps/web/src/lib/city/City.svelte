@@ -559,16 +559,17 @@
         seen.copy(camera.position);
         const a = stage.detail(seen);
         const b = answers.detail(seen);
-        if (a || b) { renderer.shadowMap.needsUpdate = true; busy = true; }
+        if (a || b) redraw(); // one more picture. The city does not move, so it keeps all its pixels
       }
       if (busy) {
         if (flowing && measure(quality, real)) {
           if (quality.level >= 3) tooSlow = true;
           if (quality.level === LEVELS.length - 1) stage.lighten();
         }
-        flowing = true;
         const level = LEVELS[quality.level]!;
-        setPixels(level.pixels);
+        // One picture is a jump and not a movement: it keeps its pixels. A new size costs a second picture.
+        if (flowing) setPixels(level.pixels);
+        flowing = true;
         if (shadows && ++shot % level.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
         invalidate();
         return;

@@ -1,6 +1,6 @@
 /** Many different models in one draw call. Give it a list of placed models; it builds one BatchedMesh. */
 import { BatchedMesh, Matrix4, Quaternion, Vector3, Vector4, type BufferGeometry, type Material } from 'three';
-import { MODEL_NAMES, model, type ModelName } from './catalog';
+import { MODEL_NAMES, model, plainOf, type ModelName } from './catalog';
 import type { RGB } from './units';
 
 export interface Placed {
@@ -36,8 +36,11 @@ function matrixOf(p: Placed, out = new Matrix4()) {
   return out.compose(pos.set(p.x, p.y ?? 0, p.z), q, scale);
 }
 
-/** One mesh that shows any list of placed models. Fill it again at any time: it keeps its memory and grows when it must. */
-export function makeBatch(material: Material) {
+/**
+ * One mesh that shows any list of placed models. Fill it again at any time: it keeps its memory and grows when it must.
+ * `light` is for a phone or a weak computer: every model has a simple version for far away there, and not only the trees and the cars.
+ */
+export function makeBatch(material: Material, light = false) {
   let maxVertices = 20000;
   let maxInstances = 256;
   let vertices = 0;
@@ -46,25 +49,26 @@ export function makeBatch(material: Material) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false; // each model is tested by itself
   mesh.visible = false; // an empty mesh has no shape to draw
-  const ids = new Map<ModelName, number>();
+  const ids = new Map<ModelName | `${ModelName}.plain`, number>();
   /** Models that have a simple version for far away, with where they stand: trees, cars, lamps. */
   const simple = new Map<number, { x: number; z: number; near: number; far: number; now: number }>();
   let used = 0; // instances that exist
   let shown = 0;
   const m = new Matrix4();
   const c = new Vector4();
-  const idOf = (name: ModelName) => {
-    let id = ids.get(name);
+  const idOf = (name: ModelName, plain = false) => {
+    const key = plain ? (`${name}.plain` as const) : name;
+    let id = ids.get(key);
     if (id === undefined) {
-      const g: BufferGeometry = model(name);
+      const g: BufferGeometry = plain ? plainOf(name) : model(name);
       vertices += g.attributes.position.count;
       if (vertices > maxVertices) mesh.setGeometrySize((maxVertices = Math.ceil(vertices * 1.6)), 0);
       id = mesh.addGeometry(g);
-      ids.set(name, id);
+      ids.set(key, id);
     }
     return id;
   };
-  const nameOf = (id: number) => [...ids].find(([, v]) => v === id)![0].replace('.far', '') as ModelName;
+  const nameOf = (id: number) => [...ids].find(([, v]) => v === id)![0].replace(/\.(far|plain)$/, '') as ModelName;
   return {
     mesh,
     get count() {
@@ -74,8 +78,8 @@ export function makeBatch(material: Material) {
       simple.clear();
       if (items.length > maxInstances) mesh.setInstanceCount((maxInstances = Math.ceil(items.length * 1.4)));
       items.forEach((item, i) => {
-        const light = `${item.model}.far` as ModelName;
-        const far = FAR_NAMES.has(light) ? idOf(light) : -1;
+        const made = `${item.model}.far` as ModelName;
+        const far = FAR_NAMES.has(made) ? idOf(made) : light ? idOf(item.model, true) : -1;
         const geometry = far >= 0 ? far : idOf(item.model);
         if (far >= 0) simple.set(i, { x: item.x, z: item.z, near: -1, far, now: far });
         if (i >= used) {

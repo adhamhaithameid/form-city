@@ -97,13 +97,12 @@ Each pull request is one release, and it has a weight. The weight is added to th
 | 3 | A normal feature, or an important fix |
 | 4 or 5 | Heavy, and necessary for the public release |
 
-**Where we are.** 51 pull requests were merged up to 2026-12-23, so the count starts at 0.5.1. (The numbers on GitHub go to 53, because two were closed and never merged.) This change has the weight 3, so it is 0.5.4. We need 46 more to reach 1.0.0.
+**Where we are.** 51 pull requests were merged up to 2026-12-23, so the count starts at 0.5.1. (The numbers on GitHub go to 53, because two were closed and never merged.) Release 0.5.4 had the weight 3, and 0.5.8 (quick on weak computers and phones) has the weight 4. We need 42 more to reach 1.0.0.
 
 **The plan.** You can change the order, the weights, and the list.
 
 | Step | Weight |
 | --- | --- |
-| Quick on weak computers and on phones | 4 |
 | Walking and flying by touch, and a full check of the phone screen | 5 |
 | A real Google Forms export, and a first visit that explains itself | 4 |
 | Compare two surveys, such as last year and this year | 5 |

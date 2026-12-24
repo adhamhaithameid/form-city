@@ -4,6 +4,18 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-24
+
+Weight: 4 of 5. 42 to go to 1.0.0.
+
+### Changed
+- Phones and computers with no graphics card draw less than half of the triangles. Far things have a simple shape there, and near things have every detail.
+- A computer with no graphics card shows the city sooner. It draws one picture at the start and not many, and its sky light is simple. Glass and metal have no reflections there.
+- Every computer makes the light of the sky once at the start, and not two times.
+
+### Fixed
+- The city could stand still for the first minute on a good computer, because a few pictures were slow while the page loaded.
+
 ## [0.5.4] - 2026-12-23
 
 Weight: 3 of 5. 46 to go to 1.0.0.
