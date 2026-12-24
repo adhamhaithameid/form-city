@@ -327,7 +327,9 @@ test('graphics: the best picture has shade in the corners, and the simple one do
   const rich = await light();
   expect(plain).toBeGreaterThan(20); // both draw a city, and not a black picture
   expect(rich).toBeGreaterThan(20);
-  expect(Math.abs(rich - plain)).toBeGreaterThan(0.5);
+  // With no graphics card the app never uses the passes (ADR-0014), so both pictures must be the same. CI tests this in WebKit.
+  if ((await page.locator('main').getAttribute('data-weak')) === 'true') expect(Math.abs(rich - plain)).toBeLessThan(0.1);
+  else expect(Math.abs(rich - plain)).toBeGreaterThan(0.5);
   expect([...errors, ...wrong]).toEqual([]);
 });
 
