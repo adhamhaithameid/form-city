@@ -70,8 +70,8 @@ const strand: Paint = { c: [0.92, 0.92, 0.92], rough: 0.5, kind: 'wood' };
 const leather: Paint = { c: [0.13, 0.1, 0.085], rough: 0.42 };
 const rows = (list: [y: number, w: number, back: number, front: number][], round = 2.2): Section[] => list.map(([at, w, lo, hi]) => ({ at, w, lo, hi, round }));
 
-/** How much of a person there is. `far` is for someone who is a few pixels tall: few sides, and no small parts. `plain` has even less, for a phone or a weak computer. */
-export type Figure = 'near' | 'far' | 'plain';
+/** How much of a person there is. `far` is for someone who is a few pixels tall: few sides, and no small parts. `plain` has even less, for a phone or a weak computer. `speck` is for the whole city from above. */
+export type Figure = 'near' | 'far' | 'plain' | 'speck';
 function personGeometry(figure: Figure) {
   const far = figure !== 'near';
   const few = (n: number, least: number) => (far ? Math.max(least, Math.round(n * 0.4)) : n);
@@ -79,12 +79,12 @@ function personGeometry(figure: Figure) {
   const tube = (points: [number, number, number][], r0: number, r1: number, p: Paint, seg: number) => geo.tube(points, r0, r1, p, few(seg, 4));
   const ball = (r: number, x: number, y: number, z: number, p: Paint, sy: number, seg: number) => geo.ball(r, x, y, z, p, sy, few(seg, 5));
   const ring = (r: number, t: number, x: number, y: number, z: number, p: Paint, axis?: 'x' | 'y' | 'z') => (far ? geo.rod(r, t, x, y, z, 'x', p, 8) : geo.ring(r, t, x, y, z, p, axis));
-  const b = (g: BufferGeometry, limb: number, has: number, slot: number) => bone(figure === 'plain' ? plain(g, 0.03) : g, [limb, has, slot]);
+  const b = (g: BufferGeometry, limb: number, has: number, slot: number) => bone(figure === 'plain' ? plain(g, 0.03) : figure === 'speck' ? plain(g, 0.09) : g, [limb, has, slot]);
   const { none } = LIMB;
   const { own, skin, top, legs, hair } = SLOT;
   const parts = [
     // A torso with a chest, a waist, and a hem that hangs over the hips.
-    b(loft(rows([[0.335, 0.079, -0.056, 0.05], [0.345, 0.082, -0.06, 0.054], [0.4, 0.073, -0.05, 0.05], [0.44, 0.071, -0.046, 0.051], [0.5, 0.082, -0.051, 0.06], [0.545, 0.092, -0.052, 0.056], [0.575, 0.082, -0.044, 0.042], [0.592, 0.045, -0.032, 0.026], [0.6, 0.03, -0.028, 0.02]]), 'y', cloth, 16), none, 0, top),
+    b(loft(rows([[0.325, 0.087, -0.066, 0.06], [0.35, 0.086, -0.065, 0.059], [0.4, 0.073, -0.05, 0.05], [0.44, 0.071, -0.046, 0.051], [0.5, 0.082, -0.051, 0.06], [0.545, 0.092, -0.052, 0.056], [0.575, 0.082, -0.044, 0.042], [0.592, 0.045, -0.032, 0.026], [0.6, 0.03, -0.028, 0.02]]), 'y', cloth, 16), none, 0, top),
     b(loft(rows([[0.3, 0.05, -0.05, 0.04], [0.325, 0.075, -0.056, 0.048], [0.36, 0.074, -0.053, 0.048]]), 'y', cloth, 14), none, 0, legs),
     b(geo.ring(0.031, 0.006, 0, 0.598, -0.004, { ...cloth, c: [0.75, 0.75, 0.75] }).scale(1, 1, 0.9), none, 0, top),
     // Neck and head: a jaw, cheeks, a brow, a nose, ears, eyes with whites, a mouth.
@@ -152,7 +152,7 @@ function personGeometry(figure: Figure) {
   );
   if (!far) return merge(parts);
   const size = new Vector3();
-  return merge(parts.filter((g) => { g.computeBoundingBox(); g.boundingBox!.getSize(size); return Math.max(size.x, size.y, size.z) > 0.03; }));
+  return merge(parts.filter((g) => { g.computeBoundingBox(); g.boundingBox!.getSize(size); return Math.max(size.x, size.y, size.z) > (figure === 'speck' ? 0.09 : 0.03); }));
 }
 
 export const POSE = { walk: 0, stand: 1, sit: 2, talk: 3 } as const;

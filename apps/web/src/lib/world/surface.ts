@@ -5,8 +5,16 @@ export const GLSL_SURFACE = /* glsl */ `
     vec3 dx = dFdx(p), dy = dFdy(p);
     vec3 r1 = cross(dy, n), r2 = cross(n, dx);
     float det = dot(dx, r1);
-    vec3 g = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+    // Where a pattern changes its direction, the height jumps. That is no slope, and as one it would draw a bright line.
+    vec2 h = vec2(dFdx(height), dFdy(height)), most = 0.9 * vec2(length(dx), length(dy));
+    h *= step(abs(h), most);
+    vec3 g = sign(det) * (h.x * r1 + h.y * r2);
     return normalize(abs(det) * n - g + n * 1e-9);
+  }
+  /** A thin crack where \`n\` is near 0.5. From far away it is thinner than a pixel, so it fades and never breaks into dots. */
+  float crackAt(float n) {
+    float d = abs(n - 0.5), w = fwidth(n);
+    return (1.0 - smoothstep(0.002 + 0.5 * w, 0.006 + 1.5 * w, d)) * min(1.0, 0.006 / (w + 0.001)) * step(w, 0.05);
   }
   // Pick the two axes that lie in the surface.
   vec2 flatOn(vec3 p, vec3 n) {
@@ -82,6 +90,13 @@ export const GLSL_PROP = /* glsl */ `
       albedo *= mix(0.86, (0.62 + 0.3 * bow) * (0.55 + 0.45 * lip) + 0.24 * hash(floor(t)), seen_);
       albedo *= 0.86 + 0.28 * fbm(q * 1.6);
       bump += (bow * 0.02 + (1.0 - f.y) * 0.014) * near * seen_;
+    } else if (kind == 12) { // water: what lies flat has rings that go out, and what falls has streaks that go down
+      float flat_ = step(0.7, abs(n.y));
+      float rings = sin(length(p.xz) * 14.0 - uTime * 5.0 + 4.0 * vnoise(p.xz * 3.0 + uTime * 0.4));
+      float fall = vnoise(vec2((p.x + p.z) * 16.0, p.y * 5.0 + uTime * 7.0));
+      float light = mix(fall, 0.5 + 0.5 * rings, flat_);
+      albedo = mix(albedo * 0.85, vec3(0.88, 0.95, 0.97), (0.12 + 0.5 * light * light) * mix(1.0, 0.55, flat_));
+      bump += light * 0.02 * near;
     } else if (kind == 4) { // leaves: a vein and a waxy sheen
       albedo *= 0.92 + 0.16 * vnoise(q * 55.0);
     }

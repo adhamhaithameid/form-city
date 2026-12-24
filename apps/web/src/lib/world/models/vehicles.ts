@@ -49,7 +49,7 @@ const SUV: Car = {
   side: 0.364, axle: 0.6, r: 0.152, front: 0.935, back: -0.96, lampY: 0.352, tailY: 0.43, belt: 0.47
 };
 
-function car(c: Car, paint: Paint, more: G[] = []): G {
+function car(c: Car, paint: Paint, more: G[] = [], rolling = true): G {
   const w = Math.max(...c.body.map((b) => b[1]));
   return merge([
     loft(sec(c.body, 4.6, 0.9), 'z', paint, 32),
@@ -76,7 +76,7 @@ function car(c: Car, paint: Paint, more: G[] = []): G {
     box(0.21, 0.046, 0.012, 0, c.tailY - 0.07, c.back - 0.014, P.white),
     rod(0.016, 0.06, 0.2, 0.115, c.back + 0.01, 'z', P.steel, 10),
     ...arches(w, [c.axle, -c.axle], c.r),
-    ...wheels(c.side, [c.axle, -c.axle], c.r),
+    ...(rolling ? wheels(c.side, [c.axle, -c.axle], c.r) : []),
     ...more
   ]);
 }
@@ -181,6 +181,8 @@ const scooter = (): G[] => [
 
 const carriage = (L: number, z: number, w: number, lo: number, hi: number, p: Paint) => loft(sec([[z - L / 2, w * 0.94, lo + 0.04, hi - 0.04], [z - L / 2 + 0.05, w, lo, hi], [z + L / 2 - 0.05, w, lo, hi], [z + L / 2, w * 0.94, lo + 0.04, hi - 0.04]], 7, 0.92), 'z', p, 28);
 
+/** Where the wheels of your car are. */
+export const WHEELS = { side: SEDAN.side, axle: SEDAN.axle, r: SEDAN.r };
 export const vehicles = {
   'car.sedan.far': () => farCar(SEDAN, P.tintPaint),
   'car.taxi.far': () => farCar(SEDAN, { ...P.yellow, rough: 0.22, metal: 0.2, kind: 'paint' }, [box(0.16, 0.055, 0.07, 0, 0.632, -0.12, P.lampCool)]),
@@ -237,8 +239,10 @@ export const vehicles = {
     return merge([...parts, loft([{ at: 0, w: 0.3, lo: -0.3, hi: 0.3, round: 6 }, { at: 0.42, w: 0.33, lo: -0.33, hi: 0.33, round: 6 }], 'y', { ...P.wood, kind: 'fabric' }, 24), ring(0.33, 0.03, 0, 0.44, 0, P.woodDark), ...[0, 1, 2, 3].map((i) => tube([[Math.cos(i * 1.571 + 0.785) * 0.36, 0.42, Math.sin(i * 1.571 + 0.785) * 0.36], [Math.cos(i * 1.571 + 0.785) * 0.42, 2.25, Math.sin(i * 1.571 + 0.785) * 0.42]], 0.009, 0.006, P.black, 5)), cyl(0.09, 0.09, 0.2, 0, 1.15, 0, P.steel, 14), ball(0.1, 0, 1.55, 0, P.lamp, 2, 10)]);
   },
   biplane: () => merge([loft(sec([[-2.7, 0.04, 0.02, 0.2], [-1.8, 0.2, -0.16, 0.3], [-0.6, 0.35, -0.36, 0.4], [0.6, 0.4, -0.42, 0.4], [1.4, 0.4, -0.4, 0.36], [1.65, 0.34, -0.34, 0.3]], 2.6, 1), 'z', P.tintPaint, 28), ...[-0.34, 0.86].map((y) => loft([{ at: -2.7, w: 0.03, lo: 0.2, hi: 0.95 }, { at: -2.5, w: 0.05, lo: 0.05, hi: 1.0 }, { at: 2.5, w: 0.05, lo: 0.05, hi: 1.0 }, { at: 2.7, w: 0.03, lo: 0.2, hi: 0.95 }], 'y', { ...P.white, rough: 0.6, kind: 'fabric' }, 16).rotateZ(Math.PI / 2).translate(0, y, 0)), ...both((s) => [[1.9, 0.2], [1.9, 0.85], [0.32, 0.3], [0.32, 0.8]].map(([x, z]) => tube([[s * x, -0.32, z], [s * x, 0.84, z]], 0.022, 0.022, P.wood, 6))), ...both((s) => [tube([[s * 0.4, -0.32, 0.5], [s * 1.9, 0.84, 0.5]], 0.005, 0.005, P.steel, 4), tube([[s * 0.2, -0.36, 0.9], [s * 0.52, -0.82, 1]], 0.03, 0.025, P.steelDark, 6), ring(0.2, 0.055, s * 0.55, -0.86, 1, P.rubber, 'x'), rod(0.14, 0.05, s * 0.55, -0.86, 1, 'x', P.steel, 14)]), loft([{ at: -0.95, w: 0.03, lo: -2.75, hi: -2.2 }, { at: 0.95, w: 0.03, lo: -2.75, hi: -2.2 }], 'y', { ...P.white, kind: 'fabric' }, 12).rotateZ(Math.PI / 2).translate(0, 0.12, 0), loft([{ at: 0.1, w: 0.04, lo: -2.85, hi: -2.1 }, { at: 0.55, w: 0.035, lo: -2.9, hi: -2.3 }, { at: 0.8, w: 0.02, lo: -2.85, hi: -2.5 }], 'y', P.tintPaint, 14), ball(0.11, 0, -0.02, 1.72, P.chrome, 1, 14), box(1.75, 0.13, 0.04, 0, -0.02, 1.78, P.woodDark, 0, 0, 0.6), box(0.36, 0.17, 0.02, 0, 0.48, 0.1, P.glass, -0.5), ball(0.12, 0, 0.5, -0.25, P.woodDark, 1.1, 12)]),
+  /** Your own car: its wheels are apart, so they turn and steer. The middle of a wheel is its zero, and its face looks to +x. */
+  'car.body': () => car(SEDAN, P.tintPaint, [], false),
+  'car.wheel': () => merge(wheel(1e-4, 0, SEDAN.r)).translate(0, -SEDAN.r, 0),
   'cockpit.car': () => merge([box(1.6, 0.16, 0.3, 0, -0.36, -0.75, P.black), box(1.6, 0.03, 0.4, 0, -0.27, -0.78, P.steelDark), ring(0.17, 0.018, -0.28, -0.24, -0.55, P.black, 'z'), box(0.3, 0.02, 0.02, -0.28, -0.24, -0.55, P.black), box(0.24, 0.1, 0.01, 0.1, -0.24, -0.6, P.screen), box(0.05, 0.9, 0.06, -0.78, 0.05, -0.72, P.black, 0, 0, -0.2), box(0.05, 0.9, 0.06, 0.78, 0.05, -0.72, P.black, 0, 0, 0.2), box(1.5, 0.07, 0.1, 0, 0.46, -0.66, P.black), box(0.24, 0.07, 0.02, 0, 0.35, -0.62, P.chrome)]),
-  'cockpit.bike': () => merge([tube([[-0.31, -0.34, -0.47], [-0.16, -0.31, -0.56], [0, -0.32, -0.58], [0.16, -0.31, -0.56], [0.31, -0.34, -0.47]], 0.016, 0.016, P.chrome, 9), ...both((s) => [rod(0.024, 0.12, s * 0.27, -0.335, -0.49, 'x', P.rubber, 10), tube([[s * 0.2, -0.32, -0.54], [s * 0.29, -0.33, -0.56]], 0.007, 0.006, P.steel, 6)]), tube([[0, -0.32, -0.58], [0, -0.62, -0.52]], 0.022, 0.024, P.tintPaint, 9), dome(0.032, 0.1, -0.31, -0.56, P.chrome, 1, 14)])
 };
 
 /** Raise a wing toward its tip. */

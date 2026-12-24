@@ -31,7 +31,7 @@ export function show(asset: Asset, uniforms: Uniforms, tint: string, wire = fals
 
   if (asset.type === 'model') {
     const g = model(asset.model);
-    const batch = makeBatch(material);
+    const batch = makeBatch(material, true);
     const lift = -g.boundingBox!.min.y; // things that hang or fly stand on the floor here
     batch.fill([{ model: asset.model, x: 0, y: lift, z: 0, tint: isPlant(asset.model) ? LEAF : hexToRgb(tint) }]);
     batch.detail(0, 0, 0, 1e6);

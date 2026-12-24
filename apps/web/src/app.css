@@ -104,6 +104,10 @@ html[data-theme='night'] {
   }
 }
 
+@keyframes fc-turn {
+  to { transform: rotate(1turn); }
+}
+
 @layer base {
   h1,
   h2,
@@ -608,11 +612,82 @@ html[data-theme='night'] {
       border-color: ButtonText;
     }
   }
+  /* The note about the floors is quiet, so the city shows through. It gets solid when you read it. */
+  .fc-legend:not([open], :hover, :focus-within) {
+    background: color-mix(in srgb, var(--fc-surface-solid) 62%, transparent);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  /* On a narrow phone the four ways have their names under their icons. */
+  @media (max-width: 40rem) {
+    .fc-dock .fc-tab {
+      flex-direction: column;
+      gap: 0.125rem;
+      min-width: 4rem;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+    }
+  }
   .fc-legend summary {
     list-style: none;
   }
   .fc-legend summary::-webkit-details-marker {
     display: none;
+  }
+
+  /* The loader of the city: an endless ring round the number, and about how long it still takes. */
+  .fc-loader {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: var(--fc-text);
+    background: var(--fc-surface-solid);
+    transition: opacity 400ms var(--fc-ease-out), visibility 0s 400ms;
+  }
+  .fc-loader-done {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .fc-loader-ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .fc-loader-ring::before {
+    content: var(--fc-load, '0%');
+  }
+  .fc-loader-ring::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 4px solid var(--fc-sunken);
+    border-top-color: var(--fc-accent);
+    animation: fc-turn 0.9s linear infinite;
+  }
+  html[data-theme='night'] .fc-loader-ring::after {
+    border-top-color: var(--fc-link);
+  }
+  .fc-loader-left {
+    min-height: 1.25rem;
+    font-size: 0.875rem;
+  }
+  .fc-loader-left::before {
+    content: var(--fc-left, '');
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fc-loader { transition: none; }
+    .fc-loader-ring::after { animation: none; }
   }
 
   .fc-panel {

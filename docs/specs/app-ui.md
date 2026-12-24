@@ -20,7 +20,7 @@ Mark each line: keep, remove, or change.
 | 6 | Legend: "1 floor = 4% of answers" | Bottom left | A click shows the full legend. Hidden on a phone. |
 | 7 | City | Bottom bar | The normal view. A click resets the camera. |
 | 9 | Walk | Bottom bar | Walk through the streets |
-| 10 | Arrow: drone, bird, car, bike | Bottom bar | Other ways to move |
+| 10 | City, Walk, Bird, Car | Bottom bar, in every view | Ways to move |
 | 11 | Replay | Bottom bar | Shows only when the data has times |
 
 ## 2. In the menu

@@ -64,6 +64,44 @@ test('shortcuts, other keys, and typing in a field do not move the camera', () =
   expect(input.drive()).toEqual({ forward: 0, side: 0, up: 0, turn: 0, run: false });
 });
 
+test('Command or Ctrl goes down after a moment, and lets go of everything at the end', () => {
+  vi.useFakeTimers({ toFake: ['performance'] });
+  try {
+    vi.advanceTimersByTime(1000);
+    const { input } = make();
+    fire(page, 'keydown', { code: 'MetaLeft', metaKey: true });
+    expect(input.drive().up).toBe(0); // it can still become a shortcut
+    expect(fire(page, 'keydown', { code: 'KeyK', metaKey: true }).defaultPrevented).toBe(false);
+    vi.advanceTimersByTime(400);
+    expect(input.drive().up).toBe(0); // and it was one
+    fire(page, 'keyup', { code: 'MetaLeft' });
+    fire(page, 'keydown', { code: 'ControlLeft', ctrlKey: true });
+    vi.advanceTimersByTime(400);
+    expect(fire(page, 'keydown', { code: 'KeyW', ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(input.drive()).toMatchObject({ up: -1, forward: 1 });
+    expect(fire(page, 'beforeunload', {}).defaultPrevented).toBe(true); // Ctrl+W: the browser asks
+    fire(page, 'keyup', { code: 'ControlLeft' });
+    expect(input.drive()).toMatchObject({ up: 0, forward: 0 });
+    expect(fire(page, 'beforeunload', {}).defaultPrevented).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('over the city the letters move, and the arrows and the pointer belong to others', () => {
+  const el = new Element();
+  let woken = 0;
+  const input = createInput(() => settings, (x, y) => looks.push([x, y]), undefined, () => woken++);
+  input.attach(el as unknown as HTMLElement, true);
+  expect(fire(page, 'keydown', { code: 'ArrowRight' }).defaultPrevented).toBe(false);
+  fire(page, 'keydown', { code: 'KeyD' });
+  fire(el, 'pointerdown', { pointerId: 1, pointerType: 'touch', clientX: 10, clientY: 10 });
+  expect(input.drive()).toMatchObject({ side: 1, turn: 0 });
+  expect([woken, sticks.length]).toEqual([1, 0]);
+  input.detach();
+  expect(input.drive().side).toBe(0);
+});
+
 test('a lost focus lets go of every key, so the camera never runs away', () => {
   const { input } = make();
   fire(page, 'keydown', { code: 'KeyD' });

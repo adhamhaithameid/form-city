@@ -12,7 +12,7 @@
 <script lang="ts">
   import { direction } from '../i18n/i18n.svelte';
   import { T, useTask, useThrelte } from '@threlte/core';
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { OrbitControls, interactivity } from '@threlte/extras';
   import { BackSide, BoxGeometry, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, Vector2, Vector3, type PerspectiveCamera } from 'three';
   import type { CitySpec } from '@form-city/city';
@@ -32,14 +32,20 @@
   import { buildInside, planInside } from './interior';
   import { isWeak } from './renderer';
   import { createFrames, framesOf } from './frames';
-  import { LEVELS, calmStep, measure, startCalm, startQuality, stillPixels } from './quality';
+  import { LEVELS, PLAIN_LEVEL, calmPixels, calmStep, measure, pickLevel, startCalm, startQuality, stillPixels } from './quality';
   import { makePost, type Post } from '../world/post';
   import { makeAnswers, makeStage } from './stage';
+  import { makeField } from './solids';
+  import { makeTerrain } from './terrain';
+  import { WORLD } from './wilds';
+  import { WHEELS } from '../world/models/vehicles';
+  import type { Placed } from '../world/batch';
   import type { Player } from '../sound/player';
   import type { Source } from '../sound/scape';
   import type { Weather } from '../world/weather';
   import { raising } from './works';
   import { BUILT, planWorld, type Density } from './world';
+  import { FOOT_BRIDGE } from './outskirts';
 
   let {
     city,
@@ -68,6 +74,8 @@
     onselect,
     onhover,
     onready,
+    onprogress,
+    onshown,
     before = null,
     onplace,
     onstick
@@ -110,6 +118,10 @@
     onhover: (h: Hover | null) => void;
     /** Tells the page how many responses one person stands for. */
     onready?: (info: { perPerson: number; people: number }) => void;
+    /** How much of the city is ready to draw, from 0 to 1. */
+    onprogress?: (part: number) => void;
+    /** The first whole picture is on the canvas. */
+    onshown?: () => void;
     /** The share of each answer in an older survey, for the lines in the city. */
     before?: ((questionId: string, optionId: string) => number | undefined) | null;
     /** The place of the player, a few times each second. */
@@ -153,12 +165,13 @@
   const weak = isWeak();
   const isSmall = untrack(() => small) || weak;
   const trees = $derived(weak && density === 'normal' ? 'low' : density);
+  const SOME: Record<Density, number> = { off: 0, low: 0.45, normal: 1 };
   const stage = $derived.by(() => {
     void layout;
     return untrack(() => {
       const world = planWorld(city, trees, weather === 'autumn');
       const loops = city.buildings.map((b) => ({ x: b.x * LOT, z: b.z * LOT, i: b.x, j: b.z }));
-      return { ...makeStage(world, { reach: whole.distance, size: city.bounds, small: isSmall, weak, title, loops }, renderer, scene), world };
+      return { ...makeStage(world, { reach: whole.distance, size: city.bounds, small: isSmall, weak, title, loops, trees: SOME[trees] }, renderer, scene), world };
     });
   });
   $effect(() => {
@@ -166,7 +179,7 @@
     return () => s.dispose();
   });
   $effect(() => {
-    stage.setProps(planWorld(untrack(() => city), trees, weather === 'autumn').props);
+    stage.setProps(planWorld(untrack(() => city), trees, weather === 'autumn').props, SOME[trees], weather === 'autumn');
     seen.setX(1e9);
     redraw();
   });
@@ -230,7 +243,7 @@
   }
   const showDressing = (on: boolean) => {
     answers.root.visible = on;
-    answers.near.visible = answers.far.visible = on;
+    answers.near.visible = answers.mid.visible = answers.far.visible = on;
   };
   function finishOpening() {
     if (rising < 0) return;
@@ -285,6 +298,8 @@
   onMount(() => () => frames.dispose());
 
   // ── The overview camera ──
+  const NEAREST = 5;
+  const FARTHEST = 1.7; // times the distance that shows the whole city
   const orbit = createOrbit();
   let placed = false;
   $effect(() => {
@@ -346,7 +361,7 @@
     const ratio = renderer.getPixelRatio();
     const [position, turned, wide, open] = [cam.position.clone(), cam.quaternion.clone(), cam.aspect, cam.fov];
     const f = focusFrame(city, selection, width / height, 0, { top: 0.02, bottom: 0.04 });
-    const shown = [outline, frames.mesh, answers.near, answers.far].map((m) => [m, m.visible] as const);
+    const shown = [outline, frames.mesh, answers.near, answers.mid, answers.far].map((m) => [m, m.visible] as const);
     for (const [m] of shown) m.visible = false;
     answers.fill(boxesOf(safe, selection), infoOf, riseAt);
     const forAll = dressed(safe);
@@ -393,7 +408,7 @@
 
   // ── Moving through the city ──
   const body: Body = startBody(0, 0, 0, 0);
-  const input = createInput(() => settings, (dx, dy) => { look(body, dx, dy); invalidate(); }, (s) => onstick?.(s));
+  const input = createInput(() => settings, (dx, dy) => { look(body, dx, dy); invalidate(); }, (s) => onstick?.(s), () => invalidate());
   export const setUp = (v: number) => input.setUp(v);
   let third = $state(false);
   export const toggleThird = () => { third = !third; invalidate(); };
@@ -405,10 +420,24 @@
     invalidate();
   }
 
-  const CRAFT: Partial<Record<ExploreId, ModelName>> = { car: 'car.sedan', bike: 'bicycle.rider', drone: 'drone', bird: 'bird' };
-  /** What you see of your own car or bike when you look out of it. */
-  const COCKPIT: Partial<Record<ExploreId, ModelName>> = { car: 'cockpit.car', bike: 'cockpit.bike' };
-  const craft = $derived(makeBatch(stage.material));
+  const CRAFT: Partial<Record<ExploreId, ModelName>> = { car: 'car.sedan', bird: 'bird' };
+  /** What you see of your own car when you look out of it. */
+  const COCKPIT: Partial<Record<ExploreId, ModelName>> = { car: 'cockpit.car' };
+  /** Your car: a body that leans in a bend and dips when you brake, and four wheels that turn. The front ones steer. */
+  function carParts(b: Body, y: number): Placed[] {
+    const ry = b.yaw + Math.PI;
+    const [c, n] = [Math.cos(ry), Math.sin(ry)];
+    const tint: Placed['tint'] = [0.88, 0.42, 0.3];
+    return [
+      { model: 'car.body', x: b.x, y, z: b.z, ry, rz: b.roll, rx: -b.push * 0.035, tint },
+      ...[1, -1].flatMap((side) => [1, -1].map((end): Placed => {
+        const [x, z] = [side * WHEELS.side, end * WHEELS.axle];
+        // The wheels of the left side are turned round, so their rims look outside. Then they roll the other way.
+        return { model: 'car.wheel', x: b.x + x * c + z * n, y: y + WHEELS.r, z: b.z - x * n + z * c, ry: ry + (side < 0 ? Math.PI : 0) - (end > 0 ? b.steer * 0.5 : 0), rx: (side * b.rolled) / WHEELS.r };
+      }))
+    ];
+  }
+  const craft = $derived(makeBatch(stage.material, true));
   const avatar = $derived(makePeople(stage.uniforms, 1));
   $effect(() => {
     const [c, a] = [craft, avatar];
@@ -416,12 +445,25 @@
     return () => { c.dispose(); a.mesh.dispose(); };
   });
 
-  const solids = $derived<Solid[]>(boxesOf(city).filter((b) => b.part === 'body' && b.scale[1] > 0.5).map((b) => ({ x0: b.position[0] - b.scale[0] / 2, x1: b.position[0] + b.scale[0] / 2, z0: b.position[2] - b.scale[2] / 2, z1: b.position[2] + b.scale[2] / 2, h: b.position[1] + b.scale[1] / 2 })));
-  const outside = $derived<Place>({
-    solids,
-    built: (i, j) => stage.world.map.at(i, j) === BUILT,
-    groundAt: (x, z) => (stage.world.map.at(Math.round(x / LOT), Math.round(z / LOT)) === BUILT && Math.max(Math.abs(x - Math.round(x / LOT) * LOT), Math.abs(z - Math.round(z / LOT) * LOT)) < INNER / 2 ? PODIUM_H : 0),
-    bounds: { x0: -3 * LOT, x1: (city.bounds.w + 1) * LOT, z0: -3 * LOT, z1: (city.bounds.d + 2) * LOT }
+  const walls = $derived(makeField(boxesOf(city).filter((b) => b.part === 'body' && b.scale[1] > 0.5).map((b) => ({ x0: b.position[0] - b.scale[0] / 2, x1: b.position[0] + b.scale[0] / 2, z0: b.position[2] - b.scale[2] / 2, z1: b.position[2] + b.scale[2] / 2, h: b.position[1] + b.scale[1] / 2 }))));
+  /** Everything solid near a place. The same answer serves all the small steps of one picture. */
+  let found: { x: number; z: number; at: number; list: readonly Solid[] } | null = null;
+  function solidsNear(x: number, z: number): readonly Solid[] {
+    const [i, j] = [Math.round(x), Math.round(z)];
+    if (found?.x !== i || found.z !== j || found.at !== time) found = { x: i, z: j, at: time, list: [...walls(x, z), ...stage.solidsNear(x, z), ...answers.solidsNear(x, z)] };
+    return found.list;
+  }
+  const onSquare = (x: number, z: number) => stage.world.map.at(Math.round(x / LOT), Math.round(z / LOT)) === BUILT && Math.max(Math.abs(x - Math.round(x / LOT) * LOT), Math.abs(z - Math.round(z / LOT) * LOT)) < INNER / 2;
+  const outside = $derived.by<Place>(() => {
+    const land = makeTerrain(stage.world.land, FOOT_BRIDGE, stage.core, stage.lakes);
+    return {
+      near: solidsNear,
+      built: (i, j) => stage.world.map.at(i, j) === BUILT,
+      groundAt: (x, z) => (onSquare(x, z) ? PODIUM_H : land.height(x, z)),
+      closed: (x, z, car) => land.wet(x, z) || (car && onSquare(x, z)),
+      paved: land.paved,
+      bounds: { x0: -WORLD, x1: WORLD, z0: -WORLD, z1: WORLD }
+    };
   });
 
   const room = $derived.by(() => {
@@ -443,21 +485,25 @@
   let last: { x: number; y: number; z: number; yaw: number } | null = null; // the street, while you are inside
   $effect(() => {
     const m = mode;
-    if (m === 'orbit' || !camera) return;
+    if (!camera) return;
+    if (m === 'orbit') {
+      input.attach(renderer.domElement, true);
+      return () => input.detach();
+    }
     const cam = camera;
     return untrack(() => {
       const from = cam.position;
       const spec = MODES[m];
       const b = city.buildings.find((x) => x.questionId === selection.questionId) ?? city.buildings.find((x) => x.districtId === selection.districtId) ?? city.buildings[0];
       const [cx, cz] = b ? [b.x * LOT, b.z * LOT] : [0, 0];
-      if (m === 'drone' || m === 'bird') Object.assign(body, startBody(from.x, Math.min(from.y, 60), from.z, cam.rotation.y || 0), { pitch: -0.35 });
-      else if (m === 'car' || m === 'bike') Object.assign(body, startBody(cx, spec.eye!, cz + LOT / 2 - 1.6, Math.PI / 2));
+      if (m === 'bird') Object.assign(body, startBody(from.x, Math.min(60, Math.max(14, from.y)), from.z, cam.rotation.y || 0), { pitch: from.y > 30 ? -0.35 : -0.12 });
+      else if (m === 'car') Object.assign(body, startBody(cx, spec.eye!, cz + LOT / 2 - 1.6, Math.PI / 2), { pitch: -0.1 });
       else Object.assign(body, startBody(cx + 5.4, spec.eye!, cz + INNER / 2 - 0.9, 0.2));
-      if (m === 'drone' || m === 'bird') {
+      if (m === 'bird') {
         const d = cam.getWorldDirection(new Vector3());
         body.yaw = Math.atan2(-d.x, -d.z);
       }
-      third = m === 'car' || m === 'bike' || m === 'bird';
+      third = m !== 'walk';
       cam.near = 0.05;
       input.attach(renderer.domElement);
       invalidate();
@@ -494,6 +540,11 @@
   const fullPixels = Math.min(devicePixelRatio, isSmall ? 1.75 : 2);
   let pixels = 1;
   let shot = 0;
+  let changed = 0; // when the view became another one
+  $effect(() => {
+    void [mode, inside];
+    changed = performance.now();
+  });
   let flowing = false; // was the last frame also part of a movement?
   let clock = 0; // Threlte gives at most 0.1 s as `delta`, which hides very slow frames
   /** A moving picture may have fewer pixels. A still one has all of them, or almost all on a very slow computer. */
@@ -503,22 +554,70 @@
     dpr.set(fullPixels * k);
   };
   setPixels(stillPixels(quality));
+  let calmShare = 1; // the pixels of a calm city, found by `prepare`
   const calm = startCalm();
 
   // ── The picture: plain, or with the passes of post.ts. ──
   let post: Post | null = null;
   let tooSlow = $state(isSmall); // "auto" gave up, for this visit
   const rich = $derived(!weak && !print && graphics !== 'simple' && (graphics === 'full' || !tooSlow));
-  function draw() {
+  function draw(simple = !rich) {
     if (!camera) return;
-    if (!rich) return renderer.render(scene, camera);
+    if (weak) return renderer.render(scene, camera);
     post ??= makePost(renderer);
-    post.render(scene, camera, room ? room.uniforms : stage.uniforms, room ? null : stage.sun);
+    post.render(scene, camera, room ? room.uniforms : stage.uniforms, room ? null : stage.sun, simple);
   }
+  /**
+   * Before anybody sees the city: build the shaders, wait for the font of the signs, and find the level that this computer
+   * can draw. The page shows its loader. So the first picture is whole and sharp, and nothing changes after it.
+   */
+  let prepared = false;
+  onMount(() => {
+    let gone = false;
+    const soon = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    async function prepare() {
+      await tick();
+      if (!camera) return;
+      onprogress?.(0.3);
+      await soon(0); // the page draws its number
+      if (!weak) {
+        post ??= makePost(renderer);
+        // A driver that never answers must not hide the city for ever.
+        await Promise.race([Promise.all([post.warm(scene, camera, stage.uniforms), document.fonts.ready]), soon(9000)]);
+      }
+      if (gone) return;
+      onprogress?.(0.75);
+      await soon(0);
+      stage.roam(0, 0);
+      solidsNear(0, 0); // reads every model once: not in the first second of a walk
+      if (!weak) {
+        const gl = renderer.getContext();
+        const pixel = new Uint8Array(4);
+        const time = (share: number, simple: boolean) => {
+          renderer.setPixelRatio(fullPixels * share);
+          const once = () => { renderer.shadowMap.needsUpdate = true; draw(simple); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); }; // reading waits for the card
+          once(); // new sizes take time once
+          const from = performance.now();
+          once();
+          once();
+          return (performance.now() - from) / 2;
+        };
+        calmShare = calmPixels(time(1, !rich));
+        quality.level = pickLevel(time, quality.level);
+        if (quality.level >= PLAIN_LEVEL) tooSlow = true;
+        renderer.setPixelRatio(fullPixels * pixels);
+      }
+      prepared = true;
+      redraw();
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone) { onprogress?.(1); onshown?.(); } }));
+    }
+    void prepare();
+    return () => (gone = true);
+  });
   autoRender.set(false);
-  useTask(draw, { stage: renderStage, autoInvalidate: false });
+  useTask(() => { if (prepared) draw(); }, { stage: renderStage, autoInvalidate: false });
   $effect(() => {
-    if (!rich) { post?.dispose(); post = null; }
+    void rich;
     redraw();
   });
   onMount(() => () => post?.dispose());
@@ -533,7 +632,7 @@
       hear(now);
       const real = (now - clock) / 1000;
       clock = now;
-      if (!camera) return;
+      if (!camera || !prepared) return;
       const dt = Math.min(delta, 0.1);
       let busy = false;
       let shadows = false;
@@ -558,18 +657,21 @@
         }
       } else if (mode === 'orbit') {
         // A very slow computer needs many seconds for the frames of a flight, so there the camera jumps.
+        const keys = input.drive();
+        if (keys.up || keys.forward || keys.side) finishOpening();
+        if (orbit.travel(keys, dt, { middle: [((city.bounds.w - 1) / 2) * LOT, ((city.bounds.d - 1) / 2) * LOT], reach: WORLD, near: NEAREST, far: whole.distance * FARTHEST })) busy = true;
         if (orbit.moving) { orbit.update(dt, { reducedMotion: reduced || quality.level === LEVELS.length - 1 }); busy = true; }
       } else {
-        const place = inside && room ? { solids: room.plan.solids, built: () => false, bounds: room.plan.bounds } : outside;
+        const place = inside && room ? { near: () => room.plan.solids, built: () => false, bounds: room.plan.bounds } : outside;
         const id = inside ? 'walk' : mode;
         const wish = input.drive();
-        // On foot and in a drone the arrows turn the head. Everything else steers with them.
-        if (id === 'walk' || id === 'drone') look(body, wish.turn * dt * 1.9 * settings.look, 0);
+        // On foot the arrows turn the head. A car and a bird steer with them.
+        if (id === 'walk') look(body, wish.turn * dt * 1.9 * settings.look, 0);
         else wish.side = Math.max(-1, Math.min(1, wish.side + wish.turn));
         move(body, id, wish, dt, place);
         const spec = MODES[id];
         const follow = third && !inside;
-        const back = follow ? clearBehind(body, spec.chase[0], spec.chase[1], place.solids) : 0;
+        const back = follow ? clearBehind(body, spec.chase[0], spec.chase[1], place.near) : 0;
         const cosP = Math.cos(body.pitch);
         camera.position.set(body.x + Math.sin(body.yaw) * cosP * back, Math.max(0.2, body.y + (follow ? spec.chase[1] : 0) - Math.sin(body.pitch) * back), body.z + Math.cos(body.yaw) * cosP * back);
         camera.rotation.set(body.pitch, body.yaw, reduced ? 0 : -body.roll * (follow ? 0.35 : 1), 'YXZ');
@@ -580,8 +682,7 @@
         craft.mesh.visible = (follow && !!model) || !!cockpit;
         if (cockpit) craft.fill([{ model: cockpit, x: body.x, y: body.y, z: body.z, ry: body.yaw, s: 0.5, tint: [0.88, 0.42, 0.3] }]);
         else if (craft.mesh.visible && model) {
-          craft.fill([{ model, x: body.x, y: spec.eye ? 0 : body.y, z: body.z, ry: body.yaw + Math.PI, s: mode === 'bird' ? 1.5 : 1, tint: [0.88, 0.42, 0.3] }]);
-          if (mode === 'bird' || mode === 'drone') craft.mesh.rotation.set(0, 0, 0);
+          craft.fill(mode === 'car' ? carParts(body, body.y - spec.eye!) : [{ model, x: body.x, y: body.y, z: body.z, ry: body.yaw + Math.PI, rz: body.roll, rx: -body.pitch * 0.6, s: 1.5, tint: [0.88, 0.42, 0.3] }]);
         }
         avatar.mesh.visible = follow && mode === 'walk';
         if (avatar.mesh.visible) { avatar.pose(0, body.x, body.y - spec.eye!, body.z, body.yaw + Math.PI, 1.12, Math.abs(body.v) + Math.abs(body.vs) > 0.2 ? POSE.walk : POSE.stand, body.walked * 8); avatar.commit(1); }
@@ -598,6 +699,8 @@
         const far = t ? camera.position.distanceTo(t) : 0;
         // On foot, the middle of the shadows is a little in front of you. A film sees the whole city.
         const moved = t ? stage.aim(t.x, t.z, far * 0.95) : film ? stage.aim(0, 0, 1e9) : stage.aim(camera.position.x - Math.sin(body.yaw) * 22, camera.position.z - Math.cos(body.yaw) * 22, 45 + body.y * 1.6);
+        const [mx, mz] = t ? [t.x, t.z] : film ? [0, 0] : [camera.position.x, camera.position.z];
+        if (stage.roam(mx, mz)) { seen.setX(1e9); renderer.shadowMap.needsUpdate = true; invalidate(); }
         if (moved) { renderer.shadowMap.needsUpdate = true; invalidate(); }
       }
       camera.updateMatrixWorld();
@@ -611,7 +714,7 @@
         time += step;
         stage.live(step);
         answers.walk(time);
-        setPixels(1);
+        setPixels(calmShare);
         if (++shot % 3 === 0) renderer.shadowMap.needsUpdate = true;
         flowing = false;
         invalidate();
@@ -621,7 +724,7 @@
       if ((alive || film || mode !== 'orbit') && !reduced && !quiet) {
         time += dt;
         if (inside && room) room.live(time);
-        else { stage.live(dt); answers.walk(time); }
+        else { stage.live(dt, mode === 'orbit' || film || body.y > 3 ? null : { x: body.x, z: body.z, r: mode === 'car' ? 0.9 : 0.3 }); answers.walk(time); }
         shadows = true;
         busy = true;
       }
@@ -633,8 +736,9 @@
         if (a || b) redraw(); // one more picture. The city does not move, so it keeps all its pixels
       }
       if (busy) {
-        if (flowing && measure(quality, real)) {
-          if (quality.level >= 3) tooSlow = true;
+        // The first pictures of a new view build new things. They say nothing about this computer.
+        if (flowing && now - changed > 2500 && measure(quality, real)) {
+          if (quality.level >= PLAIN_LEVEL) tooSlow = true;
           if (quality.level === LEVELS.length - 1) stage.lighten();
         }
         const level = LEVELS[quality.level]!;
@@ -661,7 +765,9 @@
   const upward = new Vector3();
   const lastEar = new Vector3();
   function hear(now: number) {
-    if (!sound?.on || !camera || now - heardAt < 80) return;
+    if (!sound?.on || !camera) return;
+    footstep(sound, camera.position);
+    if (now - heardAt < 80) return;
     const dt = Math.min(0.5, (now - heardAt) / 1000);
     heardAt = now;
     const p = camera.position;
@@ -676,10 +782,13 @@
       : stage.sources(p, lives || mode !== 'orbit');
     if (around?.talk) sources.push({ id: 'talk', kind: 'talk', y: 0.8, ...around.talk });
     if (rising >= 0) city.buildings.forEach((b, i) => { if (riseAt(b.districtId) < 1) sources.push({ id: `raise${i}`, kind: i % 3 === 0 ? 'digger' : i % 3 === 1 ? 'hammer' : 'crane', x: b.x * LOT, y: 2, z: b.z * LOT, level: 1 }); });
-    if (mode === 'car') sources.push({ id: 'me', kind: 'car', x: p.x, y: p.y - 0.3, z: p.z, level: 0.7, rate: 0.7 + Math.abs(body.v) * 0.07 });
-    if (mode === 'drone') sources.push({ id: 'me', kind: 'drone', x: p.x, y: p.y - 0.4, z: p.z, level: 0.7, rate: 0.95 + speed * 0.01 });
+    if (mode === 'car') sources.push({ id: 'me', kind: 'car', x: p.x, y: p.y - 0.3, z: p.z, level: 0.7, rate: 0.75 + Math.abs(body.v) * 0.05 + Math.max(0, body.push) * 0.25 });
     sound.hear({ ear: { x: p.x, y: p.y, z: p.z, ahead: [forward.x, forward.y, forward.z], up: [upward.x, upward.y, upward.z] }, sources, day: 1 - phase, weather, inside: !!room, speed: orbit.moving ? 0 : speed, birds: stage.birds, dogs: stage.dogs, walkers: lives ? (around?.walkers ?? []) : [] }, now / 1000);
-    if (mode === 'walk' && Math.floor(body.walked / 0.62) !== stepped) {
+  }
+
+  /** Looked at on every picture, or your own steps have no even beat. */
+  function footstep(sound: Player, p: Vector3) {
+    if (mode === 'walk' && body.air === 0 && Math.floor(body.walked / 0.62) !== stepped) {
       stepped = Math.floor(body.walked / 0.62);
       // Streets and squares are stone. A park and the open land are grass.
       const toRoad = (v: number) => LOT / 2 - Math.abs(v - Math.round(v / LOT) * LOT);
@@ -700,7 +809,7 @@
     renderer.domElement.style.cursor = b ? 'pointer' : '';
     onhover(b && b.optionId ? { questionId: b.questionId, optionId: b.optionId, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } : null);
   };
-  const overPerson = (layer: 'near' | 'far') => (e: Pointer) => {
+  const overPerson = (layer: 'near' | 'mid' | 'far') => (e: Pointer) => {
     const p = answers.personAt(layer, e.instanceId);
     if (p) onhover({ questionId: p.questionId, optionId: p.optionId, person: crowd.k, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY });
   };
@@ -712,7 +821,7 @@
 
 <T.PerspectiveCamera bind:ref={camera} makeDefault fov={FOV} position={start} near={1} far={Math.max(5000, whole.distance * 14)}>
   {#if mode === 'orbit'}
-    <OrbitControls enabled={!film} bind:ref={controls} enableDamping={!reduced} dampingFactor={0.09} zoomToCursor minDistance={9} maxDistance={whole.distance * 1.7} maxPolarAngle={Math.PI / 2.06} screenSpacePanning={false} />
+    <OrbitControls enabled={!film} bind:ref={controls} enableDamping={!reduced} dampingFactor={0.09} zoomToCursor minDistance={NEAREST} maxDistance={whole.distance * FARTHEST} maxPolarAngle={Math.PI / 2.06} screenSpacePanning={false} />
   {/if}
 </T.PerspectiveCamera>
 
@@ -731,6 +840,7 @@
     <T is={answers.square} dispose={false} onclick={click('square')} onpointermove={over('square')} onpointerleave={leave} />
     <T is={answers.round} dispose={false} onclick={click('round')} onpointermove={over('round')} onpointerleave={leave} />
     <T is={answers.near} dispose={false} onpointermove={overPerson('near')} onpointerleave={leave} />
+    <T is={answers.mid} dispose={false} onpointermove={overPerson('mid')} onpointerleave={leave} />
     <T is={answers.far} dispose={false} onpointermove={overPerson('far')} onpointerleave={leave} />
   {/key}
 {/if}

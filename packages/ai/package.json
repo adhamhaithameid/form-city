@@ -1,6 +1,6 @@
 {
   "name": "@form-city/ai",
-  "version": "0.8.7",
+  "version": "0.9.2",
   "private": true,
   "type": "module",
   "exports": {

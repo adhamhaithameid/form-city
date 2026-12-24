@@ -57,6 +57,31 @@ test('a hand on the camera stops a flight where it is', () => {
   expect(camera.position.equals(here)).toBe(true);
 });
 
+test('the keys move the view over the land, faster with Shift, and never past the limits', () => {
+  const limits = { middle: [0, 0] as [number, number], reach: 100, near: 5, far: 200 };
+  const wish = { forward: 1, side: 0, up: 0, run: false };
+  const go = (w: typeof wish, seconds: number) => {
+    const s = setup();
+    s.mode.place(goal);
+    s.camera.lookAt(s.controls.target);
+    s.camera.updateMatrixWorld();
+    const [from, high] = [s.controls.target.clone(), s.camera.position.y];
+    for (let t = 0; t < seconds; t += 1 / 30) s.mode.travel(w, 1 / 30, limits);
+    return { ...s, moved: s.controls.target.clone().sub(from), high };
+  };
+  const ahead = go(wish, 1);
+  const look = ahead.controls.target.clone().sub(ahead.camera.position).setY(0).normalize();
+  expect(ahead.moved.clone().normalize().dot(look)).toBeCloseTo(1); // W goes where you look
+  expect(go({ ...wish, run: true }, 1).moved.length()).toBeGreaterThan(ahead.moved.length() * 1.5);
+  expect(go(wish, 60).controls.target.setY(0).length()).toBeCloseTo(100);
+  const up = go({ ...wish, forward: 0, up: 1 }, 30);
+  expect(up.camera.position.distanceTo(up.controls.target)).toBeCloseTo(200);
+  const down = go({ ...wish, forward: 0, up: -1 }, 30);
+  expect(down.camera.position.distanceTo(down.controls.target)).toBeCloseTo(5);
+  expect(down.camera.position.y).toBeGreaterThan(down.controls.target.y);
+  expect(go({ ...wish, forward: 0 }, 0.1).mode.travel({ ...wish, forward: 0 }, 1 / 30, limits)).toBe(false);
+});
+
 test('zoom keeps the target and the angle; a turn keeps the distance and the height', () => {
   const { mode, camera, controls } = setup();
   mode.place(goal);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { atmosphere, isMode, nextMode, readMode, resolve, stepPhase } from './theme';
+import { atmosphere, isMode, readMode, resolve, stepPhase } from './theme';
 
 describe('mode', () => {
   test('system follows the operating system; day and night do not', () => {
@@ -7,12 +7,6 @@ describe('mode', () => {
     expect(resolve('system', false)).toBe('day');
     expect(resolve('day', true)).toBe('day');
     expect(resolve('night', false)).toBe('night');
-  });
-
-  test('the button cycles system, day, night, and back', () => {
-    expect(nextMode('system')).toBe('day');
-    expect(nextMode('day')).toBe('night');
-    expect(nextMode('night')).toBe('system');
   });
 
   test('stored values: only the three modes are accepted', () => {

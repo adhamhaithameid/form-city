@@ -9,11 +9,17 @@ export interface Settings {
 }
 export const DEFAULT_SETTINGS: Settings = { look: 1, fov: 65 };
 
-const KEYS: Record<string, [axis: 'forward' | 'side' | 'up' | 'turn', value: number]> = {
+type Axis = 'forward' | 'side' | 'up' | 'turn';
+const KEYS: Record<string, [axis: Axis, value: number]> = {
   KeyW: ['forward', 1], ArrowUp: ['forward', 1], KeyS: ['forward', -1], ArrowDown: ['forward', -1],
   KeyA: ['side', -1], KeyD: ['side', 1], ArrowLeft: ['turn', -1], ArrowRight: ['turn', 1],
   Space: ['up', 1], KeyE: ['up', 1], KeyQ: ['up', -1], KeyC: ['up', -1]
 };
+/** Command on a Mac and Ctrl elsewhere go down. They also start shortcuts, so they must be held for a moment first. */
+const DOWN = /^(Meta|Control)/;
+const HOLD = 160; // ms
+/** With Command or Ctrl held, only these keys still move. The others are shortcuts of the browser or the app. */
+const WITH_DOWN = /^(Key[WASD]|Arrow)/;
 /** Finger travel for full speed, in pixels. */
 export const STICK = 56;
 /** A thumb is never still: this much of the travel does nothing. */
@@ -37,8 +43,10 @@ export function push(dx: number, dy: number): { forward: number; side: number; r
   return { forward: -dy * k, side: dx * k, run: far > RUN };
 }
 
-export function createInput(settings: () => Settings, onlook: (dx: number, dy: number) => void, onstick: (s: Stick | null) => void = () => {}) {
+export function createInput(settings: () => Settings, onlook: (dx: number, dy: number) => void, onstick: (s: Stick | null) => void = () => {}, onkey: () => void = () => {}) {
   const held = new Set<string>();
+  let downSince = 0; // when Command or Ctrl went down. 0 is up, or part of a shortcut
+  const goesDown = () => downSince > 0 && performance.now() - downSince > HOLD;
   const rest = { forward: 0, side: 0, run: false };
   let stick = rest;
   let up = 0;
@@ -52,23 +60,42 @@ export function createInput(settings: () => Settings, onlook: (dx: number, dy: n
     drive(): Drive & { turn: number } {
       const d = { forward: stick.forward, side: stick.side, up, turn: 0 };
       for (const k of held) if (KEYS[k]) d[KEYS[k][0]] += KEYS[k][1];
+      if (goesDown()) d.up -= 1;
       const clamp = (v: number) => Math.max(-1, Math.min(1, v));
       return { forward: clamp(d.forward), side: clamp(d.side), up: clamp(d.up), turn: clamp(d.turn), run: stick.run || held.has('ShiftLeft') || held.has('ShiftRight') };
     },
     setUp: (v: number) => void (up = v),
-    attach(el: HTMLElement) {
+    /** `keysOnly` leaves the pointer to somebody else, and the arrows too: over the city they go from question to question. */
+    attach(el: HTMLElement, keysOnly = false) {
       detach();
       const off = new AbortController();
       const o = { signal: off.signal };
       const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && (e.target.closest('dialog, input, select, textarea') !== null || (e.code === 'Space' && e.target.closest('button') !== null));
       addEventListener('keydown', (e) => {
-        if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (typing(e) || e.altKey) return;
+        if (DOWN.test(e.code)) {
+          if (!e.repeat) downSince = performance.now();
+          return onkey();
+        }
+        if (keysOnly && e.code.startsWith('Arrow')) return;
+        // Command+S at one stroke is a shortcut. S while you go down already is a move.
+        if ((e.metaKey || e.ctrlKey) && !(goesDown() && WITH_DOWN.test(e.code))) return void (downSince = 0);
         if (!KEYS[e.code] && !e.code.startsWith('Shift')) return;
         held.add(e.code);
+        onkey();
+        if (e.code.startsWith('Shift')) return;
         e.preventDefault(); // the page must not scroll
       }, o);
-      addEventListener('keyup', (e) => held.delete(e.code), o);
-      addEventListener('blur', () => held.clear(), o);
+      addEventListener('keyup', (e) => {
+        held.delete(e.code);
+        if (!DOWN.test(e.code)) return;
+        downSince = 0;
+        held.clear(); // a Mac does not tell about keys that went up while Command was down
+      }, o);
+      addEventListener('blur', () => { held.clear(); downSince = 0; }, o);
+      // Command+W and Ctrl+W close the tab, and no page can stop that. So the browser asks first.
+      addEventListener('beforeunload', (e) => { if (downSince) e.preventDefault(); }, o);
+      if (keysOnly) return void (detach = () => { off.abort(); held.clear(); downSince = 0; });
       const fingers = new Map<number, { x: number; y: number; x0: number; y0: number; stick: boolean }>();
       el.addEventListener('pointerdown', (e) => {
         // Touch: the left part of the screen is a stick, and the rest looks around.
@@ -107,6 +134,7 @@ export function createInput(settings: () => Settings, onlook: (dx: number, dy: n
       detach = () => {
         off.abort();
         held.clear();
+        downSince = 0;
         stick = rest;
         up = 0;
         onstick(null);

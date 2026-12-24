@@ -31,9 +31,9 @@ export function model(name: ModelName): BufferGeometry {
   return g;
 }
 
-/** The same model with a few big triangles, for far away. Its look is the same from about 25 units. */
+/** The same model with a few big triangles, for far away. Its look is the same from about 25 units. A house keeps its windows, and a bridge its railings: there are few. */
 export function plainOf(name: ModelName): BufferGeometry {
   let g = plains.get(name);
-  if (!g) plains.set(name, (g = plainModel(model(name))));
+  if (!g) plains.set(name, (g = name in structures || name.startsWith('bridge.') || name === 'mountain' ? model(name) : plainModel(model(name))));
   return g;
 }

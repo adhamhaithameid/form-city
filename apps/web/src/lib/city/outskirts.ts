@@ -4,6 +4,7 @@
  */
 import type { CitySpec } from '@form-city/city';
 import type { Placed } from '../world/batch';
+import { roomFor, type Player } from '../world/traffic';
 import { planSuburbs, type Rect, type Suburbs } from './suburbs';
 import { LANE, PITCH, ROAD, h2, roadCentre, type RGB } from '../world/units';
 
@@ -26,6 +27,10 @@ export const riverAt = (r: Outskirts['river'], z: number) => r.x + BEND[0] * Mat
 
 /** How far the road, the rails, and their traffic go. The haze hides the ends. */
 export const FAR = 640;
+/** The rails themselves go on to the edge of the world. */
+const RAILS = 4600;
+/** Where the foot bridge crosses the river: at the end of the first street of the city. */
+export const FOOT_BRIDGE = roadCentre(0) - 8;
 export const BANK = 1.2; // height of the railway over the land
 const HUMP = 1.35; // the road rises this much to cross the river
 const RAMP = 13;
@@ -76,8 +81,7 @@ export function dressOutskirts(o: Outskirts): Placed[] {
   const railX = riverAt(o.river, o.rail.z);
   out.push({ model: 'bridge.road', x: roadX, z: o.road.z, tint: [0.36, 0.5, 0.47] }, { model: 'bridge.rail', x: railX, y: BANK, z: o.rail.z, tint: [0.45, 0.24, 0.2] });
   // The foot bridge lies where the first street of the city meets the river.
-  const footZ = roadCentre(0) - 8;
-  out.push({ model: 'bridge.foot', x: riverAt(o.river, footZ), z: footZ });
+  out.push({ model: 'bridge.foot', x: riverAt(o.river, FOOT_BRIDGE), z: FOOT_BRIDGE });
 
   // Rails: sleepers near the city, a plain strip far away. The bridge brings its own.
   const gap = 12;
@@ -88,7 +92,7 @@ export function dressOutskirts(o: Outskirts): Placed[] {
   const start = railX + gap - 0.4;
   track(start, start + near);
   track(railX - gap + 0.4 - 72, railX - gap + 0.4);
-  for (const [a, b] of [[-FAR, railX - gap + 0.4 - 72], [start + near, FAR]]) out.push({ model: 'rail.strip', x: (a + b) / 2, z: o.rail.z, ry: Math.PI / 2, s: [1, 1, (b - a) / 8] });
+  for (const [a, b] of [[-RAILS, railX - gap + 0.4 - 72], [start + near, RAILS]]) out.push({ model: 'rail.strip', x: (a + b) / 2, z: o.rail.z, ry: Math.PI / 2, s: [1, 1, (b - a) / 8] });
   for (let x = railX - 72; x < start + near; x += 24) if (Math.abs(x - railX) > gap) out.push({ model: 'rail.mast', x, y: BANK, z: o.rail.z - 1.6 });
   // The halt: a platform on the city side, with a path from the road.
   for (const k of [-1, 0, 1]) out.push({ model: 'platform', x: o.rail.halt + k * 5.6, y: BANK + 0.02, z: o.rail.z + 1.5, tint: [0.32, 0.45, 0.5] }, { model: 'platform.base', x: o.rail.halt + k * 5.6, z: o.rail.z + 1.5 });
@@ -146,17 +150,52 @@ export function trainAt(o: Outskirts, clock: number): number {
 }
 
 const WAYFARERS: [Placed['model'], RGB][] = [['car.sedan', [0.86, 0.87, 0.88]], ['truck', [0.2, 0.4, 0.62]], ['car.suv', [0.24, 0.26, 0.3]], ['car.van', [0.9, 0.9, 0.87]], ['bus', [0.72, 0.3, 0.22]], ['car.sedan', [0.62, 0.16, 0.14]], ['car.suv', [0.3, 0.44, 0.36]]];
+const roadSpeed = (i: number) => (i % 2 === 0 ? 9.5 : 8.6);
 /** Vehicles on the country road. One lane has one speed, so they never meet. */
 export const roadCount = (small: boolean) => (small ? 6 : 14);
-export function roadCar(o: Outskirts, i: number, n: number, clock: number, south = false): Placed {
+/** `late` is how many units a car is behind its plan, because it had to stop for you. */
+export function roadCar(o: Outskirts, i: number, n: number, clock: number, south = false, late = 0, eye = 0): Placed {
   const middle = south ? o.south.z : o.road.z;
   const east = i % 2 === 0;
   const [model, tint] = WAYFARERS[(i + (south ? 3 : 0)) % WAYFARERS.length];
   const slot = Math.floor(i / 2) / Math.ceil(n / 2) + h2(i, south ? 6 : 5) * 0.06;
-  const speed = east ? 9.5 : 8.6;
-  const s = (((slot * 2 * FAR + clock * speed) % (2 * FAR)) + 2 * FAR) % (2 * FAR);
-  const x = east ? s - FAR : FAR - s;
+  const s = (((slot * 2 * FAR + clock * roadSpeed(i) - late) % (2 * FAR)) + 2 * FAR) % (2 * FAR);
+  const near = east ? s - FAR : FAR - s;
+  const x = near + Math.round((eye - near) / (2 * FAR)) * 2 * FAR; // the same traffic goes on past the city: this is the part near you
   return { model, x, y: roadHeight(o, x, middle), z: middle + (east ? LANE : -LANE), ry: east ? Math.PI / 2 : -Math.PI / 2, tint };
+}
+
+export interface Late { late: number; v: number }
+/**
+ * The drivers of one country road. Each follows its plan, and stops for you and for the car ahead. After a stop it drives
+ * a little faster until it is back on its plan.
+ */
+export function stepRoad(list: Late[], o: Outskirts, clock: number, dt: number, south: boolean, you: Player | null, eye = 0) {
+  const n = list.length;
+  const half = Math.ceil(n / 2);
+  const dir = (i: number) => (i % 2 === 0 ? 1 : -1);
+  const at = list.map((c, i) => roadCar(o, i, n, clock, south, c.late, eye));
+  list.forEach((c, i) => {
+    const plan = roadSpeed(i);
+    const lane = at.filter((_, k) => k % 2 === i % 2);
+    let room = Infinity;
+    if (half > 1) for (const other of lane) { const d = (other.x - at[i].x) * dir(i); if (d > 0) room = Math.min(room, d - 8); }
+    if (you && Math.abs(you.x - at[i].x) < 30 && Math.abs(you.z - at[i].z) < 6) room = Math.min(room, roomFor(you, 4, (d) => ({ x: at[i].x + d * dir(i), z: at[i].z })));
+    const want = Math.min(c.late > 0.05 ? plan * 1.25 : plan, Math.max(0, room) * 1.4);
+    c.v += Math.max(-16 * dt, Math.min(4 * dt, want - c.v));
+    c.v = Math.max(0, Math.min(c.v, Math.max(0, room) / Math.max(dt, 1e-3)));
+    c.late = Math.max(0, c.late + (plan - c.v) * dt);
+    if (c.late === 0) c.v = plan;
+  });
+}
+export const onTime = (n: number): Late[] => Array.from({ length: n }, (_, i) => ({ late: 0, v: roadSpeed(i) }));
+
+/** How fast the clock of a train or a tram runs: 1, or slower and slower down to 0 while you are in its way. */
+export function railPace(pace: number, dt: number, x: number, dir: number, half: number, z: number, you: Player | null): number {
+  const ahead = you ? (you.x - x) * dir : -1;
+  const inWay = !!you && Math.abs(you.z - z) < 1.6 + you.r && ahead > -half && ahead < half + 16;
+  if (inWay && ahead < half + 2.5) return 0;
+  return Math.max(0, Math.min(1, pace + (inWay ? -1.6 : 0.5) * dt));
 }
 
 /** Boats keep their own circles on the lake: two sails, and one ship. */

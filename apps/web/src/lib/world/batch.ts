@@ -20,6 +20,8 @@ export interface Placed {
 }
 
 const FAR_NAMES = new Set(MODEL_NAMES.filter((n) => n.endsWith('.far')));
+const MID_NAMES = new Set(MODEL_NAMES.filter((n) => n.endsWith('.mid')));
+const MIDDLE = 2; // times the near distance: where a tree has its middle version
 const UP = new Vector3(0, 1, 0);
 const SIDE = new Vector3(1, 0, 0);
 const FRONT = new Vector3(0, 0, 1);
@@ -38,9 +40,10 @@ function matrixOf(p: Placed, out = new Matrix4()) {
 
 /**
  * One mesh that shows any list of placed models. Fill it again at any time: it keeps its memory and grows when it must.
- * `light` is for a phone or a weak computer: every model has a simple version for far away there, and not only the trees and the cars.
+ * Every model has a simple version for far away, and `detail` gives the real one to the things near the camera. `whole` is for
+ * things that are always near, such as a room: they have only the real one.
  */
-export function makeBatch(material: Material, light = false) {
+export function makeBatch(material: Material, whole = false) {
   let maxVertices = 20000;
   let maxInstances = 256;
   let vertices = 0;
@@ -50,8 +53,8 @@ export function makeBatch(material: Material, light = false) {
   mesh.frustumCulled = false; // each model is tested by itself
   mesh.visible = false; // an empty mesh has no shape to draw
   const ids = new Map<ModelName | `${ModelName}.plain`, number>();
-  /** Models that have a simple version for far away, with where they stand: trees, cars, lamps. */
-  const simple = new Map<number, { x: number; z: number; near: number; far: number; now: number }>();
+  /** Where each thing stands, and which of its two versions shows. */
+  const simple = new Map<number, { x: number; z: number; near: number; mid: number; far: number; now: number }>();
   let used = 0; // instances that exist
   let shown = 0;
   const m = new Matrix4();
@@ -79,9 +82,8 @@ export function makeBatch(material: Material, light = false) {
       if (items.length > maxInstances) mesh.setInstanceCount((maxInstances = Math.ceil(items.length * 1.4)));
       items.forEach((item, i) => {
         const made = `${item.model}.far` as ModelName;
-        const far = FAR_NAMES.has(made) ? idOf(made) : light ? idOf(item.model, true) : -1;
-        const geometry = far >= 0 ? far : idOf(item.model);
-        if (far >= 0) simple.set(i, { x: item.x, z: item.z, near: -1, far, now: far });
+        const geometry = whole ? idOf(item.model) : FAR_NAMES.has(made) ? idOf(made) : idOf(item.model, true);
+        if (!whole) simple.set(i, { x: item.x, z: item.z, near: -1, mid: -1, far: geometry, now: geometry });
         if (i >= used) {
           mesh.addInstance(geometry);
           used++;
@@ -99,8 +101,15 @@ export function makeBatch(material: Material, light = false) {
     detail(x: number, y: number, z: number, reach: number): boolean {
       let changed = false;
       for (const [i, t] of simple) {
-        const close = Math.hypot(t.x - x, y, t.z - z) < (t.now === t.far ? reach : reach * 1.15);
-        const want = close ? (t.near < 0 ? (t.near = idOf(nameOf(t.far))) : t.near) : t.far;
+        const away = Math.hypot(t.x - x, y, t.z - z);
+        // A thing keeps its version a little longer than it takes to get it, so nothing changes to and fro.
+        if (away > reach * MIDDLE * 1.1 && t.now === t.far) continue;
+        if (t.mid < 0) { const name = `${nameOf(t.far)}.mid` as ModelName; t.mid = MID_NAMES.has(name) ? idOf(name) : t.far; }
+        const full = t.mid === t.far ? reach : reach * 0.5; // a tree with a middle version needs all its leaves only when you stand before it
+        const close = away < (t.now === t.near ? full * 1.15 : full);
+        const middle = !close && away < (t.now === t.far ? reach * MIDDLE : reach * MIDDLE * 1.1);
+        if (close && t.near < 0) t.near = idOf(nameOf(t.far));
+        const want = close ? t.near : middle ? t.mid : t.far;
         if (want === t.now) continue;
         mesh.setGeometryIdAt(i, want);
         t.now = want;

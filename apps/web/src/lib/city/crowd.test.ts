@@ -4,7 +4,7 @@ import { INNER, LOT, boxesOf } from './boxes';
 import { perPerson, placeOf, planCrowd } from './crowd';
 import { dressCity } from './dress';
 import { planInside } from './interior';
-import { LEVELS, calmStep, hasNoCard, measure, startCalm, startQuality, stillPixels } from './quality';
+import { LEVELS, PLAIN_LEVEL, calmPixels, calmStep, hasNoCard, measure, pickLevel, startCalm, startQuality, stillPixels } from './quality';
 
 const city = (n = 7): CitySpec => ({
   version: 3, bounds: { w: 2, d: 1 }, legend: { mode: 'share', perFloor: 4, text: '' }, districts: [{ id: 'a', title: 'A', x: 0, z: 0, w: 2, d: 1 }],
@@ -77,14 +77,21 @@ test.each([1, 2, 7, 40])('inside: %i answers give one room each, with the exact 
 test('quality goes down when frames are slow, comes back when they are fast, and does not bounce', () => {
   const q = startQuality(1);
   const run = (dt: number, n: number) => { let changes = 0; for (let i = 0; i < n; i++) if (measure(q, dt)) changes++; return changes; };
-  run(1 / 20, 200);
-  expect(q.level).toBe(LEVELS.length - 1);
-  run(1 / 60, 520);
-  expect(q.level).toBe(LEVELS.length - 2);
-  run(1 / 20, 40); // the step up was too much
-  expect(q.level).toBe(LEVELS.length - 1);
+  const next = (dt: number) => { while (!measure(q, dt)); return q.level; }; // until it decides
+  run(1 / 20, 400);
+  expect(q.level).toBe(PLAIN_LEVEL); // slow, but sharp
+  expect(LEVELS[PLAIN_LEVEL].pixels).toBeGreaterThanOrEqual(0.7);
+  expect(next(1 / 6)).toBe(LEVELS.length - 1); // only a crawl gives up the pixels
+  expect(next(1 / 60)).toBe(PLAIN_LEVEL);
+  expect(next(1 / 6)).toBe(LEVELS.length - 1); // the step up was too much
   expect(run(1 / 60, 2000)).toBe(0);
   expect(measure(startQuality(), 3)).toBe(false); // a sleeping tab is not a slow scene
+});
+
+test('the first level comes from the time of one picture, and never goes below the sharp ones', () => {
+  const card = (msForAll: number) => (pixels: number, simple: boolean) => msForAll * pixels ** 2 * (simple ? 0.6 : 1);
+  expect([8, 30, 40, 200].map((ms) => pickLevel(card(ms)))).toEqual([1, 2, 3, PLAIN_LEVEL]);
+  expect([5, 28, 200].map(calmPixels)).toEqual([1, 1, 0.8]);
 });
 
 test('one person stands for the same number of answers at every step of a replay', () => {
@@ -97,10 +104,20 @@ test('one person stands for the same number of answers at every step of a replay
   expect(step.people.length).toBeLessThan(all.people.length);
 });
 
-test('a scene with 6 frames each second goes to the lowest level in one step', () => {
+test('a scene with 6 frames each second loses its effects in one step, and its pixels only after that', () => {
   const q = startQuality();
   for (let i = 0; i < 8; i++) measure(q, 0.16);
+  expect(q.level).toBe(PLAIN_LEVEL);
+  for (let i = 0; i < 8; i++) measure(q, 0.16);
   expect(q.level).toBe(LEVELS.length - 1);
+});
+
+test('the sharpness comes back when another program does not slow the computer any more', () => {
+  const q = startQuality(1);
+  for (let i = 0; i < 3; i++) measure(q, 0.5);
+  expect(q.level).toBe(PLAIN_LEVEL);
+  for (let i = 0; i < 6000; i++) measure(q, 1 / 58);
+  expect(q.level).toBeLessThanOrEqual(1);
 });
 
 test('the names of software renderers are known, and real graphics cards are not among them', () => {
@@ -113,17 +130,20 @@ test('Safari hides the name of the renderer, so the time of one picture decides'
   expect([5, 50, 160].map((ms) => hasNoCard('Apple GPU', () => ms))).toEqual([false, false, true]);
 });
 
-test('a computer with no graphics card gets the lowest level after three frames, and stays there', () => {
+test('a computer with no graphics card gets the lowest level soon, and stays there', () => {
   const q = startQuality();
-  expect([0.6, 0.6, 0.6].map((dt) => measure(q, dt))).toEqual([false, false, true]);
+  const long = (dt: number) => measure(q, dt);
+  expect([0.6, 0.6, 0.6].map(long)).toEqual([false, false, true]);
+  expect(q.level).toBe(PLAIN_LEVEL);
+  expect(Array.from({ length: 9 }, () => long(0.6)).indexOf(true)).toBe(8); // a few long frames come from a new view, and not from a slow card
   expect(q.level).toBe(LEVELS.length - 1);
   expect(stillPixels(q)).toBeLessThan(1);
   for (let i = 0; i < 1000; i++) measure(q, 1 / 60);
   expect(q.level).toBe(LEVELS.length - 1);
   const crawling = startQuality();
-  expect([2.4, 2.4].map((dt) => measure(crawling, dt))).toEqual([false, true]);
+  expect([2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4].map((dt) => measure(crawling, dt)).lastIndexOf(true)).toBe(7);
   const software = startQuality(); // measured with SwiftShader: one quick frame after every two long ones
-  for (const dt of [1.4, 1.2, 0.016, 1.5, 1.3]) measure(software, dt);
+  for (let i = 0; i < 5; i++) for (const dt of [1.4, 1.2, 0.016]) measure(software, dt);
   expect(software.level).toBe(LEVELS.length - 1);
   const loads = startQuality();
   for (let i = 0; i < 5; i++) { measure(loads, 0.6); for (let k = 0; k < 10; k++) measure(loads, 1 / 60); }

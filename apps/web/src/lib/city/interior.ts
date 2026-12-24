@@ -132,11 +132,11 @@ export function buildInside(plan: Inside, seed: number) {
   const { x0, x1, z0, z1 } = plan.bounds;
   const material = propMaterial(u);
   const [cx, cz, wide, long] = [0, (z0 + z1) / 2, x1 - x0 + 1, z1 - z0 + 1];
-  const shell = makeBatch(material);
+  const shell = makeBatch(material, true);
   const solid = (w: Wall): Placed => ({ model: `cube.${w.of ?? 'plaster'}`, x: w.x, y: w.y, z: w.z, s: [w.w, w.h, w.d], tint: w.c });
   shell.fill([...plan.walls.map(solid), solid({ x: cx, y: -0.1, z: cz, w: wide, h: 0.2, d: long, c: [0.55, 0.38, 0.24], of: 'wood' }), solid({ x: cx, y: H + 0.05, z: cz, w: wide, h: 0.1, d: long, c: [0.93, 0.92, 0.9], of: 'smooth' })]);
   shell.mesh.castShadow = false; // the light comes from above, through the ceiling
-  const props = makeBatch(material);
+  const props = makeBatch(material, true);
   props.fill(plan.props);
   const signs = makeSigns(plan.labels, u);
 

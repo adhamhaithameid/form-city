@@ -1,16 +1,12 @@
 /** One setting drives both the page theme and the sky (PLAN 7.3). */
 export type Mode = 'system' | 'day' | 'night';
 export type Resolved = 'day' | 'night';
-const MODES: Mode[] = ['system', 'day', 'night'];
 export const STORAGE_KEY = 'formcity.theme';
 
 export const isMode = (v: unknown): v is Mode => v === 'system' || v === 'day' || v === 'night';
 
 /** "system" follows the operating system. */
 export const resolve = (mode: Mode, prefersDark: boolean): Resolved => (mode === 'system' ? (prefersDark ? 'night' : 'day') : mode);
-
-/** The next mode when the user presses the button: system, day, night, system. */
-export const nextMode = (mode: Mode): Mode => MODES[(MODES.indexOf(mode) + 1) % MODES.length];
 
 /** A saved value from storage, or "system". Anything unknown is ignored. */
 export const readMode = (raw: string | null): Mode => (isMode(raw) ? raw : 'system');

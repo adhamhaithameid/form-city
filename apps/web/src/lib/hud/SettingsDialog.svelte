@@ -3,11 +3,13 @@
   import { chooseLanguage, currentLanguage, msg, t } from '../i18n/i18n.svelte';
   import { LANGUAGES, type Language } from '../i18n/languages';
   import Dialog from '../ui/Dialog.svelte';
+  import { GROUPS, type Group } from '../sound/scape';
   import { DEFAULT_PREFS, LOOKS, type Prefs } from './prefs';
 
   let { prefs, scale, onprefs, onscale, onshuffle, ontheme, onproblem, onclose }: { prefs: Prefs; scale: ScaleMode; onprefs: (p: Prefs) => void; onscale: (s: ScaleMode) => void; onshuffle: () => void; ontheme: (t: 'day' | 'night') => void; onproblem: () => void; onclose: () => void } = $props();
   const set = (p: Partial<Prefs>) => onprefs({ ...prefs, ...p });
   const move = (m: Partial<Prefs['move']>) => set({ move: { ...prefs.move, ...m } });
+  const KINDS: Record<Group, string> = { traffic: msg('Traffic|sound'), people: msg('People'), nature: msg('Nature|sound'), machines: msg('Machines|sound'), steps: msg('Steps|sound') };
   const DENSITY = [['off', msg('None')], ['low', msg('Few')], ['normal', msg('Many')]] as const;
 </script>
 
@@ -46,9 +48,13 @@
   {@render choice(msg('Graphics'), 'graphics', prefs.graphics, [['auto', msg('Automatic|graphics')], ['full', msg('Best|graphics')], ['simple', msg('Simple|graphics')]], (v) => set({ graphics: v as Prefs['graphics'] }))}
   {@render toggle(msg('Top share on roofs'), prefs.numbers, (v) => set({ numbers: v }), 'set-numbers')}
   {@render toggle(msg('Moving city'), prefs.alive, (v) => set({ alive: v }), 'set-alive')}
+  {@render toggle(msg('Flat map in place of 3D'), prefs.flat, (v) => set({ flat: v }), 'set-flat')}
+  <h3 class="fc-group">{t('Sound')}</h3>
   {@render toggle(msg('Sound'), prefs.sound, (v) => set({ sound: v }), 'set-sound')}
   <label class="fc-setting"><span>{t('Volume')}</span><input type="range" class="w-36" min="0" max="1" step="0.05" value={prefs.volume} data-testid="set-volume" oninput={(e) => set({ volume: Number(e.currentTarget.value), sound: Number(e.currentTarget.value) > 0 })} /></label>
-  {@render toggle(msg('Flat map in place of 3D'), prefs.flat, (v) => set({ flat: v }), 'set-flat')}
+  {#if prefs.sound}
+    {#each GROUPS as g (g)}{@render toggle(KINDS[g], !prefs.quiet.includes(g), (v) => set({ quiet: GROUPS.filter((x) => (x === g ? !v : prefs.quiet.includes(x))) }), `set-sound-${g}`)}{/each}
+  {/if}
   <h3 class="fc-group">{t('Walking and flying')}</h3>
   <label class="fc-setting"><span>{t('Look speed')}</span><input type="range" class="w-36" min="0.3" max="3" step="0.1" value={prefs.move.look} oninput={(e) => move({ look: Number(e.currentTarget.value) })} /></label>
   <label class="fc-setting"><span>{t('Field of view')}</span><input type="range" class="w-36" min="45" max="95" step="5" value={prefs.move.fov} oninput={(e) => move({ fov: Number(e.currentTarget.value) })} /></label>

@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import { PITCH } from '../../world/units';
-import { clearBehind, look, move, onRoad, startBody, type Drive, type Place, type Solid, viewAngle } from './explore';
+import { clearBehind, look, move, pushOut, startBody, type Drive, type Place, type Solid, viewAngle } from './explore';
 
 const still: Drive = { forward: 0, side: 0, up: 0, run: false };
 const go: Drive = { ...still, forward: 1 };
 const wall: Solid = { x0: -2, x1: 2, z0: -10, z1: -8, h: 10 };
-const place: Place = { solids: [wall], built: (i, j) => i === 0 && j === 0, bounds: { x0: -100, x1: 100, z0: -100, z1: 100 } };
+const place: Place = { near: () => [wall], built: (i, j) => i === 0 && j === 0, bounds: { x0: -100, x1: 100, z0: -100, z1: 100 } };
 const run = (b: ReturnType<typeof startBody>, id: Parameters<typeof move>[1], d: Drive, seconds: number, p = place, dt = 1 / 30) => { for (let t = 0; t < seconds; t += dt) move(b, id, d, dt, p); return b; };
 
 test('you walk forward, and a wall stops you, also with very long frames', () => {
@@ -21,23 +21,64 @@ test('you slide along a wall and do not stick', () => {
   expect(b.x).toBeGreaterThan(2);
 });
 
-test('a car never leaves the road, whatever the driver does', () => {
-  const b = startBody(0, 0.7, PITCH / 2 - 1.6, Math.PI / 2);
-  let far = 0;
-  for (let f = 0; f < 3000; f++) {
-    move(b, 'car', { forward: 1, side: Math.sin(f / 40), up: 0, run: f % 200 > 100 }, 1 / 30, place);
-    expect(onRoad(b.x, b.z, place.built)).toBe(true);
-    far = Math.max(far, Math.abs(b.x));
-  }
-  expect(far).toBeGreaterThan(5);
+const street = { ...place, near: () => [], built: () => true };
+const atStreet = () => startBody(0, 0.7, PITCH / 2 - 1.6, Math.PI / 2);
+test('a car speeds up, brakes much faster than it rolls out, and goes back slowly', () => {
+  const b = run(atStreet(), 'car', go, 3, street);
+  expect(b.v).toBeGreaterThan(8);
+  expect(run({ ...b }, 'car', still, 0.5, street).v).toBeGreaterThan(b.v * 0.7);
+  expect(run({ ...b }, 'car', { ...still, forward: -1 }, 0.5, street).v).toBeLessThan(b.v * 0.3);
+  expect(run(atStreet(), 'car', { ...still, forward: -1 }, 5, street).v).toBeCloseTo(-12 * 0.3);
 });
 
-test('a drone hovers when you let go, and it stays between the ground and the ceiling', () => {
-  const b = run(startBody(20, 30, 20, 0), 'drone', go, 2);
-  run(b, 'drone', still, 6);
-  expect(Math.abs(b.v)).toBeLessThan(0.05);
-  expect(run(b, 'drone', { ...still, up: -1 }, 30).y).toBeGreaterThan(0.5);
-  expect(run(b, 'drone', { ...still, up: 1 }, 60).y).toBeLessThanOrEqual(160);
+test('the front wheels need speed to turn a car, and a fast car takes a wider bend', () => {
+  const side = { ...still, side: 1 };
+  expect(run(atStreet(), 'car', side, 1, street).yaw).toBe(Math.PI / 2);
+  const bend = (v: number) => { const b = { ...atStreet(), v, steer: 1 }; move(b, 'car', { ...go, side: 1 }, 0.02, street); return v / Math.abs((b.yaw - Math.PI / 2) / 0.02); };
+  expect(bend(12)).toBeGreaterThan(bend(3) * 2);
+});
+
+test('grass is slow for a car, and it never goes into the water or onto a square', () => {
+  const grass = run(startBody(0, 0.7, 0, 0), 'car', go, 6, { ...place, near: () => [], built: () => false });
+  expect(grass.v).toBeLessThan(7);
+  const lake: Place = { ...street, closed: (x, _z, car) => car && x < -4 };
+  for (const face of [Math.PI / 2, 1.2, 2]) expect(run({ ...atStreet(), yaw: face }, 'car', go, 6, lake).x).toBeGreaterThanOrEqual(-4);
+});
+
+test('a thing that is turned pushes you out on its own sides', () => {
+  const plank: Solid = { x0: -3, x1: 3, z0: -0.1, z1: 0.1, h: 1, turn: [0, 0, Math.SQRT1_2, Math.SQRT1_2] };
+  const p = { x: 0.1, z: 0.1 };
+  pushOut(p, 0, 0.3, [plank]);
+  // The plank lies from (-,+) to (+,-), so the nearest free place is across it.
+  expect(Math.hypot(p.x, p.z)).toBeCloseTo(0.4);
+  expect(p.x).toBeCloseTo(p.z);
+  const high = { x: 0, z: 0 };
+  pushOut(high, 5, 0.3, [plank]);
+  expect(high).toEqual({ x: 0, z: 0 }); // you fly over it
+});
+
+test('a bird goes up and down with the keys, and it stays between the ground and the ceiling', () => {
+  const b = startBody(20, 30, 20, 0);
+  expect(run(b, 'bird', { ...still, up: 1 }, 2).y).toBeGreaterThan(35);
+  expect(run(b, 'bird', { ...still, up: 1 }, 60).y).toBe(170);
+  expect(run(b, 'bird', { ...still, up: -1 }, 60).y).toBeGreaterThan(1);
+});
+
+test('a jump goes up, comes down to the same height, and needs the ground', () => {
+  const b = startBody(20, 0.72, 20, 0);
+  const jump = { ...still, up: 1 };
+  let top = 0;
+  for (let i = 0; i < 12; i++) { move(b, 'walk', jump, 1 / 30, place); top = Math.max(top, b.y); }
+  expect(top).toBeGreaterThan(1);
+  expect(top).toBeLessThan(1.3);
+  expect(run(b, 'walk', still, 1).y).toBeCloseTo(0.72);
+});
+
+test('Shift makes each way to move faster', () => {
+  for (const id of ['walk', 'car', 'bird'] as const) {
+    const far = (d: Drive) => { const b = run(startBody(0, 30, PITCH / 2 - 1.6, Math.PI / 2), id, d, 4, { ...place, built: () => true, near: () => [], bounds: { x0: -999, x1: 999, z0: -999, z1: 999 } }); return Math.hypot(b.x, b.z - (PITCH / 2 - 1.6)); };
+    expect(far({ ...go, run: true })).toBeGreaterThan(far(go) * 1.05);
+  }
 });
 
 test('a bird never stops', () => {
@@ -53,8 +94,8 @@ test('nobody leaves the world, and looking up stops before straight up', () => {
 });
 
 test('the camera behind the player comes closer when a wall is there', () => {
-  expect(clearBehind(startBody(0, 0.7, -11, 0), 3, 0.5, [wall])).toBeLessThan(1.2);
-  expect(clearBehind(startBody(40, 0.7, 40, 0), 3, 0.5, [wall])).toBe(3);
+  expect(clearBehind(startBody(0, 0.7, -11, 0), 3, 0.5, () => [wall])).toBeLessThan(1.2);
+  expect(clearBehind(startBody(40, 0.7, 40, 0), 3, 0.5, () => [wall])).toBe(3);
 });
 
 test('an upright phone gets a wider view, and a wide screen keeps the setting', () => {

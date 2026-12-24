@@ -12,7 +12,7 @@ export const FINISH = /* glsl */ `
   gl_FragColor.rgb = fogged(gl_FragColor.rgb, vWorldP, uFogColor, uFogNear, uFogFar);`;
 
 /** The uniforms that the shared shader code reads. */
-export const shared = (u: Uniforms) => ({ uTime: u.uTime, uDay: u.uDay, uFogColor: u.uFogColor, uSkyTop: u.uSkyTop, uLightDir: u.uLightDir, uFogNear: u.uFogNear, uFogFar: u.uFogFar, uCloud: u.uCloud, uWet: u.uWet, uSnow: u.uSnow, uPrint: u.uPrint, uPost: u.uPost });
+export const shared = (u: Uniforms) => ({ uNoise: u.uNoise, uTime: u.uTime, uDay: u.uDay, uFogColor: u.uFogColor, uSkyTop: u.uSkyTop, uLightDir: u.uLightDir, uFogNear: u.uFogNear, uFogFar: u.uFogFar, uCloud: u.uCloud, uWet: u.uWet, uSnow: u.uSnow, uPrint: u.uPrint, uPost: u.uPost });
 
 /** `extra` can move the vertices of a special model (the people use it for their limbs). */
 export function propMaterial(uniforms: Uniforms, extra: { pars?: string; vertex?: string; normal?: string; color?: string } = {}) {
@@ -54,7 +54,7 @@ export function propMaterial(uniforms: Uniforms, extra: { pars?: string; vertex?
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nvarying float vGlow;\nvarying float vFade;\nvarying vec3 vObj;\nvarying vec3 vObjN;\nvarying vec3 vWorldP;\nflat varying vec3 vSurf;\nuniform float uFogNear;\nuniform float uFogFar;\nuniform float uSnow;\nuniform float uPrint;\n${GLSL_COMMON}\n${GLSL_SURFACE}\n${GLSL_PROP}`
+        `#include <common>\nvarying float vGlow;\nvarying float vFade;\nvarying vec3 vObj;\nvarying vec3 vObjN;\nvarying vec3 vWorldP;\nflat varying vec3 vSurf;\nuniform float uTime;\nuniform float uFogNear;\nuniform float uFogFar;\nuniform float uSnow;\nuniform float uPrint;\n${GLSL_COMMON}\n${GLSL_SURFACE}\n${GLSL_PROP}`
       )
       .replace(
         '#include <color_fragment>',
@@ -63,7 +63,7 @@ export function propMaterial(uniforms: Uniforms, extra: { pars?: string; vertex?
         float sRough = vSurf.x, sBump = 0.0;
         float sNear = 1.0 - smoothstep(14.0, 60.0, length(vViewPosition));
         int sKind = int(vSurf.z + 0.5);
-        if (sNear > 0.0 || sKind == 3) grain(sKind, vObj, vObjN, sNear, sColor, sRough, sBump);
+        if (sNear > 0.0 || sKind == 3 || sKind == 12) grain(sKind, vObj, vObjN, sNear, sColor, sRough, sBump);
         if (uSnow > 0.0 && sKind != 8) {
           float lies = uSnow * smoothstep(0.55, 0.85, normalize(vObjN).y + 0.35 * (vnoise(vWorldP.xz * 3.0) - 0.5));
           sColor = mix(sColor, vec3(0.93, 0.95, 0.98), lies * 0.92);

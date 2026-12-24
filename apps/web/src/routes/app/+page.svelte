@@ -19,7 +19,10 @@
   import TableView from '../../lib/explorer/TableView.svelte';
   import { crumbs, detailOf, fromHash, optionInfo, parentOf, selectBuilding, step, toHash, type Selection } from '../../lib/explorer/explorer';
   import ExploreHud from '../../lib/hud/ExploreHud.svelte';
+  import Dock from '../../lib/hud/Dock.svelte';
   import Hints from '../../lib/hud/Hints.svelte';
+  import Loader from '../../lib/hud/Loader.svelte';
+  import { FILES, progress } from '../../lib/hud/progress';
   import Legend from '../../lib/hud/Legend.svelte';
   import Library from '../../lib/hud/Library.svelte';
   import Photo from '../../lib/hud/Photo.svelte';
@@ -39,7 +42,7 @@
   import { savedOf, toShare, type SavedProject } from '../../lib/storage/saved';
   import { selectionOf, type SharedView } from '../../lib/storage/view';
   import { bucketRows, telemetry } from '../../lib/telemetry';
-  import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../../lib/theme/theme';
+  import { STORAGE_KEY, atmosphere, readMode, resolve, stepPhase, type Mode } from '../../lib/theme/theme';
   import SortDialog from '../../lib/themes/SortDialog.svelte';
   import ThemesDialog from '../../lib/themes/ThemesDialog.svelte';
   import Timeline from '../../lib/timeline/Timeline.svelte';
@@ -67,6 +70,7 @@
   const hasTimeline = $derived(!!timeline && (timeline.times.length > 0 || timeline.unparsed > 0));
   let replayStep = $state<number | null>(null);
   let replaying = $state(false); // the bar is open
+  let top = $state(48); // the height of the tools at the top. The panel of a question starts under them
   // The replayer is built on the first step and kept while the project stays the same: it adds only new responses.
   let replayer: { for: Project; at: ReturnType<typeof createCityReplay>['at'] } | null = null;
   const replay = $derived.by(() => {
@@ -164,9 +168,11 @@
       // Storage can be blocked. The choice then lasts for this visit only.
     }
   }
-  const cycleTheme = () => setTheme(nextMode(theme));
+  const switchTheme = () => setTheme(resolved === 'day' ? 'night' : 'day');
 
   let ready = false;
+  let restored = $state(false); // the last city of this device is read, so the 3D view is built once
+  let shown = $state(false); // the first whole picture is there
   let hydrated = $state(false); // tests wait for this: a click before it has no handler yet
 
   // ── An older survey to compare with. The replay shows a part of the answers, so nothing is compared then. ──
@@ -218,13 +224,14 @@
     selection = fromHash(location.hash, city);
     ready = true;
     void setLanguage(readLanguage()).then(() => (hydrated = true));
-    void restore();
+    progress(FILES + 5);
+    void restore().finally(() => { restored = true; progress(FILES + 15); });
     return () => {
       dark.removeEventListener('change', follow);
       sound.close();
     };
   });
-  $effect(() => sound.set(prefs.sound, prefs.volume));
+  $effect(() => sound.set(prefs.sound, prefs.volume, prefs.quiet));
   function setPrefs(p: Prefs) {
     prefs = p;
     savePrefs(p);
@@ -366,6 +373,10 @@
       if (mode !== 'orbit') scene?.travel(s.questionId);
     }
   }
+  function endReplay() {
+    replaying = false;
+    replayStep = null;
+  }
   function leave() {
     inside = null;
     mode = 'orbit';
@@ -437,19 +448,13 @@
     const blob = await new Promise<Blob | null>((done) => (picture ? picture.toBlob(done, 'image/png') : done(null)));
     if (blob) await give(blob, fileName(detail.title, 'png'), true);
   }
-  const ways = $derived<MenuItem[]>([
-    { id: 'mode-drone', label: t('Drone'), icon: 'drone', run: () => go('drone') },
-    { id: 'mode-bird', label: t('Bird'), icon: 'bird', run: () => go('bird') },
-    { id: 'mode-car', label: t('Car'), icon: 'car', run: () => go('car') },
-    { id: 'mode-bike', label: t('Bike'), icon: 'bike', run: () => go('bike') }
-  ]);
   const actions = $derived<(PaletteItem & { run: () => void })[]>([
     ...menu.flatMap((m) => (m.run ? [{ id: `x:${m.id}`, kind: 'action' as const, label: m.label, run: m.run }] : [])),
     { id: 'x:top', kind: 'action', label: t('View from above (M)'), run: fromAbove },
     { id: 'x:table', kind: 'action', label: t('Table view'), run: () => (panel = 'table') },
     { id: 'x:sound', kind: 'action', label: t('Sound'), run: toggleSound },
-    { id: 'x:theme', kind: 'action', label: t('Change theme'), run: cycleTheme },
-    ...(no3d ? [] : [{ id: 'x:walk', kind: 'action' as const, label: t('Walk'), run: () => go('walk') }, ...ways.map((w) => ({ id: `x:${w.id}`, kind: 'action' as const, label: w.label, run: w.run! }))]),
+    { id: 'x:theme', kind: 'action', label: t('Change theme'), run: switchTheme },
+    ...(no3d ? [] : [...([['walk', t('Walk')], ['bird', t('Bird')], ['car', t('Car')]] as const).map(([m, label]) => ({ id: `x:mode-${m}`, kind: 'action' as const, label, run: () => go(m) }))]),
     ...(hasTimeline ? [{ id: 'x:replay', kind: 'action' as const, label: t('Replay'), run: () => (replaying = true) }] : [])
   ]);
   const paletteItems = $derived([...actions, ...buildItems(city, dataset, aggregates)]);
@@ -507,13 +512,14 @@
     }
     const field = e.target instanceof HTMLElement && e.target.closest('input, select, textarea');
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const onButton = e.target instanceof HTMLElement && e.target.closest('button, a, [role=button]'); // Enter presses it
     if (mode !== 'orbit') {
       if (e.key === 'Escape') {
         // The browser uses the first Escape to free the pointer. Inside a building, it then goes outside, and then up.
         if (inside) inside = null;
         else leave();
       } else if (letter === 'v') scene?.toggleThird();
-      else if (letter === 'f' && !inside && place?.near) enter(place.near);
+      else if ((letter === 'f' || (e.key === 'Enter' && !onButton)) && !inside && place?.near) enter(place.near);
       return;
     }
     // A slider or a list owns the arrow keys. Escape still climbs.
@@ -548,7 +554,7 @@
   {/if}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class={['absolute inset-0 touch-none', no3d && 'pointer-events-none']} onpointerdown={() => (hints.turned = true)} {@attach watchCanvas}>
-    {#if !prefs.flat}
+    {#if !prefs.flat && restored}
     <svelte:boundary onerror={() => (broken = true)}>
       <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap} {createRenderer}>
         <City
@@ -556,6 +562,7 @@
           {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {opening}
           alive={prefs.alive} weather={prefs.weather} print={prefs.print} graphics={prefs.graphics} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers} {sound}
           onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)} onstick={(s) => (stick = s)} {before}
+          onprogress={(part) => progress(FILES + 15 + part * (85 - FILES))} onshown={() => (shown = true)}
         />
         <Stats bind:calls={drawCalls} bind:frames />
       </Canvas>
@@ -569,25 +576,33 @@
 
   {#if loose}
     <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3" inert={panel === 'table'}>
-      <div class="flex items-start justify-between gap-2">
-        <div class="relative flex min-w-0 flex-col items-start [&>nav]:max-w-full">
-          <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={show} />
-          {#if older}
-            <div class="fc-bar absolute start-0 top-full mt-2 w-max max-w-[min(24rem,calc(100vw-1.5rem))] min-w-0 text-sm" data-testid="compared">
-              <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm min-w-0" onclick={() => (panel = 'compare')}><Icon name="compare" size={18} /><span class="truncate">{t('Changes since {name}', { name: older.name })}</span></button>
-              <IconButton icon="close" label={t('Stop comparing')} onclick={() => (older = null)} />
+      <div class="flex flex-col items-end gap-2" bind:offsetHeight={top}>
+        <div class="flex w-full items-start justify-between gap-2">
+          <div class="relative flex min-w-0 flex-col items-start [&>nav]:max-w-full">
+            <Breadcrumbs crumbs={crumbs(selection, city, dataset)} onselect={show} />
+            {#if older && !replaying}
+              <div class="fc-bar absolute start-0 top-full mt-2 w-max max-w-[min(24rem,calc(100vw-1.5rem))] min-w-0 text-sm" data-testid="compared">
+                <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm min-w-0" onclick={() => (panel = 'compare')}><Icon name="compare" size={18} /><span class="truncate">{t('Changes since {name}', { name: older.name })}</span></button>
+                <IconButton icon="close" label={t('Stop comparing')} onclick={() => (older = null)} />
+              </div>
+            {/if}
+          </div>
+          <div class="flex shrink-0 flex-col items-end gap-2">
+            <div class="fc-bar" role="toolbar" aria-label={t('Tools')}>
+              <IconButton icon="search" label={t('Search')} data-testid="search" onclick={search} />
+              <IconButton icon="table" label={t('Table view')} aria-pressed={panel === 'table'} data-testid="table-toggle" onclick={() => (panel = 'table')} />
+              {#if hasTimeline}<IconButton icon="replay" label={t('Replay the responses')} aria-pressed={replaying} data-testid="replay-open" onclick={() => (replaying ? endReplay() : (replaying = true))} />{/if}
+              {#if !no3d}<IconButton icon={prefs.sound ? 'sound' : 'mute'} label={t('Sound')} aria-pressed={prefs.sound} data-testid="sound-toggle" onclick={toggleSound} />{/if}
+              <IconButton icon={resolved === 'day' ? 'sun' : 'moon'} label={resolved === 'day' ? t('Theme: day. Change') : t('Theme: night. Change')} data-testid="theme-toggle" data-mode={theme} data-resolved={resolved} onclick={switchTheme} />
+              <Menu id="menu" label={t('Menu')} items={menu}>{#snippet trigger()}<Icon name="more" />{/snippet}</Menu>
             </div>
-          {/if}
-        </div>
-        <div class="flex shrink-0 flex-col items-end gap-2">
-          <div class="fc-bar" role="toolbar" aria-label={t('Tools')}>
-            <IconButton icon="search" label={t('Search')} data-testid="search" onclick={search} />
-            <IconButton icon="table" label={t('Table view')} aria-pressed={panel === 'table'} data-testid="table-toggle" onclick={() => (panel = 'table')} />
-            {#if !no3d}<IconButton icon={prefs.sound ? 'sound' : 'mute'} label={t('Sound')} aria-pressed={prefs.sound} data-testid="sound-toggle" onclick={toggleSound} />{/if}
-            <IconButton icon={theme === 'system' ? 'system' : theme === 'day' ? 'sun' : 'moon'} label={theme === 'system' ? t('Theme: same as the device. Change') : theme === 'day' ? t('Theme: day. Change') : t('Theme: night. Change')} data-testid="theme-toggle" data-mode={theme} data-resolved={resolved} onclick={cycleTheme} />
-            <Menu id="menu" label={t('Menu')} items={menu}>{#snippet trigger()}<Icon name="more" />{/snippet}</Menu>
           </div>
         </div>
+        {#if replaying && timeline}
+          {#key timeline}
+            <Timeline {timeline} step={replayStep ?? timeline.times.length} onstep={(n) => (replayStep = n >= timeline.times.length && timeline.unparsed === 0 ? null : n)} onclose={endReplay} />
+          {/key}
+        {/if}
       </div>
 
       <div class={['flex flex-col items-center gap-2', selection.districtId && replayStep === null && 'max-md:hidden', detail.level !== 'city' && 'md:max-lg:pe-[21rem]']}>
@@ -599,29 +614,17 @@
         {:else if !no3d}
           <Hints {...hints} sample={cityId === null && detail.level === 'city'} onimport={openWizard} />
         {/if}
-        {#if replaying && timeline}
-          {#key timeline}
-            <Timeline {timeline} step={replayStep ?? timeline.times.length} onstep={(n) => (replayStep = n >= timeline.times.length && timeline.unparsed === 0 ? null : n)} onclose={() => { replaying = false; replayStep = null; }} />
-          {/key}
-        {/if}
         <div class="flex w-full items-end justify-between gap-2 max-md:flex-col-reverse max-md:items-center md:grid md:grid-cols-[1fr_auto_1fr]">
           <Legend legend={city.legend} {perPerson} night={resolved === 'night'} families={[...new Set(city.buildings.map((b) => FAMILY_OF[b.kind]))]} {lines} class={detail.level === 'city' ? 'max-md:hidden' : 'max-lg:hidden'} />
           {#if !no3d}
-            <div class="fc-bar md:col-start-2" role="toolbar" aria-label={t('Ways to look')} data-dock data-testid="dock">
-              <button type="button" class="fc-tab" aria-pressed={view === 'city'} data-testid="view-city" onclick={() => { view = 'city'; scene?.resetView(); }}><Icon name="city" size={18} />{t('City|see all of it')}</button>
-              <button type="button" class="fc-tab" data-testid="mode-walk" onclick={() => go('walk')}><Icon name="walk" size={18} />{t('Walk')}</button>
-              <Menu id="ways" label={t('Fly or drive')} items={ways} up>{#snippet trigger()}<Icon name="up" size={18} />{/snippet}</Menu>
-              {#if hasTimeline && !replaying}<IconButton icon="replay" label={t('Replay the responses')} tip="top" data-testid="replay-open" onclick={() => (replaying = true)} />{/if}
-            </div>
-          {:else if hasTimeline && !replaying}
-            <IconButton icon="replay" label={t('Replay the responses')} tip="top" class="fc-bar" data-testid="replay-open" onclick={() => (replaying = true)} />
+            <div class="md:col-start-2"><Dock mode="orbit" pressed={view === 'city'} ongo={(m) => { go(m); if (m === 'orbit') scene?.resetView(); }} /></div>
           {/if}
         </div>
       </div>
     </div>
 
     {#if detail.level !== 'city'}
-      <div inert={panel === 'table'} class="pointer-events-none absolute inset-0 md:inset-auto md:end-3 md:top-[4.5rem] md:[--sheet-top:4.5rem]">
+      <div inert={panel === 'table'} class="pointer-events-none absolute inset-0 md:inset-auto md:end-3 md:top-(--sheet-top)" style:--sheet-top="{top + 24}px">
         {#key selection.districtId + (selection.questionId ? ':q' : '')}
           <Sheet
             {detail} {city} compare={compared} changes={selection.questionId ? (changeOf.get(selection.questionId) ?? null) : null} olderName={replayStep === null ? (older?.name ?? null) : null} canEnter={!no3d && detail.level === 'question'} highlighted={highlight?.questionId === selection.questionId ? (highlight?.optionId ?? null) : null}
@@ -633,7 +636,7 @@
       </div>
     {/if}
   {:else if mode !== 'orbit'}
-    <ExploreHud {mode} sound={prefs.sound} onsound={toggleSound} city={project.city} {place} {inside} near={place?.near ?? null} {titleOf} onexit={leave} onenter={enter} onleave={() => (inside = null)} onview={() => scene?.toggleThird()} onup={(v) => scene?.setUp(v)} {stick} ontravel={(id) => scene?.travel(id)} />
+    <ExploreHud {mode} sound={prefs.sound} onsound={toggleSound} city={project.city} {place} {inside} near={place?.near ?? null} {titleOf} ongo={go} onenter={enter} onleave={() => (inside = null)} onview={() => scene?.toggleThird()} onup={(v) => scene?.setUp(v)} {stick} ontravel={(id) => scene?.travel(id)} />
   {/if}
 
   {#if hover && tip && loose}
@@ -682,6 +685,8 @@
       <p class="fc-panel text-base font-semibold">{t('Drop a .formcity, CSV, or XLSX file to open it')}</p>
     </div>
   {/if}
+
+  <Loader done={shown || (hydrated && no3d)} />
 
   <!-- Text summary for screen readers: the canvas itself is not readable. -->
   <p class="sr-only" data-testid="city-summary" dir="auto" data-draw-calls={drawCalls} data-frames={frames} data-floors={totalFloors(city)}>

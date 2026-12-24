@@ -4,12 +4,22 @@
 | --- | --- |
 | For | Adham, the owner |
 | Date | 2026-12-24 |
-| Status | Round 1 is answered. Round 2 (section 3) waits for your answers. |
+| Status | Rounds 1 and 2 are answered. No question is open. |
 
 ## 1. Decided
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-24 | Your own CSV or Excel file opens at once too. If the app guesses a type wrong, you correct it on that question. |
+| 2026-12-24 | **No AI in the app.** Answers that the app is not sure about come first, and a person sorts them. This replaces the "Beta" label of the AI themes. |
+| 2026-12-24 | Crash reports go to a free Sentry account in the EU, in your name. Cloudflare counts only page visits, and PostHog stays off. |
+| 2026-12-24 | The testers get the app online as a "Beta" before 1.0.0. You approve that deploy first. |
+| 2026-12-24 | A group is one answer of one question. The second level is an answer of another question. |
+| 2026-12-24 | People write a report in the app. A worker makes the GitHub issue in your name, so they need no GitHub account. |
+| 2026-12-24 | The Share window starts on "Only the results". |
+| 2026-12-24 | The agent merges each release when all checks pass, and asks only when it has a question. A deploy always waits for you. |
+| 2026-12-24 | The ways to move are City, Walk, Bird, and Car, and they are always on the bottom bar. The drone and the bike are gone. |
+| 2026-12-24 | The world has no end in each view (ADR-0020). Every model is solid, and no vehicle can hit you. |
 | 2026-12-24 | **Form City is a viewer.** Nobody edits the data of a survey in the app. |
 | 2026-12-24 | A city file opens at once, with no "Review columns" step. |
 | 2026-12-24 | A file with every response holds the exact data. The app changes nothing in it and leaves nothing out. A warning says so. |
@@ -28,18 +38,19 @@
 
 ## 2. The plan
 
-13 more to 1.0.0 after release 0.8.7. Each step is one pull request and one release. The tasks are in beads (`bd ready`).
+8 more to 1.0.0 after release 0.9.2. Each step is one pull request and one release. The tasks are in beads (`bd ready`).
 
 | Step | Contains | Weight | Needs | Done when |
 | --- | --- | --- | --- | --- |
-| 1 | City files open at once, Share on a phone, Report a problem, the note, and "Beta" | 3 | - | **Done in 0.8.7** |
-| 2 | Crash reports and visitor counts | 2 | R3, R4 | A test crash arrives with no text of a survey. The privacy page says what is sent. |
-| 3 | Show one group, with two levels | 5 | R7 | The floors and the table show only the chosen group, and the legend says so. |
-| 4 | Sound, models, and speed, from your notes | 3 | Your test | Each note has a change or an answer. |
-| 5 | The import step, a check of the look, and a last check of everything | 3 | R1, R2 | All checks pass in Chrome, Firefox, Safari, and on a phone. |
-| 6 | **1.0.0: home page, search engines, and the public release** | - | R5 | You approve it. |
+| 1 | City files open at once, Share on a phone, Report a problem | 3 | - | **Done in 0.8.7** |
+| 2 | Your notes: a sharp picture, a loader, sound, controls, collisions, roads, trees, water, and an endless world | 5 | - | **Done in 0.9.2** |
+| 3 | The table, the report, the flat map, the buttons, and the import step. No AI: unclear answers come first | 2 | - | Each view has a picture before and after, and all checks pass. |
+| 4 | Show one group, with two levels | 3 | - | The floors and the table show only the chosen group, and the legend says so. |
+| 5 | Reports from the app to GitHub, crash reports, and visitor counts | 2 | Accounts and a deploy | A test report makes an issue. A test crash arrives with no text of a survey. |
+| 6 | A last check of everything, and the online Beta for the testers | 1 | You approve the deploy | All checks pass in Chrome, Firefox, Safari, and on a phone. |
+| 7 | **1.0.0: home page, search engines, and the public release** | - | You approve it | You are sure that it is ready. |
 
-**Stop points for your review: after step 3, and after step 5.**
+**Stop points for your review: now, after step 4, and before step 6.**
 
 | Risk | What we do |
 | --- | --- |
@@ -47,24 +58,7 @@
 | A crash report carries survey text | It has no message, only the type of the error and the place in the code |
 | A changed file attacks the app | The app checks the size and each value, and shows text only as text. No one can promise that a file is safe in every other program |
 
-## 3. Questions, round 2
-
-"Yes" accepts the recommended answer.
-
-| # | Question | Recommended answer |
-| --- | --- | --- |
-| R1 | Does your own CSV or Excel file open at once too, with no "Review columns"? | Yes. If the app guesses a type wrong, you correct it on that question. This changes the drawing, not the data. |
-| R2 | Do "Sort by hand" and the AI themes stay? They put answers in groups. | Yes. The answers do not change. |
-| R3 | Do crash reports go to a free Sentry account in the EU region, in your name? | Yes. The code for it exists. |
-| R4 | Does Cloudflare count only page visits, with PostHog off? | Yes. No cookies, and one service less. |
-| R5 | Do the testers get the app online as a "Beta", before we call it 1.0.0? | Yes. You approve that deploy first. Problems that they find are fixed before 1.0.0. |
-| R6 | Do we close the five empty epics and the three old release tasks? | Yes. Their work is finished, and the history stays. |
-| R7 | Is a group one answer of one question, and the second level an answer of another question? Example: faculty is Science, and then year is 1. | Yes. |
-| R8 | Is it enough that a report needs a GitHub account? | Yes, for now. Without it we need a server. |
-| R9 | Does the Share window still start on "Only the results"? | Yes. "Every response" is one click away and holds the exact data. |
-| R10 | Do I merge each release when all checks pass, and ask you only when I have a question? | Yes. The deploy always waits for you. |
-
-## 4. After 1.0
+## 3. After 1.0
 
 - A builder for surveys, and our own ready forms.
 - A club's name and color on pictures, only if the survey file has them.
@@ -73,7 +67,7 @@
 
 Not planned: a CSV download of the results. You asked what its use is. It is for a spreadsheet, and a city file does not need it.
 
-## 5. What only you can do
+## 4. What only you can do
 
 - Test the sound, the models, and the speed on your computer and on a real phone.
 - Export one real Google Forms survey as CSV, and delete the private columns.

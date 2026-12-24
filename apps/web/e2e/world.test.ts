@@ -22,7 +22,7 @@ test('walk: the keys move you, Escape brings the city back, and the page goes id
   await page.getByTestId('sheet-close').click();
   await page.getByTestId('mode-walk').click();
   await expect(page.getByTestId('explore')).toHaveAttribute('data-mode', 'walk');
-  await expect(page.getByTestId('dock')).toHaveCount(0);
+  await expect(page.getByTestId('mode-walk')).toHaveAttribute('aria-pressed', 'true'); // the four ways stay on the screen
   const from = await place(page);
   await page.keyboard.down('w');
   await expect.poll(async () => { const p = await place(page); return Math.hypot(p.x - from.x, p.z - from.z); }, { timeout: 20000 }).toBeGreaterThan(1);
@@ -34,10 +34,9 @@ test('walk: the keys move you, Escape brings the city back, and the page goes id
   expect(errors).toEqual([]);
 });
 
-for (const mode of ['drone', 'bird', 'car', 'bike'] as const)
+for (const mode of ['bird', 'car'] as const)
   test(`${mode}: it starts, moves, and leaves with no errors`, async ({ page }) => {
     const errors = await ready(page);
-    await page.getByTestId('ways-button').click();
     await page.getByTestId(`mode-${mode}`).click();
     await expect(page.getByTestId('explore')).toHaveAttribute('data-mode', mode);
     await expect(page.getByTestId('minimap').locator('path')).toBeVisible({ timeout: 20000 });
@@ -46,16 +45,32 @@ for (const mode of ['drone', 'bird', 'car', 'bike'] as const)
     await expect.poll(async () => { const p = await place(page); return Math.hypot(p.x - from.x, p.z - from.z); }, { timeout: 20000 }).toBeGreaterThan(1);
     await page.keyboard.up('w');
     await page.keyboard.press('v');
-    await page.getByTestId('explore-exit').click();
+    await page.getByTestId('view-city').click();
     await expect(page.locator('main')).toHaveAttribute('data-camera', 'orbit');
     expect(errors).toEqual([]);
   });
+
+test('over the city: W travels, Space goes up, and the arrows still go to the questions', async ({ page }) => {
+  await ready(page);
+  await waitForIdleCity(page);
+  const picture = () => page.locator('canvas').first().screenshot();
+  for (const key of ['w', ' ']) {
+    const before = await picture();
+    await page.keyboard.down(key);
+    await page.waitForTimeout(600);
+    await page.keyboard.up(key);
+    await waitForIdleCity(page);
+    expect((await picture()).equals(before)).toBe(false);
+  }
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('sheet')).toBeVisible();
+});
 
 test('inside: you enter from the sheet, and Escape goes out one step at a time', async ({ page }) => {
   const errors = await ready(page, '/app#district-1/question-2');
   await page.getByTestId('enter-building').click();
   await expect(page.getByTestId('explore')).not.toHaveAttribute('data-inside', '');
-  await expect(page.getByTestId('explore-exit')).toHaveText('Go outside');
+  await expect(page.getByTestId('go-outside')).toHaveText('Go outside');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('explore')).toHaveAttribute('data-inside', '');
   await expect(page.getByTestId('go-inside')).toBeVisible({ timeout: 20000 });
