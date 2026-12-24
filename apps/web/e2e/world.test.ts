@@ -291,7 +291,7 @@ test('studio: search, a link to one asset, and only the picture', async ({ page 
   await page.getByLabel('Find an asset').fill('tree');
   await studio.getByRole('navigation').getByRole('button').first().click();
   await expect(studio).toHaveAttribute('data-asset', /tree/);
-  expect(decodeURIComponent(new URL(page.url()).hash)).toMatch(/tree/);
+  await expect(page).toHaveURL(/#.*tree/); // the address follows a moment later
   await page.getByRole('button', { name: /Only the picture/ }).click();
   await expect(studio.getByRole('navigation')).toHaveCount(0);
   await page.keyboard.press('Escape');
