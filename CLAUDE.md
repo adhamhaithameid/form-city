@@ -5,14 +5,15 @@
 1. `docs/PLAN.md` — scope, architecture, milestones, acceptance criteria. It is the source of truth.
 2. `CHANGELOG.md` — what shipped.
 3. `docs/decisions/` — architecture decisions (ADRs). Do not go against an ADR without a new ADR.
-4. `docs/ROADMAP.md` — order of work and what needs the owner.
+4. `docs/WAY-TO-1.0.md` — owner decisions, order of work, and open questions.
 5. `docs/WORKFLOW.md` — the daily loop and the three agent tools (beads, Floorplan, graphify).
 6. `docs/research/` and `docs/business/` — inputs, owner notes, and business context. Read when a task needs them.
 
 ## Current state
 
-- Version 0.8.4 (tag `v0.8.4`). Every pull request is one release: run `pnpm release:next <weight 1-5>` on the branch (`docs/WORKFLOW.md`). Run `bd ready` for the task list.
+- Version 0.8.7 (tag `v0.8.7`). Every pull request is one release: run `pnpm release:next <weight 1-5>` on the branch (`docs/WORKFLOW.md`). Run `bd ready` for the task list.
 - Done: M0 foundations, M1 data core, M2 city engine and UI, M3 archetypes (phase A), day and night, camera mode interface, timeline replay, command palette, What's new page. Inter is the only font. The home page is a 3D night city teaser.
+- Form City is a viewer: no function edits the data of a survey (owner decision, 2026-12-24).
 - Sharing is manual: the owner downloads a `.formcity` file and sends it (owner decision, 2026-12-18). Do not build server sharing on `main`.
 - The Cloudflare share engine (Worker, D1, link previews) is parked on branch `production`. History and return steps: `docs/history/cloudflare-sharing.md`.
 - Branch `production` holds production sites, production databases, and deploy configuration.
