@@ -242,7 +242,6 @@
  "Themes|of answers": "ธีม",
  "Theme|of answers": "ธีม",
  "These are common words. Group the answers to see what people mean.": "นี่คือคำที่พบบ่อย จัดกลุ่มคำตอบเพื่อดูว่าผู้คนหมายถึงอะไร",
- "They open Form City and drop the file on the page.": "ผู้รับเปิด Form City แล้ววางไฟล์ลงบนหน้าเว็บ",
  "This browser does not let the app read its saved cities.": "เบราว์เซอร์นี้ไม่อนุญาตให้แอปอ่านเมืองที่บันทึกไว้",
  "This file is empty.": "ไฟล์นี้ว่างเปล่า",
  "This file is larger than 10 MB. Export fewer columns or rows.": "ไฟล์นี้ใหญ่กว่า 10 MB โปรดส่งออกคอลัมน์หรือแถวให้น้อยลง",
@@ -419,5 +418,7 @@
  "You are beside: {name}": "คุณอยู่ข้าง: {name}",
  "Zoom": "ซูม",
  "Hidden for privacy": "ซ่อนไว้เพื่อความเป็นส่วนตัว",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "แชร์อีกครั้งเมื่อมีคำตอบใหม่จำนวนมากแล้วเท่านั้น ความต่างระหว่างสองไฟล์อาจแสดงว่าคนใหม่ตอบอะไร"
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "แชร์อีกครั้งเมื่อมีคำตอบใหม่จำนวนมากแล้วเท่านั้น ความต่างระหว่างสองไฟล์อาจแสดงว่าคนใหม่ตอบอะไร",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "ผู้รับเปิด {site} เลือก “{action}” ในเมนู แล้วเลือกไฟล์",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "เมืองจะเปิดให้ผู้รับเห็นเหมือนที่คุณเห็นตอนนี้ ทั้งคำถามที่เปิดอยู่ มุมมอง และกลางวันหรือกลางคืน"
 }

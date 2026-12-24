@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t, tn, together } from '../i18n/i18n.svelte';
+  import { resolve } from '$app/paths';
   import Dialog from '../ui/Dialog.svelte';
   import Icon from '../ui/Icon.svelte';
   import { resultsOf, savedOf, type SavedProject } from '../storage/saved';
@@ -16,8 +17,9 @@
   <ol class="list-decimal space-y-1 ps-5">
     <li>{t('Download the file.')}</li>
     <li>{t('Send it by email or chat.')}</li>
-    <li>{t('They open Form City and drop the file on the page.')}</li>
+    <li>{t('They open {site}, choose “{action}” in the menu, and pick the file.', { site: location.host + resolve('/app'), action: t('Import data') })}</li>
   </ol>
+  <p class="fc-muted mt-2">{t('The city opens for them as you see it now: the same open question, the same side, day or night.')}</p>
   <fieldset class="mt-3">
     <legend class="font-semibold">{t('What is in the file')}</legend>
     <label class="fc-choice"><input type="radio" bind:group={what} value="results" data-testid="share-results" /><span>{t('Only the results: counts and shares')}</span></label>
@@ -37,6 +39,7 @@
     </ul>
   {/if}
   {#snippet foot()}
+    <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" data-testid="share-cancel" onclick={onclose}>{t('Cancel')}</button>
     <button type="button" class="fc-btn fc-btn-primary fc-btn-sm" data-testid="share-download" disabled={what === 'results' && !results.ok} onclick={save}>{t('Download .formcity file')}</button>
   {/snippet}
 </Dialog>

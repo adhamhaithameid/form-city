@@ -242,7 +242,6 @@
  "Themes|of answers": "Mada",
  "Theme|of answers": "Mada",
  "These are common words. Group the answers to see what people mean.": "Haya ni maneno ya kawaida. Panga majibu katika vikundi ili uone watu wanamaanisha nini.",
- "They open Form City and drop the file on the page.": "Wanafungua Form City na kudondosha faili kwenye ukurasa.",
  "This browser does not let the app read its saved cities.": "Kivinjari hiki hakiruhusu programu kusoma majiji yake yaliyohifadhiwa.",
  "This file is empty.": "Faili hii ni tupu.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "Faili hii ni kubwa kuliko MB 10. Hamisha safu wima au safu chache zaidi.",
@@ -437,5 +436,7 @@
  "You are beside: {name}": "Uko karibu na: {name}",
  "Zoom": "Kuza",
  "Hidden for privacy": "Imefichwa kwa faragha",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "Shiriki tena baada tu ya majibu mengi mapya. Tofauti kati ya faili mbili inaweza kuonyesha mtu mpya alijibu nini."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Shiriki tena baada tu ya majibu mengi mapya. Tofauti kati ya faili mbili inaweza kuonyesha mtu mpya alijibu nini.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "Wanafungua {site}, wanachagua “{action}” kwenye menyu, kisha wanachagua faili.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Jiji linafunguka kwao kama unavyoliona sasa: swali lile lile lililo wazi, upande ule ule, mchana au usiku."
 }

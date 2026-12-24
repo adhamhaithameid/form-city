@@ -242,7 +242,6 @@
  "Themes|of answers": "主題",
  "Theme|of answers": "主題",
  "These are common words. Group the answers to see what people mean.": "這些是常見詞彙。將答案分組，就能看出大家的意思。",
- "They open Form City and drop the file on the page.": "對方開啟 Form City，把檔案拖到頁面上即可。",
  "This browser does not let the app read its saved cities.": "這個瀏覽器不允許應用程式讀取已儲存的城市。",
  "This file is empty.": "此檔案是空的。",
  "This file is larger than 10 MB. Export fewer columns or rows.": "此檔案超過 10 MB。請減少匯出的欄或列。",
@@ -419,5 +418,7 @@
  "You are beside: {name}": "你在 {name} 旁邊",
  "Zoom": "縮放",
  "Hidden for privacy": "為保護隱私已隱藏",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "收到很多新回覆後再重新分享。兩個檔案之間的差別可能會顯示新的人回答了什麼。"
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "收到很多新回覆後再重新分享。兩個檔案之間的差別可能會顯示新的人回答了什麼。",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "對方開啟 {site}，在選單中選擇「{action}」，然後選取檔案。",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "對方看到的城市與你現在看到的一樣：同一個開啟的問題、同一個角度、白天或夜晚。"
 }

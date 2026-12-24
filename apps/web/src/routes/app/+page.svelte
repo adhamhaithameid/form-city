@@ -2,7 +2,7 @@
   import { Canvas } from '@threlte/core';
   import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
   import { createRenderer, isWeak } from '../../lib/city/renderer';
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { resolve as route } from '$app/paths';
   import { SMALL_GROUP_K, buildTimeline, compareSurveys, type SavedThemes } from '@form-city/core';
@@ -36,7 +36,8 @@
   import { legendLines, localAggregates, localCity } from '../../lib/i18n/labels';
   import ShareDialog from '../../lib/sharing/ShareDialog.svelte';
   import { deleteProject, loadProject, putCity, saveProject, type StoredCity } from '../../lib/storage/idb';
-  import { savedOf, toFile, type SavedProject } from '../../lib/storage/saved';
+  import { savedOf, toShare, type SavedProject } from '../../lib/storage/saved';
+  import { selectionOf, type SharedView } from '../../lib/storage/view';
   import { bucketRows, telemetry } from '../../lib/telemetry';
   import { STORAGE_KEY, atmosphere, nextMode, readMode, resolve, stepPhase, type Mode } from '../../lib/theme/theme';
   import SortDialog from '../../lib/themes/SortDialog.svelte';
@@ -300,19 +301,22 @@
     void saveProject(c.saved).catch(() => {});
     opening++;
   }
-  function built(p: Project) {
+  function built(p: Project, seen?: SharedView) {
     telemetry.track('city_built', { rows_bucket: bucketRows(p.dataset.responseCount), questions: p.dataset.questions.length });
     project = p;
     older = null;
     replayStep = null;
     replaying = false;
     leave();
-    show({});
+    show(selectionOf(seen, p.city));
+    if (seen?.top) view = 'top';
+    if (seen?.night !== undefined) theme = seen.night ? 'night' : 'day'; // for this visit: the choice of the person stays in the storage
     close();
     dropped = null;
     cityId = null; // a new import is a new city: it never replaces a saved one
     save(p);
     opening++;
+    if (seen?.look) void tick().then(() => scene?.lookAgain(seen.look!)); // after the flight to the normal place has a goal
   }
   /** Change how the same data becomes a city. */
   function rebuild(change: { seed?: number; scaleMode?: ScaleMode }) {
@@ -334,7 +338,9 @@
     }
   }
   function download(saved: SavedProject) {
-    const url = URL.createObjectURL(new Blob([toFile(saved)], { type: 'application/json' }));
+    const look = scene?.lookNow();
+    const seen: SharedView = { ...selection, ...(view === 'top' ? { top: true } : {}), night: resolved === 'night', ...(look ? { look } : {}) };
+    const url = URL.createObjectURL(new Blob([toShare(saved, seen)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: `${project.name.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}_-]+/gu, '-')}.formcity` });
     a.click();
     URL.revokeObjectURL(url);
@@ -385,7 +391,11 @@
   $effect(() => {
     const hash = toHash(selection, city);
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, fragment only
-    if (ready && location.hash !== hash) replaceState(location.pathname + location.search + hash, {});
+    const write = () => location.hash !== hash && replaceState(location.pathname + location.search + hash, {});
+    if (!ready) return;
+    // Safari stops the page after 100 changes in 10 seconds, and a held arrow key makes more.
+    const later = setTimeout(write, 120);
+    return () => clearTimeout(later);
   });
 
   // ── Actions: the menu, the search, and the keys use the same list ──

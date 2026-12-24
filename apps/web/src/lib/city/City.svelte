@@ -23,7 +23,7 @@
   import { makePeople, POSE, randomLook } from '../world/people';
   import { INNER, LOT, PODIUM_H, boxesOf } from './boxes';
   import { createOrbit } from './camera/orbit';
-  import { FOV, contentBox, eyeOf, fitFrame, flyover, focusFrame, topFrame } from './camera/frame';
+  import { FOV, contentBox, eyeOf, fitFrame, flyover, focusFrame, frameOf, lookOf, topFrame, type Look } from './camera/frame';
   import { MODES, clearBehind, look, move, startBody, viewAngle, type Body, type Place, type Solid } from './camera/explore';
   import { createInput, type Settings, type Stick } from './camera/input';
   import type { ExploreId, ModeId } from './camera/types';
@@ -316,6 +316,9 @@
   });
   /** For the page: back to the start view, a zoom step, a turn, and a flight to a point. */
   export const resetView = () => { orbit.flyTo(goal); invalidate(); };
+  /** For a shared file: where the hand put the camera, and back to such a place. */
+  export const lookNow = (): Look | undefined => { const now = mode === 'orbit' ? orbit.current() : undefined; return now && lookOf(now, goal); };
+  export const lookAgain = (l: Look) => { orbit.flyTo(frameOf(l, goal)); invalidate(); };
   export const zoom = (k: number) => { orbit.dolly(k); invalidate(); };
   export const turn = (a: number) => { orbit.turn(a); invalidate(); };
   export const heading = () => (camera ? Math.atan2(camera.matrixWorld.elements[8]!, camera.matrixWorld.elements[10]!) : 0);

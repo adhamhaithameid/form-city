@@ -52,8 +52,31 @@ test('the share dialog gives the steps and a warning', async ({ page }) => {
   await dialog.getByTestId('share-all').check();
   await expect(dialog.getByTestId('share-warning')).toContainText('The file holds every response');
   await expect(page.getByTestId('share-download')).toHaveText('Download .formcity file');
-  await page.keyboard.press('Escape');
+  await expect(dialog.locator('ol')).toContainText('/app, choose “Import data” in the menu');
+  await dialog.getByTestId('share-cancel').click();
   await expect(dialog).toBeHidden();
+});
+
+test('a shared file opens with the same question and the same light', async ({ page, browser }) => {
+  await open(page, '/app#district-1/question-2');
+  await page.evaluate(() => localStorage.setItem('formcity.theme', 'night'));
+  await reload(page);
+  await expect(page.getByTestId('breadcrumbs')).toBeVisible();
+  await fromMenu(page, 'share-button');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('share-download').click()]);
+  const text = readFileSync(await download.path(), 'utf8');
+  expect(JSON.parse(text).view).toMatchObject({ night: true });
+
+  const other = await (await browser.newContext({ colorScheme: 'light' })).newPage();
+  await open(other);
+  await expect(other.locator('html')).toHaveAttribute('data-theme', 'day');
+  await dropFile(other, 'shared.formcity', text);
+  await expect(other).toHaveURL(/#district-1\/question-\d+$/);
+  await expect(other.locator('html')).toHaveAttribute('data-theme', 'night');
+  const title = await page.getByTestId('breadcrumbs').innerText();
+  await expect(other.getByTestId('breadcrumbs')).toHaveText(title.trim(), { useInnerText: true });
+  await reload(other); // the light of the sender does not change the choice of this person
+  await expect(other.locator('html')).toHaveAttribute('data-theme', 'day');
 });
 
 test('a shared file is a valid .formcity and opens in a fresh browser profile', async ({ page, browser }) => {

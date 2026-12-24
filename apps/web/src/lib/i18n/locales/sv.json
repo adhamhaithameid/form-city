@@ -242,7 +242,6 @@
  "Themes|of answers": "Teman",
  "Theme|of answers": "Tema",
  "These are common words. Group the answers to see what people mean.": "Det här är vanliga ord. Gruppera svaren för att se vad folk menar.",
- "They open Form City and drop the file on the page.": "De öppnar Form City och släpper filen på sidan.",
  "This browser does not let the app read its saved cities.": "Den här webbläsaren låter inte appen läsa sina sparade städer.",
  "This file is empty.": "Den här filen är tom.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "Den här filen är större än 10 MB. Exportera färre kolumner eller rader.",
@@ -437,5 +436,7 @@
  "You are beside: {name}": "Du står bredvid: {name}",
  "Zoom": "Zoom",
  "Hidden for privacy": "Dolt av integritetsskäl",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "Dela igen först efter många nya svar. Skillnaden mellan två filer kan visa vad en ny person svarade."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Dela igen först efter många nya svar. Skillnaden mellan två filer kan visa vad en ny person svarade.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "De öppnar {site}, väljer ”{action}” i menyn och väljer filen.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Staden öppnas hos dem så som du ser den nu: samma öppna fråga, samma sida, dag eller natt."
 }

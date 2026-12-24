@@ -242,7 +242,6 @@
  "Themes|of answers": "مضمون‌ها",
  "Theme|of answers": "مضمون",
  "These are common words. Group the answers to see what people mean.": "این‌ها واژه‌های پرتکرارند. برای فهمیدن منظور افراد، پاسخ‌ها را گروه‌بندی کنید.",
- "They open Form City and drop the file on the page.": "Form City را باز می‌کنند و فایل را روی صفحه رها می‌کنند.",
  "This browser does not let the app read its saved cities.": "این مرورگر به برنامه اجازه نمی‌دهد شهرهای ذخیره‌شده‌اش را بخواند.",
  "This file is empty.": "این فایل خالی است.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "این فایل بزرگ‌تر از 10 مگابایت است. ستون‌ها یا سطرهای کمتری خروجی بگیرید.",
@@ -437,5 +436,7 @@
  "You are beside: {name}": "شما کنار این هستید: {name}",
  "Zoom": "بزرگ‌نمایی و کوچک‌نمایی",
  "Hidden for privacy": "پنهان برای حفظ حریم خصوصی",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "فقط پس از پاسخ‌های جدید زیاد دوباره به اشتراک بگذارید. تفاوت دو فایل می‌تواند پاسخ یک فرد جدید را نشان دهد."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "فقط پس از پاسخ‌های جدید زیاد دوباره به اشتراک بگذارید. تفاوت دو فایل می‌تواند پاسخ یک فرد جدید را نشان دهد.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "{site} را باز می‌کنند، «{action}» را از منو انتخاب می‌کنند و فایل را برمی‌گزینند.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "شهر برای آن‌ها همان‌طور باز می‌شود که اکنون می‌بینید: همان پرسش باز، همان سمت، روز یا شب."
 }

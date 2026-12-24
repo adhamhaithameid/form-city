@@ -242,7 +242,6 @@
  "Themes|of answers": "Темы",
  "Theme|of answers": "Тема",
  "These are common words. Group the answers to see what people mean.": "Это частые слова. Сгруппируйте ответы, чтобы увидеть, что люди имеют в виду.",
- "They open Form City and drop the file on the page.": "Пусть откроют Form City и перетащат файл на страницу.",
  "This browser does not let the app read its saved cities.": "Этот браузер не даёт приложению прочитать сохранённые города.",
  "This file is empty.": "Этот файл пуст.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "Этот файл больше 10 МБ. Экспортируйте меньше столбцов или строк.",
@@ -473,5 +472,7 @@
  "You are beside: {name}": "Вы рядом: {name}",
  "Zoom": "Масштаб",
  "Hidden for privacy": "Скрыто ради конфиденциальности",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "Делитесь снова только после многих новых ответов. По разнице между двумя файлами можно узнать, что ответил новый человек."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Делитесь снова только после многих новых ответов. По разнице между двумя файлами можно узнать, что ответил новый человек.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "Пусть откроют {site}, выберут в меню «{action}» и укажут файл.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Город откроется у них таким, каким он виден сейчас: тот же открытый вопрос, та же сторона, день или ночь."
 }

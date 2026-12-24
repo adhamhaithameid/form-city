@@ -102,6 +102,7 @@ test('arrow keys on the slider move one response, not the camera selection', asy
   await slider(page).fill('50');
   await slider(page).press('ArrowRight');
   await expect(label(page)).toContainText('51 of 120 responses');
+  await page.waitForTimeout(400); // the address follows a selection after 120 ms
   expect(new URL(page.url()).hash).toBe('');
 });
 

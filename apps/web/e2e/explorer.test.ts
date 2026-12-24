@@ -54,7 +54,7 @@ test('explorer: hover, click to enter, Esc to go up, URL hash, arrow keys', asyn
   await expect(page).toHaveURL(/#district-\d+$/);
   await page.keyboard.press('Escape');
   await expect(crumbs).toHaveCount(1);
-  expect(new URL(page.url()).hash).toBe('');
+  await expect.poll(() => new URL(page.url()).hash).toBe(''); // the address follows after 120 ms
 
   expect(errors).toEqual([]);
 });

@@ -242,7 +242,6 @@
  "Themes|of answers": "Témák",
  "Theme|of answers": "Téma",
  "These are common words. Group the answers to see what people mean.": "Ezek gyakori szavak. Csoportosítsa a válaszokat, hogy lássa, mire gondolnak az emberek.",
- "They open Form City and drop the file on the page.": "Nyissák meg a Form City alkalmazást, és húzzák a fájlt az oldalra.",
  "This browser does not let the app read its saved cities.": "Ez a böngésző nem engedi, hogy az alkalmazás beolvassa a mentett városokat.",
  "This file is empty.": "Ez a fájl üres.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "Ez a fájl nagyobb 10 MB-nál. Exportáljon kevesebb oszlopot vagy sort.",
@@ -437,5 +436,7 @@
  "You are beside: {name}": "Mellette áll: {name}",
  "Zoom": "Nagyítás",
  "Hidden for privacy": "Adatvédelem miatt rejtve",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "Csak sok új válasz után ossza meg újra. Két fájl különbsége megmutathatja, mit válaszolt egy új ember."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Csak sok új válasz után ossza meg újra. Két fájl különbsége megmutathatja, mit válaszolt egy új ember.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "Nyissák meg a(z) {site} címet, válasszák a menüben a „{action}” pontot, majd a fájlt.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "A város náluk úgy nyílik meg, ahogyan Ön most látja: ugyanaz a nyitott kérdés, ugyanaz az oldal, nappal vagy éjszaka."
 }

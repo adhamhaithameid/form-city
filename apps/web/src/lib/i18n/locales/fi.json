@@ -242,7 +242,6 @@
  "Themes|of answers": "Teemat",
  "Theme|of answers": "Teema",
  "These are common words. Group the answers to see what people mean.": "Nämä ovat yleisiä sanoja. Ryhmittele vastaukset, niin näet, mitä ihmiset tarkoittavat.",
- "They open Form City and drop the file on the page.": "He avaavat Form Cityn ja pudottavat tiedoston sivulle.",
  "This browser does not let the app read its saved cities.": "Tämä selain ei anna sovelluksen lukea tallennettuja kaupunkeja.",
  "This file is empty.": "Tämä tiedosto on tyhjä.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "Tämä tiedosto on yli 10 Mt. Vie vähemmän sarakkeita tai rivejä.",
@@ -437,5 +436,7 @@
  "You are beside: {name}": "Olet vieressä: {name}",
  "Zoom": "Zoomaus",
  "Hidden for privacy": "Piilotettu yksityisyyden vuoksi",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "Jaa uudelleen vasta, kun uusia vastauksia on paljon. Kahden tiedoston ero voi näyttää, mitä uusi henkilö vastasi."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Jaa uudelleen vasta, kun uusia vastauksia on paljon. Kahden tiedoston ero voi näyttää, mitä uusi henkilö vastasi.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "He avaavat osoitteen {site}, valitsevat valikosta ”{action}” ja valitsevat tiedoston.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Kaupunki avautuu heille sellaisena kuin näet sen nyt: sama avoin kysymys, sama puoli, päivä tai yö."
 }

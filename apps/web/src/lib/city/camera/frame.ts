@@ -11,6 +11,23 @@ export interface Frame {
   dir: Vec3;
 }
 
+/** Where a hand moved the camera, measured from the frame that the app would choose. So it fits a screen of another shape. */
+export interface Look {
+  dir: Vec3;
+  /** Distance, as a part of the distance of the frame. */
+  zoom: number;
+  /** How far the target moved, in distances of the frame. */
+  shift: Vec3;
+}
+const each = (f: (i: 0 | 1 | 2) => number): Vec3 => [f(0), f(1), f(2)];
+/** Undefined when the camera is where the app put it. */
+export function lookOf(now: Frame, goal: Frame): Look | undefined {
+  const look = { dir: now.dir, zoom: now.distance / goal.distance, shift: each((i) => (now.target[i] - goal.target[i]) / goal.distance) };
+  const moved = Math.max(Math.abs(look.zoom - 1), ...look.shift.map(Math.abs), ...each((i) => Math.abs(now.dir[i] - goal.dir[i])));
+  return moved < 0.01 ? undefined : look;
+}
+export const frameOf = (look: Look, goal: Frame): Frame => ({ dir: look.dir, distance: goal.distance * look.zoom, target: each((i) => goal.target[i] + look.shift[i] * goal.distance) });
+
 export const FOV = 42;
 /** Unit vector from the target to the camera. */
 export const VIEW_DIR: Vec3 = (() => {

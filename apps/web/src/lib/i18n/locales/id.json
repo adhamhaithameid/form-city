@@ -242,7 +242,6 @@
  "Themes|of answers": "Tema",
  "Theme|of answers": "Tema",
  "These are common words. Group the answers to see what people mean.": "Ini kata-kata umum. Kelompokkan jawaban untuk melihat maksud orang.",
- "They open Form City and drop the file on the page.": "Mereka membuka Form City lalu meletakkan file di halaman.",
  "This browser does not let the app read its saved cities.": "Browser ini tidak mengizinkan aplikasi membaca kota yang tersimpan.",
  "This file is empty.": "File ini kosong.",
  "This file is larger than 10 MB. Export fewer columns or rows.": "File ini lebih besar dari 10 MB. Ekspor lebih sedikit kolom atau baris.",
@@ -419,5 +418,7 @@
  "You are beside: {name}": "Anda berada di samping: {name}",
  "Zoom": "Zoom",
  "Hidden for privacy": "Disembunyikan demi privasi",
- "Share again only after many new responses. The difference between two files can show what a new person answered.": "Bagikan lagi hanya setelah banyak respons baru. Perbedaan antara dua file bisa menunjukkan jawaban orang yang baru."
+ "Share again only after many new responses. The difference between two files can show what a new person answered.": "Bagikan lagi hanya setelah banyak respons baru. Perbedaan antara dua file bisa menunjukkan jawaban orang yang baru.",
+ "They open {site}, choose “{action}” in the menu, and pick the file.": "Mereka membuka {site}, memilih “{action}” di menu, lalu memilih file.",
+ "The city opens for them as you see it now: the same open question, the same side, day or night.": "Kota terbuka bagi mereka seperti yang Anda lihat sekarang: pertanyaan terbuka yang sama, sisi yang sama, siang atau malam."
 }
