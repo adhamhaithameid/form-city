@@ -423,5 +423,8 @@
  "{n} answers were compared.": {
   "one": "{n} yanıt karşılaştırıldı.",
   "other": "{n} yanıt karşılaştırıldı."
- }
+ },
+ "Save a picture of this question": "Bu sorunun resmini kaydet",
+ "Answers of fewer than {n} people are not shown.": "{n} kişiden az kişinin verdiği yanıtlar gösterilmez.",
+ "The {n} biggest answers.": "En büyük {n} yanıt."
 }

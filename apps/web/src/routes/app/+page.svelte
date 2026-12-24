@@ -5,7 +5,7 @@
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { resolve as route } from '$app/paths';
-  import { buildTimeline, compareSurveys, type SavedThemes } from '@form-city/core';
+  import { SMALL_GROUP_K, buildTimeline, applySmallGroupRule, compareSurveys, type SavedThemes } from '@form-city/core';
   import { FAMILY_OF, generateCity, type ScaleMode } from '@form-city/city';
   import City, { type Hover } from '../../lib/city/City.svelte';
   import FlatMap from '../../lib/city/FlatMap.svelte';
@@ -17,7 +17,7 @@
   import Breadcrumbs from '../../lib/explorer/Breadcrumbs.svelte';
   import Sheet from '../../lib/explorer/Sheet.svelte';
   import TableView from '../../lib/explorer/TableView.svelte';
-  import { crumbs, detailOf, fromHash, optionInfo, parentOf, selectBuilding, step, toHash, type Selection } from '../../lib/explorer/explorer';
+  import { crumbs, detailOf, fromHash, optionInfo, rowsOf, parentOf, selectBuilding, step, toHash, type Selection } from '../../lib/explorer/explorer';
   import ExploreHud from '../../lib/hud/ExploreHud.svelte';
   import Hints from '../../lib/hud/Hints.svelte';
   import Legend from '../../lib/hud/Legend.svelte';
@@ -49,6 +49,8 @@
   import { createPipeline } from '../../lib/wizard/pipeline';
   import Compare from '../../lib/compare/Compare.svelte';
   import { olderOf, resultsFor, type Older } from '../../lib/compare/older';
+  import { MOST, composeCard, topRows } from '../../lib/hud/card';
+  import { fileName, give } from '../../lib/hud/give';
   import Wizard from '../../lib/wizard/Wizard.svelte';
   import type { Project } from '../../lib/wizard/wizard';
 
@@ -395,6 +397,19 @@
     { id: 'settings-open', label: t('Settings'), icon: 'settings', apart: true, run: () => (panel = 'settings') },
     { id: 'whats-new', label: t('What’s new'), icon: 'news', href: route('/changelog') }
   ]);
+  /** A picture is for everybody, so an answer of 1 or 2 people is not in it (the same rule as a shared city). */
+  async function questionPicture() {
+    if (detail.level !== 'question' || !selection.questionId) return;
+    const id = selection.questionId;
+    const safe = applySmallGroupRule({ ...aggregates, questions: aggregates.questions.filter((q) => q.questionId === id) }).questions[0];
+    const all = rowsOf(detail).filter((r) => r.count > 0);
+    const rows = detail.kind === 'text' ? all.filter((r) => r.count >= SMALL_GROUP_K) : all.filter((r) => safe?.options.some((o) => o.id === r.id && !o.hidden));
+    const hidden = rows.length < all.length;
+    const facts = [t('{n} of {all} answered.', { n: detail.answered, all: detail.responses }), ...(rows.length > MOST ? [t('The {n} biggest answers.', { n: MOST })] : []), ...(hidden ? [t('Answers of fewer than {n} people are not shown.', { n: SMALL_GROUP_K })] : [])].join(' ');
+    const picture = composeCard({ title: detail.title, rows: topRows(rows).map((r) => ({ ...r, color: colors.get(r.id) ?? '#57534d' })), facts, survey: dataset.title, night: resolved === 'night', pct: (x) => pct(x, 0) }, (w, h) => (no3d ? null : (scene?.portrait(w, h, !hidden) ?? null)));
+    const blob = await new Promise<Blob | null>((done) => (picture ? picture.toBlob(done, 'image/png') : done(null)));
+    if (blob) await give(blob, fileName(detail.title, 'png'), true);
+  }
   const ways = $derived<MenuItem[]>([
     { id: 'mode-drone', label: t('Drone'), icon: 'drone', run: () => go('drone') },
     { id: 'mode-bird', label: t('Bird'), icon: 'bird', run: () => go('bird') },
@@ -579,7 +594,7 @@
             {detail} {city} compare={compared} changes={selection.questionId ? (changeOf.get(selection.questionId) ?? null) : null} olderName={replayStep === null ? (older?.name ?? null) : null} canEnter={!no3d && detail.level === 'question'} highlighted={highlight?.questionId === selection.questionId ? (highlight?.optionId ?? null) : null}
             others={city.buildings.filter((b) => b.questionId !== selection.questionId).map((b) => ({ id: b.questionId, title: titleOf(b.questionId) }))}
             colorOf={(id) => colors.get(id) ?? hslToHex(0, 0, 60)}
-            onselect={show} onhighlight={(id) => (pointed = id)} oncompare={(id) => (compareId = id)} onenter={() => selection.questionId && enter(selection.questionId)} onthemes={project.results ? undefined : () => (panel = 'themes')} onsort={project.results ? undefined : () => (panel = 'sort')} onclose={() => show({})}
+            onselect={show} onhighlight={(id) => (pointed = id)} oncompare={(id) => (compareId = id)} onpicture={questionPicture} onenter={() => selection.questionId && enter(selection.questionId)} onthemes={project.results ? undefined : () => (panel = 'themes')} onsort={project.results ? undefined : () => (panel = 'sort')} onclose={() => show({})}
           />
         {/key}
       </div>

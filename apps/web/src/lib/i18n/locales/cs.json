@@ -459,5 +459,8 @@
   "few": "Porovnaly se {n} odpovědi.",
   "many": "Porovnalo se {n} odpovědi.",
   "other": "Porovnalo se {n} odpovědí."
- }
+ },
+ "Save a picture of this question": "Uložit obrázek této otázky",
+ "Answers of fewer than {n} people are not shown.": "Odpovědi méně než {n} lidí se nezobrazují.",
+ "The {n} biggest answers.": "{n} největších odpovědí."
 }

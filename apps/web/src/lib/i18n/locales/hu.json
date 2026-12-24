@@ -423,5 +423,8 @@
  "{n} answers were compared.": {
   "one": "{n} választ hasonlítottunk össze.",
   "other": "{n} választ hasonlítottunk össze."
- }
+ },
+ "Save a picture of this question": "Kép mentése erről a kérdésről",
+ "Answers of fewer than {n} people are not shown.": "A {n} főnél kevesebb ember válaszai nem látszanak.",
+ "The {n} biggest answers.": "A {n} leggyakoribb válasz."
 }

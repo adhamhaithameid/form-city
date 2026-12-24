@@ -405,5 +405,8 @@
  "{share} before. Clearly lower now.": "之前 {share}。現在明顯更低。",
  "{n} answers were compared.": {
   "other": "已比較 {n} 則答案。"
- }
+ },
+ "Save a picture of this question": "儲存這個問題的圖片",
+ "Answers of fewer than {n} people are not shown.": "少於 {n} 人的回答不會顯示。",
+ "The {n} biggest answers.": "人數最多的 {n} 個回答。"
 }

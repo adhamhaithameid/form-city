@@ -423,5 +423,8 @@
  "{n} answers were compared.": {
   "one": "Jibu {n} lililinganishwa.",
   "other": "Majibu {n} yalilinganishwa."
- }
+ },
+ "Save a picture of this question": "Hifadhi picha ya swali hili",
+ "Answers of fewer than {n} people are not shown.": "Majibu ya watu chini ya {n} hayaonyeshwi.",
+ "The {n} biggest answers.": "Majibu {n} makubwa zaidi."
 }

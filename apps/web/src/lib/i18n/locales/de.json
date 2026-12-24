@@ -423,5 +423,8 @@
  "{n} answers were compared.": {
   "one": "{n} Antwort wurde verglichen.",
   "other": "{n} Antworten wurden verglichen."
- }
+ },
+ "Save a picture of this question": "Bild dieser Frage speichern",
+ "Answers of fewer than {n} people are not shown.": "Antworten von weniger als {n} Personen werden nicht gezeigt.",
+ "The {n} biggest answers.": "Die {n} häufigsten Antworten."
 }

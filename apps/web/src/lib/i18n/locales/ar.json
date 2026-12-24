@@ -495,5 +495,8 @@
   "few": "تمت مقارنة {n} إجابات.",
   "many": "تمت مقارنة {n} إجابة.",
   "other": "تمت مقارنة {n} إجابة."
- }
+ },
+ "Save a picture of this question": "احفظ صورة لهذا السؤال",
+ "Answers of fewer than {n} people are not shown.": "لا تظهر إجابات أقل من {n} أشخاص.",
+ "The {n} biggest answers.": "أكبر {n} إجابات."
 }

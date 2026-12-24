@@ -14,7 +14,7 @@
   import { T, useTask, useThrelte } from '@threlte/core';
   import { onMount, untrack } from 'svelte';
   import { OrbitControls, interactivity } from '@threlte/extras';
-  import { BackSide, BoxGeometry, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, Vector3, type PerspectiveCamera } from 'three';
+  import { BackSide, BoxGeometry, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, Vector2, Vector3, type PerspectiveCamera } from 'three';
   import type { CitySpec } from '@form-city/city';
   import type { OrbitControls as Controls } from 'three/addons/controls/OrbitControls.js';
   import { selectBuilding, type Selection } from '../explorer/explorer';
@@ -328,6 +328,42 @@
     copy.getContext('2d')?.drawImage(renderer.domElement, 0, 0);
     renderer.setPixelRatio(r);
     invalidate();
+    return copy;
+  };
+
+  /** A picture of what is open, in any size, with nothing of the page in the way. The view of the person does not move. */
+  export const portrait = (width: number, height: number, signs: boolean): HTMLCanvasElement | null => {
+    const cam = camera;
+    if (!cam) return null;
+    const size = renderer.getSize(new Vector2());
+    const ratio = renderer.getPixelRatio();
+    const [position, turned, wide, open] = [cam.position.clone(), cam.quaternion.clone(), cam.aspect, cam.fov];
+    const f = focusFrame(city, selection, width / height, 0, { top: 0.02, bottom: 0.04 });
+    const shown = [outline, frames.mesh].map((m) => [m, m.visible] as const);
+    for (const [m] of shown) m.visible = false;
+    answers.showSigns(signs);
+    cam.position.set(...eyeOf(f));
+    cam.lookAt(...f.target);
+    Object.assign(cam, { aspect: width / height, fov: FOV });
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    stage.sky.position.copy(cam.position);
+    stage.aim(f.target[0], f.target[2], f.distance * 0.95);
+    renderer.shadowMap.needsUpdate = true;
+    renderer.setPixelRatio(1);
+    renderer.setSize(width, height, false);
+    draw();
+    const copy = Object.assign(document.createElement('canvas'), { width, height });
+    copy.getContext('2d')?.drawImage(renderer.domElement, 0, 0);
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(size.x, size.y, false);
+    cam.position.copy(position);
+    cam.quaternion.copy(turned);
+    Object.assign(cam, { aspect: wide, fov: open });
+    cam.updateProjectionMatrix();
+    for (const [m, v] of shown) m.visible = v;
+    answers.showSigns(true);
+    redraw();
     return copy;
   };
 

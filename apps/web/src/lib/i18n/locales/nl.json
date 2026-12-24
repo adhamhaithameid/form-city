@@ -423,5 +423,8 @@
  "{n} answers were compared.": {
   "one": "{n} antwoord is vergeleken.",
   "other": "{n} antwoorden zijn vergeleken."
- }
+ },
+ "Save a picture of this question": "Afbeelding van deze vraag opslaan",
+ "Answers of fewer than {n} people are not shown.": "Antwoorden van minder dan {n} mensen worden niet getoond.",
+ "The {n} biggest answers.": "De {n} grootste antwoorden."
 }

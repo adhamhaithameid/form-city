@@ -8,7 +8,7 @@
   import { NO_THEMES, THEMES_NOT_SHARED, leadOf, rowsOf, selectBuilding, type Detail, type Selection } from './explorer';
 
   let {
-    detail, city, others, compare, changes, olderName, colorOf, highlighted, canEnter, onselect, onhighlight, oncompare, onenter, onthemes, onsort, onclose
+    detail, city, others, compare, changes, olderName, colorOf, highlighted, canEnter, onselect, onhighlight, oncompare, onenter, onthemes, onsort, onpicture, onclose
   }: {
     detail: Exclude<Detail, { level: 'city' }>;
     city: CitySpec;
@@ -30,6 +30,8 @@
     onthemes?: () => void;
     /** Read the answers and group them by hand. */
     onsort?: () => void;
+    /** Make a picture of this question to post or send. */
+    onpicture: () => void;
     onclose: () => void;
   } = $props();
 
@@ -100,6 +102,7 @@
   <button type="button" class="fc-grab md:hidden" aria-label={[t('Show more details'), t('Show all details'), t('Show fewer details')][stop]} onpointerdown={down} onpointermove={moved} onpointerup={up} onpointercancel={() => (drag = null)} onclick={(e) => e.detail === 0 && (stop = (stop + 1) % 3)}><span></span></button>
   <header class="flex items-start gap-1 ps-4 pe-2 md:pt-2">
     <h2 class="min-w-0 flex-1 py-1.5 text-base leading-6 font-semibold break-words" dir="auto" aria-live="polite">{detail.title}</h2>
+    {#if detail.level === 'question'}<IconButton icon="photo" label={t('Save a picture of this question')} data-testid="question-picture" onclick={onpicture} />{/if}
     <IconButton icon="close" label={t('Close')} data-testid="sheet-close" onclick={onclose} />
   </header>
   <div class="fc-sheet-body px-4 pb-4 text-sm">

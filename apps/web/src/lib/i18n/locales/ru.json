@@ -459,5 +459,8 @@
   "few": "Сравнено {n} ответа.",
   "many": "Сравнено {n} ответов.",
   "other": "Сравнено {n} ответа."
- }
+ },
+ "Save a picture of this question": "Сохранить картинку этого вопроса",
+ "Answers of fewer than {n} people are not shown.": "Ответы, которые дали меньше {n} человек, не показаны.",
+ "The {n} biggest answers.": "{n} самых частых ответов."
 }

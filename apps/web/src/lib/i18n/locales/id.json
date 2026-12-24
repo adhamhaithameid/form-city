@@ -405,5 +405,8 @@
  "{share} before. Clearly lower now.": "{share} sebelumnya. Sekarang jelas lebih rendah.",
  "{n} answers were compared.": {
   "other": "{n} jawaban dibandingkan."
- }
+ },
+ "Save a picture of this question": "Simpan gambar pertanyaan ini",
+ "Answers of fewer than {n} people are not shown.": "Jawaban dari kurang dari {n} orang tidak ditampilkan.",
+ "The {n} biggest answers.": "{n} jawaban terbesar."
 }

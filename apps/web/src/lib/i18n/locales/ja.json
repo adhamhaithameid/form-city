@@ -405,5 +405,8 @@
  "{share} before. Clearly lower now.": "以前は{share}。今ははっきり低くなっています。",
  "{n} answers were compared.": {
   "other": "{n}件の回答を比較しました。"
- }
+ },
+ "Save a picture of this question": "この質問の画像を保存",
+ "Answers of fewer than {n} people are not shown.": "{n}人未満の回答は表示されません。",
+ "The {n} biggest answers.": "上位{n}件の回答。"
 }
