@@ -515,7 +515,7 @@
             {saveState === 'saving' ? t('Saving…') : saveState === 'saved' ? t('Saved on this device') : t('Could not save on this device')}
           </p>
         {:else if !no3d}
-          <Hints {...hints} />
+          <Hints {...hints} sample={cityId === null && detail.level === 'city'} onimport={openWizard} />
         {/if}
         {#if replaying && timeline}
           {#key timeline}

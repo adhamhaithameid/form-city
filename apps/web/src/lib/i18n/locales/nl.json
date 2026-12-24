@@ -396,5 +396,10 @@
  "Report|to print": "Rapport",
  "Support Form City|give money": "Steun Form City",
  "The city of this survey": "De stad van deze enquête",
- "Left thumb to move, right thumb to look": "Linkerduim om te bewegen, rechterduim om te kijken"
+ "Left thumb to move, right thumb to look": "Linkerduim om te bewegen, rechterduim om te kijken",
+ "This city is a survey": "Deze stad is een enquête",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Elk gebouw is één vraag. Elk antwoord heeft verdiepingen: meer verdiepingen betekent meer mensen.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Je ziet een voorbeeld van een café. Je eigen enquête blijft op dit apparaat.",
+ "Look around": "Rondkijken",
+ "Use my survey": "Mijn enquête gebruiken"
 }

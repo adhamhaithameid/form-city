@@ -396,5 +396,10 @@
  "Report|to print": "Rapor",
  "Support Form City|give money": "Form City’ye destek olun",
  "The city of this survey": "Bu anketin şehri",
- "Left thumb to move, right thumb to look": "Hareket için sol başparmak, bakmak için sağ başparmak"
+ "Left thumb to move, right thumb to look": "Hareket için sol başparmak, bakmak için sağ başparmak",
+ "This city is a survey": "Bu şehir bir anket",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Her bina bir sorudur. Her yanıtın katları vardır: daha çok kat, daha çok kişi demektir.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Bir kafeden örnek görüyorsunuz. Kendi anketiniz bu cihazda kalır.",
+ "Look around": "Etrafa bak",
+ "Use my survey": "Anketimi kullan"
 }

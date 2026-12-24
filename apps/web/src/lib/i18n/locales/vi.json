@@ -379,5 +379,10 @@
  "Report|to print": "Báo cáo",
  "Support Form City|give money": "Ủng hộ Form City",
  "The city of this survey": "Thành phố của khảo sát này",
- "Left thumb to move, right thumb to look": "Ngón cái trái để di chuyển, ngón cái phải để nhìn"
+ "Left thumb to move, right thumb to look": "Ngón cái trái để di chuyển, ngón cái phải để nhìn",
+ "This city is a survey": "Thành phố này là một khảo sát",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Mỗi tòa nhà là một câu hỏi. Mỗi câu trả lời có các tầng: nhiều tầng hơn nghĩa là nhiều người hơn.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Bạn đang xem mẫu từ một quán cà phê. Khảo sát của bạn ở lại trên thiết bị này.",
+ "Look around": "Xem xung quanh",
+ "Use my survey": "Dùng khảo sát của tôi"
 }

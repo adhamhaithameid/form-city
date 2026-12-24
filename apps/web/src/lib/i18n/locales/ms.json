@@ -379,5 +379,10 @@
  "Report|to print": "Laporan",
  "Support Form City|give money": "Sokong Form City",
  "The city of this survey": "Bandar bagi tinjauan ini",
- "Left thumb to move, right thumb to look": "Ibu jari kiri untuk bergerak, ibu jari kanan untuk melihat"
+ "Left thumb to move, right thumb to look": "Ibu jari kiri untuk bergerak, ibu jari kanan untuk melihat",
+ "This city is a survey": "Bandar ini ialah satu tinjauan",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Setiap bangunan ialah satu soalan. Setiap jawapan mempunyai tingkat: lebih banyak tingkat bermakna lebih ramai orang.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Anda melihat contoh dari sebuah kafe. Tinjauan anda sendiri kekal pada peranti ini.",
+ "Look around": "Lihat sekeliling",
+ "Use my survey": "Guna tinjauan saya"
 }

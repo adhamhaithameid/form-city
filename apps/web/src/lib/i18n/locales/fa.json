@@ -396,5 +396,10 @@
  "Report|to print": "گزارش",
  "Support Form City|give money": "از Form City حمایت کنید",
  "The city of this survey": "شهرِ این نظرسنجی",
- "Left thumb to move, right thumb to look": "شست چپ برای حرکت، شست راست برای نگاه کردن"
+ "Left thumb to move, right thumb to look": "شست چپ برای حرکت، شست راست برای نگاه کردن",
+ "This city is a survey": "این شهر یک نظرسنجی است",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "هر ساختمان یک پرسش است. هر پاسخ چند طبقه دارد: طبقه‌های بیشتر یعنی افراد بیشتر.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "این نمونه‌ای از یک کافه است. نظرسنجی خودتان روی همین دستگاه می‌ماند.",
+ "Look around": "گشتی بزنید",
+ "Use my survey": "استفاده از نظرسنجی من"
 }

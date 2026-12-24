@@ -396,5 +396,10 @@
  "Report|to print": "Rapport",
  "Support Form City|give money": "Stöd Form City",
  "The city of this survey": "Staden för den här enkäten",
- "Left thumb to move, right thumb to look": "Vänster tumme för att röra dig, höger för att se dig omkring"
+ "Left thumb to move, right thumb to look": "Vänster tumme för att röra dig, höger för att se dig omkring",
+ "This city is a survey": "Den här staden är en enkät",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Varje byggnad är en fråga. Varje svar har våningar: fler våningar betyder fler personer.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Du ser ett exempel från ett kafé. Din egen enkät stannar på den här enheten.",
+ "Look around": "Se dig omkring",
+ "Use my survey": "Använd min enkät"
 }

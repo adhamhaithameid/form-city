@@ -396,5 +396,10 @@
  "Report|to print": "Ulat",
  "Support Form City|give money": "Suportahan ang Form City",
  "The city of this survey": "Ang lungsod ng survey na ito",
- "Left thumb to move, right thumb to look": "Kaliwang hinlalaki para gumalaw, kanan para tumingin"
+ "Left thumb to move, right thumb to look": "Kaliwang hinlalaki para gumalaw, kanan para tumingin",
+ "This city is a survey": "Ang lungsod na ito ay isang survey",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Bawat gusali ay isang tanong. May mga palapag ang bawat sagot: mas maraming palapag, mas maraming tao.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Isa itong halimbawa mula sa isang cafe. Mananatili sa device na ito ang sarili mong survey.",
+ "Look around": "Tumingin-tingin",
+ "Use my survey": "Gamitin ang survey ko"
 }

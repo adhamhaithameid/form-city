@@ -396,5 +396,10 @@
  "Report|to print": "Rapport",
  "Support Form City|give money": "Støtt Form City",
  "The city of this survey": "Byen for denne undersøkelsen",
- "Left thumb to move, right thumb to look": "Venstre tommel for å bevege deg, høyre for å se deg rundt"
+ "Left thumb to move, right thumb to look": "Venstre tommel for å bevege deg, høyre for å se deg rundt",
+ "This city is a survey": "Denne byen er en undersøkelse",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Hver bygning er ett spørsmål. Hvert svar har etasjer: flere etasjer betyr flere personer.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Du ser et eksempel fra en kafé. Din egen undersøkelse blir på denne enheten.",
+ "Look around": "Se deg rundt",
+ "Use my survey": "Bruk min undersøkelse"
 }

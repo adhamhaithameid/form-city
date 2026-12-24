@@ -430,5 +430,10 @@
  "Report|to print": "Report",
  "Support Form City|give money": "Podpořit Form City",
  "The city of this survey": "Město z tohoto průzkumu",
- "Left thumb to move, right thumb to look": "Levý palec pro pohyb, pravý pro rozhlížení"
+ "Left thumb to move, right thumb to look": "Levý palec pro pohyb, pravý pro rozhlížení",
+ "This city is a survey": "Toto město je průzkum",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "Každá budova je jedna otázka. Každá odpověď má patra: více pater znamená více lidí.",
+ "You see a sample from a cafe. Your own survey stays on this device.": "Vidíte ukázku z kavárny. Váš vlastní průzkum zůstane v tomto zařízení.",
+ "Look around": "Rozhlédnout se",
+ "Use my survey": "Použít můj průzkum"
 }

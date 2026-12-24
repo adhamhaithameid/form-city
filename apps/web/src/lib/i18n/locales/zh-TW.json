@@ -379,5 +379,10 @@
  "Report|to print": "報告",
  "Support Form City|give money": "贊助 Form City",
  "The city of this survey": "這份問卷的城市",
- "Left thumb to move, right thumb to look": "左拇指移動，右拇指環顧"
+ "Left thumb to move, right thumb to look": "左拇指移動，右拇指環顧",
+ "This city is a survey": "這座城市是一份問卷",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "每棟建築是一個問題。每個答案都有樓層：樓層越多，人數越多。",
+ "You see a sample from a cafe. Your own survey stays on this device.": "這是一家咖啡館的範例。你自己的問卷只保存在此裝置上。",
+ "Look around": "四處看看",
+ "Use my survey": "使用我的問卷"
 }

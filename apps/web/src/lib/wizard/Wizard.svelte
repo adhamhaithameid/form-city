@@ -34,6 +34,9 @@
   let extra: Pick<AnalyzeOptions, 'scaleMode' | 'themes'> = {}; // what a city file adds to the table
   const steps = $derived([t('Source|of the data'), t('Review columns'), t('Build|the city')]);
 
+  /** The title of a grid question, for its rows. Other sections have a number and no title of their own. */
+  const gridOf = (id: string) => preview?.dataset.sections.find((s) => s.questionIds.includes(id) && !/^Section \d+$/.test(s.title))?.title;
+
   const pipeline = createPipeline();
   let seq = 0;
   onMount(() => {
@@ -232,7 +235,7 @@
           <tbody>
             {#each preview.dataset.questions as q (q.id)}
               <tr>
-                <td><span dir="auto">{q.title}</span><span class="fc-muted mt-1 block sm:hidden" dir="auto">{sample(q.columnIndex).join(' · ')}</span></td>
+                <td>{#if gridOf(q.id)}<span class="fc-muted block" dir="auto">{gridOf(q.id)}</span>{/if}<span dir="auto">{q.title}</span><span class="fc-muted mt-1 block sm:hidden" dir="auto">{sample(q.columnIndex).join(' · ')}</span></td>
                 <td>
                   <select aria-label={t('Type of {name}', { name: q.title })} class="fc-field" value={q.kind} onchange={(e) => (overrides = { ...overrides, [q.columnIndex]: e.currentTarget.value as QuestionKind })}>
                     {#each KINDS as k (k)}<option value={k}>{k === q.kind && q.kindSource === 'detected' ? t('{name} (guess)', { name: t(KIND_NAMES[k]) }) : t(KIND_NAMES[k])}</option>{/each}

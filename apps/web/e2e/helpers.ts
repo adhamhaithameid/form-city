@@ -8,6 +8,8 @@ export const REACT_BUDGET_MS = 15000;
 
 /** Open a page and wait until it has hydrated, so the first click has a handler. */
 export async function open(page: Page, path = '/app') {
+  // The card of the first visit has its own test (welcome.test.ts).
+  await page.addInitScript(() => localStorage.setItem('formcity.welcome', '1'));
   // The city moves all the time by default. A still city makes each picture and each frame count the same.
   await page.addInitScript(() => { if (!localStorage.getItem('formcity.prefs')) localStorage.setItem('formcity.prefs', '{"alive":false}'); });
   await page.goto(path);

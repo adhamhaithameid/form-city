@@ -396,5 +396,10 @@
  "Report|to print": "रिपोर्ट",
  "Support Form City|give money": "Form City का साथ दें",
  "The city of this survey": "इस सर्वे का शहर",
- "Left thumb to move, right thumb to look": "चलने के लिए बायाँ अंगूठा, देखने के लिए दायाँ"
+ "Left thumb to move, right thumb to look": "चलने के लिए बायाँ अंगूठा, देखने के लिए दायाँ",
+ "This city is a survey": "यह शहर एक सर्वेक्षण है",
+ "Each building is one question. Each answer has floors: more floors mean more people.": "हर इमारत एक सवाल है। हर जवाब की मंज़िलें हैं: ज़्यादा मंज़िलें मतलब ज़्यादा लोग।",
+ "You see a sample from a cafe. Your own survey stays on this device.": "आप एक कैफ़े का नमूना देख रहे हैं। आपका अपना सर्वेक्षण इसी डिवाइस पर रहता है।",
+ "Look around": "आसपास देखें",
+ "Use my survey": "मेरा सर्वेक्षण इस्तेमाल करें"
 }
