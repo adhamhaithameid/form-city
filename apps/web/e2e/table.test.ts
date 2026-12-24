@@ -26,7 +26,7 @@ test('Esc closes the table view, and "Show in the city" enters that building', a
   await expect(page.getByTestId('breadcrumbs').locator('li')).toHaveCount(1);
 
   await page.getByTestId('table-toggle').click();
-  await page.getByRole('button', { name: /Show in the city: How often do you visit the cafe\?/ }).click();
+  await page.getByRole('button', { name: /Show in the city ?: How often do you visit the cafe\?/ }).click();
   await expect(page.getByTestId('table-view')).toBeHidden();
   await expect(page.getByTestId('breadcrumbs').locator('li')).toHaveCount(3);
 });
