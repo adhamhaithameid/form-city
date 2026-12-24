@@ -4,6 +4,18 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+### Added
+- A loader with a percent and the time that is left. The city shows when it is complete.
+
+### Changed
+- The city is sharp from the first picture. It also stays sharp while you turn it, walk, or drive. Before, a computer with a large screen showed 30% of the pixels.
+- One picture takes about half of the time. People, plants, and street things that are far away have fewer triangles.
+- The ground and the walls do not sparkle from far away.
+
+### Fixed
+- Your own car always had its simple model.
+- Thin bright lines on clothes, and trousers that showed through a shirt.
+
 ## [0.8.7] - 2026-12-24
 
 Weight: 3 of 5. 13 to go to 1.0.0.

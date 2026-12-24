@@ -5,7 +5,10 @@ export const GLSL_SURFACE = /* glsl */ `
     vec3 dx = dFdx(p), dy = dFdy(p);
     vec3 r1 = cross(dy, n), r2 = cross(n, dx);
     float det = dot(dx, r1);
-    vec3 g = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+    // Where a pattern changes its direction, the height jumps. That is no slope, and as one it would draw a bright line.
+    vec2 h = vec2(dFdx(height), dFdy(height)), most = 3.0 * vec2(length(dx), length(dy));
+    h *= step(abs(h), most);
+    vec3 g = sign(det) * (h.x * r1 + h.y * r2);
     return normalize(abs(det) * n - g + n * 1e-9);
   }
   // Pick the two axes that lie in the surface.

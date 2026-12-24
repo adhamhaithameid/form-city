@@ -2,7 +2,7 @@
  * The units, colours, and shared shader code of the 3D library. One world unit is about 2.5 m (ADR-0008).
  * A floor is 1.22 units, a car is 1.9 units long, and a person is 0.7 units tall.
  */
-import { Vector3, Vector4 } from 'three';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGFormat, RepeatWrapping, Vector3, Vector4 } from 'three';
 
 export const FLOOR = 1.22;
 /** Block centre to block centre. Roads run between blocks, at (i + 0.5) * PITCH. */
@@ -25,10 +25,41 @@ export type RGB = [number, number, number];
 /** A colour written in display space: the renderer outputs it unchanged. */
 export const hexToRgb = (hex: string): RGB => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as RGB;
 
+/** After this many units, the ready pattern `cloudy` starts again. */
+const CLOUDY = 32;
+/** Four octaves of smooth noise that repeat after `CLOUDY` units. */
+function cloudyAt(x: number, y: number) {
+  let v = 0.03125;
+  for (let f = 1, a = 0.5; f <= 8; f *= 2, a /= 2) {
+    const [i, j] = [Math.floor(x * f), Math.floor(y * f)];
+    const [u, w] = [x * f - i, y * f - j].map((t) => t * t * (3 - 2 * t));
+    const at = (di: number, dj: number) => h2((i + di) % (CLOUDY * f), (j + dj) % (CLOUDY * f), 80 + f);
+    v += a * ((at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - w) + (at(0, 1) * (1 - u) + at(1, 1) * u) * w);
+  }
+  return Math.min(0.999, v);
+}
+/** Side of the noise picture. Red is a random number for each point, and green is the ready pattern. Every ground and wall reads it. */
+const NOISE = 256;
+let noise: DataTexture | undefined;
+/** One picture for all cities. Its small copies (mipmaps) are the mean of the noise, so far things do not sparkle. */
+function noiseMap() {
+  if (noise) return noise;
+  const data = new Uint8Array(NOISE * NOISE * 2);
+  for (let i = 0; i < NOISE * NOISE; i++) {
+    const [x, y] = [i % NOISE, Math.floor(i / NOISE)];
+    data[i * 2] = h2(x, y, 77) * 256;
+    data[i * 2 + 1] = cloudyAt((x / NOISE) * CLOUDY, (y / NOISE) * CLOUDY) * 256;
+  }
+  noise = new DataTexture(data, NOISE, NOISE, RGFormat);
+  Object.assign(noise, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, unpackAlignment: 1, needsUpdate: true });
+  return noise;
+}
+
 export type Uniforms = ReturnType<typeof makeUniforms>;
 
 export function makeUniforms(motion: number) {
   return {
+    uNoise: { value: noiseMap() },
     uTime: { value: 0 },
     uMotion: { value: motion },
     uDay: { value: 0 }, // 0 night, 1 day; animates between
@@ -63,15 +94,32 @@ export const GLSL_SKY = /* glsl */ `
     p += dot(p, p + 45.32);
     return fract(p.x * p.y);
   }
-  float vnoise(vec2 x) {
-    vec2 i = floor(x); vec2 f = fract(x); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+  uniform sampler2D uNoise;
+  // px is the size of a pixel on the pattern.
+  float noiseAt(vec2 x, float px) {
+    vec2 i = floor(x), f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    // The card mixes four points in steps of 1/256. That is fine from far away, and near the eye a slope would show the steps.
+    if (px > 0.1) return textureLod(uNoise, (i + f + 0.5) / 256.0, log2(max(px * 1.4, 1.0))).r;
+    ivec2 a = ivec2(i) & 255, b = (a + 1) & 255;
+    return mix(mix(texelFetch(uNoise, a, 0).r, texelFetch(uNoise, ivec2(b.x, a.y), 0).r, f.x), mix(texelFetch(uNoise, ivec2(a.x, b.y), 0).r, texelFetch(uNoise, b, 0).r, f.x), f.y);
   }
-  float fbm(vec2 p) {
-    float v = 0.0, a = 0.5;
-    for (int i = 0; i < 5; i++) { v += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= 0.5; }
-    return v;
+  float vnoise(vec2 x) { vec2 w = fwidth(x); return noiseAt(x, max(w.x, w.y)); }
+  // Detail that is smaller than a pixel would only sparkle, so it becomes its mean value. That also costs nothing to draw.
+  // "most" is the number of octaves: a wide, soft pattern needs few.
+  float fbm(vec2 p, int most) {
+    vec2 w = fwidth(p);
+    float v = 0.0, a = 0.5, px = max(w.x, w.y);
+    for (int i = 0; i < most; i++) {
+      if (px > 0.7) return v + a; // the mean of all the octaves that are left
+      v += a * mix(noiseAt(p, px), 0.5, smoothstep(0.3, 0.7, px));
+      p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= 0.5; px *= 2.0;
+    }
+    return v + a;
   }
+  float fbm(vec2 p) { return fbm(p, 5); }
+  // Like fbm, and ready made: one look for a wide, soft pattern. It repeats after 32 units of p.
+  float cloudy(vec2 p) { return texture2D(uNoise, p / 32.0).g; }
   vec3 skyHaze(vec3 d) {
     float h = max(d.y, 0.0);
     vec3 col = mix(uFogColor, uSkyTop, 1.0 - exp(-h * 4.2));

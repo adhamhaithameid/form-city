@@ -240,6 +240,8 @@ export function makePost(renderer: WebGLRenderer) {
   const blur = pass(BLUR, { tFrom: blurFrom, uStep: blurStep });
   const final = pass(FINAL, { ...view, uSize: full, uCamera: world, tColor: { value: picture.texture }, tShade: { value: shadeB.texture }, tGlow: { value: glowA.texture }, uDay: day, uTime: time, uCloud: cloud, uGrade: { value: 1 } });
 
+  const copy = pass('precision highp float; varying vec2 vUv; uniform sampler2D tColor; void main() { gl_FragColor = vec4(texture2D(tColor, vUv).rgb, 1.0); }', { tColor: { value: picture.texture } });
+
   const run = (material: ShaderMaterial, to: WebGLRenderTarget | null) => {
     quad.material = material;
     renderer.setRenderTarget(to);
@@ -248,6 +250,8 @@ export function makePost(renderer: WebGLRenderer) {
   const resize = () => {
     renderer.getDrawingBufferSize(size);
     if (picture.width === size.x && picture.height === size.y) return;
+    // With two pixels for each point of the screen, two samples give the same smooth edges as four.
+    picture.samples = renderer.getPixelRatio() > 1.7 ? 2 : 4;
     picture.setSize(size.x, size.y);
     full.value.copy(size);
     half.value.set(Math.ceil(size.x / 2), Math.ceil(size.y / 2));
@@ -256,17 +260,29 @@ export function makePost(renderer: WebGLRenderer) {
   };
 
   return {
-    /** Draw one picture. `sun` gives the shadow map for the light rays; without one there are none, as in a room. */
-    render(scene: Scene, eye: PerspectiveCamera, u: Uniforms, sun: DirectionalLight | null) {
+    /**
+     * Draw one picture. `sun` gives the shadow map for the light rays; without one there are none, as in a room.
+     * `simple` has only the smooth edges: for a computer that is too slow for the rest, and for paper.
+     */
+    render(scene: Scene, eye: PerspectiveCamera, u: Uniforms, sun: DirectionalLight | null, simple = false) {
       resize();
       const { info } = renderer;
       const [frame, reset, shadows] = [info.render.frame, info.autoReset, renderer.shadowMap.autoUpdate];
-      u.uPost.value = 1;
+      u.uPost.value = simple ? 0 : 1;
       renderer.setRenderTarget(picture);
       renderer.render(scene, eye);
       u.uPost.value = 0;
       info.autoReset = false; // the count of draw calls is the count of the city
       const { calls, triangles } = info.render;
+      const finish = () => {
+        Object.assign(info.render, { calls, triangles, frame: frame + 1 });
+        info.autoReset = reset;
+        renderer.shadowMap.autoUpdate = shadows;
+      };
+      if (simple) {
+        run(copy, null);
+        return finish();
+      }
       proj.value.copy(eye.projectionMatrix);
       unproj.value.copy(eye.projectionMatrixInverse);
       world.value.copy(eye.matrixWorld);
@@ -294,14 +310,21 @@ export function makePost(renderer: WebGLRenderer) {
       time.value = u.uTime.value;
       cloud.value = u.uCloud.value;
       run(final, null);
-      Object.assign(info.render, { calls, triangles, frame: frame + 1 });
-      info.autoReset = reset;
-      renderer.shadowMap.autoUpdate = shadows;
+      finish();
+    },
+    /** Build every shader of the scene without a stop of the page. */
+    async warm(scene: Scene, eye: PerspectiveCamera, u: Uniforms) {
+      resize();
+      u.uPost.value = 1;
+      renderer.setRenderTarget(picture); // a shader belongs to the kind of picture that it writes
+      const built = renderer.compileAsync(scene, eye);
+      renderer.setRenderTarget(null);
+      await built;
     },
     dispose() {
       for (const t of [picture, shadeA, shadeB, glowA, glowB]) t.dispose();
       picture.depthTexture?.dispose();
-      for (const m of [shade, soften, bright, blur, final]) m.dispose();
+      for (const m of [shade, soften, bright, blur, final, copy]) m.dispose();
       quad.geometry.dispose();
     }
   };

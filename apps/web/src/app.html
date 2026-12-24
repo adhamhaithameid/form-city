@@ -11,6 +11,20 @@
         var dark = matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.dataset.theme = m === 'day' || m === 'night' ? m : dark ? 'night' : 'day';
       } catch (e) {}
+      // The app page shows how much of its files is here. Keep in step with src/lib/hud/progress.ts.
+      if (location.pathname.indexOf('/app') === 0) {
+        var count = setInterval(function () {
+          if (window.__fcReady) return clearInterval(count);
+          var all = document.querySelectorAll('link[rel=modulepreload], link[rel=stylesheet]').length;
+          if (!all) return;
+          var here = performance.getEntriesByType('resource').filter(function (r) { return /\.(js|css)$/.test(r.name) && r.responseEnd > 0; }).length;
+          var done = Math.min(1, here / all) * 55;
+          var style = document.documentElement.style;
+          style.setProperty('--fc-load', '"' + Math.round(done) + '%"');
+          var spent = performance.now() / 1000;
+          style.setProperty('--fc-left', done < 15 || spent < 0.8 ? '""' : '"≈ ' + Math.max(1, Math.ceil((spent * (100 - done)) / done)) + ' s"');
+        }, 100);
+      }
     </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

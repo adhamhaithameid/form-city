@@ -4,7 +4,7 @@ import { hasNoCard } from './quality';
 
 let answer: boolean | undefined;
 
-/** True when the browser draws with the processor. It asks a small context of its own once, because smooth edges must be chosen before the first frame. */
+/** True when the browser draws with the processor. It asks a small context of its own once, before the first frame. */
 export function isWeak(): boolean {
   if (answer !== undefined) return answer;
   const gl = document.createElement('canvas').getContext('webgl2');
@@ -49,4 +49,5 @@ function probeTime(gl: WebGL2RenderingContext): number {
 }
 const PROBE = 1024;
 
-export const createRenderer = (canvas: HTMLCanvasElement) => new WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: !isWeak(), alpha: true });
+/** The page never draws straight to the canvas with smooth edges: post.ts makes them. A second buffer for them would cost 200 MB on a large screen. */
+export const createRenderer = (canvas: HTMLCanvasElement) => new WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, alpha: true });

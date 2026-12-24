@@ -10,14 +10,28 @@ export interface Quality {
   /** Goes up with each very slow frame, and slowly down with each quick one. */
   stuck: number;
 }
+/** A blurred city is worse than one with less soft light, so a computer with a graphics card always keeps 7 of 10 pixels on each side. */
 export const LEVELS = [
   { shadowEvery: 1, pixels: 1 },
   { shadowEvery: 3, pixels: 1 },
-  { shadowEvery: 6, pixels: 0.8 },
-  { shadowEvery: 12, pixels: 0.62 },
-  { shadowEvery: 30, pixels: 0.5 },
+  { shadowEvery: 4, pixels: 0.85 },
+  { shadowEvery: 6, pixels: 0.75 },
+  { shadowEvery: 10, pixels: 0.7 }, // here the effects of post.ts stop too
   { shadowEvery: 90, pixels: 0.3 } // a computer with no graphics card
 ] as const;
+/** From this level on, "auto" draws no soft shade, rays, and glow. */
+export const PLAIN_LEVEL = 4;
+/**
+ * The level to start with, before anybody sees the city. `time` draws the whole city with a share of the pixels, and gives
+ * the ms that it took. So the picture does not change its sharpness in the first seconds.
+ */
+export function pickLevel(time: (pixels: number, simple: boolean) => number, from = 1): number {
+  for (let i = from; i < PLAIN_LEVEL; i++) if (time(LEVELS[i].pixels, false) < GOOD) return i;
+  return PLAIN_LEVEL;
+}
+const GOOD = 24; // ms for the card alone. Moving people and cars need some more
+/** A calm city draws 30 pictures each second. This is the share of the pixels with which the card can do that. */
+export const calmPixels = (msForAll: number) => Math.min(1, Math.max(0.8, Math.sqrt(28 / msForAll)));
 /** Names of the parts that draw with the processor, because there is no graphics card. Then the city starts in a light form. */
 const isSoftware = (renderer: string) => /swiftshader|llvmpipe|softpipe|basic render/i.test(renderer);
 /**
@@ -29,8 +43,9 @@ export const startQuality = (level = 1): Quality => ({ level, frames: 0, time: 0
 /** Even a still picture has fewer pixels at the last level: one full frame can stop such a computer for seconds. */
 export const stillPixels = (q: Quality) => (q.level === LEVELS.length - 1 ? 0.6 : 1);
 
-const SLOW = 1 / 45;
+const SLOW = 1 / 32;
 const FAST = 1 / 57;
+const CRAWL = 1 / 14; // only this gives up the last pixels
 
 /** Add one frame of `dt` seconds. Returns true when the level changed. */
 export function measure(q: Quality, dt: number): boolean {
@@ -49,7 +64,7 @@ export function measure(q: Quality, dt: number): boolean {
   if (q.frames < 30 && (q.time < 1.2 || q.frames < 6)) return false; // slow frames: decide sooner
   const mean = q.time / q.frames;
   // Under 10 frames each second, small steps down take too long.
-  if (mean > SLOW && q.level < LEVELS.length - 1) {
+  if (mean > (q.level === PLAIN_LEVEL ? CRAWL : SLOW) && q.level < LEVELS.length - 1) {
     if (q.rose) q.settled = true;
     Object.assign(q, { level: mean > 0.1 ? LEVELS.length - 1 : q.level + 1, frames: 0, time: 0, rose: false });
     return true;

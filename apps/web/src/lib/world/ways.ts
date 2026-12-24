@@ -39,26 +39,26 @@ const PARS = /* glsl */ `
     int kind = int(vWay.z + 0.5);
     float dist = length(cameraPosition - vWorldP);
     float near = 1.0 - smoothstep(10.0, 45.0, dist);
-    float stones = vnoise(p * 62.0) * 0.6 + vnoise(p * 150.0) * 0.4;
+    float stones = near > 0.0 ? vnoise(p * 62.0) * 0.6 + vnoise(p * 150.0) * 0.4 : 0.5;
     float wob = (vnoise(p * 1.3) - 0.5) * 0.16;
     float aa = max(fwidth(ad), 0.02);
     float ends = min(s, vSizeW.y - s);
     cover = 1.0 - smoothstep(half_ - aa, half_ + aa, ad + wob);
     if (kind == 0) {
       // A mown lawn: even, fresh, with stripes, and a soft edge.
-      float blades = vnoise(p * vec2(70.0, 26.0)) * 0.55 + vnoise(p * vec2(31.0, 88.0)) * 0.45;
+      float blades = near > 0.0 ? vnoise(p * vec2(70.0, 26.0)) * 0.55 + vnoise(p * vec2(31.0, 88.0)) * 0.45 : 0.5;
       col = vec3(0.3, 0.42, 0.17) * (0.8 + 0.34 * fbm(p * 1.9)) * mix(1.0, 0.6 + 0.8 * blades, near) * (0.95 + 0.1 * step(0.5, fract(vWay.x * 0.8)));
       rough = 0.96; bump = blades * 0.02 * near;
       cover = (1.0 - smoothstep(half_ - 0.45, half_ + 0.1, ad + wob)) * smoothstep(-0.1, 0.45, ends + wob) * 0.85;
     } else if (kind == 1) {
       vec2 slab = abs(fract(p / 3.0) - 0.5) * 3.0;
       float joint = 1.0 - smoothstep(0.02, 0.05, 1.5 - max(slab.x, slab.y));
-      col = vec3(0.55, 0.54, 0.52) * (0.82 + 0.3 * fbm(p * 0.7)) * (1.0 - 0.3 * joint) * mix(1.0, 0.8 + 0.4 * stones, near);
+      col = vec3(0.55, 0.54, 0.52) * (0.82 + 0.3 * cloudy(p * 0.7)) * (1.0 - 0.3 * joint) * mix(1.0, 0.8 + 0.4 * stones, near);
       rough = 0.9; bump = -joint * 0.008 * near;
     } else if (kind == 2) {
       vec2 b = bricks(vec2(s, vWay.x), vec2(0.42, 0.21), 0.006);
       vec3 paving = vec3(0.62, 0.57, 0.5) * (0.84 + 0.26 * b.y) * (1.0 - 0.35 * b.x);
-      vec3 tar = vec3(0.4, 0.4, 0.405) * (0.8 + 0.34 * fbm(p * 0.5)) * mix(1.0, 0.72 + 0.56 * stones, near);
+      vec3 tar = vec3(0.4, 0.4, 0.405) * (0.8 + 0.34 * cloudy(p * 0.5)) * mix(1.0, 0.72 + 0.56 * stones, near);
       col = half_ > 1.0 ? tar : paving;
       rough = 0.9; bump = (half_ > 1.0 ? stones * 0.0055 : (1.0 - b.x) * 0.006) * near;
     } else if (kind == 3) {
@@ -66,7 +66,7 @@ const PARS = /* glsl */ `
       rough = 0.95; bump = stones * 0.006 * near;
       cover = 1.0 - smoothstep(half_ - 0.75, half_ - 0.1, ad + 0.4 * vnoise(p * 4.0));
     } else {
-      col = vec3(0.37, 0.37, 0.375) * (0.8 + 0.34 * fbm(p * 0.5)) * mix(1.0, 0.72 + 0.56 * stones, near);
+      col = vec3(0.37, 0.37, 0.375) * (0.8 + 0.34 * cloudy(p * 0.5)) * mix(1.0, 0.72 + 0.56 * stones, near);
       float mid = 1.0 - smoothstep(60.0, 260.0, dist);
       if (kind == 5) {
         float oil = line(ad - 1.6, 0.16) * (0.4 + 0.6 * vnoise(p * 1.7));
@@ -77,7 +77,7 @@ const PARS = /* glsl */ `
         float stop_ = step(abs(ends - 3.9), 0.13) * step(0.2, ad) * step(ad, 2.8);
         col = mix(col, vec3(0.86, 0.86, 0.82), max(paint * worn, stop_ * 0.85) * 0.92);
       }
-      float crack = (1.0 - smoothstep(0.002, 0.007, abs(fbm(p * 0.9 + 9.0) - 0.5))) * smoothstep(0.62, 0.75, vnoise(p * 0.12 + 3.0)) * near;
+      float crack = near <= 0.0 ? 0.0 : (1.0 - smoothstep(0.002, 0.007, abs(fbm(p * 0.9 + 9.0) - 0.5))) * smoothstep(0.62, 0.75, vnoise(p * 0.12 + 3.0)) * near;
       col = mix(col, vec3(0.13), crack * 0.8);
       rough = 0.92; bump = (stones * 0.0055 - crack * 0.006) * near;
     }

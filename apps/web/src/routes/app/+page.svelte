@@ -20,6 +20,8 @@
   import { crumbs, detailOf, fromHash, optionInfo, parentOf, selectBuilding, step, toHash, type Selection } from '../../lib/explorer/explorer';
   import ExploreHud from '../../lib/hud/ExploreHud.svelte';
   import Hints from '../../lib/hud/Hints.svelte';
+  import Loader from '../../lib/hud/Loader.svelte';
+  import { FILES, progress } from '../../lib/hud/progress';
   import Legend from '../../lib/hud/Legend.svelte';
   import Library from '../../lib/hud/Library.svelte';
   import Photo from '../../lib/hud/Photo.svelte';
@@ -167,6 +169,8 @@
   const cycleTheme = () => setTheme(nextMode(theme));
 
   let ready = false;
+  let restored = $state(false); // the last city of this device is read, so the 3D view is built once
+  let shown = $state(false); // the first whole picture is there
   let hydrated = $state(false); // tests wait for this: a click before it has no handler yet
 
   // ── An older survey to compare with. The replay shows a part of the answers, so nothing is compared then. ──
@@ -218,7 +222,8 @@
     selection = fromHash(location.hash, city);
     ready = true;
     void setLanguage(readLanguage()).then(() => (hydrated = true));
-    void restore();
+    progress(FILES + 5);
+    void restore().finally(() => { restored = true; progress(FILES + 15); });
     return () => {
       dark.removeEventListener('change', follow);
       sound.close();
@@ -548,7 +553,7 @@
   {/if}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class={['absolute inset-0 touch-none', no3d && 'pointer-events-none']} onpointerdown={() => (hints.turned = true)} {@attach watchCanvas}>
-    {#if !prefs.flat}
+    {#if !prefs.flat && restored}
     <svelte:boundary onerror={() => (broken = true)}>
       <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap} {createRenderer}>
         <City
@@ -556,6 +561,7 @@
           {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {opening}
           alive={prefs.alive} weather={prefs.weather} print={prefs.print} graphics={prefs.graphics} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers} {sound}
           onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)} onstick={(s) => (stick = s)} {before}
+          onprogress={(part) => progress(FILES + 15 + part * (85 - FILES))} onshown={() => (shown = true)}
         />
         <Stats bind:calls={drawCalls} bind:frames />
       </Canvas>
@@ -682,6 +688,8 @@
       <p class="fc-panel text-base font-semibold">{t('Drop a .formcity, CSV, or XLSX file to open it')}</p>
     </div>
   {/if}
+
+  <Loader done={shown || (hydrated && no3d)} />
 
   <!-- Text summary for screen readers: the canvas itself is not readable. -->
   <p class="sr-only" data-testid="city-summary" dir="auto" data-draw-calls={drawCalls} data-frames={frames} data-floors={totalFloors(city)}>

@@ -90,6 +90,7 @@ export interface StageOptions {
 }
 
 const NEAR_MAX = 60;
+const MID_MAX = 160;
 const GULLS = 9;
 
 export type Stage = ReturnType<typeof makeStage>;
@@ -127,7 +128,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   sun.shadow.normalBias = 0.05;
   sun.shadow.radius = 2.5;
 
-  const scenery = makeBatch(props, o.small);
+  const scenery = makeBatch(props);
   scenery.fill(world.props);
   const lights = makeLights(u, world.lights.map((l) => ({ ...l, color: [1, 0.84, 0.58], size: 0.5 })));
 
@@ -144,7 +145,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   // Things that move: cars, a balloon, and a small plane that tows the title of the survey.
   const cars: Car[] = makeFleet(o.loops, o.small ? 24 : 90);
   const flight = { x: 0, z: 0, yaw: 0 };
-  const moving = makeBatch(props, o.small);
+  const moving = makeBatch(props);
   const air: Placed[] = [
     { model: 'balloon', x: centre.x - half * 0.9, y: 46, z: centre.z - half * 0.8, s: 2.2, tint: [0.86, 0.42, 0.34] },
     { model: 'biplane', x: 0, y: 52, z: 0, s: 1.1, tint: [0.86, 0.62, 0.24] },
@@ -351,15 +352,16 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
   const u = stage.uniforms;
   const square = makeFacades(u, capacity);
   const round = makeFacades(u, capacity, true);
-  const dressing = makeBatch(stage.material, stage.small);
-  // People near the camera have faces and fingers. The others are a light version.
+  const dressing = makeBatch(stage.material);
+  // People near the camera have faces and fingers. The next have fewer sides. From above the city they are a few pixels tall.
   const near = makePeople(u, Math.min(NEAR_MAX, maxPeople));
-  const far = makePeople(u, maxPeople, stage.small ? 'plain' : 'far');
+  const mid = makePeople(u, Math.min(MID_MAX, maxPeople), stage.small ? 'plain' : 'far');
+  const far = makePeople(u, maxPeople, 'speck');
   const eye = new Vector3(0, 1e6, 0);
-  const who: { near: number[]; far: number[] } = { near: [], far: [] };
+  const who: Record<'near' | 'mid' | 'far', number[]> = { near: [], mid: [], far: [] };
   let clock = 0;
   /** Cranes and scaffold of the opening. */
-  const machines = makeBatch(stage.material, stage.small);
+  const machines = makeBatch(stage.material);
   const root = new Group();
   root.add(dressing.mesh);
   let signs: ReturnType<typeof makeSigns> | undefined;
@@ -370,17 +372,18 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
 
   const walk = (t: number) => {
     clock = t;
-    who.near.length = who.far.length = 0;
+    who.near.length = who.mid.length = who.far.length = 0;
     crowd.people.slice(0, maxPeople).forEach((w, i) => {
       placeOf(w, t, at);
       const phase = w.pose === POSE.walk ? w.phase + at.walked * 9 : w.phase + t * 2;
-      const close = who.near.length < NEAR_MAX && Math.hypot(at.x - eye.x, eye.y, at.z - eye.z) < 17;
-      const [mesh, list] = close ? [near, who.near] : [far, who.far];
+      const away = Math.hypot(at.x - eye.x, eye.y, at.z - eye.z);
+      const [mesh, list] = away < 17 && who.near.length < NEAR_MAX ? [near, who.near] : away < 60 && who.mid.length < MID_MAX ? [mid, who.mid] : [far, who.far];
       mesh.dress(list.length, w.look);
       mesh.pose(list.length, at.x, at.y, at.z, at.yaw, at.inside ? 0 : w.look.size * 1.12, w.pose, phase, fadedOf(w.questionId) ? 1 : 0);
       list.push(i);
     });
     near.commit(who.near.length);
+    mid.commit(who.mid.length);
     far.commit(who.far.length);
   };
 
@@ -389,6 +392,7 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
     square: square.mesh,
     round: round.mesh,
     near: near.mesh,
+    mid: mid.mesh,
     far: far.mesh,
     /** `rise` runs from 0 to 1 while the city builds itself. The district order gives the delay. */
     fill(boxes: Box[], infoOf: InfoOf, rise: (districtId: string) => number = () => 1) {
@@ -436,12 +440,12 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
       return { walkers, talk: n > 1 ? { x: sx / n, z: sz / n, level: Math.min(1, n / 14) } : null };
     },
     boxAt: (layer: 'square' | 'round', id: number | undefined) => (id === undefined ? undefined : shown[layer][id]),
-    personAt: (layer: 'near' | 'far', id: number | undefined) => (id === undefined ? undefined : crowd.people[who[layer][id] ?? -1]),
+    personAt: (layer: 'near' | 'mid' | 'far', id: number | undefined) => (id === undefined ? undefined : crowd.people[who[layer][id] ?? -1]),
     dispose() {
       signs?.dispose();
       dressing.dispose();
       machines.dispose();
-      for (const m of [square.mesh, round.mesh, near.mesh, far.mesh]) disposeAll(m);
+      for (const m of [square.mesh, round.mesh, near.mesh, mid.mesh, far.mesh]) disposeAll(m);
     }
   };
 }

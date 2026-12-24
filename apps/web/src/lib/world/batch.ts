@@ -38,9 +38,10 @@ function matrixOf(p: Placed, out = new Matrix4()) {
 
 /**
  * One mesh that shows any list of placed models. Fill it again at any time: it keeps its memory and grows when it must.
- * `light` is for a phone or a weak computer: every model has a simple version for far away there, and not only the trees and the cars.
+ * Every model has a simple version for far away, and `detail` gives the real one to the things near the camera. `whole` is for
+ * things that are always near, such as a room: they have only the real one.
  */
-export function makeBatch(material: Material, light = false) {
+export function makeBatch(material: Material, whole = false) {
   let maxVertices = 20000;
   let maxInstances = 256;
   let vertices = 0;
@@ -50,7 +51,7 @@ export function makeBatch(material: Material, light = false) {
   mesh.frustumCulled = false; // each model is tested by itself
   mesh.visible = false; // an empty mesh has no shape to draw
   const ids = new Map<ModelName | `${ModelName}.plain`, number>();
-  /** Models that have a simple version for far away, with where they stand: trees, cars, lamps. */
+  /** Where each thing stands, and which of its two versions shows. */
   const simple = new Map<number, { x: number; z: number; near: number; far: number; now: number }>();
   let used = 0; // instances that exist
   let shown = 0;
@@ -79,9 +80,8 @@ export function makeBatch(material: Material, light = false) {
       if (items.length > maxInstances) mesh.setInstanceCount((maxInstances = Math.ceil(items.length * 1.4)));
       items.forEach((item, i) => {
         const made = `${item.model}.far` as ModelName;
-        const far = FAR_NAMES.has(made) ? idOf(made) : light ? idOf(item.model, true) : -1;
-        const geometry = far >= 0 ? far : idOf(item.model);
-        if (far >= 0) simple.set(i, { x: item.x, z: item.z, near: -1, far, now: far });
+        const geometry = whole ? idOf(item.model) : FAR_NAMES.has(made) ? idOf(made) : idOf(item.model, true);
+        if (!whole) simple.set(i, { x: item.x, z: item.z, near: -1, far: geometry, now: geometry });
         if (i >= used) {
           mesh.addInstance(geometry);
           used++;

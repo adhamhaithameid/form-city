@@ -49,16 +49,16 @@ const groundPars = (land: Land) => /* glsl */ `
 
   // The country road: worn asphalt, white lines, and a gravel edge. d is the distance from its middle, s the way along it.
   void countryRoad(float d, float s, vec2 p, float near, inout vec3 col, inout float rough, inout float bump) {
-    float stones = vnoise(p * 62.0) * 0.6 + vnoise(p * 150.0) * 0.4;
+    float stones = near > 0.0 ? vnoise(p * 62.0) * 0.6 + vnoise(p * 150.0) * 0.4 : 0.5;
     float ad = abs(d);
     float edge = ${N(ROAD)} + (vnoise(p * 1.3) - 0.5) * 0.12;
     float gravel = 1.0 - smoothstep(edge + 0.5, edge + 1.1, ad + 0.3 * vnoise(p * 4.0));
     col = mix(col, vec3(0.52, 0.48, 0.41) * (0.75 + 0.45 * stones), gravel);
     float on = 1.0 - smoothstep(edge - 0.03, edge + 0.03, ad);
-    vec3 tar = vec3(0.37, 0.37, 0.375) * (0.8 + 0.34 * fbm(p * 0.5)) * mix(1.0, 0.72 + 0.56 * stones, near);
+    vec3 tar = vec3(0.37, 0.37, 0.375) * (0.8 + 0.34 * cloudy(p * 0.5)) * mix(1.0, 0.72 + 0.56 * stones, near);
     tar *= 1.0 - 0.1 * line(abs(ad - 1.6) - 0.36, 0.16);
     float paint = max(line(ad - 2.95, 0.05), line(d, 0.05) * step(0.42, fract(s / 3.4)));
-    tar = mix(tar, vec3(0.86, 0.86, 0.82), paint * smoothstep(0.24, 0.6, fbm(p * 2.6) + 0.15) * 0.92);
+    tar = mix(tar, vec3(0.86, 0.86, 0.82), paint * smoothstep(0.24, 0.6, fbm(p * 2.6, 3) + 0.15) * 0.92);
     col = mix(col, tar, on);
     rough = mix(rough, 0.9, max(on, gravel));
     bump = mix(bump, stones * 0.0055 * near, max(on, gravel));
@@ -80,7 +80,7 @@ const groundPars = (land: Land) => /* glsl */ `
     float across = hash(id) < 0.5 ? f.x : f.y;
     float rows = 0.5 + 0.5 * sin(across * 5.2);
     float seen_ = 1.0 - smoothstep(0.4, 1.2, fwidth(across) * 5.2);
-    crop *= (0.84 + 0.28 * fbm(p * 0.35)) * mix(0.96, 0.8 + 0.34 * rows, seen_);
+    crop *= (0.84 + 0.28 * cloudy(p * 0.35)) * mix(0.96, 0.8 + 0.34 * rows, seen_);
     crop *= 1.0 - 0.18 * line(abs(fract(across / 9.0) - 0.5) * 9.0 - 0.5, 0.16); // the tracks of the tractor
     float in_ = smoothstep(1.6, 2.2, inset) * away;
     col = mix(col, crop, in_ * 0.92);
@@ -147,8 +147,8 @@ const groundPars = (land: Land) => /* glsl */ `
     if (avenue || street) {
       drive = 1.0;
       // Asphalt: small stones in tar, oil in the middle of a lane, polished wheel tracks, repairs, and sealed cracks.
-      float stones = vnoise(p * 62.0) * 0.6 + vnoise(p * 150.0) * 0.4;
-      float wear = fbm(p * 0.5);
+      float stones = near > 0.0 ? vnoise(p * 62.0) * 0.6 + vnoise(p * 150.0) * 0.4 : 0.5;
+      float wear = cloudy(p * 0.5);
       float lane = avenue && !street ? du : (street && !avenue ? dv : 1.6);
       float tracks = line(abs(lane - 1.6) - 0.36, 0.16);
       float oil = line(lane - 1.6, 0.16) * (0.4 + 0.6 * vnoise(p * 1.7));
@@ -158,13 +158,13 @@ const groundPars = (land: Land) => /* glsl */ `
       col = vec3(0.38, 0.38, 0.385) * (0.8 + 0.34 * wear) * mix(1.0, 0.72 + 0.56 * stones, near);
       col *= 1.0 - 0.1 * tracks * mid - 0.22 * oil * mid;
       col = mix(col, vec3(0.2, 0.2, 0.21) * (0.85 + 0.3 * stones), repair * 0.45);
-      float crackN = abs(fbm(p * 0.9 + 9.0) - 0.5);
+      float crackN = near > 0.0 ? abs(fbm(p * 0.9 + 9.0) - 0.5) : 1.0;
       float crack = (1.0 - smoothstep(0.002, 0.007, crackN)) * smoothstep(0.62, 0.75, vnoise(p * 0.12 + 3.0)) * near;
       col = mix(col, vec3(0.13), crack * 0.8);
       rough = 0.94 - 0.18 * tracks - 0.25 * oil;
       bump += (stones * 0.0055 - crack * 0.006) * near;
       // Paint: thick when new, worn where wheels go.
-      float worn = smoothstep(0.24, 0.62, fbm(p * 2.6) + 0.18 * vnoise(p * 30.0));
+      float worn = smoothstep(0.24, 0.62, fbm(p * 2.6, 3) + 0.18 * vnoise(p * 30.0));
       vec3 yellow = vec3(0.86, 0.66, 0.2), white = vec3(0.86, 0.86, 0.83);
       float y = 0.0, w = 0.0;
       if (avenue && !street) {
@@ -202,7 +202,7 @@ const groundPars = (land: Land) => /* glsl */ `
         bump += (smoothstep(0.0, 0.07, curb) * 0.05 + vnoise(p * 80.0) * 0.0015) * near;
       } else {
         vec2 b = bricks(p, vec2(0.62, 0.62), 0.006);
-        col = vec3(0.7, 0.68, 0.64) * (0.92 + 0.1 * b.y * mid + 0.16 * (fbm(p * 1.1) - 0.5)) * (1.0 - 0.32 * b.x * mid);
+        col = vec3(0.7, 0.68, 0.64) * (0.92 + 0.1 * b.y * mid + 0.16 * (cloudy(p * 1.1) - 0.5)) * (1.0 - 0.32 * b.x * mid);
         col *= 1.0 - 0.14 * step(0.93, vnoise(p * 6.0)) * near; // old chewing gum
         rough = 0.88;
         bump += ((1.0 - b.x) * 0.006 + vnoise(p * 70.0) * 0.0016) * near;
@@ -216,15 +216,15 @@ const groundPars = (land: Land) => /* glsl */ `
         bump += (1.0 - b.x) * 0.006 * near;
       } else {
         // Grass: blades close up, mown stripes in a park, dry and lush places in the open land.
-        float blades = vnoise(p * vec2(70.0, 26.0)) * 0.55 + vnoise(p * vec2(31.0, 88.0) + 5.0) * 0.45;
-        float tuft = fbm(p * 1.9);
-        float meadow = smoothstep(0.38, 0.72, fbm(p * 0.045 + 7.0));
+        float blades = near > 0.0 ? vnoise(p * vec2(70.0, 26.0)) * 0.55 + vnoise(p * vec2(31.0, 88.0) + 5.0) * 0.45 : 0.5;
+        float tuft = fbm(p * 1.9, 4);
+        float meadow = smoothstep(0.38, 0.72, cloudy(p * 0.045 + 7.0));
         vec3 lush = vec3(0.29, 0.375, 0.185), dry = vec3(0.49, 0.47, 0.28);
         col = mix(lush, dry, meadow * (blk > 2.5 ? 0.62 : 0.12) + 0.2 * (tuft - 0.4));
         col *= 0.74 + 0.5 * tuft;
         col *= mix(1.0, 0.55 + 0.9 * blades, near);
         if (blk < 2.5) col *= 0.95 + 0.1 * step(0.5, fract(p.x * 0.22 + p.y * 0.04));
-        else col = mix(col, vec3(0.4, 0.31, 0.21), smoothstep(0.66, 0.78, fbm(p * 0.16 + 31.0)) * 0.55); // bare earth
+        else col = mix(col, vec3(0.4, 0.31, 0.21), smoothstep(0.66, 0.78, cloudy(p * 0.16 + 31.0)) * 0.55); // bare earth
         rough = 0.96;
         bump += (blades * 0.02 + tuft * 0.03) * near;
         if (blk > 2.5) water = outside(p, near, col, rough, bump, drive);
@@ -235,7 +235,7 @@ const groundPars = (land: Land) => /* glsl */ `
           float ringD = length(q) - 3.6;
           float path = max(max(soft(q.x + wob, 1.0, 0.04), soft(q.y + wob, 1.0, 0.04)), soft(ringD, 0.95, 0.04));
           float rim = max(max(soft(abs(q.x) - 1.06, 0.07, 0.01), soft(abs(q.y) - 1.06, 0.07, 0.01)) * step(4.5, length(q)), soft(abs(ringD) - 1.0, 0.07, 0.01) * step(1.1, min(abs(q.x), abs(q.y)) + step(ringD, 0.0) * 2.0));
-          float gravel = vnoise(p * 44.0) * 0.6 + vnoise(p * 110.0) * 0.4;
+          float gravel = near > 0.0 ? vnoise(p * 44.0) * 0.6 + vnoise(p * 110.0) * 0.4 : 0.5;
           vec3 sand = vec3(0.68, 0.6, 0.47) * (0.78 + 0.36 * mix(0.5, gravel, near) + 0.2 * (tuft - 0.5));
           col = mix(col, sand, path);
           col = mix(col, vec3(0.6, 0.58, 0.54) * (0.8 + 0.3 * gravel), rim * 0.9);
@@ -259,7 +259,7 @@ const groundPars = (land: Land) => /* glsl */ `
       bump = mix(bump, fbm(p * 2.2) * 0.03 * near, lies);
     }
     if (uWet > 0.0) {
-      float puddle = smoothstep(0.52, 0.62, fbm(p * 0.33 + 17.0)) * max(drive * (1.0 - smoothstep(120.0, 320.0, dist)), 0.35 * mid) * (1.0 - water);
+      float puddle = smoothstep(0.52, 0.62, cloudy(p * 0.33 + 17.0)) * max(drive * (1.0 - smoothstep(120.0, 320.0, dist)), 0.35 * mid) * (1.0 - water);
       col *= 1.0 - 0.34 * uWet * (1.0 - water);
       rough = mix(rough, mix(rough * 0.62, 0.05, puddle), uWet);
       bump *= 1.0 - uWet * puddle * 0.9;

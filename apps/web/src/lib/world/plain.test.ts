@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Vector3 } from 'three';
-import { MODEL_NAMES, model, plainOf } from './catalog';
+import { CATALOG, MODEL_NAMES, model, plainOf } from './catalog';
 import { P, box, rod } from './geo';
 import { plain } from './plain';
 
@@ -24,7 +24,9 @@ test.each(MODEL_NAMES)('the plain %s has the same attributes, the same place, an
 });
 
 test('the library loses most of its triangles', () => {
-  const sum = (of: typeof model) => MODEL_NAMES.reduce((n, name) => n + triangles(of(name)), 0);
+  const houses = Object.keys(CATALOG.structures); // they keep their windows, and there are few
+  expect(plainOf('house.flats')).toBe(model('house.flats'));
+  const sum = (of: typeof model) => MODEL_NAMES.filter((n) => !houses.includes(n)).reduce((n, name) => n + triangles(of(name)), 0);
   expect(sum(plainOf) / sum(model)).toBeLessThan(0.35);
 });
 

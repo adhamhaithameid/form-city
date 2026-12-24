@@ -12,7 +12,7 @@
 <script lang="ts">
   import { direction } from '../i18n/i18n.svelte';
   import { T, useTask, useThrelte } from '@threlte/core';
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { OrbitControls, interactivity } from '@threlte/extras';
   import { BackSide, BoxGeometry, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, Vector2, Vector3, type PerspectiveCamera } from 'three';
   import type { CitySpec } from '@form-city/city';
@@ -32,7 +32,7 @@
   import { buildInside, planInside } from './interior';
   import { isWeak } from './renderer';
   import { createFrames, framesOf } from './frames';
-  import { LEVELS, calmStep, measure, startCalm, startQuality, stillPixels } from './quality';
+  import { LEVELS, PLAIN_LEVEL, calmPixels, calmStep, measure, pickLevel, startCalm, startQuality, stillPixels } from './quality';
   import { makePost, type Post } from '../world/post';
   import { makeAnswers, makeStage } from './stage';
   import type { Player } from '../sound/player';
@@ -68,6 +68,8 @@
     onselect,
     onhover,
     onready,
+    onprogress,
+    onshown,
     before = null,
     onplace,
     onstick
@@ -110,6 +112,10 @@
     onhover: (h: Hover | null) => void;
     /** Tells the page how many responses one person stands for. */
     onready?: (info: { perPerson: number; people: number }) => void;
+    /** How much of the city is ready to draw, from 0 to 1. */
+    onprogress?: (part: number) => void;
+    /** The first whole picture is on the canvas. */
+    onshown?: () => void;
     /** The share of each answer in an older survey, for the lines in the city. */
     before?: ((questionId: string, optionId: string) => number | undefined) | null;
     /** The place of the player, a few times each second. */
@@ -230,7 +236,7 @@
   }
   const showDressing = (on: boolean) => {
     answers.root.visible = on;
-    answers.near.visible = answers.far.visible = on;
+    answers.near.visible = answers.mid.visible = answers.far.visible = on;
   };
   function finishOpening() {
     if (rising < 0) return;
@@ -346,7 +352,7 @@
     const ratio = renderer.getPixelRatio();
     const [position, turned, wide, open] = [cam.position.clone(), cam.quaternion.clone(), cam.aspect, cam.fov];
     const f = focusFrame(city, selection, width / height, 0, { top: 0.02, bottom: 0.04 });
-    const shown = [outline, frames.mesh, answers.near, answers.far].map((m) => [m, m.visible] as const);
+    const shown = [outline, frames.mesh, answers.near, answers.mid, answers.far].map((m) => [m, m.visible] as const);
     for (const [m] of shown) m.visible = false;
     answers.fill(boxesOf(safe, selection), infoOf, riseAt);
     const forAll = dressed(safe);
@@ -408,7 +414,7 @@
   const CRAFT: Partial<Record<ExploreId, ModelName>> = { car: 'car.sedan', bike: 'bicycle.rider', drone: 'drone', bird: 'bird' };
   /** What you see of your own car or bike when you look out of it. */
   const COCKPIT: Partial<Record<ExploreId, ModelName>> = { car: 'cockpit.car', bike: 'cockpit.bike' };
-  const craft = $derived(makeBatch(stage.material));
+  const craft = $derived(makeBatch(stage.material, true));
   const avatar = $derived(makePeople(stage.uniforms, 1));
   $effect(() => {
     const [c, a] = [craft, avatar];
@@ -503,22 +509,68 @@
     dpr.set(fullPixels * k);
   };
   setPixels(stillPixels(quality));
+  let calmShare = 1; // the pixels of a calm city, found by `prepare`
   const calm = startCalm();
 
   // ── The picture: plain, or with the passes of post.ts. ──
   let post: Post | null = null;
   let tooSlow = $state(isSmall); // "auto" gave up, for this visit
   const rich = $derived(!weak && !print && graphics !== 'simple' && (graphics === 'full' || !tooSlow));
-  function draw() {
+  function draw(simple = !rich) {
     if (!camera) return;
-    if (!rich) return renderer.render(scene, camera);
+    if (weak) return renderer.render(scene, camera);
     post ??= makePost(renderer);
-    post.render(scene, camera, room ? room.uniforms : stage.uniforms, room ? null : stage.sun);
+    post.render(scene, camera, room ? room.uniforms : stage.uniforms, room ? null : stage.sun, simple);
   }
+  /**
+   * Before anybody sees the city: build the shaders, wait for the font of the signs, and find the level that this computer
+   * can draw. The page shows its loader. So the first picture is whole and sharp, and nothing changes after it.
+   */
+  let prepared = false;
+  onMount(() => {
+    let gone = false;
+    const soon = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    async function prepare() {
+      await tick();
+      if (!camera) return;
+      onprogress?.(0.3);
+      await soon(0); // the page draws its number
+      if (!weak) {
+        post ??= makePost(renderer);
+        // A driver that never answers must not hide the city for ever.
+        await Promise.race([Promise.all([post.warm(scene, camera, stage.uniforms), document.fonts.ready]), soon(9000)]);
+      }
+      if (gone) return;
+      onprogress?.(0.75);
+      await soon(0);
+      if (!weak) {
+        const gl = renderer.getContext();
+        const pixel = new Uint8Array(4);
+        const time = (share: number, simple: boolean) => {
+          renderer.setPixelRatio(fullPixels * share);
+          const once = () => { renderer.shadowMap.needsUpdate = true; draw(simple); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); }; // reading waits for the card
+          once(); // new sizes take time once
+          const from = performance.now();
+          once();
+          once();
+          return (performance.now() - from) / 2;
+        };
+        calmShare = calmPixels(time(1, !rich));
+        quality.level = pickLevel(time, quality.level);
+        if (quality.level >= PLAIN_LEVEL) tooSlow = true;
+        renderer.setPixelRatio(fullPixels * pixels);
+      }
+      prepared = true;
+      redraw();
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone) { onprogress?.(1); onshown?.(); } }));
+    }
+    void prepare();
+    return () => (gone = true);
+  });
   autoRender.set(false);
-  useTask(draw, { stage: renderStage, autoInvalidate: false });
+  useTask(() => { if (prepared) draw(); }, { stage: renderStage, autoInvalidate: false });
   $effect(() => {
-    if (!rich) { post?.dispose(); post = null; }
+    void rich;
     redraw();
   });
   onMount(() => () => post?.dispose());
@@ -533,7 +585,7 @@
       hear(now);
       const real = (now - clock) / 1000;
       clock = now;
-      if (!camera) return;
+      if (!camera || !prepared) return;
       const dt = Math.min(delta, 0.1);
       let busy = false;
       let shadows = false;
@@ -611,7 +663,7 @@
         time += step;
         stage.live(step);
         answers.walk(time);
-        setPixels(1);
+        setPixels(calmShare);
         if (++shot % 3 === 0) renderer.shadowMap.needsUpdate = true;
         flowing = false;
         invalidate();
@@ -634,7 +686,7 @@
       }
       if (busy) {
         if (flowing && measure(quality, real)) {
-          if (quality.level >= 3) tooSlow = true;
+          if (quality.level >= PLAIN_LEVEL) tooSlow = true;
           if (quality.level === LEVELS.length - 1) stage.lighten();
         }
         const level = LEVELS[quality.level]!;
@@ -700,7 +752,7 @@
     renderer.domElement.style.cursor = b ? 'pointer' : '';
     onhover(b && b.optionId ? { questionId: b.questionId, optionId: b.optionId, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } : null);
   };
-  const overPerson = (layer: 'near' | 'far') => (e: Pointer) => {
+  const overPerson = (layer: 'near' | 'mid' | 'far') => (e: Pointer) => {
     const p = answers.personAt(layer, e.instanceId);
     if (p) onhover({ questionId: p.questionId, optionId: p.optionId, person: crowd.k, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY });
   };
@@ -731,6 +783,7 @@
     <T is={answers.square} dispose={false} onclick={click('square')} onpointermove={over('square')} onpointerleave={leave} />
     <T is={answers.round} dispose={false} onclick={click('round')} onpointermove={over('round')} onpointerleave={leave} />
     <T is={answers.near} dispose={false} onpointermove={overPerson('near')} onpointerleave={leave} />
+    <T is={answers.mid} dispose={false} onpointermove={overPerson('mid')} onpointerleave={leave} />
     <T is={answers.far} dispose={false} onpointermove={overPerson('far')} onpointerleave={leave} />
   {/key}
 {/if}
