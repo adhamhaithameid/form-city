@@ -1,5 +1,5 @@
 /** The Three.js objects of a city: the 3D library (lib/world) placed for one dataset. */
-import { DirectionalLight, Group, InstancedMesh, Vector3, type Mesh, type Object3D, type Scene, type WebGLRenderer } from 'three';
+import { DirectionalLight, Group, HemisphereLight, InstancedMesh, Vector3, type Color, type Mesh, type Object3D, type Scene, type WebGLRenderer } from 'three';
 import { mulberry32 } from '@form-city/city';
 import { makeBatch, type Placed } from '../world/batch';
 import { makeFacades, type Body } from '../world/facade';
@@ -28,6 +28,10 @@ const DAY_FOG = new Vector3(0.78, 0.85, 0.91);
 const NIGHT_TOP = new Vector3(0.025, 0.04, 0.095);
 const RAIN_FOG = new Vector3(0.6, 0.64, 0.69);
 const DAY_TOP = new Vector3(0.2, 0.42, 0.74);
+/** The land as a source of soft light, as in the dome of sky.ts. */
+const NIGHT_LAND = new Vector3(0.1, 0.11, 0.13);
+const DAY_LAND = new Vector3(0.42, 0.43, 0.38);
+const above = new Vector3();
 const PLAIN = 3; // the facade style with no windows: a site
 const MOON_DIST = 800;
 
@@ -77,7 +81,7 @@ export interface StageOptions {
   reach: number;
   /** Size of the city in blocks. */
   size: { w: number; d: number };
-  /** A phone: smaller shadow map, fewer people and cars. */
+  /** A phone: smaller shadow map, fewer people and cars, and simple models for far away. */
   small: boolean;
   /** No graphics card: the smallest shadow map. */
   weak: boolean;
@@ -104,7 +108,10 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   const ways = makeWays(u, land.ways);
   const lake = makeLake(u, land.lake.x, land.lake.z, land.lake.r);
   const weather = makeWeather(u, o.small);
-  const skyLight = makeSkyLight(renderer, u, o.weak ? 32 : 256);
+  // The light of the sky. To make it from the picture of the sky takes seconds with no graphics card: 256 samples for each
+  // point. There, one colour from above and one from below must do. Only the reflections in glass and metal are lost.
+  const skyLight = o.weak ? null : makeSkyLight(renderer, u);
+  const softLight = o.weak ? new HemisphereLight() : null;
   let lit = -1; // the time of day that the sky light was made for
 
   // One sun, or one moon. Its shadow map covers the city and a strip of land around it.
@@ -120,7 +127,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   sun.shadow.normalBias = 0.05;
   sun.shadow.radius = 2.5;
 
-  const scenery = makeBatch(props);
+  const scenery = makeBatch(props, o.small);
   scenery.fill(world.props);
   const lights = makeLights(u, world.lights.map((l) => ({ ...l, color: [1, 0.84, 0.58], size: 0.5 })));
 
@@ -137,7 +144,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   // Things that move: cars, a balloon, and a small plane that tows the title of the survey.
   const cars: Car[] = makeFleet(o.loops, o.small ? 24 : 90);
   const flight = { x: 0, z: 0, yaw: 0 };
-  const moving = makeBatch(props);
+  const moving = makeBatch(props, o.small);
   const air: Placed[] = [
     { model: 'balloon', x: centre.x - half * 0.9, y: 46, z: centre.z - half * 0.8, s: 2.2, tint: [0.86, 0.42, 0.34] },
     { model: 'biplane', x: 0, y: 52, z: 0, s: 1.1, tint: [0.86, 0.62, 0.24] },
@@ -166,8 +173,9 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   towed.add(...banner.meshes);
 
   root.add(ground.mesh, ways, lake, sun, sun.target, scenery.mesh, lights.points, sky, hills, moving.mesh, towed, weather.root);
+  if (softLight) root.add(softLight);
 
-  const near = o.weak ? 0 : o.small ? 26 : 48;
+  const near = o.weak ? 10 : o.small ? 26 : 48;
   const eye = new Vector3(0, 1e6, 0);
   let clock = 0;
   let flies = true;
@@ -200,7 +208,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   };
   fly();
 
-  let day = 0;
+  let day = -1; // not known yet
   let printed = false;
   const setDay = (d: number) => {
     day = d;
@@ -214,7 +222,12 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     scene.environmentIntensity = 5.5 - 4.2 * d + 0.35 * grey * d; // the night sky is dark, but people must still read the city
     renderer.toneMappingExposure = 1.12;
     // Making the sky light takes a few milliseconds: at dusk, do it in steps.
-    if (lit < 0 || Math.abs(d - lit) > 0.12 || ((d === 0 || d === 1) && d !== lit)) {
+    if (softLight) {
+      const linear = (c: Color, from: Vector3) => c.setRGB(from.x ** 2.2, from.y ** 2.2, from.z ** 2.2);
+      linear(softLight.color, above.copy(u.uFogColor.value).lerp(u.uSkyTop.value, 0.4));
+      linear(softLight.groundColor, above.copy(NIGHT_LAND).lerp(DAY_LAND, d));
+      softLight.intensity = Math.PI * scene.environmentIntensity;
+    } else if (skyLight && (lit < 0 || Math.abs(d - lit) > 0.12 || ((d === 0 || d === 1) && d !== lit))) {
       lit = d;
       scene.environment = skyLight.update();
     }
@@ -227,12 +240,15 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     sun,
     uniforms: u,
     material: props,
+    small: o.small,
+    near,
     cars,
     /** 0 night, 1 day, and dusk in between. */
     setDay,
     /** Rain, snow, or a clear sky. The user picks it. It never carries data. */
     setWeather(w: Weather) {
       weather.set(w);
+      if (day < 0) return; // the first light comes with the first setDay
       lit = -1;
       setDay(day);
     },
@@ -323,7 +339,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     dispose() {
       ground.tex.dispose();
       for (const b of [scenery, moving]) b.dispose();
-      skyLight.dispose();
+      skyLight?.dispose();
       banner.dispose();
       disposeAll(root);
     }
@@ -331,19 +347,19 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
 }
 
 /** The answers and everything that belongs to them: bodies, dressing, signs, and people. */
-export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material'>, capacity: number, maxPeople: number) {
+export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small' | 'near'>, capacity: number, maxPeople: number) {
   const u = stage.uniforms;
   const square = makeFacades(u, capacity);
   const round = makeFacades(u, capacity, true);
-  const dressing = makeBatch(stage.material);
+  const dressing = makeBatch(stage.material, stage.small);
   // People near the camera have faces and fingers. The others are a light version.
   const near = makePeople(u, Math.min(NEAR_MAX, maxPeople));
-  const far = makePeople(u, maxPeople, true);
+  const far = makePeople(u, maxPeople, stage.small ? 'plain' : 'far');
   const eye = new Vector3(0, 1e6, 0);
   const who: { near: number[]; far: number[] } = { near: [], far: [] };
   let clock = 0;
   /** Cranes and scaffold of the opening. */
-  const machines = makeBatch(stage.material);
+  const machines = makeBatch(stage.material, stage.small);
   const root = new Group();
   root.add(dressing.mesh);
   let signs: ReturnType<typeof makeSigns> | undefined;
@@ -392,7 +408,7 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material'>, capacit
     detail(p: Vector3) {
       eye.copy(p);
       walk(clock);
-      return dressing.detail(p.x, p.y, p.z, 48);
+      return dressing.detail(p.x, p.y, p.z, stage.near);
     },
     dress(props: Placed[], labels: Label[]) {
       dressing.fill(props);

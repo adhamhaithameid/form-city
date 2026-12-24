@@ -5,6 +5,7 @@
 import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshDepthMaterial, Quaternion, Vector3, type BufferGeometry } from 'three';
 import * as geo from './geo';
 import { P, box, merge, rod, type Paint, type Section } from './geo';
+import { plain } from './plain';
 import { propMaterial } from './material';
 import type { RGB, Uniforms } from './units';
 
@@ -69,14 +70,16 @@ const strand: Paint = { c: [0.92, 0.92, 0.92], rough: 0.5, kind: 'wood' };
 const leather: Paint = { c: [0.13, 0.1, 0.085], rough: 0.42 };
 const rows = (list: [y: number, w: number, back: number, front: number][], round = 2.2): Section[] => list.map(([at, w, lo, hi]) => ({ at, w, lo, hi, round }));
 
-/** The parts of a person. `far` is for someone who is a few pixels tall: the same body with few sides, and no small parts. */
-function personGeometry(far: boolean) {
+/** How much of a person there is. `far` is for someone who is a few pixels tall: few sides, and no small parts. `plain` has even less, for a phone or a weak computer. */
+export type Figure = 'near' | 'far' | 'plain';
+function personGeometry(figure: Figure) {
+  const far = figure !== 'near';
   const few = (n: number, least: number) => (far ? Math.max(least, Math.round(n * 0.4)) : n);
   const loft = (rows: Section[], axis: 'z' | 'y', p: Paint, seg: number) => geo.loft(far && rows.length > 5 ? rows.filter((_, i) => i % 2 === 0 || i === rows.length - 1) : rows, axis, p, few(seg, 5));
   const tube = (points: [number, number, number][], r0: number, r1: number, p: Paint, seg: number) => geo.tube(points, r0, r1, p, few(seg, 4));
   const ball = (r: number, x: number, y: number, z: number, p: Paint, sy: number, seg: number) => geo.ball(r, x, y, z, p, sy, few(seg, 5));
   const ring = (r: number, t: number, x: number, y: number, z: number, p: Paint, axis?: 'x' | 'y' | 'z') => (far ? geo.rod(r, t, x, y, z, 'x', p, 8) : geo.ring(r, t, x, y, z, p, axis));
-  const b = (g: BufferGeometry, limb: number, has: number, slot: number) => bone(g, [limb, has, slot]);
+  const b = (g: BufferGeometry, limb: number, has: number, slot: number) => bone(figure === 'plain' ? plain(g, 0.03) : g, [limb, has, slot]);
   const { none } = LIMB;
   const { own, skin, top, legs, hair } = SLOT;
   const parts = [
@@ -198,7 +201,7 @@ const POSED = /* glsl */ `
       if (int(bone.y) != ${HAS.chair} && (int(iState.x) & ${HAS.chair}) != 0) transformed.y -= 0.075; // the person, with hair and glasses, sits down into the seat
     }`;
 
-export function makePeople(uniforms: Uniforms, max: number, far = false) {
+export function makePeople(uniforms: Uniforms, max: number, figure: Figure = 'near') {
   const material = propMaterial(uniforms, {
     pars: PARS,
     normal: `objectNormal = posed(objectNormal, 0.0);`,
@@ -215,7 +218,7 @@ export function makePeople(uniforms: Uniforms, max: number, far = false) {
     compile(shader, renderer);
     shader.uniforms.uPalette = { value: PALETTE.map((c) => new Vector3(...c)) };
   };
-  const body = personGeometry(far);
+  const body = personGeometry(figure);
   const look = new InstancedBufferAttribute(new Float32Array(max * 4), 4);
   const state = new InstancedBufferAttribute(new Float32Array(max * 4), 4);
   body.setAttribute('iLook', look);

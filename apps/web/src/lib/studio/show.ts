@@ -41,7 +41,7 @@ export function show(asset: Asset, uniforms: Uniforms, tint: string, wire = fals
     undo.push(batch.dispose);
   } else if (asset.type === 'building') {
     const city = oneBuilding(asset);
-    const answers = makeAnswers({ uniforms, material }, 12, 1);
+    const answers = makeAnswers({ uniforms, material, small: false, near: 48 }, 12, 1);
     const boxes = boxesOf(city).filter((b) => b.part !== 'podium').map((b) => ({ ...b, color: tint }));
     const info = () => ({ label: '', share: 0.4, count: 40 });
     answers.fill(boxes, info);
