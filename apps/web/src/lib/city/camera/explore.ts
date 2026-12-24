@@ -1,5 +1,5 @@
 /**
- * Moving through the city: on foot, by drone, as a bird, by car, and by bike. Pure: numbers in, numbers out.
+ * Moving through the city: on foot, as a bird, and by car. Pure: numbers in, numbers out.
  * Collision is a circle against simple boxes. There is no physics engine (PLAN 9.2).
  */
 import { PITCH, ROAD } from '../../world/units';
@@ -33,8 +33,10 @@ export interface Body {
   v: number;
   vs: number;
   vy: number;
-  /** Lean into a turn, for the bird, the bike, and the drone. */
+  /** Lean into a turn. */
   roll: number;
+  /** How high the feet are in a jump. 0 is on the ground. */
+  air: number;
   /** Distance walked: it moves the legs. */
   walked: number;
 }
@@ -60,13 +62,15 @@ interface Spec {
 
 export const MODES: Record<ExploreId, Spec> = {
   walk: { eye: 0.72, radius: 0.28, speed: 2.4, run: 5.6, accel: 9, chase: [2.3, 0.5] },
-  bike: { eye: 0.92, radius: 0.35, speed: 7, run: 10, accel: 3, steer: 1.7, chase: [3, 0.7] },
-  car: { eye: 0.72, radius: 0.6, speed: 12, run: 17, accel: 3, steer: 1.6, road: true, chase: [4.6, 1.35] },
-  drone: { radius: 0.6, speed: 12, run: 26, accel: 2.6, minY: 0.8, maxY: 160, chase: [2.6, 0.7] },
-  bird: { radius: 0.5, speed: 15, run: 26, accel: 1.8, steer: 1.1, glide: 9, minY: 1.2, maxY: 170, chase: [2.8, 0.7] }
+  car: { eye: 0.72, radius: 0.6, speed: 12, run: 22, accel: 3, steer: 1.6, road: true, chase: [4.6, 1.35] },
+  bird: { radius: 0.5, speed: 15, run: 34, accel: 1.8, steer: 1.1, glide: 7, minY: 1.2, maxY: 170, chase: [2.8, 0.7] }
 };
 
-export const startBody = (x: number, y: number, z: number, yaw: number): Body => ({ x, y, z, yaw, pitch: 0, v: 0, vs: 0, vy: 0, roll: 0, walked: 0 });
+/** A jump of a person: about 0.4 units, a little more than in the real world. */
+const GRAVITY = 10;
+const JUMP = 2.9;
+
+export const startBody = (x: number, y: number, z: number, yaw: number): Body => ({ x, y, z, yaw, pitch: 0, v: 0, vs: 0, vy: 0, roll: 0, air: 0, walked: 0 });
 
 /** Is this point on asphalt? `open(i, j)` says if block (i, j) is built, so a road runs beside it. */
 export function onRoad(x: number, z: number, built: (i: number, j: number) => boolean, margin = 0.5): boolean {
@@ -138,7 +142,7 @@ function step(b: Body, id: ExploreId, d: Drive, dt: number, place: Place) {
     // A wheel turns only while it rolls. In reverse it turns the other way.
     const grip = m.glide ? 1 : Math.max(-1, Math.min(1, b.v / 3));
     b.yaw -= d.side * m.steer * grip * dt;
-    const goal = m.glide ? Math.max(m.glide, m.glide + d.forward * (top - m.glide)) : d.forward * (d.forward < 0 ? top * 0.35 : top);
+    const goal = m.glide ? Math.max(m.glide, m.glide + (d.run ? 1 : d.forward) * (top - m.glide)) : d.forward * (d.forward < 0 ? top * 0.35 : top);
     b.v = near(b.v, goal, (Math.abs(goal) < Math.abs(b.v) ? m.accel * 2.2 : m.accel) * dt * 3);
     b.vs = 0;
     b.roll = near(b.roll, d.side * grip * (m.road ? 0.03 : 0.38), dt * 1.8);
@@ -146,10 +150,9 @@ function step(b: Body, id: ExploreId, d: Drive, dt: number, place: Place) {
     const len = Math.max(1, Math.hypot(d.forward, d.side));
     b.v += ((d.forward / len) * top - b.v) * (1 - Math.exp(-m.accel * dt));
     b.vs += ((d.side / len) * top - b.vs) * (1 - Math.exp(-m.accel * dt));
-    b.roll = m.eye ? 0 : near(b.roll, (b.vs / top) * 0.16, dt);
   }
   const [s, c] = [Math.sin(b.yaw), Math.cos(b.yaw)];
-  const flat = id === 'bird' ? Math.cos(b.pitch) : 1;
+  const flat = m.eye ? 1 : Math.cos(b.pitch);
   const dx = (-s * b.v * flat + c * b.vs) * dt;
   const dz = (-c * b.v * flat - s * b.vs) * dt;
   const p = { x: b.x + dx, z: b.z + dz };
@@ -164,9 +167,18 @@ function step(b: Body, id: ExploreId, d: Drive, dt: number, place: Place) {
     }
     b.v *= 1 - Math.min(1, dt * 1.5);
   }
-  if (m.eye) b.y = near(b.y, (place.groundAt?.(p.x, p.z) ?? 0) + m.eye, dt * 1.6);
+  if (m.eye) {
+    const feet = near(b.y - b.air, (place.groundAt?.(p.x, p.z) ?? 0) + m.eye, dt * 1.6);
+    if (id === 'walk') {
+      if (d.up > 0 && b.air === 0) b.vy = JUMP;
+      b.vy -= GRAVITY * dt;
+      b.air = Math.max(0, b.air + b.vy * dt);
+      if (b.air === 0) b.vy = 0;
+    }
+    b.y = feet + b.air;
+  }
   else {
-    const climb = id === 'bird' ? Math.sin(b.pitch) * b.v + d.up * 5 : d.up * top * 0.55;
+    const climb = Math.sin(b.pitch) * b.v + d.up * top * 0.6;
     b.vy += (climb - b.vy) * (1 - Math.exp(-4 * dt));
     b.y = Math.max(m.minY ?? 0, Math.min(m.maxY ?? 200, b.y + b.vy * dt));
   }

@@ -612,6 +612,22 @@ html[data-theme='night'] {
       border-color: ButtonText;
     }
   }
+  /* The note about the floors is quiet, so the city shows through. It gets solid when you read it. */
+  .fc-legend:not([open], :hover, :focus-within) {
+    background: color-mix(in srgb, var(--fc-surface-solid) 62%, transparent);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  /* On a narrow phone the four ways have their names under their icons. */
+  @media (max-width: 40rem) {
+    .fc-dock .fc-tab {
+      flex-direction: column;
+      gap: 0.125rem;
+      min-width: 4rem;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+    }
+  }
   .fc-legend summary {
     list-style: none;
   }

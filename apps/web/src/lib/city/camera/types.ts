@@ -13,7 +13,7 @@ export interface InputState {
 }
 
 /** PLAN 9.1. `orbit` looks at the city from outside. The others move through it: see explore.ts. */
-export type ModeId = 'orbit' | 'walk' | 'drone' | 'bird' | 'car' | 'bike';
+export type ModeId = 'orbit' | 'walk' | 'bird' | 'car';
 export type ExploreId = Exclude<ModeId, 'orbit'>;
 
 export interface CameraMode {

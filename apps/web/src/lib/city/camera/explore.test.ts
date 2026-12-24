@@ -32,12 +32,28 @@ test('a car never leaves the road, whatever the driver does', () => {
   expect(far).toBeGreaterThan(5);
 });
 
-test('a drone hovers when you let go, and it stays between the ground and the ceiling', () => {
-  const b = run(startBody(20, 30, 20, 0), 'drone', go, 2);
-  run(b, 'drone', still, 6);
-  expect(Math.abs(b.v)).toBeLessThan(0.05);
-  expect(run(b, 'drone', { ...still, up: -1 }, 30).y).toBeGreaterThan(0.5);
-  expect(run(b, 'drone', { ...still, up: 1 }, 60).y).toBeLessThanOrEqual(160);
+test('a bird goes up and down with the keys, and it stays between the ground and the ceiling', () => {
+  const b = startBody(20, 30, 20, 0);
+  expect(run(b, 'bird', { ...still, up: 1 }, 2).y).toBeGreaterThan(35);
+  expect(run(b, 'bird', { ...still, up: 1 }, 60).y).toBe(170);
+  expect(run(b, 'bird', { ...still, up: -1 }, 60).y).toBeGreaterThan(1);
+});
+
+test('a jump goes up, comes down to the same height, and needs the ground', () => {
+  const b = startBody(20, 0.72, 20, 0);
+  const jump = { ...still, up: 1 };
+  let top = 0;
+  for (let i = 0; i < 12; i++) { move(b, 'walk', jump, 1 / 30, place); top = Math.max(top, b.y); }
+  expect(top).toBeGreaterThan(1);
+  expect(top).toBeLessThan(1.3);
+  expect(run(b, 'walk', still, 1).y).toBeCloseTo(0.72);
+});
+
+test('Shift makes each way to move faster', () => {
+  for (const id of ['walk', 'car', 'bird'] as const) {
+    const far = (d: Drive) => { const b = run(startBody(0, 30, PITCH / 2 - 1.6, Math.PI / 2), id, d, 4, { ...place, built: () => true, solids: [], bounds: { x0: -999, x1: 999, z0: -999, z1: 999 } }); return Math.hypot(b.x, b.z - (PITCH / 2 - 1.6)); };
+    expect(far({ ...go, run: true })).toBeGreaterThan(far(go) * 1.05);
+  }
 });
 
 test('a bird never stops', () => {

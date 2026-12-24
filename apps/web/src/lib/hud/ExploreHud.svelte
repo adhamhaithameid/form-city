@@ -1,18 +1,20 @@
 <script lang="ts">
   import { msg, t } from '../i18n/i18n.svelte';
   import type { CitySpec } from '@form-city/city';
-  import type { ExploreId } from '../city/camera/types';
+  import type { ExploreId, ModeId } from '../city/camera/types';
   import { LOT, hslToHex, huesOf } from '../city/boxes';
   import { takeFocus } from '../ui/focus';
-  import { MOVES } from './keys';
+  import Dock from './Dock.svelte';
+  import { MOVES, downKey } from './keys';
   import Icon from '../ui/Icon.svelte';
   import IconButton from '../ui/IconButton.svelte';
   import { STICK, type Stick } from '../city/camera/input';
 
   let {
-    mode, sound, onsound, city, place, inside, near, titleOf, onexit, onenter, onleave, onview, onup, ontravel, stick = null
+    mode, ongo, sound, onsound, city, place, inside, near, titleOf, onenter, onleave, onview, onup, ontravel, stick = null
   }: {
     mode: ExploreId;
+    ongo: (m: ModeId) => void;
     sound: boolean;
     onsound: () => void;
     city: CitySpec;
@@ -21,7 +23,6 @@
     /** The building beside the player. */
     near: string | null;
     titleOf: (id: string) => string;
-    onexit: () => void;
     onenter: (id: string) => void;
     onleave: () => void;
     onview: () => void;
@@ -32,7 +33,7 @@
   } = $props();
 
   const door = $derived(!inside && mode === 'walk' ? near : null);
-  const flies = $derived(mode === 'drone' || mode === 'bird');
+  const flies = $derived(mode === 'bird');
   /** A block is small for a finger, so a tap on the map goes to the block that is nearest. */
   function tapMap(e: MouseEvent & { currentTarget: SVGSVGElement }) {
     const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse());
@@ -42,7 +43,7 @@
   }
   const hues = $derived(huesOf(city));
   const box = $derived({ x: -LOT, z: -LOT, w: (city.bounds.w + 1) * LOT, h: (city.bounds.d + 1) * LOT });
-  const NAMES: Record<ExploreId, string> = { walk: msg('Walk'), bike: msg('Bike'), car: msg('Car'), drone: msg('Drone'), bird: msg('Bird') };
+  const NAMES: Record<ExploreId, string> = { walk: msg('Walk'), car: msg('Car'), bird: msg('Bird') };
   let help = $state(true);
   $effect(() => {
     void mode;
@@ -55,7 +56,7 @@
 <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 outline-none" role="region" aria-label={t(NAMES[mode])} data-focus {@attach takeFocus} data-testid="explore" data-mode={mode} data-inside={inside ?? ''}>
   <div class="flex items-start justify-between gap-2">
     <div class="fc-bar">
-      <button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" data-testid="explore-exit" onclick={() => (inside ? onleave() : onexit())}><Icon name="out" size={18} />{inside ? t('Go outside') : t('Leave|back to the whole city')}</button>
+      {#if inside}<button type="button" class="fc-btn fc-btn-quiet fc-btn-sm" data-testid="go-outside" onclick={onleave}><Icon name="out" size={18} />{t('Go outside')}</button>{/if}
       {#if !inside}<IconButton icon="view" label={t('Change view (V)')} data-testid="explore-view" onclick={onview} />{/if}
       <IconButton icon={sound ? 'sound' : 'mute'} label={t('Sound')} aria-pressed={sound} data-testid="explore-sound" onclick={onsound} />
     </div>
@@ -80,11 +81,12 @@
     <div class="flex flex-col items-center gap-2">
       {#if help}
         <p class="fc-panel max-w-[60vw] text-center pointer-fine:hidden" role="status">{t('Left thumb to move, right thumb to look')}</p>
-        {#if !door}<p class="fc-panel hidden sm:pointer-fine:block" role="status">{inside ? t('Walk down the hall. Each room is one answer.') : t(MOVES[mode])}</p>{/if}
+        {#if !door}<p class="fc-panel hidden sm:pointer-fine:block" role="status">{inside ? t('Walk down the hall. Each room is one answer.') : t(MOVES[mode], { down: downKey() })}</p>{/if}
       {/if}
       {#if door}
-        <button type="button" class="fc-btn fc-btn-primary pointer-events-auto max-w-[min(26rem,70vw)] shadow-md" data-testid="go-inside" onclick={() => onenter(door)}><Icon name="enter" size={18} /><span class="truncate">{t('Go inside: {name}', { name: titleOf(door) })}</span></button>
+        <button type="button" class="fc-btn fc-btn-primary pointer-events-auto max-w-[min(26rem,70vw)] shadow-md" data-testid="go-inside" onclick={() => onenter(door)}><Icon name="enter" size={18} /><span class="truncate">{t('Go inside: {name}', { name: titleOf(door) })}</span><kbd class="fc-kbd pointer-coarse:hidden" aria-hidden="true">↵</kbd></button>
       {/if}
+      <Dock {mode} pressed {ongo} />
     </div>
     {#if flies}
       <div class="fc-bar absolute end-3 bottom-3 hidden flex-col pointer-coarse:flex">

@@ -291,6 +291,9 @@
   onMount(() => () => frames.dispose());
 
   // ── The overview camera ──
+  const ROAM = 420; // how far from the city the view can go
+  const NEAREST = 5;
+  const FARTHEST = 1.7; // times the distance that shows the whole city
   const orbit = createOrbit();
   let placed = false;
   $effect(() => {
@@ -399,7 +402,7 @@
 
   // ── Moving through the city ──
   const body: Body = startBody(0, 0, 0, 0);
-  const input = createInput(() => settings, (dx, dy) => { look(body, dx, dy); invalidate(); }, (s) => onstick?.(s));
+  const input = createInput(() => settings, (dx, dy) => { look(body, dx, dy); invalidate(); }, (s) => onstick?.(s), () => invalidate());
   export const setUp = (v: number) => input.setUp(v);
   let third = $state(false);
   export const toggleThird = () => { third = !third; invalidate(); };
@@ -411,9 +414,9 @@
     invalidate();
   }
 
-  const CRAFT: Partial<Record<ExploreId, ModelName>> = { car: 'car.sedan', bike: 'bicycle.rider', drone: 'drone', bird: 'bird' };
-  /** What you see of your own car or bike when you look out of it. */
-  const COCKPIT: Partial<Record<ExploreId, ModelName>> = { car: 'cockpit.car', bike: 'cockpit.bike' };
+  const CRAFT: Partial<Record<ExploreId, ModelName>> = { car: 'car.sedan', bird: 'bird' };
+  /** What you see of your own car when you look out of it. */
+  const COCKPIT: Partial<Record<ExploreId, ModelName>> = { car: 'cockpit.car' };
   const craft = $derived(makeBatch(stage.material, true));
   const avatar = $derived(makePeople(stage.uniforms, 1));
   $effect(() => {
@@ -449,21 +452,25 @@
   let last: { x: number; y: number; z: number; yaw: number } | null = null; // the street, while you are inside
   $effect(() => {
     const m = mode;
-    if (m === 'orbit' || !camera) return;
+    if (!camera) return;
+    if (m === 'orbit') {
+      input.attach(renderer.domElement, true);
+      return () => input.detach();
+    }
     const cam = camera;
     return untrack(() => {
       const from = cam.position;
       const spec = MODES[m];
       const b = city.buildings.find((x) => x.questionId === selection.questionId) ?? city.buildings.find((x) => x.districtId === selection.districtId) ?? city.buildings[0];
       const [cx, cz] = b ? [b.x * LOT, b.z * LOT] : [0, 0];
-      if (m === 'drone' || m === 'bird') Object.assign(body, startBody(from.x, Math.min(from.y, 60), from.z, cam.rotation.y || 0), { pitch: -0.35 });
-      else if (m === 'car' || m === 'bike') Object.assign(body, startBody(cx, spec.eye!, cz + LOT / 2 - 1.6, Math.PI / 2));
+      if (m === 'bird') Object.assign(body, startBody(from.x, Math.min(from.y, 60), from.z, cam.rotation.y || 0), { pitch: -0.35 });
+      else if (m === 'car') Object.assign(body, startBody(cx, spec.eye!, cz + LOT / 2 - 1.6, Math.PI / 2));
       else Object.assign(body, startBody(cx + 5.4, spec.eye!, cz + INNER / 2 - 0.9, 0.2));
-      if (m === 'drone' || m === 'bird') {
+      if (m === 'bird') {
         const d = cam.getWorldDirection(new Vector3());
         body.yaw = Math.atan2(-d.x, -d.z);
       }
-      third = m === 'car' || m === 'bike' || m === 'bird';
+      third = m !== 'walk';
       cam.near = 0.05;
       input.attach(renderer.domElement);
       invalidate();
@@ -610,13 +617,16 @@
         }
       } else if (mode === 'orbit') {
         // A very slow computer needs many seconds for the frames of a flight, so there the camera jumps.
+        const keys = input.drive();
+        if (keys.up || keys.forward || keys.side) finishOpening();
+        if (orbit.travel(keys, dt, { middle: [((city.bounds.w - 1) / 2) * LOT, ((city.bounds.d - 1) / 2) * LOT], reach: ROAM, near: NEAREST, far: whole.distance * FARTHEST })) busy = true;
         if (orbit.moving) { orbit.update(dt, { reducedMotion: reduced || quality.level === LEVELS.length - 1 }); busy = true; }
       } else {
         const place = inside && room ? { solids: room.plan.solids, built: () => false, bounds: room.plan.bounds } : outside;
         const id = inside ? 'walk' : mode;
         const wish = input.drive();
-        // On foot and in a drone the arrows turn the head. Everything else steers with them.
-        if (id === 'walk' || id === 'drone') look(body, wish.turn * dt * 1.9 * settings.look, 0);
+        // On foot the arrows turn the head. A car and a bird steer with them.
+        if (id === 'walk') look(body, wish.turn * dt * 1.9 * settings.look, 0);
         else wish.side = Math.max(-1, Math.min(1, wish.side + wish.turn));
         move(body, id, wish, dt, place);
         const spec = MODES[id];
@@ -633,7 +643,6 @@
         if (cockpit) craft.fill([{ model: cockpit, x: body.x, y: body.y, z: body.z, ry: body.yaw, s: 0.5, tint: [0.88, 0.42, 0.3] }]);
         else if (craft.mesh.visible && model) {
           craft.fill([{ model, x: body.x, y: spec.eye ? 0 : body.y, z: body.z, ry: body.yaw + Math.PI, s: mode === 'bird' ? 1.5 : 1, tint: [0.88, 0.42, 0.3] }]);
-          if (mode === 'bird' || mode === 'drone') craft.mesh.rotation.set(0, 0, 0);
         }
         avatar.mesh.visible = follow && mode === 'walk';
         if (avatar.mesh.visible) { avatar.pose(0, body.x, body.y - spec.eye!, body.z, body.yaw + Math.PI, 1.12, Math.abs(body.v) + Math.abs(body.vs) > 0.2 ? POSE.walk : POSE.stand, body.walked * 8); avatar.commit(1); }
@@ -729,7 +738,6 @@
     if (around?.talk) sources.push({ id: 'talk', kind: 'talk', y: 0.8, ...around.talk });
     if (rising >= 0) city.buildings.forEach((b, i) => { if (riseAt(b.districtId) < 1) sources.push({ id: `raise${i}`, kind: i % 3 === 0 ? 'digger' : i % 3 === 1 ? 'hammer' : 'crane', x: b.x * LOT, y: 2, z: b.z * LOT, level: 1 }); });
     if (mode === 'car') sources.push({ id: 'me', kind: 'car', x: p.x, y: p.y - 0.3, z: p.z, level: 0.7, rate: 0.7 + Math.abs(body.v) * 0.07 });
-    if (mode === 'drone') sources.push({ id: 'me', kind: 'drone', x: p.x, y: p.y - 0.4, z: p.z, level: 0.7, rate: 0.95 + speed * 0.01 });
     sound.hear({ ear: { x: p.x, y: p.y, z: p.z, ahead: [forward.x, forward.y, forward.z], up: [upward.x, upward.y, upward.z] }, sources, day: 1 - phase, weather, inside: !!room, speed: orbit.moving ? 0 : speed, birds: stage.birds, dogs: stage.dogs, walkers: lives ? (around?.walkers ?? []) : [] }, now / 1000);
     if (mode === 'walk' && Math.floor(body.walked / 0.62) !== stepped) {
       stepped = Math.floor(body.walked / 0.62);
@@ -764,7 +772,7 @@
 
 <T.PerspectiveCamera bind:ref={camera} makeDefault fov={FOV} position={start} near={1} far={Math.max(5000, whole.distance * 14)}>
   {#if mode === 'orbit'}
-    <OrbitControls enabled={!film} bind:ref={controls} enableDamping={!reduced} dampingFactor={0.09} zoomToCursor minDistance={9} maxDistance={whole.distance * 1.7} maxPolarAngle={Math.PI / 2.06} screenSpacePanning={false} />
+    <OrbitControls enabled={!film} bind:ref={controls} enableDamping={!reduced} dampingFactor={0.09} zoomToCursor minDistance={NEAREST} maxDistance={whole.distance * FARTHEST} maxPolarAngle={Math.PI / 2.06} screenSpacePanning={false} />
   {/if}
 </T.PerspectiveCamera>
 
