@@ -4,6 +4,15 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-24
+
+Weight: 1 of 5. 7 to go to 1.0.0.
+
+### Fixed
+- The sound button stopped the whole app on a computer whose sound runs at 48 kHz. Release 0.9.2 had this fault.
+- A problem with the sound can never stop the city again.
+- The loader cannot stay for ever. If the preparation fails or takes more than 15 seconds, the city shows without it.
+
 ## [0.9.2] - 2026-12-24
 
 Weight: 5 of 5. 8 to go to 1.0.0.
