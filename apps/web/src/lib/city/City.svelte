@@ -665,13 +665,15 @@
       if (prepared || gone) return;
       prepared = true;
       redraw();
-      // The first pictures still send things to the card. The loader goes away when three in a row are quick.
+      // The first pictures still send things to the card. The loader goes away when three in a row are quick, or after a
+      // second. With no card every picture is slow, so one is enough.
       let [quick, seen_, from] = [0, 0, performance.now()];
+      const until = from + (weak ? 0 : 1200);
       const wait = (now: number) => {
         if (gone) return;
         quick = now - from < 45 ? quick + 1 : 0;
         from = now;
-        if (seen_++ < 3 || (quick < 3 && seen_ < 40)) { redraw(); requestAnimationFrame(wait); return; }
+        if (seen_++ < 1 || (quick < 3 && now < until)) { redraw(); requestAnimationFrame(wait); return; }
         onprogress?.(1);
         onshown?.();
       };
