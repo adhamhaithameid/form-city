@@ -7,7 +7,7 @@ import { model, type ModelName } from '../world/catalog';
 import type { Solid } from './camera/explore';
 
 /** You step over these, walk on them, or push them aside. The bridges and the rails have a height of their own (terrain.ts). */
-const SOFT = /^(grass|flowers|reeds|pigeon|bird$|cat$|rug|rail\.|tram\.track|bridge\.|platform|steps|lot$|balloon|biplane|lamp\.ceiling|cockpit|crane\.(cable|hook|load|jib|head)|site\.(slab|pit)|soil|mill\.sails|turbine\.rotor|car\.(body|wheel))/;
+const SOFT = /^(grass|flowers|reeds|pigeon|bird$|gull\.|cat$|rug|rail\.|tram\.track|bridge\.|platform|steps|lot$|balloon|biplane|lamp\.ceiling|cockpit|crane\.(cable|hook|load|jib|head)|site\.(slab|pit)|soil|mill\.sails|turbine\.rotor|car\.(body|wheel|door|gap))/;
 /** A person is about 0.7 units tall: only what stands between these heights is in the way. */
 const STEP = 0.14;
 const HEAD = 0.95;

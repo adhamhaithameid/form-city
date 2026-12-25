@@ -38,7 +38,7 @@ export function show(asset: Asset, uniforms: Uniforms, tint: string, wire = fals
     root.add(batch.mesh);
     bounds.copy(g.boundingBox!).translate(new Vector3(0, lift, 0));
     triangles = g.attributes.position.count / 3;
-    undo.push(batch.dispose);
+    undo.push(() => batch.dispose());
   } else if (asset.type === 'building') {
     const city = oneBuilding(asset);
     const answers = makeAnswers({ uniforms, material, small: false, near: 48 }, 12, 1);

@@ -4,6 +4,27 @@ All important changes to this project are in this file. Every pull request is on
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-25
+
+Weight: 1 of 5. 5 to go to 1.0.0.
+
+### Added
+- Call a car. You are a person first. The car comes along the street, stops at the kerb, and sounds its horn two times. You walk to it, the door opens, you sit down, and you drive. Get out in front of a building, and go in. G is the key for the car, and H is the horn.
+- The bird is a real gull. It beats its wings, glides, leans into a bend, dives, lands on its feet, folds its wings, and walks. H makes it call.
+- A lift inside each building. The lobby shows the question and its answers. Each answer has its own floor, with its name, its share, and a view from the windows. Page Up and Page Down go to the next floor.
+- The loader has a button for low graphics. The settings can change it later.
+
+### Changed
+- The city draws 60 pictures each second on an Apple M1, in each way to look. Before, it drew 36 to 48.
+- The city finds its quality once, behind the loader, and keeps it. The sharpness and the shadows do not change while you move, so nothing flashes. All models are ready before the city shows.
+- Streets have clean asphalt, a gutter, and one kind of paving. The parks have paved paths with soft corners.
+- The building that you point at gets light on its walls and edges, and a soft frame on the ground. The yellow box is gone.
+- The buttons for City, Walk, Bird, and Car are larger.
+- Your steps are soft, and there are fewer. Other people make no steps.
+
+### Removed
+- Bicycles and scooters, also in the traffic.
+
 ## [0.9.4] - 2026-12-24
 
 Weight: 1 of 5. 6 to go to 1.0.0.

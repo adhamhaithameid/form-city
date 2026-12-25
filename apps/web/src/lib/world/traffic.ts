@@ -62,7 +62,7 @@ export function green(loop: Loop, leg: number, time: number) {
 
 const PAINT: RGB[] = [[0.93, 0.93, 0.92], [0.2, 0.22, 0.26], [0.72, 0.2, 0.18], [0.18, 0.34, 0.56], [0.55, 0.58, 0.6], [0.86, 0.66, 0.3], [0.24, 0.44, 0.36], [0.6, 0.75, 0.82]];
 const FLEET: [ModelName, number, number][] = [
-  ['car.sedan', 2.1, 6], ['car.suv', 2.3, 6], ['car.taxi', 2.1, 6.4], ['bicycle.rider', 0.8, 2.6], ['car.van', 2.6, 5.4], ['car.sedan', 2.1, 6.2], ['bus', 5.3, 4.8], ['scooter.rider', 0.9, 4.6], ['truck', 3.8, 4.8], ['car.suv', 2.3, 5.8], ['car.ambulance', 2.6, 6.4]
+  ['car.sedan', 2.1, 6], ['car.suv', 2.3, 6], ['car.taxi', 2.1, 6.4], ['car.van', 2.6, 5.4], ['car.sedan', 2.1, 6.2], ['bus', 5.3, 4.8], ['truck', 3.8, 4.8], ['car.suv', 2.3, 5.8], ['car.ambulance', 2.6, 6.4]
 ];
 
 /** Two to four vehicles for each loop. The same block always gets the same ones. */
@@ -79,7 +79,7 @@ export function makeFleet(loops: Loop[], max: number): Car[] {
 }
 
 /** You, on the street. `r` is about how wide you are. */
-export interface Player { x: number; z: number; r: number }
+export interface Player { x: number; z: number; r: number; /** Your car, when you stand beside it. */ also?: { x: number; z: number; r: number } }
 /** The room that a vehicle leaves between its front and you. */
 const SAFE = 1.6;
 const LOOK = 10; // units that a driver looks ahead
@@ -88,7 +88,7 @@ const spot = { x: 0, z: 0, yaw: 0 };
 export function roomFor(you: Player, len: number, at: (ahead: number) => { x: number; z: number }): number {
   for (let d = -len / 2; d < LOOK + len / 2; d += 0.4) {
     const p = at(d);
-    if (Math.hypot(p.x - you.x, p.z - you.z) < 1.15 + you.r) return d - len / 2 - SAFE;
+    if (Math.hypot(p.x - you.x, p.z - you.z) < 1.15 + you.r || (you.also && Math.hypot(p.x - you.also.x, p.z - you.also.z) < 0.85 + you.also.r)) return d - len / 2 - SAFE;
   }
   return Infinity;
 }

@@ -102,8 +102,7 @@ function streetThing(pick: number, tone: number, trees: number, x: number, z: nu
   if (pick < 0.73) return { model: 'bin', x, z };
   if (pick < 0.77) return { model: 'hydrant', x, z };
   if (pick < 0.81) return { model: 'postbox', x, z, ry };
-  if (pick < 0.86) return { model: 'bike.rack', x, z, ry, tint: [0.75, 0.3, 0.25] };
-  if (pick < 0.9) return { model: 'bus.shelter', x, z, ry: ry + Math.PI, s: 0.95, tint: [0.3, 0.42, 0.55] };
+  if (pick < 0.85) return { model: 'bus.shelter', x, z, ry: ry + Math.PI, s: 0.95, tint: [0.3, 0.42, 0.55] };
   return null;
 }
 
@@ -187,6 +186,10 @@ export function planWorld(city: CitySpec, density: Density = 'normal', autumn = 
         // The board of a question needs a free view from the south.
         const board = !alongZ && side < 0 && Math.abs(v - Math.round(v / PITCH) * PITCH) < 5;
         if (board) continue;
+        // Nothing stands in the way of a path that comes out of a park.
+        const block = roadCentre(line) + side * PITCH / 2;
+        const beside = alongZ ? map.at(Math.round(block / PITCH), Math.round(v / PITCH)) : map.at(Math.round(v / PITCH), Math.round(block / PITCH));
+        if (beside === PARK && Math.abs(v - Math.round(v / PITCH) * PITCH) < 3.4) continue;
         const thing = streetThing(pick, tone, some, x, z, ry, autumn);
         if (thing) props.push(thing);
       }

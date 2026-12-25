@@ -48,6 +48,10 @@ export interface Body {
   rolled: number;
   /** Distance walked: it moves the legs. */
   walked: number;
+  /** A bird: where its wings are in a beat, how strong it beats, and 1 when it stands on its feet. */
+  flap: number;
+  beat: number;
+  stand: number;
 }
 
 interface Spec {
@@ -57,11 +61,10 @@ interface Spec {
   speed: number;
   run: number;
   accel: number;
-  /** Turns with the side keys. */
+  /** How fast a lean turns it. */
   steer?: number;
   /** Never slower than this. */
   glide?: number;
-  minY?: number;
   maxY?: number;
   /** Has wheels: it steers, and it is slow on grass. */
   wheels?: boolean;
@@ -70,16 +73,16 @@ interface Spec {
 }
 
 export const MODES: Record<ExploreId, Spec> = {
-  walk: { eye: 0.72, radius: 0.28, speed: 2.4, run: 5.6, accel: 9, chase: [2.3, 0.5] },
-  car: { eye: 0.72, radius: 0.6, speed: 12, run: 22, accel: 3, wheels: true, chase: [4.8, 1.5] },
-  bird: { radius: 0.5, speed: 15, run: 34, accel: 1.8, steer: 1.1, glide: 7, minY: 1.2, maxY: 170, chase: [2.8, 0.7] }
+  walk: { eye: 0.72, radius: 0.28, speed: 2.4, run: 5.6, accel: 9, chase: [2.5, 0.28] },
+  car: { eye: 0.72, radius: 0.6, speed: 12, run: 22, accel: 3, wheels: true, chase: [4.6, 0.95] },
+  bird: { radius: 0.32, speed: 14, run: 30, accel: 1.8, steer: 2.1, glide: 6.5, maxY: 170, chase: [2.1, 0.5] }
 };
 
 /** A jump of a person: about 0.4 units, a little more than in the real world. */
 const GRAVITY = 10;
 const JUMP = 2.9;
 
-export const startBody = (x: number, y: number, z: number, yaw: number): Body => ({ x, y, z, yaw, pitch: 0, v: 0, vs: 0, vy: 0, roll: 0, air: 0, steer: 0, push: 0, rolled: 0, walked: 0 });
+export const startBody = (x: number, y: number, z: number, yaw: number): Body => ({ x, y, z, yaw, pitch: 0, v: 0, vs: 0, vy: 0, roll: 0, air: 0, steer: 0, push: 0, rolled: 0, walked: 0, flap: 0, beat: 0, stand: 0 });
 
 /** Is this point on asphalt? `open(i, j)` says if block (i, j) is built, so a road runs beside it. */
 function onRoad(x: number, z: number, built: (i: number, j: number) => boolean, margin = 0.5): boolean {
@@ -187,23 +190,56 @@ function drive(b: Body, d: Drive, dt: number, place: Place, fast: number) {
   b.roll = near(b.roll, Math.max(-1, Math.min(1, (turn * b.v) / GRIP)) * 0.05, dt * 0.4);
 }
 
+const FEET = 0.2; // from the middle of the bird to the ground
+/**
+ * A bird. It leans into a bend, and the lean turns it. It beats its wings to go up or to be quick, and glides when it can. Down
+ * gives speed, and up takes it. Near the ground it slows down, puts out its legs, and lands. Then it walks, until it flies off.
+ */
+function fly(b: Body, d: Drive, dt: number, floor: number, top: number, m: Spec) {
+  const down = b.y <= floor + 0.01;
+  if (b.stand > 0.5 && down) {
+    if (d.up > 0 || (d.run && d.forward > 0)) {
+      // It jumps, and the wings do the rest.
+      Object.assign(b, { vy: 4.2, v: Math.max(b.v, 4), beat: 1, flap: 0, y: floor + 0.05, stand: 0.45 });
+      return;
+    }
+    b.v = near(b.v, d.forward * 1.1, 5 * dt);
+    b.yaw -= d.side * 2.2 * dt;
+    b.stand = near(b.stand, 1, 2.6 * dt);
+    b.roll = near(b.roll, 0, 3 * dt);
+    b.beat = near(b.beat, 0, 4 * dt);
+    b.vy = 0;
+    return;
+  }
+  const high = b.y - floor;
+  const lands = high < 2.6 && d.up <= 0 && d.forward <= 0 && b.vy <= 0.3;
+  const goal = lands ? 2.4 + high : -Math.sin(b.pitch) * 9 + ( d.run ? m.run : d.forward > 0 ? m.speed : d.forward < 0 ? m.glide! * 0.6 : m.glide!);
+  b.v = near(b.v, Math.max(2.4, goal), 6.5 * dt);
+  b.vs = 0;
+  b.roll = near(b.roll, d.side * 0.68, dt * 2.4);
+  b.yaw -= b.roll * m.steer! * Math.min(1.25, 8 / Math.max(5, b.v) + 0.35) * dt;
+  const climb = Math.sin(b.pitch) * b.v + d.up * top * 0.42 - (lands ? 0.9 : 0.15);
+  b.vy += (climb - b.vy) * (1 - Math.exp(-3.4 * dt));
+  const works = d.up > 0 || d.run || d.forward > 0 || b.vy > 0.8 || lands ? 1 : 0;
+  b.beat = near(b.beat, works * (lands ? 0.8 : 1), 2.6 * dt);
+  b.stand = near(b.stand, high < 0.7 && lands ? 0.45 : 0, 2 * dt);
+}
+
 function step(b: Body, id: ExploreId, d: Drive, dt: number, place: Place) {
   const m = MODES[id];
+  const floor = id === 'bird' ? (place.groundAt?.(b.x, b.z) ?? 0) + FEET : 0;
   const top = d.run ? m.run : m.speed;
   if (m.wheels) drive(b, d, dt, place, top);
-  else if (m.steer && m.glide) {
-    b.yaw -= d.side * m.steer * dt;
-    const goal = Math.max(m.glide, m.glide + (d.run ? 1 : d.forward) * (top - m.glide));
-    b.v = near(b.v, goal, (Math.abs(goal) < Math.abs(b.v) ? m.accel * 2.2 : m.accel) * dt * 3);
-    b.vs = 0;
-    b.roll = near(b.roll, d.side * 0.38, dt * 1.8);
+  else if (id === 'bird') {
+    fly(b, d, dt, floor, top, m);
+    b.flap += dt * (7 + 7 * b.beat) * (d.run ? 1.25 : 1) * b.beat;
   } else {
     const len = Math.max(1, Math.hypot(d.forward, d.side));
     b.v += ((d.forward / len) * top - b.v) * (1 - Math.exp(-m.accel * dt));
     b.vs += ((d.side / len) * top - b.vs) * (1 - Math.exp(-m.accel * dt));
   }
   const [s, c] = [Math.sin(b.yaw), Math.cos(b.yaw)];
-  const flat = m.eye ? 1 : Math.cos(b.pitch);
+  const flat = m.eye || b.stand > 0.5 ? 1 : Math.cos(b.pitch);
   const dx = (-s * b.v * flat + c * b.vs) * dt;
   const dz = (-c * b.v * flat - s * b.vs) * dt;
   const p = { x: b.x + dx, z: b.z + dz };
@@ -228,9 +264,8 @@ function step(b: Body, id: ExploreId, d: Drive, dt: number, place: Place) {
     b.y = feet + b.air;
   }
   else {
-    const climb = Math.sin(b.pitch) * b.v + d.up * top * 0.6;
-    b.vy += (climb - b.vy) * (1 - Math.exp(-4 * dt));
-    b.y = Math.max(m.minY ?? 0, Math.min(m.maxY ?? 200, b.y + b.vy * dt));
+    b.y = Math.max(floor, Math.min(m.maxY ?? 200, b.y + b.vy * dt));
+    if (b.y === floor && b.vy <= 0) b.stand = Math.max(b.stand, 0.55); // it has touched the ground
   }
   const before = { ...p };
   pushOut(p, m.eye ? b.air : b.y, m.radius, place.near(p.x, p.z));

@@ -4,7 +4,7 @@ import { INNER, LOT, boxesOf } from './boxes';
 import { perPerson, placeOf, planCrowd } from './crowd';
 import { dressCity } from './dress';
 import { planInside } from './interior';
-import { LEVELS, PLAIN_LEVEL, calmPixels, calmStep, hasNoCard, measure, pickLevel, startCalm, startQuality, stillPixels } from './quality';
+import { LEVELS, LOW, WEAK, calmStep, hasNoCard, measure, pickLevel, ratioOf, startCalm, startQuality } from './quality';
 
 const city = (n = 7): CitySpec => ({
   version: 3, bounds: { w: 2, d: 1 }, legend: { mode: 'share', perFloor: 4, text: '' }, districts: [{ id: 'a', title: 'A', x: 0, z: 0, w: 2, d: 1 }],
@@ -63,35 +63,46 @@ test('a replay shows scaffold only on the answers that still grow', () => {
   expect(props.filter((p) => p.model === 'crane.mast')).toHaveLength(1);
 });
 
-test.each([1, 2, 7, 40])('inside: %i answers give one room each, with the exact count and share on the wall', (n) => {
+test.each([1, 2, 7, 40])('inside: with %i answers, each has its own floor with its name, its exact count, and its share', (n) => {
   const list = Array.from({ length: n }, (_, i) => ({ optionId: `o${i}`, label: `L${i}`, count: i + 1, share: (i + 1) / 1000, color: '#aabbcc' }));
-  const p = planInside({ title: 'Q', answered: 900, responses: 1000 }, list);
-  expect(p.rooms).toHaveLength(n);
-  expect(new Set(p.rooms.map((r) => `${r.x},${r.z}`)).size).toBe(n);
-  const texts = p.labels.map((l) => l.text);
-  for (const a of list) expect(texts).toEqual(expect.arrayContaining([a.label, `${Math.round(a.share * 1000) / 10}%`, a.count === 1 ? '1 answer' : `${a.count} answers`]));
-  // You can stand at the start and in the middle of every room.
-  for (const at of [p.start, ...p.rooms]) expect(p.solids.some((s) => at.x > s.x0 && at.x < s.x1 && at.z > s.z0 && at.z < s.z1)).toBe(false);
+  const floor = (level: number) => planInside({ title: 'Q', answered: 900, responses: 1000 }, list, level);
+  const texts = (level: number) => floor(level).labels.map((l) => l.text);
+  expect(texts(0)).toEqual(expect.arrayContaining(['Q', 'L0', '0.1%', '900 of 1,000 answered.']));
+  list.forEach((a, i) => {
+    expect(texts(i + 1)).toEqual([a.label, `${Math.round(a.share * 1000) / 10}%`, a.count === 1 ? '1 answer' : `${a.count} answers`]);
+  });
+  // You can stand where the lift opens, and before the wall.
+  for (const p of [floor(0), floor(1)]) for (const at of [p.start, { x: 0, z: p.bounds.z0 + 1 }]) expect(p.solids.some((s) => !s.turn && at.x > s.x0 && at.x < s.x1 && at.z > s.z0 && at.z < s.z1)).toBe(false);
 });
 
-test('quality goes down when frames are slow, comes back when they are fast, and does not bounce', () => {
+test('inside: every bar has one scale, and a full track is all people', () => {
+  const list = [{ optionId: 'a', label: 'A', count: 50, share: 0.5, color: '#336699' }, { optionId: 'b', label: 'B', count: 25, share: 0.25, color: '#996633' }];
+  const bars = planInside({ title: 'Q', answered: 100, responses: 100 }, list, 0).walls.filter((w) => w.h === 0.1);
+  expect(bars.map((w) => w.w / bars[0]!.w)).toEqual([1, 0.5, 1, 0.25].map((v) => expect.closeTo(v)));
+  const one = planInside({ title: 'Q', answered: 100, responses: 100 }, list, 2).walls.filter((w) => w.h === 0.15);
+  expect(one[1]!.w / one[0]!.w).toBeCloseTo(0.25);
+});
+
+test('the quality stays the same while the picture is smooth, and goes down only after some slow seconds', () => {
   const q = startQuality(1);
-  const run = (dt: number, n: number) => { let changes = 0; for (let i = 0; i < n; i++) if (measure(q, dt)) changes++; return changes; };
-  const next = (dt: number) => { while (!measure(q, dt)); return q.level; }; // until it decides
-  run(1 / 20, 400);
-  expect(q.level).toBe(PLAIN_LEVEL); // slow, but sharp
-  expect(LEVELS[PLAIN_LEVEL].pixels).toBeGreaterThanOrEqual(0.7);
-  expect(next(1 / 6)).toBe(LEVELS.length - 1); // only a crawl gives up the pixels
-  expect(next(1 / 60)).toBe(PLAIN_LEVEL);
-  expect(next(1 / 6)).toBe(LEVELS.length - 1); // the step up was too much
-  expect(run(1 / 60, 2000)).toBe(0);
+  const run = (dt: number, seconds: number) => { let changes = 0; for (let t = 0; t < seconds; t += dt) if (measure(q, dt)) changes++; return changes; };
+  expect(run(1 / 60, 120)).toBe(0);
+  expect(run(1 / 32, 120)).toBe(0); // half of the pictures: still no flash
+  expect(run(1 / 15, 3)).toBe(0); // another program was busy for a moment
+  expect(run(1 / 60, 8)).toBe(0);
+  while (!measure(q, 1 / 20));
+  expect(q.level).toBe(2);
+  expect(run(1 / 60, 600)).toBe(0); // it never goes up again: that would be one more change that you see
+  run(1 / 20, 100);
+  expect(q.level).toBe(LOW); // slow, but a card never gets the level of a computer with none
   expect(measure(startQuality(), 3)).toBe(false); // a sleeping tab is not a slow scene
 });
 
-test('the first level comes from the time of one picture, and never goes below the sharp ones', () => {
-  const card = (msForAll: number) => (pixels: number, simple: boolean) => msForAll * pixels ** 2 * (simple ? 0.6 : 1);
-  expect([8, 30, 40, 200].map((ms) => pickLevel(card(ms)))).toEqual([1, 2, 3, PLAIN_LEVEL]);
-  expect([5, 28, 200].map(calmPixels)).toEqual([1, 1, 0.8]);
+test('the first level comes from the time of one picture, and a normal screen always gets all its pixels', () => {
+  const card = (msForAll: number) => (level: number) => msForAll * LEVELS[level]!.pixels ** 2 * (LEVELS[level]!.simple ? 0.8 : 1);
+  expect([8, 18, 30, 37, 200].map((ms) => pickLevel(card(ms)))).toEqual([0, 1, 3, 4, LOW]);
+  for (let i = 0; i <= LOW; i++) { expect(ratioOf(i, 1)).toBe(1); expect(ratioOf(i, 2)).toBeGreaterThanOrEqual(1); }
+  expect(ratioOf(WEAK, 2)).toBeLessThan(1);
 });
 
 test('one person stands for the same number of answers at every step of a replay', () => {
@@ -102,22 +113,6 @@ test('one person stands for the same number of answers at every step of a replay
   const step = planCrowd(city(), few, 50, 218);
   expect(step.k).toBe(all.k);
   expect(step.people.length).toBeLessThan(all.people.length);
-});
-
-test('a scene with 6 frames each second loses its effects in one step, and its pixels only after that', () => {
-  const q = startQuality();
-  for (let i = 0; i < 8; i++) measure(q, 0.16);
-  expect(q.level).toBe(PLAIN_LEVEL);
-  for (let i = 0; i < 8; i++) measure(q, 0.16);
-  expect(q.level).toBe(LEVELS.length - 1);
-});
-
-test('the sharpness comes back when another program does not slow the computer any more', () => {
-  const q = startQuality(1);
-  for (let i = 0; i < 3; i++) measure(q, 0.5);
-  expect(q.level).toBe(PLAIN_LEVEL);
-  for (let i = 0; i < 6000; i++) measure(q, 1 / 58);
-  expect(q.level).toBeLessThanOrEqual(1);
 });
 
 test('the names of software renderers are known, and real graphics cards are not among them', () => {
@@ -133,22 +128,18 @@ test('Safari hides the name of the renderer, so the time of one picture decides'
 test('a computer with no graphics card gets the lowest level soon, and stays there', () => {
   const q = startQuality();
   const long = (dt: number) => measure(q, dt);
-  expect([0.6, 0.6, 0.6].map(long)).toEqual([false, false, true]);
-  expect(q.level).toBe(PLAIN_LEVEL);
+  expect([0.6, 0.6, 0.6, 0.6].map(long)).toEqual([false, false, false, true]);
+  expect(q.level).toBe(LOW);
   expect(Array.from({ length: 9 }, () => long(0.6)).indexOf(true)).toBe(8); // a few long frames come from a new view, and not from a slow card
-  expect(q.level).toBe(LEVELS.length - 1);
-  expect(stillPixels(q)).toBeLessThan(1);
+  expect(q.level).toBe(WEAK);
   for (let i = 0; i < 1000; i++) measure(q, 1 / 60);
-  expect(q.level).toBe(LEVELS.length - 1);
-  const crawling = startQuality();
-  expect([2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4].map((dt) => measure(crawling, dt)).lastIndexOf(true)).toBe(7);
+  expect(q.level).toBe(WEAK);
   const software = startQuality(); // measured with SwiftShader: one quick frame after every two long ones
-  for (let i = 0; i < 5; i++) for (const dt of [1.4, 1.2, 0.016]) measure(software, dt);
-  expect(software.level).toBe(LEVELS.length - 1);
+  for (let i = 0; i < 6; i++) for (const dt of [1.4, 1.2, 0.016]) measure(software, dt);
+  expect(software.level).toBe(WEAK);
   const loads = startQuality();
   for (let i = 0; i < 5; i++) { measure(loads, 0.6); for (let k = 0; k < 10; k++) measure(loads, 1 / 60); }
   expect(loads.level).toBe(startQuality().level);
-  expect(stillPixels(loads)).toBe(1);
 });
 
 test('a calm city draws at most 30 frames each second, and rests when the computer is too slow', () => {

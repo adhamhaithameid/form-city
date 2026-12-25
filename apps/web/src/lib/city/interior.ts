@@ -1,7 +1,8 @@
 import { t, tn } from '../i18n/i18n.svelte';
 /**
- * The inside of a building: a lobby with the question, then one room for each answer along a hall.
- * Every number on a wall comes from the same place as the detail sheet. Pure plan first, then the meshes.
+ * The inside of a building. The lobby has the question and all its answers. Over it, each answer has a floor of its own, and
+ * the lift goes to any of them. Every number on a wall comes from the same place as the detail sheet, and every bar has one
+ * scale: the whole track is 100%. Pure plan first, then the meshes.
  */
 import { Color, DirectionalLight, Group, HemisphereLight } from 'three';
 import { mulberry32 } from '@form-city/city';
@@ -9,168 +10,197 @@ import { makeBatch, type Placed } from '../world/batch';
 import { propMaterial } from '../world/material';
 import { makePeople, POSE, randomLook } from '../world/people';
 import { makeSigns, type Label } from '../world/signs';
+import { makeHills, makeSkyDome } from '../world/sky';
 import { hexToRgb, makeUniforms, type RGB } from '../world/units';
 import type { Solid } from './camera/explore';
+import { solidsOf } from './solids';
 
-export interface Room {
+export interface Answer {
   optionId: string;
   label: string;
   count: number;
   share: number;
   color: string;
-  /** Centre of the room, and the side of the hall: -1 left, 1 right. */
-  x: number;
-  z: number;
-  side: -1 | 1;
 }
 interface Wall { x: number; y: number; z: number; w: number; h: number; d: number; c: RGB; of?: 'plaster' | 'wood' | 'smooth' | 'light' }
 
-const HALL = 4.4; // width of the hall
-const DEEP = 6; // from the hall to the back wall of a room
-const LONG = 6; // along the hall
-const H = 3.4;
+// A person is 0.75 units tall. The rooms have the size of real ones: a ceiling at 5 m, and 28 by 20 m of floor.
+const WIDE = 11;
+const DEEP = 8;
+const H = 2.05;
 const T = 0.16;
-const LOBBY = 9;
+const SILL = 0.34;
+const LIST = 6; // answers on the wall of the lobby
 
 export interface Inside {
-  rooms: Room[];
   walls: Wall[];
   solids: Solid[];
   labels: Label[];
   props: Placed[];
   bounds: { x0: number; x1: number; z0: number; z1: number };
-  /** Where you stand when you come in. */
+  /** Where you stand when the lift opens. */
   start: { x: number; z: number; yaw: number };
+  /** The share of the answers here, for the people in the room: 1 in the lobby. */
+  share: number;
+  color: RGB;
 }
 
-export function planInside(q: { title: string; answered: number; responses: number }, answers: Omit<Room, 'x' | 'z' | 'side'>[]): Inside {
+const INK = '#1c1917';
+const SOFT = '#4b4641';
+const PALE: RGB = [0.9, 0.88, 0.83];
+const DARK: RGB = [0.16, 0.17, 0.19];
+const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
+const lighter = (c: RGB, k: number) => c.map((v) => v * (1 - k) + k) as RGB;
+
+/** `level` 0 is the lobby. Level 1 is the first answer, as in the sheet. */
+export function planInside(q: { title: string; answered: number; responses: number }, answers: Answer[], level: number): Inside {
   const walls: Wall[] = [];
   const props: Placed[] = [];
   const labels: Label[] = [];
-  const pale: RGB = [0.86, 0.83, 0.77];
-  const trim: RGB = [0.42, 0.3, 0.2];
-  const lintel = 0.78;
-  const wall = (x: number, z: number, w: number, d: number, c = pale, y = H / 2, h = H) => walls.push({ x, y, z, w, h, d, c });
-  // The lobby is at z from 0 to -LOBBY. The hall runs on along -z, with a room on the left, then one on the right.
-  const rows = Math.ceil(answers.length / 2);
-  const end = -LOBBY - rows * LONG;
-  const wide = HALL / 2 + DEEP;
-  const rooms = answers.map((a, i): Room => ({ ...a, side: i % 2 ? 1 : -1, x: (i % 2 ? 1 : -1) * (HALL / 2 + DEEP / 2), z: -LOBBY - (Math.floor(i / 2) + 0.5) * LONG }));
+  const answer = answers[level - 1];
+  const color = answer ? hexToRgb(answer.color) : ([0.3, 0.42, 0.5] as RGB);
+  const add = (x: number, y: number, z: number, w: number, h: number, d: number, c: RGB, of?: Wall['of']) => walls.push({ x, y, z, w, h, d, c, of });
+  const [half, back] = [WIDE / 2, -DEEP];
 
-  wall(0, 0, wide * 2, T); // the front, with the door in it
-  wall(-wide, -LOBBY / 2, T, LOBBY);
-  wall(wide, -LOBBY / 2, T, LOBBY);
-  for (const s of [-1, 1]) wall(s * (HALL / 2 + DEEP / 2), -LOBBY, DEEP, T);
-  wall(0, end, HALL, T);
-  // A window at the end of the hall: a lit panel.
-  walls.push({ x: 0, y: 1.8, z: end + 0.1, w: HALL * 0.7, h: 1.7, d: 0.04, c: [0.8, 0.9, 1], of: 'light' });
-  for (const s of [-1, 1]) walls.push({ x: s * HALL * 0.36, y: 1.8, z: end + 0.13, w: 0.07, h: 1.86, d: 0.08, c: trim, of: 'wood' });
-  walls.push({ x: 0, y: 1.8, z: end + 0.13, w: 0.04, h: 1.7, d: 0.06, c: trim, of: 'wood' });
-  // Over the way into the hall: a panel with the question.
-  walls.push({ x: 0, y: H - 0.72, z: -LOBBY, w: HALL, h: 1.44, d: T, c: pale });
-  walls.push({ x: 0, y: 2.68, z: -LOBBY + 0.13, w: 8.3, h: 1.42, d: 0.06, c: trim, of: 'wood' });
-
-  labels.push({ text: q.title, x: 0, y: 2.68, z: -LOBBY + 0.18, width: 7.8, lines: 2, ink: '#fffaf0' });
-  props.push(
-    { model: 'counter', x: -3.6, z: -3.2, ry: Math.PI / 2, tint: [0.3, 0.42, 0.5] },
-    { model: 'sofa', x: 4.2, z: -2.4, ry: -Math.PI / 2, s: 1.2, tint: [0.72, 0.42, 0.32] },
-    { model: 'sofa', x: 6.4, z: -5, ry: Math.PI, s: 1.2, tint: [0.72, 0.42, 0.32] },
-    { model: 'rug', x: 0, z: -3.6, s: [3.4, 1, 4.6], tint: [0.45, 0.55, 0.6] },
-    ...[[-7.4, -0.8], [7.4, -0.8], [-7.4, -8.2], [7.4, -8.2]].map(([x, z]): Placed => ({ model: 'plant.pot', x: x, z: z, s: 1.4 })),
-    { model: 'rope', x: -1.9, z: -7.4, ry: 0.2 }, { model: 'rope', x: 1.9, z: -7.4, ry: -0.2 },
-    { model: 'lamp.ceiling', x: -3.4, y: H - 0.4, z: -4, s: 1.6, tint: [0.3, 0.42, 0.5] }, { model: 'lamp.ceiling', x: 3.4, y: H - 0.4, z: -4, s: 1.6, tint: [0.3, 0.42, 0.5] },
-    { model: 'door', x: 0, z: -T / 2 - 0.02, ry: Math.PI, s: 1.3 },
-    { model: 'lift', x: 6, z: -LOBBY + 0.2, s: 1.7 }
-  );
-  // The directory, on the left wall of the lobby: the first answers in order.
-  labels.push({ text: t('{n} of {all} answered.', { n: q.answered, all: q.responses }), x: -wide + 0.12, y: 2.66, z: -6, yaw: Math.PI / 2, width: 4.4, ink: '#57534d' });
-  rooms.slice(0, 6).forEach((r, i) => labels.push({ text: `${Math.round(r.share * 100)}%  ${r.label}`, x: -wide + 0.12, y: 2.16 - i * 0.34, z: -6, yaw: Math.PI / 2, width: 4.4, ink: '#1c1917' }));
-
-  const most = Math.max(...rooms.map((r) => r.share), 0.0001);
-  for (const r of rooms) {
-    const c = hexToRgb(r.color);
-    const tint = c.map((v) => 0.55 * v + 0.45) as RGB;
-    const back = r.side * (HALL / 2 + DEEP);
-    const face = -r.side * (Math.PI / 2); // from the back wall to the hall
-    wall(back, r.z, T, LONG, tint);
-    wall(r.x, r.z - LONG / 2, DEEP, T);
-    // The hall side has a wide opening between two short walls.
-    for (const s of [-1, 1]) wall(r.side * (HALL / 2), r.z + s * (LONG / 2 - 0.7), T, 1.4, pale, (H - lintel) / 2, H - lintel);
-    walls.push({ x: r.side * (HALL / 2), y: H - lintel / 2, z: r.z, w: T + 0.04, h: lintel, d: LONG, c: tint });
-    // A frame round the opening, and a skirting board on the back wall.
-    for (const s of [-1, 1]) walls.push({ x: r.side * (HALL / 2), y: (H - lintel) / 2, z: r.z + s * (LONG / 2 - 1.43), w: T + 0.1, h: H - lintel, d: 0.07, c: trim, of: 'smooth' });
-    walls.push({ x: back - r.side * 0.11, y: 0.09, z: r.z, w: 0.05, h: 0.18, d: LONG - T, c: trim, of: 'wood' });
-    labels.push({ text: r.label, x: r.side * (HALL / 2 - 0.13), y: H - 0.35, z: r.z, yaw: face, width: 4.2, lines: 2, ink: '#1c1917' });
-    // The big number, the answer, and the exact count.
-    labels.push({ text: `${Math.round(r.share * 1000) / 10}%`, x: back - r.side * 0.12, y: 2.25, z: r.z, yaw: face, width: 3.9, ink: '#1c1917', weight: 800 });
-    labels.push({ text: tn('{n} answer', '{n} answers', r.count), x: back - r.side * 0.12, y: 1.42, z: r.z, yaw: face, width: 2.9, ink: '#3f3a36' });
-    // A small chart: this answer beside all the others, each on its own pedestal, on one scale.
-    rooms.slice(0, 9).forEach((o, k) => {
-      const z = r.z + (k - (Math.min(9, rooms.length) - 1) / 2) * 0.46;
-      const h = Math.max(0.03, (o.share / most) * 0.95);
-      walls.push({ x: back - r.side * 0.55, y: 0.22 + h / 2, z, w: 0.3, h, d: 0.3, c: o === r ? c : [0.7, 0.68, 0.64], of: 'smooth' });
-    });
-    walls.push({ x: back - r.side * 0.55, y: 0.11, z: r.z, w: 0.5, h: 0.22, d: Math.min(9, rooms.length) * 0.46 + 0.2, c: trim, of: 'wood' });
-    props.push({ model: 'rug', x: r.x, z: r.z, s: [3.6, 1, 3.4], tint: c }, { model: 'lamp.ceiling', x: r.x, y: H - 0.4, z: r.z, s: 1.4, tint: c }, { model: 'plant.pot', x: r.x - r.side * 2.2, z: r.z - 2.4 }, { model: 'desk', x: r.x - r.side * 0.4, z: r.z + 2.35, ry: Math.PI, s: 1.15 });
+  add(0, H / 2, 0, WIDE, H, T, PALE);
+  add(0, H / 2, back, WIDE, H, T, answer ? lighter(color, 0.62) : PALE);
+  for (const y of [0.06, H - 0.03]) for (const z of [-T / 2 - 0.02, back + T / 2 + 0.02]) add(0, y, z, WIDE - 0.3, y < 1 ? 0.12 : 0.06, 0.04, DARK, 'smooth');
+  // Two long sides of glass: a low wall, a beam over it, and thin steel between the panes.
+  for (const s of [-1, 1]) {
+    add(s * half, SILL / 2, back / 2, T, SILL, DEEP, PALE);
+    add(s * half, SILL + 0.02, back / 2, T + 0.12, 0.04, DEEP - T, [0.42, 0.3, 0.2], 'wood');
+    add(s * half, H - 0.1, back / 2, T, 0.2, DEEP, PALE);
+    for (let i = 0; i <= 5; i++) add(s * half, H / 2, (i / 5) * (back + T) - T / 2, i % 5 ? 0.05 : T, H, i % 5 ? 0.05 : T, i % 5 ? DARK : PALE, i % 5 ? 'smooth' : 'plaster');
   }
-  if (rooms.length % 2) wall(HALL / 2, end + LONG / 2, T, LONG); // no room on the right in the last row
+  // Lamps in the ceiling, in rows from the lift to the wall.
+  for (const x of [-3.3, 0, 3.3]) for (const z of [-2, -4.1, -6.2]) add(x, H - 0.015, z, 1.7, 0.03, 0.14, [1, 0.97, 0.9], 'light');
 
-  const solids: Solid[] = walls.filter((w) => w.y - w.h / 2 < 0.8 && w.h > 0.2 && w.d + w.w > 0.4).map((w) => ({ x0: w.x - w.w / 2, x1: w.x + w.w / 2, z0: w.z - w.d / 2, z1: w.z + w.d / 2, h: 10 }));
-  solids.push({ x0: -4, x1: -3.2, z0: -4.4, z1: -2, h: 1 });
-  return { rooms, walls, solids, labels, props, bounds: { x0: -wide, x1: wide, z0: end, z1: 0 }, start: { x: 0, z: -1, yaw: 0 } };
+  props.push({ model: 'lift', x: 0, z: -T / 2 - 0.03, ry: Math.PI, s: 1.15 }, ...[-1, 1].map((s): Placed => ({ model: 'plant.pot', x: s * 1.45, z: -0.55, s: 1.05 })));
+  const wall = back + T / 2 + 0.03;
+  /** A bar for a share of all: the whole track is 100%. */
+  const bar = (x0: number, x1: number, y: number, h: number, share: number, c: RGB) => {
+    add((x0 + x1) / 2, y, wall, x1 - x0, h, 0.03, [0.8, 0.78, 0.74], 'smooth');
+    const w = Math.max(0.02, (x1 - x0) * Math.min(1, share));
+    add(x0 + w / 2, y, wall + 0.02, w, h, 0.05, c, 'smooth');
+  };
+  const say = (text: string, x: number, y: number, width: number, more: Partial<Label> = {}) => labels.push({ text, x, y, z: wall + 0.03, width, ink: INK, ...more });
+
+  if (answer) {
+    say(answer.label, 0, 1.66, 6.4, { lines: 2, size: 0.62 });
+    say(percent(answer.share), 0, 1.08, 9.4, { weight: 800, size: 1.05 });
+    bar(-3.4, 3.4, 0.62, 0.15, answer.share, color);
+    say(tn('{n} answer', '{n} answers', answer.count), 0, 0.36, 5, { ink: SOFT, size: 0.62 });
+    const cloth = lighter(color, 0.12);
+    props.push(
+      { model: 'rug', x: 0, z: -4.2, s: [5.6, 1, 3.6], tint: lighter(color, 0.3) },
+      { model: 'sofa', x: -4.5, z: -2.6, ry: Math.PI / 2, tint: cloth }, { model: 'sofa', x: 4.5, z: -2.6, ry: -Math.PI / 2, tint: cloth },
+      { model: 'desk', x: -4.75, z: -5.2, ry: Math.PI / 2 }, { model: 'desk', x: 4.75, z: -5.2, ry: -Math.PI / 2 },
+      ...[-1, 1].map((s): Placed => ({ model: 'plant.pot', x: s * 4.9, z: back + 0.6, s: 1.2 }))
+    );
+  } else {
+    say(q.title, 0, 1.62, 8.4, { lines: 2, size: 0.62 });
+    const list = answers.slice(0, LIST);
+    const step = 0.185;
+    list.forEach((a, i) => {
+      const y = 1.17 - i * step;
+      say(a.label, -2.62, y, 4.6, { side: 'right', size: 0.42 });
+      bar(-0.2, 3.3, y, 0.1, a.share, hexToRgb(a.color));
+      say(percent(a.share), 5.7, y, 4.6, { side: 'left', size: 0.42 });
+    });
+    say(t('{n} of {all} answered.', { n: q.answered, all: q.responses }), 0, 1.17 - list.length * step - 0.03, 5, { ink: SOFT, size: 0.4 });
+    props.push(
+      { model: 'door', x: 3.4, z: -T / 2 - 0.02, ry: Math.PI },
+      { model: 'rug', x: 0, z: -3.6, s: [2.6, 1, 4], tint: [0.45, 0.55, 0.6] },
+      { model: 'counter', x: -4.1, z: -3.6, ry: Math.PI / 2, tint: color },
+      { model: 'sofa', x: 4.4, z: -3, ry: -Math.PI / 2, tint: [0.72, 0.42, 0.32] }, { model: 'sofa', x: 4.4, z: -5, ry: -Math.PI / 2, tint: [0.72, 0.42, 0.32] },
+      { model: 'rope', x: -1.6, z: -6.6 }, { model: 'rope', x: 1.6, z: -6.6 },
+      ...[-1, 1].map((s): Placed => ({ model: 'plant.pot', x: s * 4.9, z: back + 0.6, s: 1.3 }))
+    );
+  }
+  const solids: Solid[] = [
+    ...[-1, 1].map((s) => ({ x0: s * half - 0.2, x1: s * half + 0.2, z0: back, z1: 0, h: 10 })),
+    { x0: -half, x1: half, z0: -0.2, z1: 0.2, h: 10 }, { x0: -half, x1: half, z0: back - 0.2, z1: back + 0.2, h: 10 },
+    ...props.flatMap(solidsOf)
+  ];
+  return { walls, solids, labels, props, bounds: { x0: -half, x1: half, z0: back, z1: 0 }, start: { x: 0, z: -1.15, yaw: 0 }, share: answer ? answer.share : 0.6, color };
 }
 
-const CROWD = 14;
+const CROWD = 22;
+const STOREY = 2.4; // how much higher you look out on each floor
 
-/** The meshes of a plan. People inside a room stand for its share: up to 14 for the top answer. */
-export function buildInside(plan: Inside, seed: number) {
+/**
+ * The meshes of a plan. The people in a room stand for its share. Outside the windows there are trees and houses and never
+ * towers: a tower would look like an answer.
+ */
+export function buildInside(plan: Inside, seed: number, level: number, night: boolean) {
   const root = new Group();
   const u = makeUniforms(0);
-  u.uDay.value = 0.72; // lamps glow a little, and the walls are bright
-  u.uFogNear.value = 400;
-  u.uFogFar.value = 900;
+  u.uDay.value = night ? 0.16 : 0.9;
+  if (night) { u.uFogColor.value.set(0.15, 0.2, 0.31); u.uSkyTop.value.set(0.025, 0.04, 0.095); }
+  else { u.uFogColor.value.set(0.78, 0.85, 0.91); u.uSkyTop.value.set(0.2, 0.42, 0.74); }
+  u.uLightDir.value.set(0.7, 0.55, 0.35).normalize();
+  u.uFogNear.value = 60;
+  u.uFogFar.value = 260;
   const { x0, x1, z0, z1 } = plan.bounds;
   const material = propMaterial(u);
-  const [cx, cz, wide, long] = [0, (z0 + z1) / 2, x1 - x0 + 1, z1 - z0 + 1];
-  const shell = makeBatch(material, true);
+  const [cz, wide, long] = [(z0 + z1) / 2, x1 - x0, z1 - z0];
   const solid = (w: Wall): Placed => ({ model: `cube.${w.of ?? 'plaster'}`, x: w.x, y: w.y, z: w.z, s: [w.w, w.h, w.d], tint: w.c });
-  shell.fill([...plan.walls.map(solid), solid({ x: cx, y: -0.1, z: cz, w: wide, h: 0.2, d: long, c: [0.55, 0.38, 0.24], of: 'wood' }), solid({ x: cx, y: H + 0.05, z: cz, w: wide, h: 0.1, d: long, c: [0.93, 0.92, 0.9], of: 'smooth' })]);
-  shell.mesh.castShadow = false; // the light comes from above, through the ceiling
+  const shell = makeBatch(material, true, false); // the light comes from above, through the ceiling
+  shell.fill([...plan.walls, { x: 0, y: -0.1, z: cz, w: wide, h: 0.2, d: long, c: [0.62, 0.47, 0.33], of: 'wood' }, { x: 0, y: H + 0.05, z: cz, w: wide, h: 0.1, d: long, c: [0.95, 0.94, 0.92], of: 'smooth' }].map((w) => solid(w as Wall)));
   const props = makeBatch(material, true);
   props.fill(plan.props);
   const signs = makeSigns(plan.labels, u);
 
+  // The view: a lawn, a street, houses, and trees.
   const rand = mulberry32(seed);
-  const most = Math.max(...plan.rooms.map((r) => r.share), 0.0001);
-  const crowd = plan.rooms.flatMap((r) =>
-    Array.from({ length: Math.round((r.share / most) * CROWD) }, () => ({ x: r.x + (rand() - 0.62 * 0.5) * -r.side * 3.4, z: r.z + (rand() - 0.5) * 4, yaw: rand() * 6.3, look: randomLook(rand), pose: rand() < 0.5 ? POSE.talk : POSE.stand, phase: rand() * 6 }))
-  );
-  const people = makePeople(u, Math.max(1, crowd.length));
+  const ground = -0.35 - level * STOREY;
+  const far = (from: number, to: number) => { const a = rand() * Math.PI * 2; const r = from + rand() * (to - from); return { x: Math.cos(a) * r, z: cz + Math.sin(a) * r, y: ground, ry: rand() * 6.3 }; };
+  const view = makeBatch(material, true, false);
+  const LEAF: RGB = night ? [0.1, 0.14, 0.09] : [0.31, 0.43, 0.15];
+  view.fill([
+    { model: 'cube.plaster', x: 0, y: ground - 0.05, z: cz, s: [520, 0.1, 520], tint: night ? [0.06, 0.08, 0.07] : [0.36, 0.45, 0.22] },
+    ...[-1, 1].map((s): Placed => ({ model: 'cube.plaster', x: s * 17, y: ground + 0.02, z: cz, s: [6.4, 0.05, 520], tint: night ? [0.07, 0.075, 0.09] : [0.36, 0.36, 0.37] })),
+    ...Array.from({ length: 70 }, (): Placed => ({ model: rand() < 0.5 ? 'tree.oak.far' : 'tree.round.far', ...far(24, 110), s: 1.2 + rand() * 0.8, tint: LEAF })),
+    ...Array.from({ length: 12 }, (_, i): Placed => ({ model: i % 3 ? 'house.family' : 'house.cottage', x: (i % 2 ? 1 : -1) * 25, z: cz + (i - 6) * 9, y: ground, ry: i % 2 ? -Math.PI / 2 : Math.PI / 2, tint: [0.8, 0.72, 0.62] }))
+  ]);
+  const hills = makeHills(u, 240);
+  hills.position.set(0, ground, cz);
+
+  const n = Math.max(1, Math.round(plan.share * CROWD));
+  const crowd = Array.from({ length: n }, (_, i) => {
+    // Small groups that look at each other, on both sides of the way to the wall.
+    const g = Math.floor(i / 3);
+    const side = g % 2 ? 1 : -1;
+    const [x, z] = [side * (2.1 + ((g * 0.83) % 1) * 1.3), -2.2 - ((g * 1.31) % 1) * 2.6];
+    const a = (i % 3) * 2.1 + g;
+    return { x: x + Math.sin(a) * 0.34, z: z + Math.cos(a) * 0.34, yaw: a + Math.PI, look: randomLook(rand), pose: rand() < 0.55 ? POSE.talk : POSE.stand, phase: rand() * 6 };
+  });
+  const people = makePeople(u, n);
   crowd.forEach((p, i) => people.dress(i, p.look));
-  const live = (t: number) => {
-    crowd.forEach((p, i) => people.pose(i, p.x, 0, p.z, p.yaw + Math.sin(t * 0.3 + p.phase) * 0.25, p.look.size * 1.12, p.pose, p.phase + t * 2.2));
+  const live = (time: number) => {
+    crowd.forEach((p, i) => people.pose(i, p.x, 0, p.z, p.yaw + Math.sin(time * 0.3 + p.phase) * 0.25, p.look.size * 1.12, p.pose, p.phase + time * 2.2));
     people.commit(crowd.length);
   };
   live(0);
-  const hemi = new HemisphereLight(new Color(1, 0.95, 0.87), new Color(0.86, 0.78, 0.68), 1.15);
-  const key = new DirectionalLight(new Color(1, 0.93, 0.8), 1.9);
-  key.position.set(cx + 3, 14, cz + 5);
-  key.target.position.set(cx, 0, cz);
+  const hemi = new HemisphereLight(night ? new Color(1, 0.86, 0.68) : new Color(1, 0.98, 0.95), new Color(0.8, 0.7, 0.6), night ? 1.7 : 2.1);
+  const key = new DirectionalLight(night ? new Color(1, 0.84, 0.62) : new Color(1, 0.95, 0.86), night ? 1.1 : 2.3);
+  key.position.set(night ? 0 : 7, 9, cz + 3.5);
+  key.target.position.set(0, 0, cz);
   key.castShadow = true;
-  const half = Math.max(wide, long) / 2 + 2;
-  Object.assign(key.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 40 + half });
+  Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
   key.shadow.mapSize.setScalar(2048);
-  key.shadow.normalBias = 0.03;
-  root.add(shell.mesh, props.mesh, people.mesh, hemi, key, key.target, ...signs.meshes);
+  key.shadow.normalBias = 0.02;
+  key.shadow.radius = 3;
+  root.add(makeSkyDome(u), hills, view.mesh, shell.mesh, props.mesh, people.mesh, hemi, key, key.target, ...signs.meshes);
   return {
     root,
     uniforms: u,
     live,
     dispose() {
       signs.dispose();
-      props.dispose();
+      for (const b of [props, shell, view]) b.dispose();
       material.dispose();
-      shell.dispose();
+      hills.geometry.dispose();
       people.mesh.geometry.dispose();
       (people.mesh.material).dispose();
       people.mesh.dispose();

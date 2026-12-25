@@ -45,7 +45,7 @@
   {@render choice(msg('Trees'), 'trees', prefs.trees, DENSITY, (v) => set({ trees: v as Prefs['trees'] }))}
   {@render choice(msg('People'), 'people', prefs.people, DENSITY, (v) => set({ people: v as Prefs['people'] }))}
   {@render choice(msg('Weather'), 'weather', prefs.weather, [['clear', msg('Clear|weather')], ['rain', msg('Rain')], ['snow', msg('Snow')], ['autumn', msg('Autumn')]], (v) => set({ weather: v as Prefs['weather'] }))}
-  {@render choice(msg('Graphics'), 'graphics', prefs.graphics, [['auto', msg('Automatic|graphics')], ['full', msg('Best|graphics')], ['simple', msg('Simple|graphics')]], (v) => set({ graphics: v as Prefs['graphics'] }))}
+  {@render choice(msg('Graphics'), 'graphics', prefs.graphics, [['auto', msg('Automatic|graphics')], ['full', msg('Best|graphics')], ['simple', msg('Low|graphics')]], (v) => set({ graphics: v as Prefs['graphics'] }))}
   {@render toggle(msg('Top share on roofs'), prefs.numbers, (v) => set({ numbers: v }), 'set-numbers')}
   {@render toggle(msg('Moving city'), prefs.alive, (v) => set({ alive: v }), 'set-alive')}
   {@render toggle(msg('Flat map in place of 3D'), prefs.flat, (v) => set({ flat: v }), 'set-flat')}

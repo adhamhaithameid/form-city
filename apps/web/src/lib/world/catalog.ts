@@ -31,6 +31,23 @@ export function model(name: ModelName): BufferGeometry {
   return g;
 }
 
+/**
+ * Build all the models of the city, for some milliseconds at a time. `told` gets the share that is ready. Then nothing has to be
+ * built in the middle of a walk.
+ */
+export async function buildAll(told: (part: number) => void) {
+  const names = MODEL_NAMES.filter((n) => !(n in interior) && !/\.(mid|far|low)$/.test(n));
+  let from = performance.now();
+  for (const [i, n] of names.entries()) {
+    model(n);
+    if (!((`${n}.far`) in ALL)) plainOf(n);
+    if (performance.now() - from < 40) continue;
+    told((i + 1) / names.length);
+    await new Promise((r) => setTimeout(r));
+    from = performance.now();
+  }
+}
+
 /** The same model with a few big triangles, for far away. Its look is the same from about 25 units. A house keeps its windows, and a bridge its railings: there are few. */
 export function plainOf(name: ModelName): BufferGeometry {
   let g = plains.get(name);

@@ -57,6 +57,7 @@ const FRAG_PARS = /* glsl */ `
   uniform float uPost;
   uniform float uWet;
   uniform float uPrint;
+  uniform vec2 uPick;
   ${GLSL_COMMON}
   ${GLSL_SURFACE}
   struct Surface { vec3 color; float rough; float metal; vec3 emit; float bump; };
@@ -127,12 +128,12 @@ const FRAG_PARS = /* glsl */ `
 
   /** The wall between the windows. */
   void wallOf(vec2 p, float near, inout Surface s) {
-    float grime = cloudy(vWorldP.xz * 0.35 + vWorldP.y * 0.22);
+    float grime = fbm(vWorldP.xz * 0.35 + vWorldP.y * 0.22);
     // The colour of the district lies over the colour of the real material, as paint or glaze does.
     if (vKind < 0.5 && vLook > 1.5) {
       // Pale cast concrete, with the marks of the boards.
       vec2 b = bricks(p, vec2(1.64, GROUND_H * 0.5), 0.01);
-      s.color = mix(vec3(0.82, 0.8, 0.76), vTint, 0.3) * (0.92 + 0.14 * fbm(p * 2.2, 3)) * (1.0 - 0.25 * b.x);
+      s.color = mix(vec3(0.82, 0.8, 0.76), vTint, 0.3) * (0.92 + 0.14 * fbm(p * 2.2)) * (1.0 - 0.25 * b.x);
       s.rough = 0.88; s.metal = 0.0;
       s.bump += ((1.0 - b.x) * 0.006 + vnoise(p * vec2(4.0, 46.0)) * 0.002) * near;
     } else if (vKind < 0.5 && vLook > 0.5) {
@@ -147,12 +148,12 @@ const FRAG_PARS = /* glsl */ `
       s.bump += (1.0 - b.x) * 0.006 * near;
     } else if (vKind < 1.5 && vLook > 0.5) {
       // Painted render: soft trowel marks, and fine cracks.
-      float coat = cloudy(p * 1.4 + vSeed);
+      float coat = fbm(p * 1.4 + vSeed);
       s.color = mix(vec3(0.9, 0.86, 0.77), vTint, vLook > 1.5 ? 0.22 : 0.5) * (0.88 + 0.2 * coat);
       float crack = near <= 0.0 ? 0.0 : crackAt(fbm(p * 1.3 + 4.0)) * smoothstep(0.55, 0.7, vnoise(p * 0.4 + vSeed));
       s.color *= 1.0 - 0.3 * crack * near;
       s.rough = 0.95; s.metal = 0.0;
-      if (near > 0.0) s.bump += (vnoise(p * 34.0) * 0.003 + fbm(p * 9.0, 2) * 0.004) * near;
+      if (near > 0.0) s.bump += (vnoise(p * 34.0) * 0.003 + fbm(p * 9.0) * 0.004) * near;
     } else if (vKind < 1.5) {
       vec2 b = bricks(p, vec2(0.19, 0.066), 0.006);
       vec3 clay = mix(vec3(0.6, 0.42, 0.33), vTint, 0.62) * (0.9 + 0.34 * b.y) * mix(vec3(1.0), vec3(1.08, 0.96, 0.88), step(0.6, fract(b.y * 7.0)));
@@ -161,9 +162,9 @@ const FRAG_PARS = /* glsl */ `
       if (near > 0.0) s.bump += ((1.0 - b.x) * 0.009 + vnoise(p * 70.0) * 0.002) * near;
     } else {
       vec2 b = bricks(p, vLook > 0.5 ? vec2(1.1, 0.61) : vec2(0.66, 0.305), 0.007);
-      s.color = mix(vTint, vec3(0.85, 0.8, 0.7), vLook > 0.5 ? 0.62 : 0.4) * (0.96 + 0.16 * b.y + 0.2 * (fbm(p * 3.0, 3) - 0.5)) * (1.0 - 0.28 * b.x);
+      s.color = mix(vTint, vec3(0.85, 0.8, 0.7), vLook > 0.5 ? 0.62 : 0.4) * (0.96 + 0.16 * b.y + 0.2 * (fbm(p * 3.0) - 0.5)) * (1.0 - 0.28 * b.x);
       s.rough = 0.84; s.metal = 0.0;
-      if (near > 0.0) s.bump += ((1.0 - b.x) * 0.012 + fbm(p * 14.0, 2) * 0.006) * near;
+      if (near > 0.0) s.bump += ((1.0 - b.x) * 0.012 + fbm(p * 14.0) * 0.006) * near;
     }
     // Rain leaves streaks, and the foot of a wall is darker.
     s.color *= 0.9 + 0.18 * grime;
@@ -233,18 +234,18 @@ const FRAG_PARS = /* glsl */ `
         vec2 b = bricks(p, vec2(0.8, 0.4), 0.008);
         float plain = smoothstep(40.0, 150.0, length(cameraPosition - vWorldP)); // from far away, one even tone
         vec3 stone = mix(vec3(0.66, 0.635, 0.59), vTint, 0.22);
-        s.color = stone * (mix(0.93 + 0.12 * b.y, 0.99, plain) + 0.14 * (cloudy(p * 1.3) - 0.5)) * (1.0 - 0.32 * b.x * (1.0 - plain));
+        s.color = stone * (mix(0.93 + 0.12 * b.y, 0.99, plain) + 0.14 * (fbm(p * 1.3) - 0.5)) * (1.0 - 0.32 * b.x * (1.0 - plain));
         vec2 e = (0.5 - abs(vLocal.xz)) * vSize.xz;
         float edge = min(e.x, e.y);
         s.color = mix(s.color, vTint * 0.62 + 0.12, smoothstep(0.86, 0.88, edge) * (1.0 - smoothstep(1.12, 1.14, edge)) * 0.8);
-        s.color = mix(vec3(0.74, 0.72, 0.68) * (0.9 + 0.1 * fbm(p * 5.0, 2)), s.color, smoothstep(0.3, 0.32, edge));
+        s.color = mix(vec3(0.74, 0.72, 0.68) * (0.9 + 0.1 * fbm(p * 5.0)), s.color, smoothstep(0.3, 0.32, edge));
         s.rough = 0.78 - 0.14 * b.y;
         s.bump += ((1.0 - b.x) * 0.007 + vnoise(p * 46.0) * 0.0016) * near;
       } else {
         // A flat roof: gravel on dark felt, patched here and there.
         vec2 p = vWorldP.xz;
         float stones = vnoise(p * 34.0);
-        s.color = mix(vec3(0.36, 0.35, 0.34), vTint * 0.55 + 0.14, 0.35) * (0.72 + 0.4 * mix(0.5, stones, near) + 0.4 * (cloudy(p * 0.8) - 0.5));
+        s.color = mix(vec3(0.36, 0.35, 0.34), vTint * 0.55 + 0.14, 0.35) * (0.72 + 0.4 * mix(0.5, stones, near) + 0.4 * (fbm(p * 0.8) - 0.5));
         s.rough = 0.95;
         s.bump += stones * 0.012 * near;
       }
@@ -403,7 +404,15 @@ export function makeFacades(uniforms: Uniforms, capacity: number, round = false)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = S.metal;')
       .replace('#include <normal_fragment_maps>', 'if (S.bump != 0.0) normal = pressed(normal, -vViewPosition, S.bump);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += pow(max(S.emit, 0.0), vec3(2.2)) * 1.5;')
-      .replace('#include <fog_fragment>', `${FINISH}\ngl_FragColor.a = 1.0 - uPost * (1.0 - vFade) * smoothstep(0.45, 0.6, S.metal) * (1.0 - smoothstep(0.08, 0.2, S.rough)) * 0.6;\nif (vN.y > 0.5 && vKind > 2.5) gl_FragColor.a = 1.0 - uPost * uWet * 0.55;`);
+      .replace('#include <fog_fragment>', `if (uPick.y > 0.0 && vKind != 3.0 && abs(vSeed - uPick.x) < 0.004) {
+        // The building that you point at: brighter walls, and light that runs along its edges.
+        vec3 eyeward = normalize(cameraPosition - vWorldP);
+        vec2 toEdge = vFace > 0.5 ? (0.5 - abs(vLocal.zy - vec2(0.0, 0.5))) * vSize.zy : (0.5 - abs(vLocal.xy - vec2(0.0, 0.5))) * vSize.xy;
+        float edge = vKind > 3.5 ? pow(1.0 - abs(dot(normalize(vec3(vLocal.x, 0.0, vLocal.z)), eyeward)), 2.5) : exp(-toEdge.x * 4.5);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, 1.0 - (1.0 - gl_FragColor.rgb) * vec3(0.72, 0.76, 0.82), uPick.y);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.86, 0.55), uPick.y * clamp(edge, 0.0, 1.0) * 0.75);
+      }
+      ${FINISH}\ngl_FragColor.a = 1.0 - uPost * (1.0 - vFade) * smoothstep(0.45, 0.6, S.metal) * (1.0 - smoothstep(0.08, 0.2, S.rough)) * 0.6;\nif (vN.y > 0.5 && vKind > 2.5) gl_FragColor.a = 1.0 - uPost * uWet * 0.55;`);
   };
   material.customProgramCacheKey = () => 'facade';
   const mesh = new InstancedMesh(geo, material, capacity);

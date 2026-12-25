@@ -41,7 +41,7 @@ Mark each line: keep, remove, or change.
 | --- | --- | --- |
 | 21 | Panel: question, one sentence with the top answer, bars | The bars have the colors of the towers |
 | 22 | Close | Goes back to the city |
-| 23 | Go inside | Opens the lobby and the rooms |
+| 23 | Go inside | Opens the lobby. The lift goes to one floor for each answer |
 | 24 | Compare with | Shows a second question below, on the same scale, and both in one table |
 | 24c | Compare with another survey | In the menu. Lists the clear changes, marks the older share in the panel, and draws thin lines in the city (ADR-0019) |
 | 24e | Keys | In the menu, and with the key "?". Lists the keyboard keys |

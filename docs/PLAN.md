@@ -549,7 +549,7 @@ Answer each item. Then this plan moves to Draft 2.
 | Q9 | AI provider for milestone 6? | One provider, BYO key first (default taken 2026-12-23: Claude, ADR-0011) |
 | Q10 | Low-poly art style: flat colors (like v0.0.1) or textured? | **Decided 2026-12-23:** the style of the home page, with simpler colors. All models are real 3D geometry. |
 | Q11 | May the app show buildings that carry no data? | **Decided 2026-12-23:** no. Streets, parks, and trees fill the space. |
-| Q12 | How far inside a building does the first-person view go? | **Decided 2026-12-23:** one lobby per question and one room per answer |
+| Q12 | How far inside a building does the first-person view go? | **Decided 2026-12-23:** one lobby per question and one floor per answer |
 | Q13 | May the app draw frames all the time, for people and cars? | **Decided 2026-12-23:** yes. At most 30 frames each second, and a switch in the settings (ADR-0010). |
 
 ---

@@ -38,7 +38,7 @@ test('the front wheels need speed to turn a car, and a fast car takes a wider be
   expect(bend(12)).toBeGreaterThan(bend(3) * 2);
 });
 
-test('grass is slow for a car, and it never goes into the water or onto a square', () => {
+test('grass is slow for a car, and it never goes into the water', () => {
   const grass = run(startBody(0, 0.7, 0, 0), 'car', go, 6, { ...place, near: () => [], built: () => false });
   expect(grass.v).toBeLessThan(7);
   const lake: Place = { ...street, closed: (x, _z, car) => car && x < -4 };
@@ -61,7 +61,6 @@ test('a bird goes up and down with the keys, and it stays between the ground and
   const b = startBody(20, 30, 20, 0);
   expect(run(b, 'bird', { ...still, up: 1 }, 2).y).toBeGreaterThan(35);
   expect(run(b, 'bird', { ...still, up: 1 }, 60).y).toBe(170);
-  expect(run(b, 'bird', { ...still, up: -1 }, 60).y).toBeGreaterThan(1);
 });
 
 test('a jump goes up, comes down to the same height, and needs the ground', () => {
@@ -81,9 +80,39 @@ test('Shift makes each way to move faster', () => {
   }
 });
 
-test('a bird never stops', () => {
+test('a bird in the air never stops: it beats its wings to climb, and it glides when you let go', () => {
   const b = run(startBody(20, 40, 20, 0), 'bird', { ...still, forward: -1 }, 5);
-  expect(b.v).toBeGreaterThan(5);
+  expect(b.v).toBeGreaterThan(2);
+  run(b, 'bird', { ...still, up: 1 }, 1);
+  expect(b.beat).toBe(1);
+  const was = b.flap;
+  run(b, 'bird', still, 3);
+  expect(b.flap).toBeGreaterThan(was);
+  expect(b.beat).toBe(0);
+});
+
+test('a bird leans into a bend, and dives faster than it glides', () => {
+  const b = run(startBody(20, 40, 20, 0), 'bird', { ...still, side: 1 }, 1);
+  expect(b.roll).toBeGreaterThan(0.5);
+  expect(b.yaw).toBeLessThan(-0.5);
+  const dive = run({ ...startBody(20, 150, 20, 0), pitch: -0.6 }, 'bird', still, 2);
+  expect(dive.v).toBeGreaterThan(run(startBody(20, 150, 20, 0), 'bird', still, 2).v + 0.5);
+});
+
+test('a bird lands on its feet, walks, and flies off again', () => {
+  const lawn: Place = { ...place, near: () => [], groundAt: () => 0.3 };
+  const b = run(startBody(20, 4, 20, 0), 'bird', { ...still, up: -1 }, 5, lawn);
+  expect(b.stand).toBe(1);
+  expect(b.y).toBeCloseTo(0.5);
+  expect(b.v).toBeCloseTo(0);
+  expect(b.beat).toBe(0);
+  const z = b.z;
+  run(b, 'bird', go, 2, lawn);
+  expect(z - b.z).toBeGreaterThan(1.5);
+  expect(b.y).toBeCloseTo(0.5);
+  run(b, 'bird', { ...still, up: 1 }, 2, lawn);
+  expect(b.stand).toBe(0);
+  expect(b.y).toBeGreaterThan(3);
 });
 
 test('nobody leaves the world, and looking up stops before straight up', () => {

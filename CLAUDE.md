@@ -11,10 +11,10 @@
 
 ## Current state
 
-- Version 0.9.4 (tag `v0.9.4`). Every pull request is one release: run `pnpm release:next <weight 1-5>` on the branch (`docs/WORKFLOW.md`). Run `bd ready` for the task list.
+- Version 0.9.5 (tag `v0.9.5`). Every pull request is one release: run `pnpm release:next <weight 1-5>` on the branch (`docs/WORKFLOW.md`). Run `bd ready` for the task list.
 - Done: M0 foundations, M1 data core, M2 city engine and UI, M3 archetypes (phase A), day and night, camera mode interface, timeline replay, command palette, What's new page. Inter is the only font. The home page is a 3D night city teaser.
 - Form City is a viewer: no function edits the data of a survey (owner decision, 2026-12-24).
-- The picture must stay sharp: `quality.ts` finds the level before the city shows, and a computer with a graphics card keeps 70% of the pixels or more.
+- The picture must stay even: `quality.ts` finds one level before the city shows and keeps it, and nothing changes while the person moves (ADR-0021).
 - Sharing is manual: the owner downloads a `.formcity` file and sends it (owner decision, 2026-12-18). Do not build server sharing on `main`.
 - The Cloudflare share engine (Worker, D1, link previews) is parked on branch `production`. History and return steps: `docs/history/cloudflare-sharing.md`.
 - Branch `production` holds production sites, production databases, and deploy configuration.

@@ -51,8 +51,8 @@ _Avoid_: orbit mode, in text for users
 **Lobby**:
 The first room inside a building. It shows the question.
 
-**Room**:
-The place of one answer inside a building.
+**Floor of an answer**:
+The place of one answer inside a building. The lift goes there from the lobby.
 
 ## Life
 

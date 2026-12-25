@@ -20,8 +20,6 @@ export interface Moment {
   /** Things that make a short sound now and then. */
   birds: readonly { x: number; z: number }[];
   dogs: readonly { x: number; z: number }[];
-  /** The people near the ear who walk: a number for their steps, and their place. */
-  walkers: readonly { x: number; z: number; step: number; id: number }[];
 }
 
 /**
@@ -31,7 +29,7 @@ export interface Moment {
 export const REACH: Record<LoopKind, { near: number; fall: number; loud: number }> = {
   car: { near: 2.2, fall: 1.3, loud: 0.5 }, truck: { near: 3, fall: 1.2, loud: 0.7 }, digger: { near: 4, fall: 1.1, loud: 0.8 }, bulldozer: { near: 4, fall: 1.1, loud: 0.8 },
   mixer: { near: 3.5, fall: 1.2, loud: 0.65 }, reverse: { near: 4, fall: 1.1, loud: 0.35 }, crane: { near: 5, fall: 1.2, loud: 0.3 }, hammer: { near: 4, fall: 1, loud: 0.7 },
-  water: { near: 2, fall: 1.4, loud: 0.45 }, talk: { near: 2.4, fall: 1.5, loud: 0.5 }, train: { near: 7, fall: 1.1, loud: 0.9 }, tram: { near: 4, fall: 1.2, loud: 0.6 },
+  water: { near: 2, fall: 1.4, loud: 0.45 }, talk: { near: 2.4, fall: 1.5, loud: 0.34 }, train: { near: 7, fall: 1.1, loud: 0.9 }, tram: { near: 4, fall: 1.2, loud: 0.6 },
   plane: { near: 9, fall: 1.1, loud: 0.5 }, turbine: { near: 7, fall: 1.2, loud: 0.5 }, fans: { near: 6, fall: 1.3, loud: 0.5 }, factory: { near: 6, fall: 1.2, loud: 0.6 },
   wind: { near: 1, fall: 0, loud: 0.5 }, hum: { near: 1, fall: 0, loud: 0.6 }, rain: { near: 1, fall: 0, loud: 0.5 }, crickets: { near: 1, fall: 0, loud: 0.14 }, room: { near: 1, fall: 0, loud: 0.3 }
 };
@@ -50,7 +48,7 @@ export const GROUP_OF: Record<LoopKind | ShotKind, Group | null> = {
   talk: 'people', room: 'people',
   wind: 'nature', water: 'nature', rain: 'nature', crickets: 'nature', bird: 'nature', dog: 'nature',
   digger: 'machines', bulldozer: 'machines', mixer: 'machines', reverse: 'machines', crane: 'machines', hammer: 'machines', turbine: 'machines', fans: 'machines', factory: 'machines',
-  step: 'steps', grass: 'steps', click: null
+  gull: 'nature', wings: 'nature', door: 'traffic', step: 'steps', grass: 'steps', click: null
 };
 export const VOICES = 14;
 const QUIET = 0.004;
@@ -83,15 +81,12 @@ export function beds(m: Pick<Moment, 'ear' | 'day' | 'weather' | 'inside' | 'spe
   };
 }
 
-const BESIDE = 3.2; // units
-const CROWD = 3; // more people than this, and no single step can be heard
-
 export interface Shot { kind: ShotKind; variant: number; x: number; y: number; z: number; gain: number }
 /**
  * The short sounds of the next `dt` seconds. `chance` gives numbers from 0 to 1. Birds sing by day and not in the rain, from
- * the trees near you. `steps` remembers the last step of each walker.
+ * the trees near you. Other people have no steps: a crowd is one soft murmur.
  */
-export function shots(m: Moment, dt: number, chance: () => number, steps: Map<number, number>): Shot[] {
+export function shots(m: Moment, dt: number, chance: () => number): Shot[] {
   if (m.inside) return [];
   const out: Shot[] = [];
   const near = <T extends { x: number; z: number }>(list: readonly T[], reach: number) => list.filter((p) => distance(m.ear, p) < reach);
@@ -103,13 +98,5 @@ export function shots(m: Moment, dt: number, chance: () => number, steps: Map<nu
   }
   const dogs = near(m.dogs, 34);
   if (dogs.length && chance() < dt * 0.05 * (0.4 + 0.6 * m.day)) out.push({ kind: 'dog', variant: Math.floor(chance() * 3), x: dogs[0].x, y: 0.4, z: dogs[0].z, gain: 0.5 });
-  // Only the person beside you has steps. A crowd is one murmur, as in a real street.
-  let beside: Moment['walkers'][number] | undefined;
-  for (const w of m.walkers) {
-    const last = steps.get(w.id);
-    if (last !== undefined && Math.floor(w.step) !== Math.floor(last) && distance(m.ear, w) < (beside ? distance(m.ear, beside) : BESIDE)) beside = w;
-    steps.set(w.id, w.step);
-  }
-  if (beside && m.walkers.filter((w) => distance(m.ear, w) < BESIDE * 2).length <= CROWD) out.push({ kind: 'step', variant: beside.id % 6, x: beside.x, y: 0.1, z: beside.z, gain: 0.1 });
   return out.slice(0, 5);
 }

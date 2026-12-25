@@ -1,5 +1,5 @@
 /** The Three.js objects of a city: the 3D library (lib/world) placed for one dataset. */
-import { DirectionalLight, Group, HemisphereLight, InstancedMesh, Vector3, type Color, type Mesh, type Object3D, type Scene, type WebGLRenderer } from 'three';
+import { DirectionalLight, Group, HemisphereLight, InstancedMesh, Vector3, type Color, type Mesh, type Object3D, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three';
 import { mulberry32 } from '@form-city/city';
 import { makeBatch, type Placed } from '../world/batch';
 import { makeFacades, type Body } from '../world/facade';
@@ -8,6 +8,7 @@ import { makeWays, wayGeometry } from '../world/ways';
 import { NET, planWilds, type Piece } from './wilds';
 import { makeLake } from '../world/lake';
 import { propMaterial } from '../world/material';
+import { makeShade } from '../world/shade';
 import { makePeople, POSE } from '../world/people';
 import { makeSigns, type Label } from '../world/signs';
 import { makeHills, makeMoon, makeSkyDome, makeSkyLight, makeStars } from '../world/sky';
@@ -39,7 +40,7 @@ const PLAIN = 3; // the facade style with no windows: a site
 const MOON_DIST = 800;
 
 /** A steady number for the window pattern of one answer. All its segments share it. */
-const seedOf = (b: Box) => {
+export const seedOf = (b: Pick<Box, 'questionId' | 'optionId'>) => {
   let h = 7;
   for (const ch of b.questionId + b.optionId) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
   return ((h >>> 0) % 9973) / 100;
@@ -75,8 +76,10 @@ function disposeAll(root: Object3D) {
   });
 }
 
-/** The sound of each kind of vehicle. A bicycle makes none. */
-const ENGINE: Partial<Record<Placed['model'], [LoopKind, number]>> = { 'car.sedan': ['car', 1], 'car.taxi': ['car', 1.04], 'car.suv': ['car', 0.92], 'car.van': ['car', 0.84], 'car.ambulance': ['car', 0.86], 'scooter.rider': ['car', 1.5], bus: ['truck', 0.9], truck: ['truck', 1] };
+/** The sound of each kind of vehicle. */
+const ENGINE: Partial<Record<Placed['model'], [LoopKind, number]>> = { 'car.sedan': ['car', 1], 'car.taxi': ['car', 1.04], 'car.suv': ['car', 0.92], 'car.van': ['car', 0.84], 'car.ambulance': ['car', 0.86], bus: ['truck', 0.9], truck: ['truck', 1] };
+/** Width, length, and height of what drives, for its shadow. */
+const SIZE: Partial<Record<Placed['model'], [number, number, number]>> = { 'car.sedan': [0.8, 1.9, 0.5], 'car.taxi': [0.8, 1.9, 0.55], 'car.suv': [0.85, 2, 0.65], 'car.van': [0.9, 2.3, 0.85], 'car.ambulance': [0.9, 2.4, 0.95], bus: [1.05, 4.8, 1.2], truck: [1, 3.4, 1.3], tram: [1.05, 6, 1.3], train: [1.2, 18, 1.5] };
 const PLACES: Partial<Record<Placed['model'], LoopKind>> = { fountain: 'water', 'data.center': 'fans', factory: 'factory' };
 
 export interface StageOptions {
@@ -97,6 +100,7 @@ export interface StageOptions {
 const NEAR_MAX = 60;
 const MID_MAX = 160;
 const GULLS = 9;
+const SMALL = 0.013; // of the shadow map: a thing under this size throws a shadow of a point or two
 const REACH = 430; // units round you that have land with things on it. The haze hides what comes and goes
 
 export type Stage = ReturnType<typeof makeStage>;
@@ -113,8 +117,8 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   const { land } = world;
   // The land without an end: only the pieces near you exist (wilds.ts).
   let wilds = planWilds(land, o.size, o.trees);
-  const country = makeBatch(props);
   let pieces: Piece[] = [];
+  let crossings: Placed[] = [];
   let countryField: ((x: number, z: number) => readonly Solid[]) | undefined;
   const roamed = new Vector3(1e9, 0, 0);
   const ground = makeGround(u, world.map.kinds, world.map.n, world.map.org, u.uFogFar.value * 1.5, { river: land.river, bend: BEND, roadZ: land.road.z, spurX: land.road.spur, tram: land.tram, last: [o.size.w - 1, o.size.d - 1], southZ: land.south.z, core: wilds.core, net: NET });
@@ -158,7 +162,9 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   // Things that move: cars, a balloon, and a small plane that tows the title of the survey.
   const cars: Car[] = makeFleet(o.loops, o.small ? 24 : 90);
   const flight = { x: 0, z: 0, yaw: 0 };
-  const moving = makeBatch(props);
+  const moving = makeBatch(props, false, false); // their shadows come from shade.ts
+  const shade = makeShade(u, 160);
+  const own = makeShade(u, 4); // you, your car, or your bird
   const air: Placed[] = [
     { model: 'balloon', x: centre.x - half * 0.9, y: 46, z: centre.z - half * 0.8, s: 2.2, tint: [0.86, 0.42, 0.34] },
     { model: 'biplane', x: 0, y: 52, z: 0, s: 1.1, tint: [0.86, 0.62, 0.24] },
@@ -188,17 +194,31 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
   const still = [...air, ...cars.map(carAt)];
   let outside = away(0);
   moving.fill([...still, ...outside]);
+  const drop = () => {
+    shade.start();
+    for (const p of [...cars.map(carAt), ...outside]) {
+      const size = SIZE[p.model];
+      if (size) shade.thing(p.x, p.y ?? 0, p.z, p.ry ?? 0, ...size);
+    }
+    shade.commit();
+  };
+  drop();
   let field: ((x: number, z: number) => readonly Solid[]) | undefined;
   let things = world.props;
   const banner = makeSigns([{ text: o.title, x: 0, y: 0, z: 0, width: 24, ink: '#7a2e1d', paper: '#fffaf0', weight: 750 }], u);
   const towed = new Group();
   towed.add(...banner.meshes);
 
-  root.add(ground.mesh, ways, lanes, country.mesh, lake, sun, sun.target, scenery.mesh, lights.points, sky, hills, moving.mesh, towed, weather.root);
+  root.add(ground.mesh, ways, lanes, lake, sun, sun.target, scenery.mesh, lights.points, sky, hills, moving.mesh, shade.mesh, own.mesh, towed, weather.root);
   if (softLight) root.add(softLight);
 
-  const near = o.weak ? 10 : o.small ? 26 : 48;
+  const nearest = o.weak ? 10 : o.small ? 26 : 40;
+  let near = nearest;
   const eye = new Vector3(0, 1e6, 0);
+  // The two directions of the shadow map: along the ground, and up the light.
+  const right = new Vector3(0, 1, 0).cross(u.uLightDir.value).normalize();
+  const rise = u.uLightDir.value.clone().cross(right);
+  const aimed = { r: 0, a: 0, b: 0 };
   let clock = 0;
   let flies = true;
   const planeAt = (t: number) => {
@@ -232,6 +252,8 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
 
   let day = -1; // not known yet
   let printed = false;
+  /** Everything that stands still: the city, and the land near you. A tree is one shape in both, so it is one drawing order. */
+  const place = () => scenery.fill(printed ? things : [...things, ...pieces.flatMap((p) => p.props), ...crossings]);
   const setDay = (d: number) => {
     day = d;
     const grey = u.uCloud.value;
@@ -262,8 +284,9 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     sun,
     uniforms: u,
     material: props,
+    own,
     small: o.small,
-    near,
+    get near() { return near; },
     cars,
     /** 0 night, 1 day, and dusk in between. */
     setDay,
@@ -278,8 +301,11 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     setPrint(on: boolean) {
       u.uPrint.value = on ? 1 : 0;
       sun.castShadow = !on;
-      sky.visible = hills.visible = country.mesh.visible = lanes.visible = lights.points.visible = moving.mesh.visible = lake.visible = !on;
-      printed = on;
+      sky.visible = hills.visible = lanes.visible = lights.points.visible = moving.mesh.visible = shade.mesh.visible = lake.visible = !on;
+      if (printed !== on) {
+        printed = on;
+        place(); // paper shows only the city
+      }
       towed.visible = !on && flies;
     },
     /** With reduced motion there is no plane: a plane that hangs in the air looks wrong. */
@@ -288,38 +314,45 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       towed.visible = on && !printed;
       fly();
     },
-    /** The computer turned out to be very slow: a small shadow map from now on. */
-    lighten() {
-      if (sun.shadow.mapSize.x <= 1024) return;
-      sun.shadow.mapSize.setScalar(1024);
+    /** The choice "low": a smaller shadow map, and less detail near you. */
+    setLow(on: boolean) {
+      near = nearest * (on ? 0.5 : 1);
+      const side = o.weak || on ? 1024 : o.small ? 2048 : 4096;
+      if (sun.shadow.mapSize.x === side) return;
+      sun.shadow.mapSize.setScalar(side);
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
+      sun.target.position.y = NaN; // the next `aim` places it again
     },
     /**
-     * Put the shadow map round the place that you look at. A small area gives sharp shadows: a walk sees 45 units, and the
-     * overview of a big city sees it all. Returns true when the shadows must be drawn again.
+     * Put the shadow map round the place that you look at. `reach` is how far you need shadows. Returns true when the shadows
+     * must be drawn again.
      */
     aim(x: number, z: number, reach: number): boolean {
-      // Sizes and places move in steps, so a small move of the camera does not draw the shadows again.
       let r = half;
-      while (r * 0.72 > Math.max(45, reach)) r *= 0.72;
-      const cell = r / 5;
-      const [cx, cz] = r === half ? [centre.x, centre.z] : [Math.round(x / cell) * cell, Math.round(z / cell) * cell];
-      if (r === sun.shadow.camera.right && cx === sun.target.position.x && cz === sun.target.position.z) return false;
-      sun.target.position.set(cx, 0, cz);
+      while (r * 0.6 > Math.max(50, reach)) r *= 0.6;
+      // The map moves by whole points of itself, and only now and then. So the edge of a shadow never jumps.
+      const point = (2 * r) / sun.shadow.mapSize.x;
+      const cell = Math.round(r / 4 / point) * point;
+      const [a, b] = r === half ? [centre.dot(right), centre.dot(rise)] : [right.x * x + right.z * z, rise.x * x + rise.z * z].map((v) => Math.round(v / cell) * cell);
+      if (r === aimed.r && a === aimed.a && b === aimed.b && sun.target.position.y === 0) return false;
+      Object.assign(aimed, { r, a, b });
+      sun.target.position.set(0, 0, 0).addScaledVector(right, a).addScaledVector(rise, b);
+      sun.target.position.addScaledVector(u.uLightDir.value, -sun.target.position.y / u.uLightDir.value.y).setY(0); // back to the ground, along the light
       sun.position.copy(sun.target.position).addScaledVector(u.uLightDir.value, half + 80);
       Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r });
       sun.shadow.camera.updateProjectionMatrix();
-      sun.shadow.normalBias = 0.05 * Math.max(0.35, r / half);
+      sun.shadow.normalBias = point * 1.1; // a wall that the sun just touches must not throw a shadow on itself
       return true;
     },
     setProps(items: Placed[], trees: number, autumn: boolean) {
       wilds = planWilds(land, o.size, trees, autumn);
       roamed.setX(1e9);
       pieces = [];
+      crossings = [];
       things = items;
       field = undefined;
-      scenery.fill(items);
+      place();
     },
     /**
      * The land follows you. Call it when the camera moved: `x` and `z` are the place that you look at. Returns true when
@@ -334,8 +367,8 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       const next = wilds.near(x, z, reach);
       if (next.length === pieces.length && next.every((p, i) => p === pieces[i])) return false;
       pieces = next;
-      country.fill([...pieces.flatMap((p) => p.props), ...wilds.crossings(x, z, reach)]);
-      if (printed) country.mesh.visible = false;
+      crossings = wilds.crossings(x, z, reach);
+      place();
       lanes.geometry.dispose();
       lanes.geometry = wayGeometry(pieces.flatMap((p) => p.ways));
       countryField = undefined;
@@ -345,17 +378,23 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     },
     get core() { return wilds.core; },
     lakes: () => pieces.flatMap((p) => p.lake ?? []),
+    ready() { for (const b of [scenery, moving]) b.ready(); },
+    /** Before each picture: see `sort` in batch.ts. */
+    sort(camera: PerspectiveCamera, shadows: boolean) {
+      scenery.sort(camera, shadows ? sun.shadow.camera.right * SMALL : undefined);
+      moving.sort(camera);
+    },
     /** Things near the camera get all their detail. */
     detail(p: Vector3) {
       eye.copy(p);
-      const a = [scenery.detail(p.x, p.y, p.z, near), country.detail(p.x, p.y, p.z, near)].some(Boolean);
+      const a = scenery.detail(p.x, p.y, p.z, near);
       return moving.detail(p.x, p.y, p.z, near * 0.6) || a;
     },
     /** What stands or drives near a place, for a body that must not go through it. */
     solidsNear(x: number, z: number): Solid[] {
       field ??= makeField(things.flatMap(solidsOf));
       const drives = [...cars.map(carAt), ...outside].filter((p) => Math.hypot(p.x - x, p.z - z) < 14 && (p.y ?? 0) > -5);
-      countryField ??= makeField(country.mesh.visible ? pieces.flatMap((p) => p.props).flatMap(solidsOf) : []);
+      countryField ??= makeField(pieces.flatMap((p) => p.props).flatMap(solidsOf));
       return [...field(x, z), ...countryField(x, z), ...drives.flatMap(solidsOf)];
     },
     /** Move the traffic and the air by `dt` seconds. Everything with wheels keeps away from `you`. */
@@ -374,6 +413,7 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
       cars.forEach((c, i) => moving.move(i + air.length, carAt(c)));
       outside.forEach((p, i) => moving.move(i + still.length, p));
       moving.detail(eye.x, eye.y, eye.z, near * 0.6); // cars drive up to you, too
+      drop();
       fly();
     },
     /** Where birds sing and dogs bark. */
@@ -404,9 +444,11 @@ export function makeStage(world: World, o: StageOptions, renderer: WebGLRenderer
     },
     dispose() {
       ground.tex.dispose();
-      for (const b of [scenery, moving, country]) b.dispose();
+      for (const b of [scenery, moving]) b.dispose();
       skyLight?.dispose();
       banner.dispose();
+      shade.dispose();
+      own.dispose();
       disposeAll(root);
     }
   };
@@ -422,13 +464,15 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
   const near = makePeople(u, Math.min(NEAR_MAX, maxPeople));
   const mid = makePeople(u, Math.min(MID_MAX, maxPeople), stage.small ? 'plain' : 'far');
   const far = makePeople(u, maxPeople, 'speck');
+  for (const m of [near, mid, far]) m.mesh.castShadow = false;
+  const shade = makeShade(u, maxPeople);
   const eye = new Vector3(0, 1e6, 0);
   const who: Record<'near' | 'mid' | 'far', number[]> = { near: [], mid: [], far: [] };
   let clock = 0;
   /** Cranes and scaffold of the opening. */
   const machines = makeBatch(stage.material);
   const root = new Group();
-  root.add(dressing.mesh);
+  root.add(dressing.mesh, shade.mesh);
   let signs: ReturnType<typeof makeSigns> | undefined;
   let shown: { square: Box[]; round: Box[] } = { square: [], round: [] };
   let crowd: Crowd = { k: 1, people: [] };
@@ -440,15 +484,18 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
   const walk = (t: number) => {
     clock = t;
     who.near.length = who.mid.length = who.far.length = 0;
+    shade.start();
     crowd.people.slice(0, maxPeople).forEach((w, i) => {
       placeOf(w, t, at);
       const phase = w.pose === POSE.walk ? w.phase + at.walked * 9 : w.phase + t * 2;
       const away = Math.hypot(at.x - eye.x, eye.y, at.z - eye.z);
-      const [mesh, list] = away < 9 && who.near.length < NEAR_MAX ? [near, who.near] : away < 60 && who.mid.length < MID_MAX ? [mid, who.mid] : [far, who.far];
+      const [mesh, list] = away < 9 && who.near.length < NEAR_MAX ? [near, who.near] : away < 24 && who.mid.length < MID_MAX ? [mid, who.mid] : [far, who.far];
       mesh.dress(list.length, w.look);
       mesh.pose(list.length, at.x, at.y, at.z, at.yaw, at.inside ? 0 : w.look.size * 1.12, w.pose, phase, fadedOf(w.questionId) ? 1 : 0);
       list.push(i);
+      if (!at.inside && away < 170) shade.person(at.x, at.y, at.z, 0.72 * w.look.size);
     });
+    shade.commit();
     near.commit(who.near.length);
     mid.commit(who.mid.length);
     far.commit(who.far.length);
@@ -496,17 +543,15 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
       walk(t);
     },
     walk,
-    /** The people near a place: their steps, and one murmur for all of them together. */
-    beside(x: number, z: number, reach: number) {
-      const walkers: { x: number; z: number; step: number; id: number }[] = [];
+    /** One murmur for all the people near a place. */
+    talkAt(x: number, z: number, reach: number) {
       let [n, sx, sz] = [0, 0, 0];
-      crowd.people.slice(0, maxPeople).forEach((w, id) => {
+      crowd.people.slice(0, maxPeople).forEach((w) => {
         placeOf(w, clock, at);
         if (at.inside || Math.hypot(at.x - x, at.z - z) > reach) return;
         n++; sx += at.x; sz += at.z;
-        if (w.pose === POSE.walk) walkers.push({ x: at.x, z: at.z, step: (w.phase + at.walked * 9) / Math.PI, id });
       });
-      return { walkers, talk: n > 1 ? { x: sx / n, z: sz / n, level: Math.min(1, n / 14) } : null };
+      return n > 1 ? { x: sx / n, z: sz / n, level: Math.min(1, n / 14) } : null;
     },
     /** The benches, fences, and tables of the squares, and the people who stand or walk beside you. */
     solidsNear(x: number, z: number): Solid[] {
@@ -518,11 +563,18 @@ export function makeAnswers(stage: Pick<Stage, 'uniforms' | 'material' | 'small'
       });
       return out;
     },
+    ready: () => dressing.ready(),
+    /** Before each picture: see `sort` in batch.ts. */
+    sort(camera: PerspectiveCamera, wide?: number) {
+      dressing.sort(camera, wide && wide * SMALL);
+      machines.sort(camera, wide && 0);
+    },
     boxAt: (layer: 'square' | 'round', id: number | undefined) => (id === undefined ? undefined : shown[layer][id]),
     personAt: (layer: 'near' | 'mid' | 'far', id: number | undefined) => (id === undefined ? undefined : crowd.people[who[layer][id] ?? -1]),
     dispose() {
       signs?.dispose();
       dressing.dispose();
+      shade.dispose();
       machines.dispose();
       for (const m of [square.mesh, round.mesh, near.mesh, mid.mesh, far.mesh]) disposeAll(m);
     }

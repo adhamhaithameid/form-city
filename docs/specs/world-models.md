@@ -36,8 +36,8 @@ Special cases: a merged "Other" answer is grey. An answer that nobody chose is a
 | Group | Models |
 | --- | --- |
 | Nature | Broadleaf, round tree, oak, birch, pine, cypress, palm, bush, hedge, flower bed, wild flowers, grass, rock, reeds. Trees have a light version for distance. |
-| Street | Lamp, park lamp, traffic light, bench, bin, bus shelter, stop sign, way sign, bollard, planter, cafe table with chairs and a parasol, post box, bike rack, hydrant, newsstand, market stall, fountain, statue, fence, flag, district gate, question board |
-| Vehicles | Sedan, taxi, SUV, van, ambulance, bus, truck, tram, train, bicycle, scooter, both with riders, plane, ship, drone, balloon, small plane with a banner |
+| Street | Lamp, park lamp, traffic light, bench, bin, bus shelter, stop sign, way sign, bollard, planter, cafe table with chairs and a parasol, post box, hydrant, newsstand, market stall, fountain, statue, fence, flag, district gate, question board |
+| Vehicles | Sedan, taxi, SUV, van, ambulance, bus, truck, tram, train, plane, ship, drone, balloon, small plane with a banner |
 | Building parts | Eight roofs, parapet, chimney, water tank, cooling unit, solar panels, dish, helipad, balcony, awning, canopy, porch, columns, pediment, steps, ladder, dock, smokestack, containers, harbor crane, floodlight, stage, platform, rails, clock, scaffold |
 | Machines | Tower crane, excavator, dump truck, cone, soil |
 | Inside | Counter, sofa, plant, lift, door, rope, lamp, pedestal, rug, desk |

@@ -151,6 +151,24 @@ export const SHOTS = {
     let phase = 0;
     return level(make(0.42, (t) => { const u = t % 0.24; const hz = (330 + variant * 40) * (1 + 0.5 * Math.exp(-u * 18)); phase += hz / RATE; const buzz = (phase % 1) - 0.5 + n() * 0.35; return u < 0.15 ? (a(buzz) + b(buzz) * 0.8) * Math.sin((u / 0.15) * Math.PI) : 0; }), 0.8);
   },
+  /** A gull calls: some long notes that fall. */
+  gull(variant: number) {
+    const n = noise(280 + variant);
+    const [a, b, c] = [band(1250, 2.4), band(2450, 3), band(3900, 3)];
+    const [notes, gap] = [2 + (variant % 3), 0.34];
+    let phase = 0;
+    return level(make(notes * gap + 0.15, (t) => {
+      const u = (t - Math.min(notes - 1, Math.floor(t / gap)) * gap) / 0.29;
+      const hz = (variant % 2 ? 700 : 780) * (1 + 0.42 * Math.sin(Math.min(1, u * 1.5) * Math.PI) - 0.2 * u);
+      phase += (hz * (1 + 0.012 * Math.sin(TAU * 26 * t))) / RATE;
+      const reed = (phase % 1) - 0.5 + n() * 0.12;
+      return u < 1 ? (a(reed) + b(reed) * 0.9 + c(reed) * 0.4) * Math.sin(Math.max(0, u) * Math.PI) ** 0.7 : 0;
+    }), 0.7);
+  },
+  /** One beat of the wings: soft air. */
+  wings(variant: number) { const n = noise(290 + variant); const [a, b] = [low(300), band(700, 0.6)]; return level(make(0.3, (t) => { const r = n(); return (a(r) * 2 + b(r) * 0.4) * Math.sin(Math.min(1, t / 0.28) * Math.PI) ** 2; }), 0.6); },
+  /** The door of a car falls shut. */
+  door: () => { const n = noise(296); const a = low(240); return level(make(0.3, (t) => (a(n()) * 4 + Math.sin(TAU * (92 - 60 * t) * t)) * swell(t, 0.004, 0.04) + hit(t - 0.012, [[410, 0.12, 60], [980, 0.05, 80]])), 0.8); },
   /** The bell of the tram. */
   bell: () => level(make(1.6, (t) => hit(t, [[880, 0.6, 3], [2217, 0.4, 5], [3520, 0.25, 8]]) + hit(t - 0.35, [[880, 0.6, 3], [2217, 0.4, 5], [3520, 0.25, 8]])), 0.7),
   horn: (variant: number) => level(make(0.34, (t) => ([392 + variant * 22, 494 + variant * 22].reduce((s, hz) => s + Math.sign(Math.sin(TAU * hz * t)) * 0.3 + Math.sin(TAU * hz * t) * 0.4, 0)) * Math.min(1, t * 60, (0.34 - t) * 60)), 0.6),

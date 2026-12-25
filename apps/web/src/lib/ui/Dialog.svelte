@@ -5,7 +5,12 @@
 
   let { title, testid, onclose, children, foot, wide = false }: { title: string; testid: string; onclose: () => void; children: Snippet; foot?: Snippet; wide?: boolean } = $props();
   let dialog: HTMLDialogElement;
-  onMount(() => dialog.showModal());
+  let body: HTMLElement;
+  onMount(() => {
+    dialog.showModal();
+    // A long text with no button in it: the keyboard must reach it, or it cannot scroll.
+    if (body.scrollHeight > body.clientHeight && !body.querySelector('button, a, input, select, textarea')) body.tabIndex = 0;
+  });
 </script>
 
 <!-- A click on the backdrop closes it, as Escape does. -->
@@ -15,7 +20,7 @@
       <h2 id={`${testid}-title`} class="text-base font-semibold">{title}</h2>
       <IconButton icon="close" label={t('Close')} onclick={() => dialog.close()} />
     </header>
-    <div class="flex-1 overflow-y-auto px-4 pb-4">{@render children()}</div>
+    <div class="flex-1 overflow-y-auto px-4 pb-4" bind:this={body}>{@render children()}</div>
     {#if foot}<footer class="fc-dialog-foot">{@render foot()}</footer>{/if}
   </div>
 </dialog>

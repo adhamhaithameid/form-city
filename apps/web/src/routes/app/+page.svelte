@@ -7,7 +7,7 @@
   import { resolve as route } from '$app/paths';
   import { SMALL_GROUP_K, buildTimeline, compareSurveys, type SavedThemes } from '@form-city/core';
   import { FAMILY_OF, generateCity, type ScaleMode } from '@form-city/city';
-  import City, { type Hover } from '../../lib/city/City.svelte';
+  import City, { type Hover, type Where } from '../../lib/city/City.svelte';
   import FlatMap from '../../lib/city/FlatMap.svelte';
   import Stats from '../../lib/city/Stats.svelte';
   import { hslToHex } from '../../lib/city/boxes';
@@ -115,7 +115,15 @@
   let mode = $state<ModeId>('orbit');
   let view = $state<'city' | 'top'>('city');
   let inside = $state<string | null>(null);
-  let place = $state<{ x: number; z: number; yaw: number; near: string | null } | null>(null);
+  let level = $state(0); // the floor in the building: 0 is the lobby
+  const floors = $derived.by(() => {
+    const id = inside;
+    if (!id) return [];
+    const own = colorsOf(project.city, id, infoOf);
+    return (project.city.buildings.find((b) => b.questionId === id)?.units ?? []).flatMap((u) => { const i = infoOf(id, u.optionId); return i ? [{ id: u.optionId, label: i.label, share: pct(i.share), color: own.get(u.optionId) ?? '#999999' }] : []; });
+  });
+  const toFloor = (n: number) => { level = Math.max(0, Math.min(floors.length, n)); sound.click(); };
+  let place = $state<Where | null>(null);
   let stick = $state<Stick | null>(null); // the thumb on a touch screen, in the explore modes
   let scene = $state<ReturnType<typeof City>>();
   let broken = $state(false); // this browser has no 3D
@@ -399,6 +407,7 @@
   function enter(id: string) {
     selection = selectBuilding(id, city);
     if (mode === 'orbit') mode = 'walk';
+    level = 0;
     inside = id;
   }
 
@@ -523,6 +532,9 @@
         if (inside) inside = null;
         else leave();
       } else if (letter === 'v') scene?.toggleThird();
+      else if (inside && (e.key === 'PageUp' || e.key === 'PageDown')) { e.preventDefault(); toFloor(level + (e.key === 'PageUp' ? 1 : -1)); }
+      else if (letter === 'h') scene?.speak();
+      else if (!inside && (letter === 'g' || (e.key === 'Enter' && !onButton && (place?.ride === 'driving' || !place?.near)))) scene?.rideOn();
       else if ((letter === 'f' || (e.key === 'Enter' && !onButton)) && !inside && place?.near) enter(place.near);
       return;
     }
@@ -563,9 +575,9 @@
       <Canvas toneMapping={ACESFilmicToneMapping} shadows={PCFShadowMap} {createRenderer}>
         <City
           bind:this={scene}
-          {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {opening}
+          {city} full={project.city} title={dataset.title} {phase} {infoOf} {titleOf} {answeredOf} {allAnswers} {selection} {highlight} {mode} {view} {inside} {level} {opening}
           alive={prefs.alive} weather={prefs.weather} print={prefs.print} graphics={prefs.graphics} settings={prefs.move} density={prefs.trees} crowdSize={prefs.people} numbers={prefs.numbers} {sound}
-          onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)} onstick={(s) => (stick = s)} {before}
+          onselect={show} onhover={(h) => (hover = h)} onready={(r) => (perPerson = r.people ? r.perPerson : 0)} onplace={(p) => (place = p)} onmode={(m) => (mode = m)} onstick={(s) => (stick = s)} {before}
           onprogress={(part) => progress(FILES + 15 + part * (85 - FILES))} onshown={() => (shown = true)}
         />
         <Stats bind:calls={drawCalls} bind:frames />
@@ -640,7 +652,7 @@
       </div>
     {/if}
   {:else if mode !== 'orbit'}
-    <ExploreHud {mode} sound={prefs.sound} onsound={toggleSound} city={project.city} {place} {inside} near={place?.near ?? null} {titleOf} ongo={go} onenter={enter} onleave={() => (inside = null)} onview={() => scene?.toggleThird()} onup={(v) => scene?.setUp(v)} {stick} ontravel={(id) => scene?.travel(id)} />
+    <ExploreHud {mode} sound={prefs.sound} onsound={toggleSound} city={project.city} {place} {inside} near={place?.near ?? null} {titleOf} ongo={go} onenter={enter} {level} {floors} onlevel={toFloor} onleave={() => (inside = null)} onview={() => scene?.toggleThird()} onup={(v) => scene?.setUp(v)} onride={() => scene?.rideOn()} onspeak={() => scene?.speak()} {stick} ontravel={(id) => scene?.travel(id)} />
   {/if}
 
   {#if hover && tip && loose}
@@ -690,7 +702,7 @@
     </div>
   {/if}
 
-  <Loader done={shown || (hydrated && no3d)} />
+  <Loader done={shown || (hydrated && no3d)} low={prefs.graphics === 'simple'} onlow={hydrated && !isWeak() ? (on) => setPrefs({ ...prefs, graphics: on ? 'simple' : 'auto' }) : undefined} />
 
   <!-- Text summary for screen readers: the canvas itself is not readable. -->
   <p class="sr-only" data-testid="city-summary" dir="auto" data-draw-calls={drawCalls} data-frames={frames} data-floors={totalFloors(city)}>
