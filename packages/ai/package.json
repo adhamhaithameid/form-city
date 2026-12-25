@@ -15,7 +15,7 @@
     "eval": "vitest run --config eval/vitest.config.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.21.0",
+    "@anthropic-ai/sdk": "1.23.0",
     "@form-city/core": "workspace:*"
   },
   "devDependencies": {
