@@ -2,9 +2,15 @@
  * The one material of every prop. It is physically based: roughness and metal come from the model, and the sky lights it.
  * It adds a tint per instance, grain, night glow, wind, light through leaves, fade, and haze.
  */
-import { DoubleSide, MeshStandardMaterial } from 'three';
+import { DoubleSide, MeshStandardMaterial, ShaderChunk } from 'three';
 import { GLSL_PROP, GLSL_SURFACE } from './surface';
 import { GLSL_COMMON, type Uniforms } from './units';
+
+// Outside the shadow map there are no shadows. At its edge they fade, so none appears at once while you walk.
+ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replaceAll(
+  'return mix( 1.0, shadow, shadowIntensity );',
+  'vec2 toEdge = abs( shadowCoord.xy * 2.0 - 1.0 );\n\t\t\treturn mix( 1.0, shadow, shadowIntensity * ( 1.0 - smoothstep( 0.84, 0.98, max( toEdge.x, toEdge.y ) ) ) );'
+);
 
 export const FINISH = /* glsl */ `
   vec3 pale = mix(vec3(0.16, 0.19, 0.26), vec3(0.76, 0.78, 0.8), uDay) * (0.72 + 0.5 * dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)));
@@ -12,7 +18,7 @@ export const FINISH = /* glsl */ `
   gl_FragColor.rgb = fogged(gl_FragColor.rgb, vWorldP, uFogColor, uFogNear, uFogFar);`;
 
 /** The uniforms that the shared shader code reads. */
-export const shared = (u: Uniforms) => ({ uNoise: u.uNoise, uTime: u.uTime, uDay: u.uDay, uFogColor: u.uFogColor, uSkyTop: u.uSkyTop, uLightDir: u.uLightDir, uFogNear: u.uFogNear, uFogFar: u.uFogFar, uCloud: u.uCloud, uWet: u.uWet, uSnow: u.uSnow, uPrint: u.uPrint, uPost: u.uPost });
+export const shared = (u: Uniforms) => ({ uNoise: u.uNoise, uTime: u.uTime, uDay: u.uDay, uFogColor: u.uFogColor, uSkyTop: u.uSkyTop, uLightDir: u.uLightDir, uFogNear: u.uFogNear, uFogFar: u.uFogFar, uCloud: u.uCloud, uWet: u.uWet, uSnow: u.uSnow, uPrint: u.uPrint, uPost: u.uPost, uPick: u.uPick });
 
 /** `extra` can move the vertices of a special model (the people use it for their limbs). */
 export function propMaterial(uniforms: Uniforms, extra: { pars?: string; vertex?: string; normal?: string; color?: string } = {}) {
@@ -20,16 +26,12 @@ export function propMaterial(uniforms: Uniforms, extra: { pars?: string; vertex?
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared(uniforms));
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec3 mat;\nattribute vec3 surf;\nuniform float uTime;\nvarying float vGlow;\nvarying float vFade;\nvarying vec3 vObj;\nvarying vec3 vObjN;\nvarying vec3 vWorldP;\nflat varying vec3 vSurf;\n${extra.pars ?? ''}`)
+      .replace('#include <common>', `#include <common>\nattribute vec3 mat;\nattribute vec3 surf;\n${extra.color ? '' : 'attribute vec4 aTint;'}\nuniform float uTime;\nvarying float vGlow;\nvarying float vFade;\nvarying vec3 vObj;\nvarying vec3 vObjN;\nvarying vec3 vWorldP;\nflat varying vec3 vSurf;\n${extra.pars ?? ''}`)
       .replace(
         '#include <color_vertex>',
         /* glsl */ `
         vec4 tintC = vec4(1.0);
-        #ifdef USE_BATCHING_COLOR
-          tintC = getBatchingColor(getIndirectIndex(gl_DrawID));
-        #elif defined(USE_INSTANCING_COLOR)
-          tintC = vec4(instanceColor.rgb, 1.0);
-        #endif
+        ${extra.color ? '' : 'tintC = aTint;'}
         vColor = vec4(color * mix(vec3(1.0), tintC.rgb, mat.y), 1.0);
         vGlow = mat.x;
         vFade = 1.0 - tintC.a;
@@ -42,10 +44,10 @@ export function propMaterial(uniforms: Uniforms, extra: { pars?: string; vertex?
         /* glsl */ `#include <begin_vertex>
         vObj = position;
         ${extra.vertex ?? ''}
-        #ifdef USE_BATCHING
+        #ifdef USE_INSTANCING
           // The grain keeps its real size when a part is stretched.
-          vObj *= vec3(length(batchingMatrix[0].xyz), length(batchingMatrix[1].xyz), length(batchingMatrix[2].xyz));
-          vec3 root = batchingMatrix[3].xyz;
+          vObj *= vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+          vec3 root = instanceMatrix[3].xyz;
           float gust = sin(uTime * 1.4 + root.x * 0.13 + root.z * 0.17) + 0.4 * sin(uTime * 3.1 + root.x * 0.7 + position.x * 2.0);
           transformed.xz += vec2(1.0, 0.6) * gust * mat.z * position.y * 0.011;
         #endif`

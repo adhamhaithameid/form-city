@@ -144,43 +144,10 @@ function truck(): G {
   ]);
 }
 
-const bicycle = (): G[] => {
-  const hub = (z: number) => [ring(0.128, 0.0095, 0, 0.137, z, P.rubber, 'x'), ring(0.117, 0.005, 0, 0.137, z, P.chrome, 'x'), rod(0.011, 0.05, 0, 0.137, z, 'x', P.steel, 8), ...Array.from({ length: 10 }, (_, i) => box(0.0015, 0.23, 0.0015, 0, 0, 0, P.chrome).rotateX((i / 10) * Math.PI).translate(0, 0.137, z))];
-  const t = (a: [number, number, number], b: [number, number, number], r = 0.0085, p: Paint = P.tintPaint) => tube([a, b], r, r, p, 7);
-  return [
-    ...hub(0.215), ...hub(-0.205),
-    t([0, 0.135, -0.03], [0, 0.35, -0.1]), t([0, 0.33, -0.092], [0, 0.345, 0.13]), t([0, 0.135, -0.03], [0, 0.315, 0.142]),
-    ...both((s) => [t([s * 0.012, 0.137, -0.205], [s * 0.008, 0.135, -0.03], 0.005), t([s * 0.012, 0.137, -0.205], [0, 0.33, -0.094], 0.005), t([s * 0.012, 0.137, 0.215], [s * 0.01, 0.29, 0.155], 0.006), tube([[0, 0.395, 0.125], [s * 0.05, 0.4, 0.13], [s * 0.095, 0.39, 0.09]], 0.007, 0.007, P.chrome, 7), rod(0.011, 0.04, s * 0.092, 0.39, 0.092, 'x', P.rubber, 8), box(0.035, 0.008, 0.028, s * 0.045, 0.135 + s * 0.055, -0.03 + s * 0.02, P.black)]),
-    t([0, 0.29, 0.155], [0, 0.398, 0.125]), t([0, 0.33, -0.095], [0, 0.4, -0.115], 0.007, P.steel),
-    loft([{ at: -0.18, w: 0.034, lo: 0.4, hi: 0.418 }, { at: -0.13, w: 0.032, lo: 0.398, hi: 0.42 }, { at: -0.06, w: 0.012, lo: 0.4, hi: 0.416 }, { at: -0.04, w: 0.007, lo: 0.403, hi: 0.413 }], 'z', P.black, 12),
-    rod(0.036, 0.006, 0.012, 0.135, -0.03, 'x', P.steel, 18)
-  ];
-};
-
-/** A rider in cycling position: hips on the saddle, hands on the bar, feet on the pedals. */
-function rider(hip: number, hands: [y: number, z: number], feet: [y: number, z: number], shirt: Paint): G[] {
-  const neck: [number, number, number] = [0, hip + 0.235, 0.035];
-  return [
-    loft([{ at: hip - 0.02, w: 0.062, lo: -0.155, hi: -0.045 }, { at: hip + 0.04, w: 0.06, lo: -0.13, hi: -0.03 }, { at: hip + 0.13, w: 0.07, lo: -0.09, hi: 0.02 }, { at: hip + 0.2, w: 0.078, lo: -0.04, hi: 0.055 }, { at: hip + 0.235, w: 0.035, lo: -0.005, hi: 0.06 }], 'y', shirt, 16),
-    tube([neck, [0, hip + 0.29, 0.055]], 0.022, 0.02, P.skin, 8), ball(0.043, 0, hip + 0.325, 0.065, P.skin, 1.22, 14), dome(0.054, 0, hip + 0.33, 0.055, P.white, 0.92, 16), box(0.07, 0.008, 0.03, 0, hip + 0.335, 0.11, P.black),
-    ...both((s) => [
-      tube([[s * 0.075, hip + 0.2, 0.01], [s * 0.1, hip + 0.09, 0.05], [s * 0.088, hands[0], hands[1]]], 0.021, 0.015, shirt, 8), ball(0.017, s * 0.088, hands[0] + 0.006, hands[1], P.skin, 1, 8),
-      tube([[s * 0.036, hip, -0.1], [s * 0.048, hip - 0.02 - s * 0.03, 0.045 + s * 0.012], [s * 0.046, feet[0] + 0.03 + s * 0.045, feet[1] + s * 0.02]], 0.034, 0.019, P.steelDark, 9), box(0.034, 0.028, 0.09, s * 0.047, feet[0] + 0.012 + s * 0.045, feet[1] + 0.02 + s * 0.02, P.black)
-    ])
-  ];
-}
-const scooter = (): G[] => [
-  ...[0.27, -0.24].flatMap((z) => [ring(0.075, 0.032, 0, 0.105, z, P.rubber, 'x'), rod(0.06, 0.05, 0, 0.105, z, 'x', P.chrome, 16)]),
-  loft([{ at: -0.36, w: 0.045, lo: 0.27, hi: 0.34 }, { at: -0.26, w: 0.092, lo: 0.17, hi: 0.36 }, { at: -0.12, w: 0.095, lo: 0.14, hi: 0.35 }, { at: -0.05, w: 0.075, lo: 0.1, hi: 0.24 }, { at: 0.0, w: 0.1, lo: 0.1, hi: 0.13 }, { at: 0.13, w: 0.1, lo: 0.1, hi: 0.135 }], 'z', P.tintPaint, 22),
-  loft([{ at: 0.1, w: 0.11, lo: 0.13, hi: 0.17 }, { at: 0.28, w: 0.115, lo: 0.165, hi: 0.215 }, { at: 0.46, w: 0.07, lo: 0.135, hi: 0.19 }, { at: 0.5, w: 0.045, lo: 0.13, hi: 0.17 }], 'y', P.tintPaint, 20),
-  loft([{ at: -0.33, w: 0.05, lo: 0.345, hi: 0.385 }, { at: -0.2, w: 0.08, lo: 0.35, hi: 0.395 }, { at: -0.04, w: 0.05, lo: 0.335, hi: 0.37 }], 'z', P.black, 16),
-  dome(0.082, 0, 0.12, 0.27, P.tintPaint, 1, 16).scale(0.62, 1, 1), tube([[0, 0.12, 0.27], [0, 0.5, 0.15]], 0.016, 0.014, P.steel, 8),
-  ...both((s) => [tube([[0, 0.5, 0.15], [s * 0.07, 0.525, 0.145], [s * 0.135, 0.51, 0.1]], 0.011, 0.01, P.chrome, 7), rod(0.014, 0.055, s * 0.125, 0.512, 0.108, 'x', P.rubber, 8), tube([[s * 0.09, 0.52, 0.13], [s * 0.12, 0.6, 0.14]], 0.004, 0.004, P.chrome, 5), ball(0.026, s * 0.12, 0.61, 0.14, P.black, 0.8, 10)]),
-  ball(0.045, 0, 0.47, 0.2, P.headlight, 1, 14), box(0.09, 0.035, 0.02, 0, 0.3, -0.372, P.taillight), rod(0.022, 0.2, 0.1, 0.13, -0.3, 'z', P.chrome, 10)
-];
-
 const carriage = (L: number, z: number, w: number, lo: number, hi: number, p: Paint) => loft(sec([[z - L / 2, w * 0.94, lo + 0.04, hi - 0.04], [z - L / 2 + 0.05, w, lo, hi], [z + L / 2 - 0.05, w, lo, hi], [z + L / 2, w * 0.94, lo + 0.04, hi - 0.04]], 7, 0.92), 'z', p, 28);
 
+/** The hinge of the driver's door: to the left of the middle, and to the front. */
+export const DOOR = [0.366, 0.35] as const;
 /** Where the wheels of your car are. */
 export const WHEELS = { side: SEDAN.side, axle: SEDAN.axle, r: SEDAN.r };
 export const vehicles = {
@@ -200,10 +167,6 @@ export const vehicles = {
   truck,
   tram: () => merge([...[-2.35, 2.35].flatMap((z) => [carriage(4.5, z, 0.5, 0.2, 1.36, P.tintPaint), ...windows(6, z - 1.75, 0.7, 0.6, 0.44, 0.494, 0.88, P.glassLit), box(0.5, 0.12, 1.6, 0, 1.42, z, P.steel)]), box(0.86, 0.98, 0.3, 0, 0.78, 0, P.black), ...both((s) => [box(0.86, 0.52, 0.02, 0, 0.92, s * 4.602, P.glassDark), box(0.6, 0.09, 0.02, 0, 1.25, s * 4.605, P.lamp), ...[0.3, -0.3].map((x) => box(0.15, 0.07, 0.03, x, 0.42, s * 4.6, s > 0 ? P.headlight : P.taillight))]), tube([[0, 1.46, 2.4], [0, 1.72, 2.8], [0, 1.98, 2.4]], 0.015, 0.015, P.steelDark, 6), box(0.62, 0.02, 0.05, 0, 1.99, 2.4, P.steelDark), box(0.9, 0.12, 8.9, 0, 0.16, 0, P.black)]),
   train: () => merge([...[-5, 0, 5].flatMap((z) => [carriage(4.85, z, 0.56, 0.36, 1.62, P.tintPaint), ...windows(7, z - 1.86, 0.62, 0.46, 0.38, 0.553, 1.14, P.glassLit), box(1.125, 0.05, 4.7, 0, 0.8, z, P.white), box(0.7, 0.1, 3.4, 0, 1.66, z, P.steel), box(0.8, 0.2, 4.1, 0, 0.27, z, P.black), ...[-1.6, 1.6].flatMap((dz) => both((s) => [rod(0.17, 0.09, s * 0.34, 0.17, z + dz - 0.24, 'x', P.steelDark, 18), rod(0.17, 0.09, s * 0.34, 0.17, z + dz + 0.24, 'x', P.steelDark, 18)]))]), loft(sec([[7.42, 0.52, 0.4, 1.58], [7.8, 0.5, 0.38, 1.42], [8.15, 0.42, 0.38, 1.05], [8.32, 0.3, 0.42, 0.76]], 5, 0.86), 'z', P.tintPaint, 28), box(0.68, 0.5, 0.02, 0, 1.2, 7.98, P.glassDark, -0.72), ...both((s) => box(0.14, 0.07, 0.05, s * 0.28, 0.68, 8.2, P.headlight, 0, s * 0.4))]),
-  bicycle: () => merge(bicycle()),
-  'bicycle.rider': () => merge([...bicycle(), ...rider(0.42, [0.4, 0.1], [0.1, -0.03], P.tintCloth)]),
-  scooter: () => merge(scooter()),
-  'scooter.rider': () => merge([...scooter(), ...rider(0.4, [0.52, 0.11], [0.14, 0.08], P.tintCloth)]),
   airplane: () => {
     const wing = (s: number, x0: number, x1: number, z0: number, z1: number, c0: number, c1: number, y0: number, y1: number) => loft([{ at: 0, w: 0.09, lo: -c0 / 2, hi: c0 / 2 }, { at: 0.5, w: 0.06, lo: (z1 - z0) / 2 - (c0 + c1) / 4, hi: (z1 - z0) / 2 + (c0 + c1) / 4 }, { at: 1, w: 0.03, lo: z1 - z0 - c1 / 2, hi: z1 - z0 + c1 / 2 }], 'y', P.steel, 16).rotateZ((-s * Math.PI) / 2).scale(x1 - x0, 1, 1).translate(s * x0, y0, z0).applyMatrix4(shear(s, (y1 - y0) / (x1 - x0), x0));
     return merge([
@@ -241,6 +204,14 @@ export const vehicles = {
   biplane: () => merge([loft(sec([[-2.7, 0.04, 0.02, 0.2], [-1.8, 0.2, -0.16, 0.3], [-0.6, 0.35, -0.36, 0.4], [0.6, 0.4, -0.42, 0.4], [1.4, 0.4, -0.4, 0.36], [1.65, 0.34, -0.34, 0.3]], 2.6, 1), 'z', P.tintPaint, 28), ...[-0.34, 0.86].map((y) => loft([{ at: -2.7, w: 0.03, lo: 0.2, hi: 0.95 }, { at: -2.5, w: 0.05, lo: 0.05, hi: 1.0 }, { at: 2.5, w: 0.05, lo: 0.05, hi: 1.0 }, { at: 2.7, w: 0.03, lo: 0.2, hi: 0.95 }], 'y', { ...P.white, rough: 0.6, kind: 'fabric' }, 16).rotateZ(Math.PI / 2).translate(0, y, 0)), ...both((s) => [[1.9, 0.2], [1.9, 0.85], [0.32, 0.3], [0.32, 0.8]].map(([x, z]) => tube([[s * x, -0.32, z], [s * x, 0.84, z]], 0.022, 0.022, P.wood, 6))), ...both((s) => [tube([[s * 0.4, -0.32, 0.5], [s * 1.9, 0.84, 0.5]], 0.005, 0.005, P.steel, 4), tube([[s * 0.2, -0.36, 0.9], [s * 0.52, -0.82, 1]], 0.03, 0.025, P.steelDark, 6), ring(0.2, 0.055, s * 0.55, -0.86, 1, P.rubber, 'x'), rod(0.14, 0.05, s * 0.55, -0.86, 1, 'x', P.steel, 14)]), loft([{ at: -0.95, w: 0.03, lo: -2.75, hi: -2.2 }, { at: 0.95, w: 0.03, lo: -2.75, hi: -2.2 }], 'y', { ...P.white, kind: 'fabric' }, 12).rotateZ(Math.PI / 2).translate(0, 0.12, 0), loft([{ at: 0.1, w: 0.04, lo: -2.85, hi: -2.1 }, { at: 0.55, w: 0.035, lo: -2.9, hi: -2.3 }, { at: 0.8, w: 0.02, lo: -2.85, hi: -2.5 }], 'y', P.tintPaint, 14), ball(0.11, 0, -0.02, 1.72, P.chrome, 1, 14), box(1.75, 0.13, 0.04, 0, -0.02, 1.78, P.woodDark, 0, 0, 0.6), box(0.36, 0.17, 0.02, 0, 0.48, 0.1, P.glass, -0.5), ball(0.12, 0, 0.5, -0.25, P.woodDark, 1.1, 12)]),
   /** Your own car: its wheels are apart, so they turn and steer. The middle of a wheel is its zero, and its face looks to +x. */
   'car.body': () => car(SEDAN, P.tintPaint, [], false),
+  /** The door opens round its front edge, where x and z are 0. */
+  'car.door': () => merge([
+    loft([{ at: -0.47, w: 0.008, lo: 0.14, hi: 0.375, round: 8 }, { at: -0.455, w: 0.016, lo: 0.125, hi: 0.388, round: 8 }, { at: -0.02, w: 0.016, lo: 0.125, hi: 0.382, round: 8 }, { at: 0, w: 0.008, lo: 0.14, hi: 0.37, round: 8 }], 'z', P.tintPaint, 18),
+    box(0.008, 0.16, 0.36, -0.016, 0.26, -0.24, P.black), box(0.007, 0.15, 0.3, -0.03, 0.45, -0.28, P.glassDark, 0, 0, 0.34),
+    tube([[-0.002, 0.385, -0.45], [-0.055, 0.545, -0.43], [-0.055, 0.545, -0.2], [-0.002, 0.385, -0.03]], 0.008, 0.008, P.tintPaint, 6), box(0.016, 0.014, 0.075, 0.016, 0.335, -0.4, P.chrome)
+  ]),
+  /** What you see through the open door: the dark inside, and the seat. */
+  'car.gap': () => merge([box(0.012, 0.235, 0.45, 0.37, 0.255, 0.12, P.black), box(0.03, 0.05, 0.2, 0.366, 0.24, 0.03, P.steelDark)]),
   'car.wheel': () => merge(wheel(1e-4, 0, SEDAN.r)).translate(0, -SEDAN.r, 0),
   'cockpit.car': () => merge([box(1.6, 0.16, 0.3, 0, -0.36, -0.75, P.black), box(1.6, 0.03, 0.4, 0, -0.27, -0.78, P.steelDark), ring(0.17, 0.018, -0.28, -0.24, -0.55, P.black, 'z'), box(0.3, 0.02, 0.02, -0.28, -0.24, -0.55, P.black), box(0.24, 0.1, 0.01, 0.1, -0.24, -0.6, P.screen), box(0.05, 0.9, 0.06, -0.78, 0.05, -0.72, P.black, 0, 0, -0.2), box(0.05, 0.9, 0.06, 0.78, 0.05, -0.72, P.black, 0, 0, 0.2), box(1.5, 0.07, 0.1, 0, 0.46, -0.66, P.black), box(0.24, 0.07, 0.02, 0, 0.35, -0.62, P.chrome)]),
 };

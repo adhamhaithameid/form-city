@@ -1,7 +1,8 @@
 /**
  * Trees and plants, grown from a seed: a trunk that bends, branches that split, and real folded leaves.
  * Tint colours the leaves. Each tree has a `.mid` and a `.far` version with fewer, larger leaves. A dark heart fills the
- * crown, so no version looks like a few leaves in the air.
+ * crown, so no version looks like a few leaves in the air. The `.low` version is for a tree that is a few pixels tall: there
+ * are more than a thousand of them in one picture.
  */
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { P, ball, block, cone, cyl, leaves, lump, merge, painted, tube, type Paint } from '../geo';
@@ -174,6 +175,20 @@ function palm(far: boolean) {
   return merge(parts);
 }
 
+/** A tree from far away: its trunk, and a few solid lumps with the colours of the crown. */
+function growLow(o: Grow): BufferGeometry {
+  const crown: Paint = { ...P.leafTint, c: [0.88, 0.92, 0.8], sway: 0 };
+  const y = o.clear + (o.height - o.clear) * 0.52;
+  const r = o.spread * (o.loose ? 0.66 : 0.74);
+  const high = o.spread * o.tall;
+  return merge([
+    tube([[0, 0, 0], [0, y, 0]], o.trunk * 1.2, o.trunk * 0.6, o.bark ?? P.bark, 3),
+    ...[0, 2.1, 4.2].map((a) => lump(r, Math.cos(a + o.seed) * o.spread * 0.42, y - high * 0.16, Math.sin(a + o.seed) * o.spread * 0.42, crown, 0.72 * Math.max(1, o.tall), 0, 0.7)),
+    lump(r * 0.94, 0, y + high * 0.42, 0, crown, 0.78 * Math.max(1, o.tall), 0, 0.7)
+  ]);
+}
+const pineLow = () => merge([tube([[0, 0, 0], [0, 1, 0]], 0.1, 0.07, P.bark, 3), ...[0, 1, 2, 3].map((i) => cone(0.98 - i * 0.24, 1.25, 0, 0.42 + i * 0.68, 0, { ...P.leafTint, c: [0.8 + i * 0.05, 0.84 + i * 0.05, 0.74 + i * 0.05], sway: 0 }, 6))]);
+
 /** A low plant: leaves over a mound. */
 const mound = (n: number, size: number, r: number, h: number, seed: number, paint: Paint = P.leafTint, slim = 0.55) =>
   leaves(n, size, paint, (i, q) => {
@@ -202,23 +217,30 @@ export const nature = {
   'tree.broadleaf': () => grow(TREES.broadleaf, 'near'),
   'tree.broadleaf.mid': () => grow(TREES.broadleaf, 'mid'),
   'tree.broadleaf.far': () => grow(TREES.broadleaf, 'far'),
+  'tree.broadleaf.low': () => growLow(TREES.broadleaf),
   'tree.round': () => grow(TREES.round, 'near'),
   'tree.round.mid': () => grow(TREES.round, 'mid'),
   'tree.round.far': () => grow(TREES.round, 'far'),
+  'tree.round.low': () => growLow(TREES.round),
   'tree.oak': () => grow(TREES.oak, 'near'),
   'tree.oak.mid': () => grow(TREES.oak, 'mid'),
   'tree.oak.far': () => grow(TREES.oak, 'far'),
+  'tree.oak.low': () => growLow(TREES.oak),
   'tree.birch': () => grow(TREES.birch, 'near'),
   'tree.birch.mid': () => grow(TREES.birch, 'mid'),
   'tree.birch.far': () => grow(TREES.birch, 'far'),
+  'tree.birch.low': () => growLow(TREES.birch),
   'tree.pine': () => needles(7, false, 3.7, 1.05, 15, 0.72),
   'tree.pine.far': () => needles(7, true, 3.7, 1.05, 15, 0.72),
+  'tree.pine.low': pineLow,
   'tree.cypress': () => cypress(false),
   'tree.cypress.far': () => cypress(true),
+  'tree.cypress.low': () => merge([lump(0.42, 0, 1.75, 0, { ...P.leafTint, c: [0.82, 0.86, 0.76], sway: 0 }, 4, 0, 0.7)]),
   'tree.palm': () => palm(false),
   'tree.palm.far': () => palm(true),
   bush: () => merge([lump(0.36, 0, 0.28, 0, { ...P.leafDark, sway: 0.4 }, 0.85, 2, 0.4), mound(520, 0.13, 0.52, 0.56, 3), ...[0, 2.1, 4.2].map((a) => tube([[0, 0, 0], [Math.cos(a) * 0.2, 0.25, Math.sin(a) * 0.2]], 0.02, 0.008, P.bark, 4))]),
   'bush.far': () => mound(60, 0.32, 0.5, 0.5, 3),
+  'bush.low': () => merge([lump(0.5, 0, 0.24, 0, { ...P.leafTint, c: [0.84, 0.88, 0.78], sway: 0 }, 0.8, 0, 0.7)]),
   hedge: () =>
     // A dense dark inside, so nobody sees through a clipped hedge.
     merge([block(1.86, 0.54, 0.34, 0, 0.03, 0, { ...P.leafDark, sway: 0, kind: 'concrete' }), leaves(1300, 0.1, P.leafTint, (i, q) => {

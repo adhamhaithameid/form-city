@@ -28,7 +28,7 @@ describe('made sounds', () => {
 });
 
 const ear = (x: number, y: number, z: number): Ear => ({ x, y, z, ahead: [0, 0, -1], up: [0, 1, 0] });
-const moment = (over: Partial<Moment> = {}): Moment => ({ ear: ear(0, 0.7, 0), sources: [], day: 1, weather: 'clear', inside: false, speed: 0, birds: [], dogs: [], walkers: [], ...over });
+const moment = (over: Partial<Moment> = {}): Moment => ({ ear: ear(0, 0.7, 0), sources: [], day: 1, weather: 'clear', inside: false, speed: 0, birds: [], dogs: [], ...over });
 const source = (id: string, kind: LoopKind, x: number, z = 0, level = 1): Source => ({ id, kind, x, y: 0.7, z, level });
 
 describe('what you hear depends on where you are', () => {
@@ -79,9 +79,8 @@ describe('short sounds', () => {
   const count = (over: Partial<Moment>) => {
     let s = 7;
     const chance = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const steps = new Map<number, number>();
     const seen: Record<string, number> = {};
-    for (let i = 0; i < 6000; i++) for (const shot of shots(moment(over), 0.1, chance, steps)) seen[shot.kind] = (seen[shot.kind] ?? 0) + 1;
+    for (let i = 0; i < 6000; i++) for (const shot of shots(moment(over), 0.1, chance)) seen[shot.kind] = (seen[shot.kind] ?? 0) + 1;
     return seen;
   };
   test('birds sing near trees by day, less in the rain, and not at night or far away', () => {
@@ -92,15 +91,9 @@ describe('short sounds', () => {
     expect(count({ birds: trees, ear: ear(0, 90, 0) }).bird).toBeUndefined();
   });
   test('a dog barks now and then', () => expect(count({ dogs: [{ x: 4, z: 4 }] }).dog).toBeGreaterThan(5));
-  test('each step of the person beside you is one soft sound', () => {
-    const steps = new Map<number, number>();
-    const at = (step: number, x = 2) => shots(moment({ walkers: [{ x, z: 0, step, id: 4 }] }), 0.1, () => 1, steps).length;
-    expect([at(1.2), at(1.8), at(2.1), at(2.4), at(3), at(4, 30)]).toEqual([0, 0, 1, 0, 1, 0]);
-  });
-  test('a busy place has no steps, only its murmur', () => {
-    const steps = new Map<number, number>();
-    const crowd = (step: number) => shots(moment({ walkers: Array.from({ length: 12 }, (_, i) => ({ x: i * 0.3, z: 1, step: step + i / 12, id: i })) }), 0.1, () => 1, steps);
-    for (let i = 0; i < 100; i++) expect(crowd(i / 7).filter((s) => s.kind === 'step')).toEqual([]);
+  test('a busy street has no steps of other people, only its murmur', () => {
+    expect(count({}).step).toBeUndefined();
+    expect(REACH.talk.loud).toBeLessThan(REACH.car.loud);
   });
   test('a voice that plays stays when another one is as loud', () => {
     const cars = Array.from({ length: 5 }, (_, i) => source(`c${i}`, 'car', 5 + i * 0.1));

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { skipWithoutWebGL } from './helpers';
 
 const ready = 'main[data-hydrated="true"]';
 
@@ -6,7 +7,7 @@ test('the first visit says what the city is, once', async ({ page }) => {
   await page.goto('/app');
   await expect(page.locator(ready)).toBeAttached({ timeout: 30000 });
   const card = page.getByTestId('welcome');
-  if ((await page.getByTestId('dock').count()) === 0) test.skip(true, 'No 3D here: the flat map explains itself.');
+  await skipWithoutWebGL(page); // the flat map explains itself
   await expect(card).toContainText('This city is a survey');
   await page.getByTestId('welcome-look').click();
   await expect(card).toHaveCount(0);
@@ -19,7 +20,7 @@ test('the first visit says what the city is, once', async ({ page }) => {
 test('from the first visit to your own city, with a grid question', async ({ page }) => {
   await page.goto('/app');
   await expect(page.locator(ready)).toBeAttached({ timeout: 30000 });
-  if ((await page.getByTestId('dock').count()) === 0) test.skip(true, 'No 3D here: the flat map explains itself.');
+  await skipWithoutWebGL(page); // the flat map explains itself
   await page.getByTestId('welcome-import').click();
   const wizard = page.getByTestId('wizard');
   await wizard.getByLabel('Paste cells').check();

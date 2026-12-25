@@ -38,16 +38,17 @@
 
 ## 2. The plan
 
-6 more to 1.0.0 after release 0.9.4. Each step is one pull request and one release. The tasks are in beads (`bd ready`).
+5 more to 1.0.0 after release 0.9.5. Each step is one pull request and one release. The tasks are in beads (`bd ready`).
 
 | Step | Contains | Weight | Needs | Done when |
 | --- | --- | --- | --- | --- |
 | 1 | City files open at once, Share on a phone, Report a problem | 3 | - | **Done in 0.8.7** |
 | 2 | Your notes: a sharp picture, a loader, sound, controls, collisions, roads, trees, water, and an endless world | 5 | - | **Done in 0.9.2** |
 | 3 | The table, the report, and the flat map | 1 | - | **Done in 0.9.4** |
+| 3a | Your second notes: speed, no flashing, the car that comes to you, a real gull, roads, parks, and the inside of a building | 1 | - | **Done in 0.9.5** |
 | 3b | No AI. Your own file opens at once, and unclear answers come first | 1 | - | No text of a survey can leave the device. A clear file opens in one step. |
-| 4 | Show one group, with two levels | 2 | - | The floors and the table show only the chosen group, and the legend says so. |
-| 5 | Reports from the app to GitHub, crash reports, and visitor counts | 2 | Accounts and a deploy | A test report makes an issue. A test crash arrives with no text of a survey. |
+| 4 | Show one group, with two levels | 1 | - | The floors and the table show only the chosen group, and the legend says so. |
+| 5 | Reports from the app to GitHub, crash reports, and visitor counts | 1 | Accounts and a deploy | A test report makes an issue. A test crash arrives with no text of a survey. |
 | 6 | A last check of everything, and the online Beta for the testers | 1 | You approve the deploy | All checks pass in Chrome, Firefox, Safari, and on a phone. |
 | 7 | **1.0.0: home page, search engines, and the public release** | - | You approve it | You are sure that it is ready. |
 

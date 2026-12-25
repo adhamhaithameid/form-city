@@ -75,14 +75,14 @@ const SHADE = /* glsl */ `
       vec3 ray = mat3(uCamera) * p;
       float len = length(ray), far = min(len, 130.0);
       ray /= len;
-      for (int i = 0; i < 18; i++) {
-        vec4 s = uSunMatrix * vec4(eye + ray * far * (float(i) + turn) / 18.0, 1.0);
+      for (int i = 0; i < 10; i++) {
+        vec4 s = uSunMatrix * vec4(eye + ray * far * (float(i) + turn) / 10.0, 1.0);
         vec3 c = s.xyz / s.w;
         air += c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0 || c.z > 1.0 ? 1.0 : texture(tSun, c);
       }
       // Air scatters most light forward: rays show when you look towards the sun.
       float to = max(dot(ray, uToSun), 0.0);
-      air = air / 18.0 * (1.0 - exp(-far * 0.012)) * (0.22 + 0.78 * pow(to, 3.0));
+      air = air / 10.0 * (1.0 - exp(-far * 0.012)) * (0.22 + 0.78 * pow(to, 3.0));
     }
     gl_FragColor = vec4(open, air, 0.0, 1.0);
   }
@@ -131,9 +131,22 @@ const BLUR = /* glsl */ `
     gl_FragColor = vec4(c, 1.0);
   }
 `;
+/** The picture has fewer points than the screen, so its edges get a little more contrast, as many games do. */
+const SHARP = /* glsl */ `
+  vec4 sharp(vec2 uv) {
+    vec2 e = 1.0 / uSize;
+    vec4 c = texture2D(tColor, uv);
+    vec3 a = texture2D(tColor, uv + vec2(e.x, 0.0)).rgb, b = texture2D(tColor, uv - vec2(e.x, 0.0)).rgb;
+    vec3 d = texture2D(tColor, uv + vec2(0.0, e.y)).rgb, f = texture2D(tColor, uv - vec2(0.0, e.y)).rgb;
+    vec3 lo = min(c.rgb, min(min(a, b), min(d, f))), hi = max(c.rgb, max(max(a, b), max(d, f)));
+    // Never brighter or darker than what is there: so there is no white line along an edge.
+    return vec4(clamp(c.rgb + (c.rgb * 4.0 - a - b - d - f) * 0.16, lo, hi), c.a);
+  }
+`;
 const FINAL = /* glsl */ `
   ${VIEW}
   uniform sampler2D tColor;
+  ${SHARP}
   uniform sampler2D tShade;
   uniform sampler2D tGlow;
   uniform mat4 uCamera;
@@ -168,7 +181,7 @@ const FINAL = /* glsl */ `
     return vec4(0.0);
   }
   void main() {
-    vec4 c = texture2D(tColor, vUv);
+    vec4 c = sharp(vUv);
     vec3 col = c.rgb;
     float depth = texture2D(tDepth, vUv).r;
     vec2 shade = texture2D(tShade, vUv).rg;
@@ -240,7 +253,7 @@ export function makePost(renderer: WebGLRenderer) {
   const blur = pass(BLUR, { tFrom: blurFrom, uStep: blurStep });
   const final = pass(FINAL, { ...view, uSize: full, uCamera: world, tColor: { value: picture.texture }, tShade: { value: shadeB.texture }, tGlow: { value: glowA.texture }, uDay: day, uTime: time, uCloud: cloud, uGrade: { value: 1 } });
 
-  const copy = pass('precision highp float; varying vec2 vUv; uniform sampler2D tColor; void main() { gl_FragColor = vec4(texture2D(tColor, vUv).rgb, 1.0); }', { tColor: { value: picture.texture } });
+  const copy = pass(`precision highp float; varying vec2 vUv; uniform sampler2D tColor; uniform vec2 uSize; ${SHARP} void main() { gl_FragColor = vec4(sharp(vUv).rgb, 1.0); }`, { tColor: { value: picture.texture }, uSize: full });
 
   const run = (material: ShaderMaterial, to: WebGLRenderTarget | null) => {
     quad.material = material;

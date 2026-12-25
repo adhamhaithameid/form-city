@@ -71,11 +71,41 @@ test('inside: you enter from the sheet, and Escape goes out one step at a time',
   await page.getByTestId('enter-building').click();
   await expect(page.getByTestId('explore')).not.toHaveAttribute('data-inside', '');
   await expect(page.getByTestId('go-outside')).toHaveText('Go outside');
+  // The lift: the lobby, and then one floor for each answer.
+  const lift = page.getByTestId('lift');
+  await expect(lift).toHaveAttribute('data-level', '0');
+  await page.keyboard.press('PageUp');
+  await expect(lift).toHaveAttribute('data-level', '1');
+  await expect(lift.locator('[aria-current]')).toContainText('Hot chocolate');
+  await expect(page.getByTestId('beside')).toContainText('43.3%');
+  await lift.getByRole('button', { name: /Lobby/ }).click();
+  await expect(lift).toHaveAttribute('data-level', '0');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('explore')).toHaveAttribute('data-inside', '');
   await expect(page.getByTestId('go-inside')).toBeVisible({ timeout: 20000 });
   await page.keyboard.press('Escape');
   await expect(page.locator('main')).toHaveAttribute('data-camera', 'orbit');
+  expect(errors).toEqual([]);
+});
+
+test('your car: it comes when you call it, you get in and out, and the building beside you has a door', async ({ page }) => {
+  const errors = await ready(page, '/app#district-1/question-2');
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // it is there at once
+  await page.getByTestId('mode-car').click();
+  const main = page.locator('main');
+  const ride = page.getByTestId('ride');
+  await expect(page.getByTestId('ride-status')).toContainText('Your car is', { timeout: 20000 });
+  // You begin on the square and look at the street, so the car is straight ahead.
+  await page.keyboard.down('KeyW');
+  await expect(ride).toHaveText(/Get in/, { timeout: 30000 });
+  await page.keyboard.up('KeyW');
+  await page.keyboard.press('g');
+  await expect(ride).toHaveText(/Get out/, { timeout: 20000 });
+  await expect(page.getByTestId('speak')).toBeVisible();
+  await expect(main).toHaveAttribute('data-camera', 'car');
+  await page.keyboard.press('g');
+  await expect(main).toHaveAttribute('data-camera', 'walk', { timeout: 20000 });
+  await expect(page.getByTestId('go-inside')).toBeVisible({ timeout: 20000 });
   expect(errors).toEqual([]);
 });
 
@@ -184,7 +214,8 @@ test('the city moves by default, and the switch stops it', async ({ page }) => {
   await expect(page.locator('main[data-hydrated="true"]')).toBeAttached({ timeout: 30000 });
   // The page gives its frames and its own clock together: on a busy computer a wait of 3 seconds takes longer.
   const frames = () => page.getByTestId('city-summary').evaluate((el) => ({ n: Number(el.dataset.frames), at: performance.now() / 1000 }));
-  await page.waitForTimeout(4000);
+  await expect(page.getByTestId('loader')).toHaveAttribute('data-done', 'true', { timeout: 30000 });
+  await page.waitForTimeout(6500); // after 5 seconds with no touch, the city moves calmly (ADR-0021)
   const a = await frames();
   await page.waitForTimeout(3000);
   const b = await frames();

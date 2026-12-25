@@ -44,7 +44,8 @@ const groundPars = (land: Land) => /* glsl */ `
   ${GLSL_COMMON}
   ${GLSL_SURFACE}
   // A painted line, smooth at any distance.
-  float line(float d, float w) { float a = fwidth(d); return 1.0 - smoothstep(w - a, w + a, abs(d)); }
+  // Where a distance jumps from one road to the next, there is no line: it would draw a thin row of dots across the street.
+  float line(float d, float w) { float a = fwidth(d); if (a > 2.0 * length(fwidth(vWorldP.xz)) + 0.01) return 0.0; return 1.0 - smoothstep(w - a, w + a, abs(d)); }
   float soft(float d, float w, float a) { return 1.0 - smoothstep(w - a, w + a, abs(d)); }
   // What the map says about a block: 0 built, 2 park, 3 open land.
   float blockAt(vec2 b) {
@@ -62,10 +63,10 @@ const groundPars = (land: Land) => /* glsl */ `
     float gravel = 1.0 - smoothstep(edge + 0.5, edge + 1.1, ad + 0.3 * vnoise(p * 4.0));
     col = mix(col, vec3(0.52, 0.48, 0.41) * (0.75 + 0.45 * stones), gravel);
     float on = 1.0 - smoothstep(edge - 0.03, edge + 0.03, ad);
-    vec3 tar = vec3(0.37, 0.37, 0.375) * (0.8 + 0.34 * cloudy(p * 0.5)) * mix(1.0, 0.72 + 0.56 * stones, near);
+    vec3 tar = vec3(0.37, 0.37, 0.375) * (0.8 + 0.34 * fbm(p * 0.5)) * mix(1.0, 0.72 + 0.56 * stones, near);
     tar *= 1.0 - 0.1 * line(abs(ad - 1.6) - 0.36, 0.16);
     float paint = max(line(ad - 2.95, 0.05), line(d, 0.05) * step(0.42, fract(s / 3.4)));
-    tar = mix(tar, vec3(0.86, 0.86, 0.82), paint * smoothstep(0.24, 0.6, fbm(p * 2.6, 3) + 0.15) * 0.92);
+    tar = mix(tar, vec3(0.86, 0.86, 0.82), paint * smoothstep(0.24, 0.6, fbm(p * 2.6) + 0.15) * 0.92);
     col = mix(col, tar, on);
     rough = mix(rough, 0.9, max(on, gravel));
     bump = mix(bump, stones * 0.0055 * near, max(on, gravel));
@@ -87,7 +88,7 @@ const groundPars = (land: Land) => /* glsl */ `
     float across = hash(id) < 0.5 ? f.x : f.y;
     float rows = 0.5 + 0.5 * sin(across * 5.2);
     float seen_ = 1.0 - smoothstep(0.4, 1.2, fwidth(across) * 5.2);
-    crop *= (0.84 + 0.28 * cloudy(p * 0.35)) * mix(0.96, 0.8 + 0.34 * rows, seen_);
+    crop *= (0.84 + 0.28 * fbm(p * 0.35)) * mix(0.96, 0.8 + 0.34 * rows, seen_);
     crop *= 1.0 - 0.18 * line(abs(fract(across / 9.0) - 0.5) * 9.0 - 0.5, 0.16); // the tracks of the tractor
     float in_ = smoothstep(1.6, 2.2, inset) * away;
     col = mix(col, crop, in_ * 0.92);
@@ -158,6 +159,18 @@ const groundPars = (land: Land) => /* glsl */ `
     return water;
   }
 
+  /** Large square slabs of pale stone, in straight rows. Each has its own tone. */
+  void paving(vec2 p, float near, float mid, inout vec3 col, inout float rough, inout float bump) {
+    vec2 g = p / 0.8, id = floor(g), f = (0.5 - abs(fract(g) - 0.5)) * 0.8;
+    float px = max(fwidth(p.x), fwidth(p.y));
+    float joint = (1.0 - smoothstep(0.008, 0.008 + max(px, 0.006), min(f.x, f.y))) * (1.0 - smoothstep(0.1, 0.35, px));
+    float tone = mix(0.5, hash(id), 1.0 - smoothstep(0.15, 0.6, px));
+    col = vec3(0.69, 0.675, 0.64) * (0.94 + 0.09 * tone + 0.09 * (fbm(p * 1.1) - 0.5)) * (1.0 - 0.34 * joint);
+    rough = 0.86;
+    bump += ((1.0 - joint) * 0.005 + vnoise(p * 70.0) * 0.0012) * near;
+  }
+  float joined(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
+
   void groundAt(inout vec3 col, inout float rough, inout vec3 emit, inout float bump) {
     vec2 p = vWorldP.xz;
     float P = ${N(PITCH)};
@@ -170,22 +183,26 @@ const groundPars = (land: Land) => /* glsl */ `
     float du = abs(u), dv = abs(v);
     float i0 = floor(p.x / P), j0 = floor(p.y / P);
     float bx = floor(p.x / P + 0.5), bz = floor(p.y / P + 0.5);
+    // The four blocks round this road crossing, read once.
+    bool g00 = green(i0, j0), g10 = green(i0 + 1.0, j0), g01 = green(i0, j0 + 1.0), g11 = green(i0 + 1.0, j0 + 1.0);
+    bool alongA = bz > j0 + 0.5 ? g01 && g11 : g00 && g10; // green on both sides of the avenue here
+    bool alongS = bx > i0 + 0.5 ? g10 && g11 : g00 && g01;
     bool avenue = du < ${N(ROAD)}, street = dv < ${N(ROAD)};
     // Between two green blocks there is no road: the grass runs on.
-    bool four = green(i0, j0) && green(i0 + 1.0, j0) && green(i0, j0 + 1.0) && green(i0 + 1.0, j0 + 1.0);
+    bool four = g00 && g10 && g01 && g11;
     float water = 0.0; // 1 on the river: rain and snow leave it alone
     float drive = 0.0; // 1 where cars keep the snow away
-    bool goneA = du < ${N(WALK + 0.6)} && (dv < ${N(ROAD)} ? four : (green(i0, bz) && green(i0 + 1.0, bz)));
-    bool goneS = dv < ${N(WALK + 0.6)} && (du < ${N(ROAD)} ? four : (green(bx, j0) && green(bx, j0 + 1.0)));
+    bool goneA = du < ${N(WALK + 0.6)} && (dv < ${N(ROAD)} ? four : alongA);
+    bool goneS = dv < ${N(WALK + 0.6)} && (du < ${N(ROAD)} ? four : alongS);
     if (goneA) { avenue = false; du = 99.0; }
     if (goneS) { street = false; dv = 99.0; }
     // Where a road only goes round one built block, it is a bend and not a crossing. "turned" has that block at + and +.
     vec2 turned = vec2(u, v);
-    float built = 0.0;
-    for (int k = 0; k < 4; k++) {
-      vec2 side = vec2(float(k & 1), float(k >> 1));
-      if (!green(i0 + side.x, j0 + side.y)) { built += 1.0; turned = vec2(u, v) * (side * 2.0 - 1.0); }
-    }
+    float built = float(!g00) + float(!g10) + float(!g01) + float(!g11);
+    if (!g00) turned = -vec2(u, v);
+    if (!g10) turned = vec2(u, -v);
+    if (!g01) turned = vec2(-u, v);
+    if (!g11) turned = vec2(u, v);
     bool bend = built > 0.5 && built < 1.5 && !(abs(p.x - ${N(land.spurX)}) < ${N(WALK)} && abs(j0 + 1.0) < 0.5);
     if (bend && turned.x < 0.0 && turned.y < 0.0) {
       // The outer side is round: asphalt, then the sidewalk, then grass.
@@ -198,42 +215,42 @@ const groundPars = (land: Land) => /* glsl */ `
 
     if (avenue || street) {
       drive = 1.0;
-      // Asphalt: small stones in tar, oil in the middle of a lane, polished wheel tracks, and sealed cracks.
+      // Asphalt: small stones in tar, a little darker where the wheels go. Clean, as a street that people care for.
       float stones = near > 0.0 ? vnoise(p * 62.0) * 0.6 + vnoise(p * 150.0) * 0.4 : 0.5;
-      float wear = cloudy(p * 0.5);
+      float wear = fbm(p * 0.22);
       float lane = avenue && !street ? du : (street && !avenue ? dv : 9.0);
       float laneA = fwidth(p.x) + fwidth(p.y); // the lane jumps at a crossing, and p does not
-      float tracks = soft(abs(lane - 1.6) - 0.36, 0.16, laneA);
-      float oil = soft(lane - 1.6, 0.16, laneA) * (0.4 + 0.6 * vnoise(p * 1.7));
-      col = vec3(0.38, 0.38, 0.385) * (0.8 + 0.34 * wear) * mix(1.0, 0.72 + 0.56 * stones, near);
-      col *= 1.0 - 0.1 * tracks * mid - 0.22 * oil * mid;
-      float crack = near <= 0.0 ? 0.0 : crackAt(fbm(p * 0.9 + 9.0)) * smoothstep(0.62, 0.75, vnoise(p * 0.12 + 3.0)) * near;
-      col = mix(col, vec3(0.13), crack * 0.8);
-      rough = 0.94 - 0.18 * tracks - 0.25 * oil;
-      bump += (stones * 0.0055 - crack * 0.006) * near;
-      // Paint: thick when new, worn where wheels go.
-      float worn = smoothstep(0.24, 0.62, fbm(p * 2.6, 3) + 0.18 * vnoise(p * 30.0));
+      float tracks = soft(abs(lane - 1.6) - 0.36, 0.2, laneA + 0.12);
+      col = vec3(0.33, 0.335, 0.345) * (0.93 + 0.14 * wear) * mix(1.0, 0.8 + 0.4 * stones, near);
+      col *= 1.0 - 0.06 * tracks * mid;
+      // The gutter: a strip of smooth concrete beside the kerb.
+      float gutter = avenue && street ? 0.0 : smoothstep(${N(ROAD - 0.27)}, ${N(ROAD - 0.25)}, (avenue ? du : dv));
+      col = mix(col, vec3(0.52, 0.515, 0.5) * (0.92 + 0.12 * stones), gutter * mid);
+      rough = 0.93 - 0.1 * tracks;
+      bump += stones * 0.0045 * near * (1.0 - gutter);
+      // Paint: thick, and a little thinner where the wheels go.
+      float worn = 0.9 + 0.1 * smoothstep(0.3, 0.6, fbm(p * 2.6));
       vec3 yellow = vec3(0.86, 0.66, 0.2), white = vec3(0.86, 0.86, 0.83);
       float y = 0.0, w = 0.0;
       if (avenue && !street) {
         float nearA = bend ? 0.0 : step(dv, 11.0);
         y = line(u, 0.055) * max(step(0.45, fract(p.y / 2.4)), nearA);
-        w = bend ? 0.0 : max(line(du - 3.0, 0.04), step(abs(dv - 5.0), 0.12) * step(0.15, u * sign(v)) * step(du, 2.8));
-        if (bend) w = line(du - 3.0, 0.04);
-        else w = max(w, step(0.5, fract(p.x * 1.25)) * step(${N(ROAD + 0.3)}, dv) * step(dv, ${N(WALK - 0.2)}) * step(du, 2.8));
+        w = bend ? 0.0 : max(line(du - 2.8, 0.035), step(abs(dv - 5.0), 0.12) * step(0.15, u * sign(v)) * step(du, 2.72));
+        if (bend) w = line(du - 2.8, 0.035);
+        else w = max(w, step(0.5, fract(p.x * 1.25)) * step(${N(ROAD + 0.3)}, dv) * step(dv, ${N(WALK - 0.2)}) * step(du, 2.72));
       }
       if (street && !avenue) {
         float nearS = bend ? 0.0 : step(du, 11.0);
         y = line(v, 0.055) * max(step(0.45, fract(p.x / 2.4)), nearS);
-        w = bend ? 0.0 : max(line(dv - 3.0, 0.04), step(abs(du - 5.0), 0.12) * step(0.15, -v * sign(u)) * step(dv, 2.8));
-        if (bend) w = line(dv - 3.0, 0.04);
-        else w = max(w, step(0.5, fract(p.y * 1.25)) * step(${N(ROAD + 0.3)}, du) * step(du, ${N(WALK - 0.2)}) * step(dv, 2.8));
+        w = bend ? 0.0 : max(line(dv - 2.8, 0.035), step(abs(du - 5.0), 0.12) * step(0.15, -v * sign(u)) * step(dv, 2.72));
+        if (bend) w = line(dv - 2.8, 0.035);
+        else w = max(w, step(0.5, fract(p.y * 1.25)) * step(${N(ROAD + 0.3)}, du) * step(du, ${N(WALK - 0.2)}) * step(dv, 2.72));
       }
       if (bend && avenue && street) {
         // The middle line and the white edge go round the bend.
         vec2 c = turned - 2.2;
         y = max(c.x, c.y) < 0.0 ? line(length(c) - 2.2, 0.055) : line(c.x > c.y ? turned.y : turned.x, 0.055);
-        w = min(turned.x, turned.y) > 0.0 ? 0.0 : line((max(turned.x, turned.y) < 0.0 ? length(turned) : max(-turned.x, -turned.y)) - 3.0, 0.04);
+        w = min(turned.x, turned.y) > 0.0 ? 0.0 : line((max(turned.x, turned.y) < 0.0 ? length(turned) : max(-turned.x, -turned.y)) - 2.8, 0.035);
       }
       col = mix(col, yellow * (0.86 + 0.2 * stones), y * worn * 0.92);
       col = mix(col, white * (0.86 + 0.2 * stones), w * worn * 0.94);
@@ -257,59 +274,70 @@ const groundPars = (land: Land) => /* glsl */ `
         rough = 0.75;
         bump += (smoothstep(0.0, 0.07, curb) * 0.05 + vnoise(p * 80.0) * 0.0015) * near;
       } else {
-        vec2 b = bricks(p, vec2(0.62, 0.62), 0.006);
-        col = vec3(0.7, 0.68, 0.64) * (0.92 + 0.1 * b.y * mid + 0.16 * (cloudy(p * 1.1) - 0.5)) * (1.0 - 0.32 * b.x * mid);
-        col *= 1.0 - 0.14 * step(0.93, vnoise(p * 6.0)) * near; // old chewing gum
-        rough = 0.88;
-        bump += ((1.0 - b.x) * 0.006 + vnoise(p * 70.0) * 0.0016) * near;
+        paving(p, near, mid, col, rough, bump);
+        // A row of dark setts between the slabs and the kerb.
+        float row = 1.0 - smoothstep(0.42, 0.44, curb);
+        vec2 b = bricks(p, vec2(0.21, 0.21), 0.012);
+        col = mix(col, vec3(0.4, 0.395, 0.39) * (0.88 + 0.24 * b.y) * (1.0 - 0.35 * b.x), row * mid);
       }
     } else {
       float blk = blockAt(vec2(bx, bz));
       if (blk < 0.5) {
-        vec2 b = bricks(p, vec2(0.5, 0.25), 0.006);
-        col = vec3(0.52, 0.5, 0.47) * (0.8 + 0.3 * b.y) * (1.0 - 0.4 * b.x);
-        rough = 0.9;
-        bump += (1.0 - b.x) * 0.006 * near;
+        paving(p, near, mid, col, rough, bump); // the same slabs go on to the square
       } else {
         // Grass: blades close up, mown stripes in a park, dry and lush places in the open land.
         float blades = near > 0.0 ? vnoise(p * vec2(70.0, 26.0)) * 0.55 + vnoise(p * vec2(31.0, 88.0) + 5.0) * 0.45 : 0.5;
-        float tuft = fbm(p * 1.9, 4);
-        float meadow = smoothstep(0.38, 0.72, cloudy(p * 0.045 + 7.0));
+        float tuft = fbm(p * 1.9);
+        float meadow = smoothstep(0.38, 0.72, fbm(p * 0.045 + 7.0));
         vec3 lush = vec3(0.29, 0.375, 0.185), dry = vec3(0.49, 0.47, 0.28);
         col = mix(lush, dry, meadow * (blk > 2.5 ? 0.62 : 0.12) + 0.2 * (tuft - 0.4));
         col *= 0.74 + 0.5 * tuft;
         col *= mix(1.0, 0.55 + 0.9 * blades, near);
         if (blk < 2.5) col *= 0.95 + 0.1 * step(0.5, fract(p.x * 0.22 + p.y * 0.04));
-        else col = mix(col, vec3(0.4, 0.31, 0.21), smoothstep(0.66, 0.78, cloudy(p * 0.16 + 31.0)) * 0.55); // bare earth
+        else col = mix(col, vec3(0.4, 0.31, 0.21), smoothstep(0.66, 0.78, fbm(p * 0.16 + 31.0)) * 0.55); // bare earth
         rough = 0.96;
         bump += (blades * 0.02 + tuft * 0.03) * near;
         if (blk > 2.5) water = outside(p, near, col, rough, bump, drive);
         // Paths of a park: packed gravel with a stone edge, and a round plaza where they meet.
         vec2 q = p - vec2(bx, bz) * P;
         if (blk < 2.5) {
-          float wob = (vnoise(p * 1.7) - 0.5) * 0.12;
-          float ringD = length(q) - 3.6;
-          // A path leads to a street or to the next park. Where open land begins, there is none.
-          float toX = step(blockAt(vec2(bx + sign(q.x), bz)), 2.5), toZ = step(blockAt(vec2(bx, bz + sign(q.y))), 2.5);
-          float armX = max(toX, step(abs(q.x), 3.6)), armZ = max(toZ, step(abs(q.y), 3.6));
-          float path = max(max(soft(q.x + wob, 1.0, 0.04) * armZ, soft(q.y + wob, 1.0, 0.04) * armX), soft(ringD, 0.95, 0.04));
-          float leaves_ = max(toX * step(abs(q.y), 1.1), toZ * step(abs(q.x), 1.1)) * step(0.0, ringD); // here a path goes through the edge
-          float rim = max(max(soft(abs(q.x) - 1.06, 0.07, 0.01) * toZ, soft(abs(q.y) - 1.06, 0.07, 0.01) * toX) * step(4.5, length(q)), soft(abs(ringD) - 1.0, 0.07, 0.01) * (1.0 - leaves_));
-          float gravel = near > 0.0 ? vnoise(p * 44.0) * 0.6 + vnoise(p * 110.0) * 0.4 : 0.5;
-          vec3 sand = vec3(0.68, 0.6, 0.47) * (0.78 + 0.36 * mix(0.5, gravel, near) + 0.2 * (tuft - 0.5));
-          col = mix(col, sand, path);
-          col = mix(col, vec3(0.6, 0.58, 0.54) * (0.8 + 0.3 * gravel), rim * 0.9);
-          rough = mix(rough, 0.92, path);
-          bump = mix(bump, gravel * 0.007 * near, path);
-          // Light under the park lamps at night.
+          // One shape for the round plaza and its paths. They meet in soft corners, and open wide at the sidewalk.
+          float nextX = blockAt(vec2(bx + sign(q.x), bz)), nextZ = blockAt(vec2(bx, bz + sign(q.y)));
+          float toX = step(nextX, 2.5), toZ = step(nextZ, 2.5);
           vec2 aq = abs(q);
+          float open_ = ${N(PITCH / 2 - WALK)};
+          float wx = 1.15 + 1.1 * pow(smoothstep(open_ - 2.4, open_, aq.x), 2.0) * step(nextX, 0.5);
+          float wz = 1.15 + 1.1 * pow(smoothstep(open_ - 2.4, open_, aq.y), 2.0) * step(nextZ, 0.5);
+          float d = length(q) - 4.7;
+          // A path leads to a street or to the next park. Where open land begins, there is none.
+          if (toX > 0.5) d = joined(d, aq.y - wx, 2.2);
+          if (toZ > 0.5) d = joined(d, aq.x - wz, 2.2);
+          float px = length(fwidth(p));
+          float path = 1.0 - smoothstep(-px, px, d);
+          float rim = (1.0 - smoothstep(0.17, 0.17 + px, d)) * (1.0 - path);
+          // Small clay stones: in rings on the plaza, and in rows on the paths.
+          float R = length(q);
+          float plaza = 1.0 - smoothstep(4.68, 4.72, R);
+          vec2 sett = plaza > 0.5 ? vec2(atan(q.y, q.x) * floor(R / 0.26 + 0.5) * 0.26, R) : (aq.x > aq.y ? q.yx : q);
+          vec2 b = bricks(sett, vec2(0.44, 0.24), 0.012);
+          vec3 stone = mix(vec3(0.7, 0.59, 0.47), vec3(0.62, 0.5, 0.41), b.y) * (0.95 + 0.14 * (tuft - 0.5)) * (1.0 - 0.3 * b.x);
+          float band = plaza * (1.0 - smoothstep(0.1, 0.12, abs(R - 4.45))); // a pale ring round the plaza
+          stone = mix(stone, vec3(0.77, 0.74, 0.68), band);
+          col *= 1.0 - 0.3 * (1.0 - smoothstep(0.1, 0.7, d)) * (1.0 - path); // the lawn is darker beside the edge
+          col = mix(col, stone, path);
+          col = mix(col, vec3(0.74, 0.72, 0.67) * (0.94 + 0.1 * tuft), rim);
+          rough = mix(rough, 0.86, max(path, rim));
+          bump = mix(bump, ((1.0 - b.x) * 0.006) * near, path);
+          bump = mix(bump, 0.045 * near, rim);
+          // Light under the park lamps at night.
           float lampD = min(length(aq - vec2(1.7, 8.0)), length(aq - vec2(8.0, 1.7)));
           emit += vec3(1.0, 0.72, 0.4) * exp(-lampD * lampD / 7.0) * 0.2;
         }
       }
       // Soil and longer grass where a lawn meets a sidewalk.
       float edge = min(du, dv) - ${N(WALK)};
-      if (blk > 0.5 && edge < 0.5) col *= 0.72 + 0.28 * smoothstep(0.0, 0.5, edge);
+      bool lawn = rough > 0.9; // not where a path goes through the edge
+      if (blk > 0.5 && edge < 0.5 && lawn) col *= 0.72 + 0.28 * smoothstep(0.0, 0.5, edge);
     }
 
     if (uSnow > 0.0) {
@@ -319,7 +347,7 @@ const groundPars = (land: Land) => /* glsl */ `
       bump = mix(bump, fbm(p * 2.2) * 0.03 * near, lies);
     }
     if (uWet > 0.0) {
-      float puddle = smoothstep(0.52, 0.62, cloudy(p * 0.33 + 17.0)) * max(drive * (1.0 - smoothstep(120.0, 320.0, dist)), 0.35 * mid) * (1.0 - water);
+      float puddle = smoothstep(0.52, 0.62, fbm(p * 0.33 + 17.0)) * max(drive * (1.0 - smoothstep(120.0, 320.0, dist)), 0.35 * mid) * (1.0 - water);
       col *= 1.0 - 0.34 * uWet * (1.0 - water);
       rough = mix(rough, mix(rough * 0.62, 0.05, puddle), uWet);
       bump *= 1.0 - uWet * puddle * 0.9;
@@ -334,7 +362,7 @@ const groundPars = (land: Land) => /* glsl */ `
     // Lamp light on the ground at night: pools along both sides of every road that is there.
     float along = abs(mod(p.y, ${N(LAMP_GAP)}) - ${N(LAMP_GAP / 2)}), across = abs(abs(u) - ${N(LAMP_OFF)});
     float along2 = abs(mod(p.x, ${N(LAMP_GAP)}) - ${N(LAMP_GAP / 2)}), across2 = abs(abs(v) - ${N(LAMP_OFF)});
-    float noA = green(i0, bz) && green(i0 + 1.0, bz) ? 0.0 : 1.0, noS = green(bx, j0) && green(bx, j0 + 1.0) ? 0.0 : 1.0;
+    float noA = alongA ? 0.0 : 1.0, noS = alongS ? 0.0 : 1.0;
     float pool = exp(-(along * along + across * across) / 11.0) * noA + exp(-(along2 * along2 + across2 * across2) / 11.0) * noS;
     emit += vec3(1.0, 0.72, 0.42) * min(pool, 1.3) * 0.44;
   }

@@ -22,6 +22,9 @@
   ]);
   const moving = $derived<[keys: string[], text: string][]>([
     [['Enter'], t('Go inside')],
+    [['Page Up', 'Page Down'], t('Floors')],
+    [['G'], `${t('Get in')} / ${t('Get out')}`],
+    [['H'], `${bare(t('Sound the horn (H)'))} / ${bare(t('Call like a gull (H)'))}`],
     [['V'], bare(t('Change view (V)'))],
     [['Esc'], t('Leave|back to the whole city')]
   ]);

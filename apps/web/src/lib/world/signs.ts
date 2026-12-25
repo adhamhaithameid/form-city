@@ -23,6 +23,10 @@ export interface Label {
   lines?: 1 | 2;
   fade?: number;
   weight?: number;
+  /** Size of the letters. 1 fills the height of the sign. */
+  size?: number;
+  /** Where the text begins. Without it, the text is in the middle. */
+  side?: 'left' | 'right';
 }
 
 const PAGE = 2048;
@@ -124,22 +128,23 @@ export function makeSigns(labels: Label[], uniforms: Uniforms): { meshes: Mesh[]
           ctx.fill();
         }
         ctx.fillStyle = l.ink;
-        ctx.textAlign = 'center';
+        ctx.textAlign = l.side ?? 'center';
         ctx.direction = RIGHT_TO_LEFT.test(l.text) ? 'rtl' : 'ltr'; // the order of a name and its number
         ctx.textBaseline = 'middle';
         const lines = l.lines ?? 1;
-        let size = lines === 2 ? px * 0.86 : px;
+        const full = px * (l.size ?? 1);
+        let size = lines === 2 ? full * 0.86 : full;
         const font = () => (ctx.font = `${l.weight ?? 650} ${size}px ${FONT}`);
         font();
         const pad = w > 512 ? 56 : 24;
         const rows = fitLines(l.text, w - pad, lines, (s) => ctx.measureText(s).width);
         if (rows.length === 1 && lines === 2) {
-          size = px * 1.1;
+          size = full * 1.1;
           font();
-          if (ctx.measureText(rows[0]).width > w - pad) size = px * 0.86;
+          if (ctx.measureText(rows[0]).width > w - pad) size = full * 0.86;
           font();
         }
-        rows.forEach((r, k) => ctx.fillText(r, cx + w / 2, cy + h / 2 + (k - (rows.length - 1) / 2) * size * 1.12 + size * 0.04));
+        rows.forEach((r, k) => ctx.fillText(r, l.side === 'left' ? cx + pad / 2 : l.side === 'right' ? cx + w - pad / 2 : cx + w / 2, cy + h / 2 + (k - (rows.length - 1) / 2) * size * 1.12 + size * 0.04));
         const [hw, hh] = [l.width / 2, (l.width / 2) * (h / w)];
         const [u0, u1, v0, v1] = [cx / PAGE, (cx + w) / PAGE, 1 - (cy + h) / canvas.height, 1 - cy / canvas.height];
         const corners = [[-hw, -hh, u0, v0], [hw, -hh, u1, v0], [hw, hh, u1, v1], [-hw, -hh, u0, v0], [hw, hh, u1, v1], [-hw, hh, u0, v1]];

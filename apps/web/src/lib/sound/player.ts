@@ -26,7 +26,6 @@ export function createPlayer() {
   const buffers = new Map<string, AudioBuffer>();
   const voices = new Map<string, Voice>();
   const around = new Map<Bed, GainNode>();
-  const steps = new Map<number, number>();
   let last = 0;
 
   /** `wide` gives the right ear the same loop from its middle, so rain and wind are all round you. */
@@ -164,10 +163,10 @@ export function createPlayer() {
       if (wet) follow(wet.gain, m.inside ? 0.3 : 0.1, ctx, 0.25);
       hearLoops(ctx, m, dt);
       hearBeds(ctx, m);
-      for (const s of shots(m, dt, Math.random, steps)) once(s.kind, s.variant, s.gain, s, 0.94 + Math.random() * 0.12);
+      for (const s of shots(m, dt, Math.random)) once(s.kind, s.variant, s.gain, s, 0.94 + Math.random() * 0.12);
     },
-    /** Your own step. */
-    step: (grass: boolean, variant: number) => once(grass ? 'grass' : 'step', variant % 6, grass ? 0.2 : 0.24, undefined, 0.92 + Math.random() * 0.16),
+    /** Your own step: you hear it, and it never covers the city. */
+    step: (grass: boolean, variant: number) => once(grass ? 'grass' : 'step', variant % 6, grass ? 0.05 : 0.045, undefined, 0.92 + Math.random() * 0.16),
     once,
     click: () => once('click', 0, 0.16),
     close() {

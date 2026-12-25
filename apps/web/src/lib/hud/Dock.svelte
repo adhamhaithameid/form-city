@@ -12,6 +12,6 @@
 <div class="fc-bar fc-dock" role="toolbar" aria-label={t('Ways to look')} data-dock data-testid="dock">
   {#each WAYS as [id, icon, name] (id)}
     <!-- After a click, Space must jump and not press the button again. The keyboard keeps its focus. -->
-    <button type="button" class="fc-tab" aria-pressed={mode === id && pressed} data-testid={id === 'orbit' ? 'view-city' : `mode-${id}`} onclick={(e) => { if (e.detail > 0) e.currentTarget.blur(); ongo(id); }}><Icon name={icon} size={18} />{t(name)}</button>
+    <button type="button" class="fc-tab" aria-pressed={mode === id && pressed} data-testid={id === 'orbit' ? 'view-city' : `mode-${id}`} onclick={(e) => { if (e.detail > 0) e.currentTarget.blur(); ongo(id); }}><Icon name={icon} size={24} />{t(name)}</button>
   {/each}
 </div>

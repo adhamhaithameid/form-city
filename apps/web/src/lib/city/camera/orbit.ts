@@ -132,8 +132,9 @@ export function createOrbit(): OrbitMode {
         controls.target[axis] += dq * k;
         gap = Math.max(gap, Math.abs(dp), Math.abs(dq));
       }
-      controls.update();
-      if (gap < EPS || k === 1) moving = false;
+      if (gap >= EPS && k < 1) return void controls.update();
+      moving = false;
+      jump(goal); // the last few centimetres at once: the same view always gives the same picture
     }
   };
 }

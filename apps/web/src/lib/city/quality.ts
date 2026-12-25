@@ -1,37 +1,35 @@
-/** Keeps movement smooth. When frames get slow, it draws shadows less often first, and then fewer pixels. Pure. */
+/**
+ * How sharp and how rich the picture is. The app measures this computer once, behind the loader, and then keeps the answer:
+ * a picture that changes its sharpness while you move looks as if it flashes. Pure.
+ */
 export interface Quality {
   level: number;
   /** Frames and seconds since the last decision. */
   frames: number;
   time: number;
-  /** Frames to wait before the next step up. After a step up that failed, it is a long time. */
-  wait: number;
-  rose: boolean;
   /** Goes up with each very slow frame, and slowly down with each quick one. */
   stuck: number;
 }
-/** A blurred city is worse than one with less soft light, so a computer with a graphics card always keeps 7 of 10 pixels on each side. */
+/** `pixels` is a share of the points of the screen, on each side. `simple` has no soft shade, light rays, and glow. */
 export const LEVELS = [
-  { shadowEvery: 1, pixels: 1 },
-  { shadowEvery: 3, pixels: 1 },
-  { shadowEvery: 4, pixels: 0.85 },
-  { shadowEvery: 6, pixels: 0.75 },
-  { shadowEvery: 10, pixels: 0.7 }, // here the effects of post.ts stop too
-  { shadowEvery: 90, pixels: 0.3 } // a computer with no graphics card
+  { pixels: 1, simple: false },
+  { pixels: 0.85, simple: false },
+  { pixels: 0.75, simple: false },
+  { pixels: 0.65, simple: false },
+  { pixels: 0.65, simple: true },
+  { pixels: 0.55, simple: true }, // the last one for a graphics card, and the choice "low"
+  { pixels: 0.45, simple: true } // a computer with no graphics card
 ] as const;
-/** From this level on, "auto" draws no soft shade, rays, and glow. */
-export const PLAIN_LEVEL = 4;
-/**
- * The level to start with, before anybody sees the city. `time` draws the whole city with a share of the pixels, and gives
- * the ms that it took. So the picture does not change its sharpness in the first seconds.
- */
-export function pickLevel(time: (pixels: number, simple: boolean) => number, from = 1): number {
-  for (let i = from; i < PLAIN_LEVEL; i++) if (time(LEVELS[i].pixels, false) < GOOD) return i;
-  return PLAIN_LEVEL;
+export const LOW = LEVELS.length - 2;
+export const WEAK = LEVELS.length - 1;
+/** Pixels of the picture for each unit of the page. A screen with normal points never gets less than all of them, or it looks blurred. */
+export const ratioOf = (level: number, screen: number) => (level === WEAK ? screen * LEVELS[level].pixels : Math.max(Math.min(1, screen), screen * LEVELS[level].pixels));
+const GOOD = 15.5; // ms for the card, with the time to read the picture back. A screen with 60 pictures each second gives 16.7
+/** The best level that this computer can draw. `time` draws the whole city at a level, and gives the ms that it took. */
+export function pickLevel(time: (level: number) => number): number {
+  for (let i = 0; i < LOW; i++) if (time(i) < GOOD) return i;
+  return LOW;
 }
-const GOOD = 24; // ms for the card alone. Moving people and cars need some more
-/** A calm city draws 30 pictures each second. This is the share of the pixels with which the card can do that. */
-export const calmPixels = (msForAll: number) => Math.min(1, Math.max(0.8, Math.sqrt(28 / msForAll)));
 /** Names of the parts that draw with the processor, because there is no graphics card. Then the city starts in a light form. */
 const isSoftware = (renderer: string) => /swiftshader|llvmpipe|softpipe|basic render/i.test(renderer);
 /**
@@ -39,51 +37,38 @@ const isSoftware = (renderer: string) => /swiftshader|llvmpipe|softpipe|basic re
  * `measure` decides: the time in ms of the picture in renderer.ts. Cards need about 5 ms, processors 150 ms and more.
  */
 export const hasNoCard = (renderer: string, measure: () => number) => isSoftware(renderer) || (/^apple gpu$/i.test(renderer.trim()) && measure() > 50);
-export const startQuality = (level = 1): Quality => ({ level, frames: 0, time: 0, wait: level === LEVELS.length - 1 ? Infinity : 0, rose: false, stuck: 0 });
-/** Even a still picture has fewer pixels at the last level: one full frame can stop such a computer for seconds. */
-export const stillPixels = (q: Quality) => (q.level === LEVELS.length - 1 ? 0.6 : 1);
+export const startQuality = (level = 0): Quality => ({ level, frames: 0, time: 0, stuck: 0 });
 
-const SLOW = 1 / 32;
-const FAST = 1 / 40; // clearly quicker than SLOW, so it does not go up and down
-const CRAWL = 1 / 8; // only this gives up the last pixels
-const LONG = 3600; // frames: about a minute or two. What made the computer slow may be over by then
+const SLOW = 1 / 24;
+const WINDOW = 4; // seconds: a short stop is another program, and not a slow card
 
-/** Add one frame of `dt` seconds. Returns true when the level changed. */
+/**
+ * Add one frame of `dt` seconds. Returns true when the level changed. It only goes down, and only when the picture is
+ * clearly too slow for some seconds. To go up again would be one more change that everybody sees.
+ */
 export function measure(q: Quality, dt: number): boolean {
+  if (q.level === WEAK) return false;
+  const down = (level: number) => { Object.assign(q, { level, frames: 0, time: 0, stuck: 0 }); return true; };
   if (dt > 0.25) {
     // One long frame is a tab that slept, or a load. Many near each other are a computer that cannot draw this.
     // Software drawing gives one quick frame after every two long ones, so a quick frame must not clear the count.
-    // Frames of more than a second are worse: two are enough.
     q.stuck += dt > 1 ? 1.5 : 1;
-    // First without the effects. Another program can be the cause, and a blurred city would be the wrong answer to that.
-    const last = q.level >= PLAIN_LEVEL;
-    if (q.stuck < (last ? 9 : 3) || q.level === LEVELS.length - 1) return false;
-    Object.assign(q, { level: last ? LEVELS.length - 1 : PLAIN_LEVEL, frames: 0, time: 0, stuck: 0, wait: last ? Infinity : LONG, rose: false });
-    return true;
+    if (q.stuck < (q.level === LOW ? 9 : 4)) return false;
+    return down(q.level === LOW ? WEAK : LOW);
   }
   q.stuck = Math.max(0, q.stuck - 0.25);
   q.frames++;
-  q.wait--;
   q.time += dt;
-  if (q.frames < 30 && (q.time < 1.2 || q.frames < 6)) return false; // slow frames: decide sooner
+  if (q.time < WINDOW) return false;
   const mean = q.time / q.frames;
-  if (mean > (q.level === PLAIN_LEVEL ? CRAWL : SLOW) && q.level < LEVELS.length - 1) {
-    if (q.rose) q.wait = LONG;
-    // Under 10 frames each second, small steps down take too long.
-    Object.assign(q, { level: mean > 0.1 && q.level < PLAIN_LEVEL ? PLAIN_LEVEL : q.level + 1, frames: 0, time: 0, rose: false });
-    return true;
-  }
-  if (mean < FAST && q.frames >= 240 && q.level > 0 && q.wait <= 0) {
-    Object.assign(q, { level: q.level - 1, frames: 0, time: 0, rose: true });
-    return true;
-  }
-  if (q.frames >= 240) Object.assign(q, { frames: 0, time: 0, rose: false });
-  return false;
+  q.frames = q.time = 0;
+  if (q.level === LOW || mean < SLOW) return false;
+  return down(mean > 2 * SLOW ? LOW : q.level + 1);
 }
 
 /**
- * The life of a city that nobody turns: cars and people move, and the camera stands still. It keeps every pixel, and it
- * draws at most 30 frames each second, so a laptop stays cool. A computer that is too slow for that gets a still city.
+ * The life of a city that nobody has touched for some seconds: cars and people move, and the camera stands still. It draws
+ * at most 30 frames each second, so a laptop stays cool. A computer that is too slow for that gets a still city.
  */
 export interface Calm {
   /** Seconds since the last drawn frame. */

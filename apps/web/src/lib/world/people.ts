@@ -79,7 +79,7 @@ function personGeometry(figure: Figure) {
   const tube = (points: [number, number, number][], r0: number, r1: number, p: Paint, seg: number) => geo.tube(points, r0, r1, p, few(seg, 4));
   const ball = (r: number, x: number, y: number, z: number, p: Paint, sy: number, seg: number) => geo.ball(r, x, y, z, p, sy, few(seg, 5));
   const ring = (r: number, t: number, x: number, y: number, z: number, p: Paint, axis?: 'x' | 'y' | 'z') => (far ? geo.rod(r, t, x, y, z, 'x', p, 8) : geo.ring(r, t, x, y, z, p, axis));
-  const b = (g: BufferGeometry, limb: number, has: number, slot: number) => bone(figure === 'plain' ? plain(g, 0.03) : figure === 'speck' ? plain(g, 0.09) : g, [limb, has, slot]);
+  const b = (g: BufferGeometry, limb: number, has: number, slot: number) => bone(figure === 'plain' ? plain(g, 0.03) : figure === 'speck' ? plain(g, 0.13) : g, [limb, has, slot]);
   const { none } = LIMB;
   const { own, skin, top, legs, hair } = SLOT;
   const parts = [
@@ -152,7 +152,7 @@ function personGeometry(figure: Figure) {
   );
   if (!far) return merge(parts);
   const size = new Vector3();
-  return merge(parts.filter((g) => { g.computeBoundingBox(); g.boundingBox!.getSize(size); return Math.max(size.x, size.y, size.z) > (figure === 'speck' ? 0.09 : 0.03); }));
+  return merge(parts.filter((g) => { g.computeBoundingBox(); g.boundingBox!.getSize(size); return Math.max(size.x, size.y, size.z) > (figure === 'speck' ? 0.12 : 0.03); }));
 }
 
 export const POSE = { walk: 0, stand: 1, sit: 2, talk: 3 } as const;
